@@ -292,7 +292,7 @@ curl -i http://localhost/health
 | `docs/SPEECH_PROVIDERS.md` | STT/TTS provider comparison behind EVE voice |
 | `docs/adr/README.md` | ADR index + rules (numbering, lifecycle, commit gate) |
 | `docs/adr/_template.md` | ADR template (Status, Context, Decision, Consequences, Alternatives) |
-| `docs/adr/0001`–`0058` | Decision records. Canonicals: 0043–0046; monochrome design system: 0057 |
+| `docs/adr/0001`–`0084` | Decision records. Canonicals: 0043–0046; monochrome: 0057; opaque/UI audit: 0083–0084 |
 
 ADRs: `docs/adr/NNNN-kebab-case-title.md` (zero-padded, sequential). Create via `_template.md`; commit with code; update `context.md` `Last updated`.
 

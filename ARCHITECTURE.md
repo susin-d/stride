@@ -64,7 +64,7 @@ CLIENT (UX validation only; backend authoritative)
 | Storage keys (FE) | `lib/storageKeys.js` (verbatim values) + `usePersistentState` | 0045 |
 | AI user keys (BE) | `services/ai_models/config.extract_user_keys` (incl. legacy `api_key`) | 0046; `/settings/ai-models` = preference CRUD, `/models` = live discovery |
 | Prompts (BE only) | `services/prompts.py` (leaf module); frontend holds zero prompt content | 0049 (serving half superseded — menu UI deleted, nothing fetched); system/tool/extraction/voice prompts never leave the backend |
-| Design tokens | `styles/tokens.css` + `themes/dark.css` (ADR 0022) | `var(--…)` only; no bare hex |
+| Design tokens | `styles/tokens.css` + `themes/{index,dark,void}.css` (ADRs 0022, 0057, 0083, 0084) | `var(--…)` only; no bare hex, no glassmorphism |
 
 ## 6. Database
 

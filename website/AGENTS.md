@@ -7,13 +7,13 @@ These instructions apply to all work under `website/`. The repository-level `AGE
 - Use React 19 with Vite. Keep page composition in `src/pages`, shared layout in `src/layouts`, reusable UI primitives in `src/components/ui`, and feature components in `src/components`.
 - Keep routing and workspace-level state in `src/App.jsx` and the existing hooks. Pages should receive data and callbacks through props rather than reaching into unrelated global state.
 - Keep API and persistence work in `src/lib`, reusable client behavior in `src/hooks`, and pure transformations/parsers in `src/utils`.
-- Preserve the current CSS import order through `src/App.css`: tokens, base, utilities, responsive rules, component styles, then page styles.
-- Use the existing `src/components/ui` exports (`Avatar`, `Badge`, `EmptyState`, `Modal`, `FormField`, `PageHeader`, and related primitives) before creating a new wrapper or one-off control.
+- Preserve the current CSS import order through `src/App.css`: tokens, base, utilities, responsive rules, component styles, page styles, then `layout-symmetry.css` (`.layout-flow`, `.layout-fullscreen`, `.layout-fixed` via `AppLayout.jsx`).
+- Use the existing `src/components/ui` exports (`Avatar`, `Badge`, `EmptyState`, `Modal`, `FormField`, `PageHeader`, and related primitives) before creating a new wrapper or one-off control. Topbar owns the page title; `PageHeader` is toolbar-only.
 - Use `lucide-react` for interface icons. Do not add a second icon library or inline SVGs unless a branded asset genuinely requires it.
 
 ## Design system
 
-- Use the variables in `src/styles/tokens.css` for shared design properties (borders, shadows, radii, spacing, transitions, and theme tokens).
+- Use the variables in `src/styles/tokens.css` for shared design properties (borders, shadows, radii, spacing, typography, font-weights, transitions, and theme tokens). Do not use glassmorphism (`--glass-*` or `backdrop-filter: blur()` — ADR 0083) or ad-hoc button variants outside `.primary-button`, `.secondary-button`, `.danger-button`, and `.icon-button` (ADR 0084).
 - Colors must ONLY come from the `tokens.css` palette via `var(--…)` (dark values in `styles/themes/dark.css`) — never bare hex/`rgb()` literals in CSS, inline styles, or JS color data. Add a named token for any missing hue; tint with `color-mix(in srgb, var(--…) N%, transparent)`. See repo `AGENTS.md` §4.6.2-item-5 for the rule and its narrow exceptions.
 - Prefer semantic token names such as `var(--bg-card)`, `var(--text-secondary)`, `var(--border-color)`, and `var(--color-primary)` over raw color literals.
 - Add shared visual rules to the appropriate component stylesheet and page-only rules to the appropriate file under `src/styles/pages`. Avoid inline styles and duplicated CSS.
