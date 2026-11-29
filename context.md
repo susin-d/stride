@@ -1,7 +1,7 @@
 # Stride Context
 
 Living snapshot for AI agents. `AGENTS.md` holds permanent rules; this file holds the **current state**. See `CHANGELOG.md` for history and `PROJECT_MAP.md` for the file index.
-Last updated: 2026-11-30 — Pivoted Stride to an AI Timetable & Task Scheduler (`/app/scheduler`, `/app/sources`, unified intake, connectors, two-way Google Calendar opt-in) and updated the Editorial Broadsheet landing page (ADRs 0081, 0082).
+Last updated: 2026-11-30 — Completed UI hierarchy audit & design system enforcement: removed glassmorphism, enforced tokens/4-button system/minimal toolbar PageHeader, and replaced layout `:has()` hacks with explicit `.layout-{flow,fullscreen,fixed}` classes (ADRs 0083, 0084).
 
 ## Contents
 1. [Overview](#1-overview) · 2. [Repository structure](#2-repository-structure) · 3. [Backend](#4-backend) · 4. [Frontend](#4-frontend) · 5. [Design system](#5-design-system) · 6. [Current snapshot](#6-current-snapshot) · 7. [Limitations](#7-limitations) · 8. [Verification](#8-verification)
@@ -62,7 +62,7 @@ For full maps see `PROJECT_MAP.md`. Keep this section brief; expand there.
 - **Palette:** strictly monochrome, exactly two modes (ADR 0057) — **White** (`styles/themes/index.css`) and **Dark** (`styles/themes/dark.css`). Identity = neutral ink ladder, fill weight, borders, icons: primary `#171717`/`#f5f5f5`, statuses on one ramp (`success #525252`, `warning #5c5c5c`, `danger #0a0a0a`, `purple #404040`; inverted in dark), `--on-fill`/`--text-inverse` flip per mode. No presets, no color editor.
 - **Tone-only module coding:** `--module-*` accents carry neutral tones so groups stay groups without hue.
 - **Engine:** `themes/themeApplicator.js` owns `THEME_MODES`, `DEFAULT_APPEARANCE`, geometry/motion catalogs, `applyTheme()` (mode class + geometry + `theme-color` from live `--bg-primary`), `resetThemeVariables()`; `useThemeCustomizer` persists `{mode, fontFamily, radius, density, elevation, motion}` in `stride.custom_theme`; `useAppEffects.useAppTheme` paints the stored appearance at boot. Themes page = White/Dark cards + geometry + live preview + JSON export/import.
-- **Tokens first:** `styles/tokens.css` (8pt `--space-*`, `--content-max-width` 1440, gutter/section/card clamps, `--header-height` 68/62, `--sidebar-*`, `--shadow-*`, neutral `--gradient-*`, `--chart-*`, `--heat-*`). Import order `tokens→base→utilities→responsive→components→pages→layout-symmetry` via `App.css`.
+- **Design system:** `styles/tokens.css` (8pt `--space-*`, `--content-max-width` 1440, `--header-height` 68/62, `--sidebar-*`, `--shadow-*`, `--text-*`, `--font-weight-{light,normal,medium,semibold,bold}`, opaque monochrome surfaces — glassmorphism removed per ADR 0083). Layout modes in `layout-symmetry.css` use `.layout-flow`, `.layout-fullscreen`, and `.layout-fixed` via `AppLayout.jsx` (ADR 0084). Import order `tokens→base→utilities→responsive→components→pages→layout-symmetry` via `App.css`.
 - **No glow/neon (ADR 0060):** no `--glow-*`, no halo or accent-tinted outer shadows, no bloom or light-wash backgrounds, no beam/shimmer. Emphasis uses `--shadow-*` elevation, solid `0 0 0 Npx` rings, borders, weight, icons. Kept: glass `backdrop-filter`, darkening scrims/masks, inset accent bars, hero grid, landing SVG scenery.
 - **Pinned neutral scopes:** landing `.cinema` and `.auth-cinematic.auth-cinematic` pin their own values — the documented palette-rule exceptions.
 - **One CSS per component/page**, `kebab-case` scoped classes, vars (`var(--radius-lg)`), dark overrides in `styles/themes/dark.css`.
