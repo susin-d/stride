@@ -102,7 +102,7 @@
 
   .calendar-date-menu {
     position: fixed;
-    top: 70px;
+    top: calc(var(--header-height-mobile) + var(--space-2xs));
     right: var(--space-xs);
     left: var(--space-xs);
     width: auto;
