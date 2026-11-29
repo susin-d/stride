@@ -23,7 +23,7 @@
   margin-top: 0;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
   padding: 24px 28px 18px;
   display: flex;
   flex-direction: column;
@@ -49,7 +49,7 @@
   place-items: center;
   width: 48px;
   height: 48px;
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   background: var(--color-primary);
   color: var(--text-inverse);
   margin-bottom: 12px;
@@ -58,8 +58,8 @@
 
 .mail-connect-hero-card h2 {
   margin: 0 0 6px;
-  font-size: 20px;
-  font-weight: 700;
+  font-size: var(--text-2xl);
+  font-weight: var(--font-weight-semibold);
   letter-spacing: -0.025em;
   color: var(--text-primary);
 }
@@ -68,7 +68,7 @@
   max-width: 540px;
   margin: 0 0 16px;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--text-base);
   line-height: 1.5;
 }
 
@@ -87,7 +87,7 @@
   align-items: flex-start;
   gap: 10px;
   padding: 10px 14px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--bg-secondary);
   border: 1px solid var(--border-color);
 }
@@ -104,7 +104,7 @@
 .mail-feature-item strong {
   display: block;
   font-size: 12.5px;
-  font-weight: 650;
+  font-weight: var(--font-weight-medium);
   color: var(--text-primary);
   margin-bottom: 2px;
 }
@@ -133,7 +133,7 @@
 
 .mail-connect-actions button {
   padding: 8px 18px;
-  font-size: 13px;
+  font-size: var(--text-base);
 }
 
 .mail-connect-footer-note {
@@ -144,7 +144,7 @@
 }
 
 .mail-connect-footer-note span {
-  font-size: 11px;
+  font-size: var(--text-xs);
   color: var(--text-muted);
 }
 

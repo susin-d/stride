@@ -28,7 +28,7 @@
   background: var(--bg-secondary, #171717);
   border: 1px solid var(--border-color, #3f3f3f);
   padding: 2px 8px;
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
   cursor: pointer;
   transition: transform 0.15s ease;
@@ -45,7 +45,7 @@
 
 .whatsapp-reaction-count {
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
   color: var(--text-secondary, #a3a3a3);
 }
 
@@ -79,10 +79,10 @@
 
 .whatsapp-reaction-tab {
   font-size: 0.8125rem;
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
   color: var(--text-secondary, #a3a3a3);
   padding: 5px 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   border: 1px solid transparent;
   background: transparent;
   cursor: pointer;
@@ -119,7 +119,7 @@
   align-items: center;
   gap: 12px;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   transition: background 0.1s ease;
 }
 
@@ -138,7 +138,7 @@
 .whatsapp-reaction-user-name {
   flex: 1;
   font-size: 0.875rem;
-  font-weight: 500;
+  font-weight: var(--font-weight-normal);
   color: var(--text-primary, #ffffff);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -148,7 +148,7 @@
 }
 
 .whatsapp-reaction-person-title {
-  font-weight: 500;
+  font-weight: var(--font-weight-normal);
   color: var(--text-primary, #ffffff);
 }
 
@@ -188,9 +188,9 @@
   background: var(--text-primary, #ffffff);
   color: var(--bg-primary, #000000);
   font-size: 0.8rem;
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
   padding: 6px 16px;
-  border-radius: 20px;
+  border-radius: var(--radius-xl);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
   z-index: 100;
   animation: fadeIn 0.2s ease;
@@ -212,7 +212,7 @@
   font-size: 1.25rem;
   cursor: pointer;
   padding: 4px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
 }
 
 .whatsapp-emoji-btn:hover {
@@ -229,7 +229,6 @@
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.7);
-  backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -258,7 +257,7 @@
 .whatsapp-info-modal-header h3 {
   margin: 0;
   font-size: 1rem;
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
   color: var(--text-primary, #ffffff);
 }
 
@@ -278,12 +277,12 @@
 
 .whatsapp-info-row .info-label {
   color: var(--text-secondary, #a3a3a3);
-  font-weight: 500;
+  font-weight: var(--font-weight-normal);
 }
 
 .whatsapp-info-row .info-value {
   color: var(--text-primary, #ffffff);
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
 }
 
 .whatsapp-info-status-section {
@@ -292,7 +291,7 @@
   gap: 10px;
   background: var(--bg-primary, #0a0a0a);
   border: 1px solid var(--border-color, #262626);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   padding: 12px 14px;
   margin-top: 4px;
 }
@@ -308,7 +307,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-weight: 500;
+  font-weight: var(--font-weight-normal);
   color: var(--text-primary, #ffffff);
 }
 
@@ -334,7 +333,7 @@
   padding: 12px;
   background: var(--bg-primary, #0a0a0a);
   border: 1px solid var(--border-color, #262626);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   font-size: 0.84rem;
   line-height: 1.45;
   color: var(--text-primary, #ffffff);

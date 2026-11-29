@@ -38,7 +38,7 @@
 
 .eve-queued-title {
   font-size: 0.82rem;
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
   color: var(--text-primary);
 }
 
@@ -49,11 +49,11 @@
   min-width: 20px;
   height: 20px;
   padding: 0 6px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--bg-tertiary, var(--border-heavy));
   color: var(--text-primary);
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
 }
 
 .eve-queued-hint {
@@ -83,7 +83,7 @@
   border: 1px solid var(--border-color);
   color: var(--text-secondary);
   font-size: 0.72rem;
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   transition: all var(--transition-fast);
 }
@@ -205,7 +205,7 @@
 .eve-stop-btn--dark {
   width: 32px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   padding: 0;
   justify-content: center;
 }

@@ -96,8 +96,8 @@
   border-radius: var(--radius-md, 8px);
   background: var(--color-primary);
   color: var(--text-inverse, #ffffff);
-  font-size: 16px;
-  font-weight: 700;
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-semibold);
   letter-spacing: 0.02em;
   flex-shrink: 0;
 }
@@ -107,8 +107,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-medium);
   color: var(--text-primary);
   padding-right: 56px;
 }
@@ -202,8 +202,8 @@
   border-radius: var(--radius-full, 999px);
   background: var(--module-workspace, var(--color-primary));
   color: #ffffff;
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-semibold);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -255,7 +255,7 @@
 .ws-card-create .ws-card-name {
   overflow: visible;
   white-space: normal;
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
   text-align: center;
   padding-right: 0;
 }

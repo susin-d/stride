@@ -19,7 +19,7 @@
   align-items: center;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   color: var(--text-primary);
   display: flex;
   justify-content: center;
@@ -43,12 +43,12 @@
   width: 58px;
   height: 34px;
   text-align: center;
-  font-size: 12px;
-  font-weight: 550;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
   color: var(--text-primary);
   padding: 0 6px;
   border: 1px solid var(--border-color);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--bg-card);
 }
 
@@ -66,7 +66,7 @@
   border-bottom: 1px solid var(--border-color);
   color: inherit;
   display: grid;
-  font-size: 13px;
+  font-size: var(--text-base);
   gap: 12px;
   grid-template-columns: 24px 165px minmax(0, 1fr) 75px;
   padding: 13px 18px;
@@ -122,7 +122,7 @@
 
 .mail-row:not(.unread) strong,
 .mail-row:not(.unread) b {
-  font-weight: 500;
+  font-weight: var(--font-weight-normal);
 }
 
 .mail-row-main > span {
@@ -135,7 +135,7 @@
 
 .mail-row time {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-xs);
   text-align: right;
   white-space: nowrap;
 }
@@ -144,7 +144,7 @@
   background: transparent;
   border: 0;
   box-shadow: none !important;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   display: grid;
   padding: 4px;
   place-items: center;

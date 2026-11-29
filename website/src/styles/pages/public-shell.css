@@ -25,34 +25,34 @@
   color: var(--text-secondary);
   background: transparent;
   border: 0;
-  font-size: 13px;
+  font-size: var(--text-base);
 }
 
 .legal-document > h1 {
   margin: 0 0 12px;
   font-size: clamp(30px, 5vw, 36px);
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
   letter-spacing: -0.03em;
 }
 
 .legal-effective-date {
   margin: 0 0 40px;
   color: var(--text-muted);
-  font-size: 14px;
+  font-size: var(--text-md);
 }
 
 .legal-document article {
   display: flex;
   flex-direction: column;
   gap: 32px;
-  font-size: 15px;
+  font-size: var(--text-md);
   line-height: 1.7;
 }
 
 .legal-document article h2 {
   margin: 0 0 12px;
-  font-size: 20px;
-  font-weight: 700;
+  font-size: var(--text-2xl);
+  font-weight: var(--font-weight-semibold);
 }
 
 .legal-document article p {
@@ -72,7 +72,7 @@
 }
 
 .legal-contact {
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
 }
 
 .public-footer-brand {
@@ -93,8 +93,6 @@
   justify-content: space-between;
   padding: 0 max(24px, calc((100% - 1200px) / 2));
   background: var(--nav-bg);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   border-bottom: 1px solid var(--border-color);
 }
 
@@ -108,8 +106,8 @@
   background: transparent;
   color: var(--text-primary);
   font: inherit;
-  font-size: 18px;
-  font-weight: 800;
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-bold);
   letter-spacing: -0.02em;
   cursor: pointer;
   box-shadow: none !important;
@@ -129,10 +127,10 @@
   gap: 6px;
   height: 38px;
   padding: 0 16px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   font: inherit;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
   cursor: pointer;
   transition: all var(--transition-fast);
 }
@@ -168,7 +166,7 @@
   background: transparent;
   color: var(--text-primary);
   font: inherit;
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
   text-decoration: underline;
   cursor: pointer;
 }
@@ -189,14 +187,14 @@
   padding: 36px 0;
   border-top: 1px solid var(--border-color);
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 
 .footer-brand {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
   color: var(--text-primary);
 }
 
@@ -212,7 +210,7 @@
   background: transparent;
   color: var(--text-secondary);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--text-sm);
   cursor: pointer;
 }
 
@@ -233,7 +231,7 @@
   .public-brand {
     flex: 1 1 auto;
     min-width: 0;
-    font-size: 16px;
+    font-size: var(--text-lg);
   }
 
   .public-nav-actions {

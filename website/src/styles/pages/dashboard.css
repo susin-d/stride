@@ -37,7 +37,7 @@
   min-width: 0;
 }
 
-.dashboard-greeting h1 {
+.dashboard-greeting h2 {
   margin: 0;
   color: var(--text-primary);
   font-size: clamp(24px, 2.8vw, 32px);

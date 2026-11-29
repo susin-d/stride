@@ -374,7 +374,7 @@ export function DashboardPage({
     <div className={`dashboard-page dashboard-density-${density}`}>
       <header className="dashboard-heading">
         <div className="dashboard-greeting">
-          <h1>{greeting}.</h1>
+          <h2>{greeting}.</h2>
           <p className="dashboard-date">{todayLabel} · {timeLabel}</p>
         </div>
         <div className="dashboard-heading-actions dashboard-inline-actions">

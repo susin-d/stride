@@ -28,7 +28,7 @@ export function DocumentOpenerPage({ document, onBack }) {
       <div className="document-opener-card">
         <span className="document-opener-icon"><FileText size={25} /></span>
         <p>Google Workspace</p>
-        <h1>{document?.name ?? 'Document'}</h1>
+        <h2>{document?.name ?? 'Document'}</h2>
         <span className="document-opener-type">{document?.type ?? 'FILE'}</span>
         {state.loading && <div className="document-opener-state">Connecting to Google Workspace…</div>}
         {!state.loading && state.error && <div className="document-opener-state error"><strong>Unable to open document</strong><span>{state.error}</span><button onClick={loadEditor}><RefreshCw size={14} /> Try again</button></div>}

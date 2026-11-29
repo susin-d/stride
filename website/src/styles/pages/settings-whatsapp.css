@@ -48,7 +48,7 @@
 .whatsapp-status-info strong {
   display: block;
   font-size: 0.9375rem;
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
   color: var(--text-primary);
   margin-bottom: 2px;
 }
@@ -64,9 +64,9 @@
   align-items: center;
   gap: 6px;
   padding: 4px 10px;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
   background: var(--bg-tertiary);
   border: 1px solid var(--border-color);
   color: var(--text-primary);
@@ -105,7 +105,7 @@
 .whatsapp-automation-icon {
   width: 36px;
   height: 36px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--bg-tertiary);
   color: var(--text-primary);
   display: flex;
@@ -117,7 +117,7 @@
 .whatsapp-automation-text strong {
   display: block;
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
   color: var(--text-primary);
   margin-bottom: 2px;
 }
@@ -148,7 +148,7 @@
   inset: 0;
   background: var(--bg-tertiary);
   border: 1px solid var(--border-color);
-  border-radius: 22px;
+  border-radius: var(--radius-xl);
   transition: 0.2s ease;
 }
 

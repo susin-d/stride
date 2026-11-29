@@ -26,7 +26,7 @@
   color: var(--text-secondary, #a3a3a3);
   font: inherit;
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   text-align: left;
   transition: background var(--transition-fast, 0.15s ease);
@@ -73,7 +73,7 @@
 }
 
 .eve-thought-preview {
-  font-weight: 400;
+  font-weight: var(--font-weight-light);
   color: var(--text-muted, #737373);
   font-size: 0.72rem;
   white-space: nowrap;
@@ -117,7 +117,7 @@
   border: 1px solid var(--border-color, #262626);
   color: var(--text-secondary, #a3a3a3);
   font-size: 0.72rem;
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
   max-width: 100%;
 }
 
@@ -152,11 +152,11 @@
   gap: 7px;
   padding: 0.55rem 0.9rem;
   border: 1px solid var(--border-color, #262626);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--bg-tertiary, #171717);
   color: var(--text-secondary);
   font-size: 0.75rem;
-  font-weight: 650;
+  font-weight: var(--font-weight-medium);
 }
 
 .eve-tool-activity .spin {
@@ -175,7 +175,7 @@
   color: var(--text-primary);
   font: inherit;
   font-size: 0.7rem;
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
   letter-spacing: 0.02em;
   cursor: pointer;
   transition: all var(--transition-fast);
@@ -199,7 +199,7 @@
 
 .eve-empty-title {
   font-size: 0.85rem;
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
   color: var(--text-secondary);
   margin: 0;
 }

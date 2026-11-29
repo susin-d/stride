@@ -27,7 +27,7 @@
   min-width: 0;
 }
 
-.calendar-toolbar h1 {
+.calendar-toolbar h2 {
   margin: 0;
   font-size: clamp(24px, 2.1vw, 28px);
   line-height: 1.1;
@@ -47,7 +47,7 @@
 .calendar-readonly-note {
   margin: 0;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--text-sm);
   line-height: 1.4;
 }
 
@@ -65,8 +65,8 @@
   gap: 6px;
   padding: 0 12px 0 14px;
   border-radius: var(--radius-md);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-medium);
 }
 
 .calendar-today-button > svg {
@@ -102,12 +102,12 @@
 }
 
 .calendar-date-menu-heading strong {
-  font-size: 13px;
+  font-size: var(--text-base);
 }
 
 .calendar-date-menu-heading span {
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: var(--text-2xs);
 }
 
 .calendar-date-selects {
@@ -120,8 +120,8 @@
   display: grid;
   gap: 5px;
   color: var(--text-secondary);
-  font-size: 9px;
-  font-weight: 700;
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-semibold);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -135,7 +135,7 @@
   border: 1px solid var(--border-color);
   border-radius: var(--radius-sm);
   outline: 0;
-  font-size: 11px;
+  font-size: var(--text-xs);
   text-transform: none;
 }
 
@@ -165,8 +165,8 @@
   background: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
-  font-size: 12px;
-  font-weight: 650;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
 }
 
 .calendar-view-button:hover {
@@ -215,13 +215,13 @@
 }
 
 .calendar-view-menu span {
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
 }
 
 .calendar-view-menu small {
   color: var(--text-muted);
-  font-size: 9px;
+  font-size: var(--text-2xs);
 }
 
 .calendar-pagination button {

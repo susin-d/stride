@@ -38,8 +38,8 @@
   border-radius: var(--radius-lg);
   color: var(--text-secondary);
   display: flex;
-  font-size: 14px;
-  font-weight: 550;
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-medium);
   gap: 16px;
   height: 48px;
   min-width: 0;
@@ -78,11 +78,11 @@
 
 .mail-folders strong {
   display: none;
-  font-size: 11px;
+  font-size: var(--text-xs);
   background: var(--bg-tertiary);
   color: var(--text-secondary);
   padding: 2px 6px;
-  border-radius: 99px;
+  border-radius: var(--radius-full);
 }
 
 .mail-folders button.active strong {
@@ -126,8 +126,8 @@
 }
 
 .mail-account-select label {
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--text-muted);
@@ -143,11 +143,11 @@
 .mail-account-select select {
   width: 100%;
   padding: 6px 8px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--border-color);
   background: var(--bg-card);
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: var(--text-sm);
   outline: none;
 }
 
@@ -196,13 +196,13 @@
   padding: 8px;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
   z-index: 50;
 }
 
 .mail-account-dropdown button {
-  font-size: 12px;
+  font-size: var(--text-sm);
   padding: 8px 10px;
   border-radius: var(--radius-sm, 6px);
   cursor: pointer;

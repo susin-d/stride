@@ -9,7 +9,6 @@
   align-items: center;
   justify-content: center;
   padding: 1rem;
-  backdrop-filter: blur(4px);
 }
 
 .contact-modal-card {
@@ -35,7 +34,7 @@
 
 .contact-modal-header h2 {
   font-size: 1.1rem;
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
   color: var(--text-primary);
   margin: 0;
 }
@@ -87,7 +86,7 @@
 
 .contact-form-group label {
   font-size: 0.78rem;
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
   color: var(--text-secondary);
 }
 
@@ -134,7 +133,7 @@
   align-items: center;
   gap: 0.55rem;
   font-size: 0.84rem;
-  font-weight: 500;
+  font-weight: var(--font-weight-normal);
   color: var(--text-primary);
   cursor: pointer;
   user-select: none;
@@ -210,7 +209,7 @@
 
 .contact-import-option-header h3 {
   font-size: 0.95rem;
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
   color: var(--text-primary);
   margin: 0 0 0.25rem 0;
 }
@@ -228,7 +227,7 @@
   text-align: center;
   color: var(--text-muted);
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   margin: 0.2rem 0;

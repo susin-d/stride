@@ -52,8 +52,8 @@
 
 .incoming-call-label {
   margin: 0;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--text-muted, #737373);
@@ -61,8 +61,8 @@
 
 .incoming-call-name {
   margin: 6px 0 2px;
-  font-size: 22px;
-  font-weight: 600;
+  font-size: var(--text-2xl);
+  font-weight: var(--font-weight-medium);
   color: var(--text-primary, #0a0a0a);
 }
 
@@ -71,7 +71,7 @@
   align-items: center;
   gap: 6px;
   margin: 0;
-  font-size: 13px;
+  font-size: var(--text-base);
   color: var(--text-muted, #737373);
 }
 
@@ -93,7 +93,7 @@
   background: var(--bg-tertiary, #e5e5e5);
   color: var(--text-primary, #0a0a0a);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--text-sm);
   cursor: pointer;
   transition:
     background var(--transition-fast, 140ms ease),

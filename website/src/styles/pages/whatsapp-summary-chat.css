@@ -6,7 +6,7 @@
   flex: 1;
   min-height: 240px;
   border: 1px solid var(--border-color, #262626);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--bg-primary, #0a0a0a);
   overflow: hidden;
 }
@@ -20,7 +20,7 @@
 .whatsapp-summary-suggestions-title {
   display: block;
   font-size: 0.6875rem;
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--text-muted, #737373);
@@ -40,11 +40,11 @@
   align-items: center;
   white-space: nowrap;
   font-size: 0.75rem;
-  font-weight: 500;
+  font-weight: var(--font-weight-normal);
   color: var(--text-primary, #ffffff);
   background: var(--bg-secondary, #171717);
   border: 1px solid var(--border-color, #262626);
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   padding: 4px 10px;
   cursor: pointer;
   font-family: inherit;
@@ -90,7 +90,7 @@
 
 .whatsapp-summary-empty-title {
   font-size: 0.9375rem;
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
   color: var(--text-primary, #ffffff);
   margin: 0 0 4px 0;
 }
@@ -135,7 +135,7 @@
 .whatsapp-summary-msg-bubble {
   max-width: 82%;
   padding: 8px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   font-size: 0.84375rem;
   line-height: 1.5;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
@@ -213,7 +213,7 @@
   flex: 1;
   background: var(--bg-primary, #0a0a0a);
   border: 1px solid var(--border-color, #262626);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   padding: 8px 12px;
   font-size: 0.84375rem;
   color: var(--text-primary, #ffffff);
@@ -232,7 +232,7 @@
   justify-content: center;
   width: 34px;
   height: 34px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--text-primary, #ffffff);
   color: var(--bg-primary);
   border: none;
@@ -268,7 +268,7 @@
   font-size: 0.6875rem;
   background: var(--bg-secondary, #171717);
   border: 1px solid var(--border-color, #262626);
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   color: var(--text-secondary, #a3a3a3);
 }
 

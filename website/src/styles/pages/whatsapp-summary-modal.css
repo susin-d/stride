@@ -34,9 +34,9 @@
   align-items: center;
   gap: 6px;
   padding: 5px 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   font-size: 0.8125rem;
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
   color: var(--text-secondary, #a3a3a3);
   background: transparent;
   border: 1px solid transparent;
@@ -67,9 +67,9 @@
   align-items: center;
   gap: 5px;
   padding: 4px 10px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   font-size: 0.75rem;
-  font-weight: 500;
+  font-weight: var(--font-weight-normal);
   color: var(--text-secondary, #a3a3a3);
   background: var(--bg-primary, #0a0a0a);
   border: 1px solid var(--border-color, #262626);
@@ -85,7 +85,7 @@
 
 .whatsapp-summary-card {
   border: 1px solid var(--border-color, #262626);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--bg-primary, #0a0a0a);
   overflow: hidden;
   transition: all 0.2s ease;
@@ -114,7 +114,7 @@
   align-items: center;
   gap: 8px;
   font-size: 0.8125rem;
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
   color: var(--text-primary, #ffffff);
 }
 
@@ -124,7 +124,7 @@
   justify-content: center;
   width: 24px;
   height: 24px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   border: none;
   background: transparent;
   color: var(--text-secondary, #a3a3a3);
@@ -151,7 +151,7 @@
 
 .whatsapp-summary-text-body strong {
   color: var(--text-primary);
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
 }
 
 .whatsapp-summary-text-body ul,
@@ -180,7 +180,7 @@
 
 .whatsapp-summary-text-body th {
   background: var(--bg-secondary, #171717);
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
   color: var(--text-primary, #ffffff);
 }
 

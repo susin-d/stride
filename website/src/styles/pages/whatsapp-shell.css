@@ -53,7 +53,7 @@
 
 .whatsapp-sidebar-centered-title {
   font-size: 1.25rem;
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
   letter-spacing: -0.02em;
   margin: 0;
   color: var(--text-primary, #ffffff);
@@ -69,7 +69,7 @@
 
 .whatsapp-header-title h2 {
   font-size: 1.125rem;
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
   margin: 0;
   color: var(--text-primary, #ffffff);
 }
@@ -80,8 +80,8 @@
   gap: 6px;
   padding: 3px 8px;
   font-size: 0.75rem;
-  font-weight: 500;
-  border-radius: 9999px;
+  font-weight: var(--font-weight-normal);
+  border-radius: var(--radius-full);
   background: var(--bg-tertiary, #171717);
   color: var(--text-secondary, #a3a3a3);
   border: 1px solid var(--border-color, #262626);
@@ -189,7 +189,7 @@
   align-items: center;
   justify-content: center;
   color: var(--text-primary, #ffffff);
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
   font-size: 0.95rem;
   flex-shrink: 0;
   overflow: hidden;
@@ -240,7 +240,7 @@
 
 .whatsapp-chat-name {
   font-size: 0.9375rem;
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
   line-height: 1.25;
   color: var(--text-primary, #ffffff);
   white-space: nowrap;
@@ -279,9 +279,9 @@
   background: var(--text-primary, #ffffff);
   color: var(--bg-primary, #000000);
   font-size: 0.7rem;
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
   padding: 2px 7px;
-  border-radius: 9999px;
+  border-radius: var(--radius-full);
   min-width: 20px;
   text-align: center;
   flex-shrink: 0;

@@ -31,7 +31,7 @@
   font-size: clamp(40px, 5.4vw, 74px);
   line-height: 0.98;
   letter-spacing: -0.04em;
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
   color: var(--text-primary);
   text-wrap: balance;
 }
@@ -67,7 +67,7 @@
   align-items: center;
   gap: 10px;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: var(--font-weight-normal);
   color: var(--text-secondary);
 }
 
@@ -82,7 +82,7 @@
 .bs-workbench {
   border: 1px solid var(--border-color);
   background: var(--bg-card);
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   overflow: hidden;
   box-shadow: var(--shadow-sm);
 }
@@ -105,13 +105,13 @@
   align-items: center;
   gap: 6px;
   color: var(--text-primary);
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
 }
 
 .bs-workbench__dot {
   width: 6px;
   height: 6px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--text-primary);
 }
 
@@ -201,7 +201,7 @@
 
 .bs-workbench__src-btn {
   padding: 4px 10px;
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   border: 1px solid var(--border-color);
   background: transparent;
   color: var(--text-secondary);

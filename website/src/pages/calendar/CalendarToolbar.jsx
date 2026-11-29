@@ -23,7 +23,7 @@ export function CalendarToolbar({
   return (
     <div className="calendar-toolbar">
       <div className="calendar-toolbar-heading">
-        <h1>{calendarTitle}</h1>
+        <h2>{calendarTitle}</h2>
         <p className="calendar-readonly-note">Events are managed by their source calendars</p>
       </div>
 

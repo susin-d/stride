@@ -35,7 +35,7 @@
 }
 
 .calendar-agenda-day > span:first-child strong {
-  font-size: 22px;
+  font-size: var(--text-2xl);
 }
 
 .calendar-agenda-day small {
@@ -75,8 +75,8 @@
   background: var(--bg-secondary);
   border-right: 1px solid var(--border-color);
   border-bottom: 1px solid var(--border-color);
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-semibold);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -114,8 +114,8 @@
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
 }
 
 .calendar-day.outside-month {
@@ -139,9 +139,9 @@
   padding: 4px 6px;
   color: var(--text-inverse);
   background: var(--color-primary);
-  border-radius: 5px;
-  font-size: 10px;
-  font-weight: 600;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-medium);
   line-height: 1.25;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -183,8 +183,8 @@
 .calendar-events small {
   padding-left: 3px;
   color: var(--text-secondary);
-  font-size: 9px;
-  font-weight: 650;
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-medium);
 }
 
 .calendar-months-grid,
@@ -203,7 +203,7 @@
   color: var(--text-primary);
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 11px;
+  border-radius: var(--radius-lg);
   text-align: left;
 }
 
@@ -216,7 +216,7 @@
 .calendar-month-card > strong {
   display: block;
   margin-bottom: 8px;
-  font-size: 11px;
+  font-size: var(--text-xs);
 }
 
 .mini-calendar-weekdays,
@@ -229,13 +229,13 @@
 .mini-calendar-weekdays {
   margin-bottom: 3px;
   color: var(--text-muted);
-  font-size: 7px;
-  font-weight: 700;
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-semibold);
 }
 
 .mini-calendar-days {
   row-gap: 2px;
-  font-size: 8px;
+  font-size: var(--text-2xs);
 }
 
 .mini-calendar-days span {
@@ -258,7 +258,7 @@
   color: var(--text-primary);
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 11px;
+  border-radius: var(--radius-lg);
 }
 
 .calendar-years-grid button:hover,
@@ -270,14 +270,14 @@
 
 .calendar-years-grid span {
   font-size: clamp(18px, 2vw, 28px);
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
   letter-spacing: -0.04em;
 }
 
 .calendar-years-grid small {
   color: var(--text-muted);
-  font-size: 8px;
-  font-weight: 700;
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-semibold);
   text-transform: uppercase;
 }
 

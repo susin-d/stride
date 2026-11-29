@@ -57,8 +57,6 @@ body {
   z-index: 9999;
   min-width: 160px;
   background: color-mix(in srgb, var(--bg-surface, #1c1c1c) 90%, transparent);
-  backdrop-filter: blur(16px) saturate(180%);
-  -webkit-backdrop-filter: blur(16px) saturate(180%);
   border: 1px solid color-mix(in srgb, var(--color-primary, #171717) 30%, transparent);
   border-radius: var(--radius-lg, 12px);
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), 0 0 0 0.5px rgba(255,255,255,0.04);
@@ -81,7 +79,7 @@ body {
   border: none;
   border-radius: var(--radius-md, 8px);
   color: var(--text-primary, #f0f0f0);
-  font-size: 13px;
+  font-size: var(--text-base);
   font-family: inherit;
   cursor: pointer;
   text-align: left;

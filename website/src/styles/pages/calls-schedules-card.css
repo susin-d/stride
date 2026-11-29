@@ -24,12 +24,12 @@
 }
 
 .eve-header-info strong {
-  font-size: 14px;
+  font-size: var(--text-md);
   color: var(--text-primary, #0a0a0a);
 }
 
 .eve-header-info small {
-  font-size: 12px;
+  font-size: var(--text-sm);
   color: var(--text-muted, #737373);
 }
 
@@ -107,8 +107,8 @@ html.dark-theme .eve-schedule-form {
 }
 
 .eve-schedule-title {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-medium);
   color: var(--text-primary, #0a0a0a);
   white-space: nowrap;
   overflow: hidden;
@@ -119,8 +119,8 @@ html.dark-theme .eve-schedule-form {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 10px;
-  font-weight: 500;
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-normal);
   padding: 2px 6px;
   border-radius: var(--radius-full, 999px);
   background: var(--bg-tertiary, #e5e5e5);
@@ -130,7 +130,7 @@ html.dark-theme .eve-schedule-form {
 
 .eve-schedule-prompt {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--text-sm);
   color: var(--text-muted, #737373);
   white-space: nowrap;
   overflow: hidden;
@@ -141,7 +141,7 @@ html.dark-theme .eve-schedule-form {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
+  font-size: var(--text-xs);
   color: var(--text-tertiary, #a3a3a3);
 }
 

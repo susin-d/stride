@@ -64,8 +64,8 @@
 
 .todo-progress span {
   color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
   white-space: nowrap;
 }
 
@@ -79,8 +79,8 @@
 
 .todo-overdue-flag {
   font-style: normal;
-  font-size: 10px;
-  font-weight: 800;
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-bold);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--color-danger);
@@ -120,8 +120,8 @@
 }
 
 .todo-item-copy > span {
-  font-size: 13px;
-  font-weight: 550;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-medium);
 }
 
 .todo-item-copy small {
@@ -129,7 +129,7 @@
   align-items: center;
   gap: 4px;
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: var(--text-2xs);
 }
 
 .todo-item.completed {
@@ -171,7 +171,7 @@
   color: var(--text-inverse);
   background: var(--bg-card);
   border: 1.5px solid var(--border-heavy);
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   line-height: 1;
   transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), transform var(--transition-fast);

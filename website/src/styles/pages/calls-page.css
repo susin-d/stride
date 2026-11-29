@@ -89,15 +89,15 @@ html.dark-theme .call-screen-stage {
   border-radius: 50%;
   background: var(--color-primary, #171717);
   color: var(--text-inverse, #f4f4f4);
-  font-size: 28px;
-  font-weight: 600;
+  font-size: var(--text-4xl);
+  font-weight: var(--font-weight-medium);
   letter-spacing: 0.02em;
 }
 
 .call-avatar-large {
   width: 104px;
   height: 104px;
-  font-size: 34px;
+  font-size: var(--text-4xl);
 }
 
 .call-state-icon {
@@ -120,32 +120,31 @@ html.dark-theme .call-screen-stage {
   text-align: center;
   background: var(--bg-overlay, rgba(245, 245, 245, 0.94));
   border-top: 1px solid var(--border-color, #e5e5e5);
-  backdrop-filter: blur(6px);
 }
 
 .call-screen-name {
   margin: 0;
-  font-size: 18px;
-  font-weight: 600;
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-medium);
   color: var(--text-primary, #0a0a0a);
 }
 
 .call-screen-status {
   margin: 2px 0 0;
-  font-size: 13px;
+  font-size: var(--text-base);
   color: var(--text-muted, #737373);
 }
 
 .call-screen-error {
   margin: 6px 0 0;
-  font-size: 13px;
+  font-size: var(--text-base);
   color: var(--text-primary, #0a0a0a);
 }
 
 .call-screen-hint {
   margin: 0;
   padding: 12px 18px;
-  font-size: 13px;
+  font-size: var(--text-base);
   text-align: center;
   color: var(--text-muted, #737373);
 }

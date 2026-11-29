@@ -38,25 +38,25 @@
 }
 
 .usage-top-value {
-  font-size: 18px;
-  font-weight: 800;
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-bold);
   color: var(--text-primary);
   line-height: 1;
   letter-spacing: -0.02em;
 }
 
 .usage-top-label {
-  font-size: 11px;
+  font-size: var(--text-xs);
   color: var(--text-secondary);
   margin-top: 6px;
-  font-weight: 500;
+  font-weight: var(--font-weight-normal);
 }
 
 .usage-dark-card,
 .usage-trend-wrap {
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   padding: 16px 18px;
   margin-bottom: 14px;
   box-shadow: var(--shadow-sm);
@@ -71,8 +71,8 @@
 }
 
 .usage-card-title {
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
   color: var(--text-primary);
 }
 
@@ -80,7 +80,7 @@
   display: inline-flex;
   background: var(--bg-secondary);
   border: 1px solid var(--border-color);
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   padding: 3px;
   gap: 2px;
 }
@@ -88,12 +88,12 @@
 .usage-tab {
   height: 24px;
   padding: 0 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   border: none;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
 }
 
@@ -113,7 +113,7 @@
 
 .usage-heatmap-cell {
   aspect-ratio: 1;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: var(--bg-secondary);
   border: 1px solid var(--border-color);
   min-height: 14px;
@@ -133,7 +133,7 @@ html.dark-theme .usage-heatmap-cell.l4 { background: var(--heat-4); border-color
 
 .usage-heatmap-months {
   display: grid;
-  font-size: 11px;
+  font-size: var(--text-xs);
   color: var(--text-secondary);
   margin-top: 10px;
   padding: 0 2px;
@@ -150,8 +150,8 @@ html.dark-theme .usage-heatmap-cell.l4 { background: var(--heat-4); border-color
 }
 
 .usage-time-label {
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
   color: var(--text-primary);
 }
 
@@ -171,9 +171,9 @@ html.dark-theme .usage-heatmap-cell.l4 { background: var(--heat-4); border-color
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--text-sm);
   color: var(--text-secondary);
-  font-weight: 500;
+  font-weight: var(--font-weight-normal);
 }
 
 .usage-legend-dot {
@@ -189,7 +189,7 @@ html.dark-theme .usage-heatmap-cell.l4 { background: var(--heat-4); border-color
 }
 
 .usage-trend-axis {
-  font-size: 10px;
+  font-size: var(--text-2xs);
   fill: var(--text-secondary);
 }
 
@@ -223,13 +223,13 @@ html.dark-theme .usage-heatmap-cell.l4 { background: var(--heat-4); border-color
 }
 
 .usage-donut-total {
-  font-size: 14px;
-  font-weight: 800;
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-bold);
   color: var(--text-primary);
 }
 
 .usage-donut-sub {
-  font-size: 11px;
+  font-size: var(--text-xs);
   color: var(--text-secondary);
 }
 
@@ -259,8 +259,8 @@ html.dark-theme .usage-heatmap-cell.l4 { background: var(--heat-4); border-color
 }
 
 .usage-model-name {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-medium);
   color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
@@ -268,14 +268,14 @@ html.dark-theme .usage-heatmap-cell.l4 { background: var(--heat-4); border-color
 }
 
 .usage-model-tokens {
-  font-size: 12px;
+  font-size: var(--text-sm);
   color: var(--text-secondary);
   margin-top: 2px;
 }
 
 .usage-model-pct {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
   color: var(--text-secondary);
   white-space: nowrap;
 }
@@ -292,12 +292,12 @@ html.dark-theme .usage-heatmap-cell.l4 { background: var(--heat-4); border-color
   gap: 6px;
   height: 28px;
   padding: 0 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--bg-secondary);
   border: 1px solid var(--border-color);
   color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
 }
 
@@ -314,11 +314,11 @@ html.dark-theme .usage-heatmap-cell.l4 { background: var(--heat-4); border-color
   background: var(--tooltip-bg);
   color: var(--tooltip-text);
   border: 1px solid var(--tooltip-border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   padding: 10px 12px;
   box-shadow: 0 8px 24px rgba(0,0,0,0.4);
   min-width: 120px;
-  font-size: 12px;
+  font-size: var(--text-sm);
   line-height: 1.4;
 }
 
@@ -328,7 +328,7 @@ html:not(.dark-theme) .usage-tooltip {
 }
 
 .usage-tooltip-title {
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -344,12 +344,12 @@ html:not(.dark-theme) .usage-tooltip {
 
 .usage-tooltip-line {
   color: var(--tooltip-muted);
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 
 .usage-tooltip-value {
   color: var(--tooltip-text);
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
 }
 
 .usage-trend-point {
@@ -374,13 +374,13 @@ html:not(.dark-theme) .usage-tooltip {
 
 .usage-empty-hint {
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-sm);
   margin-top: 10px;
 }
 
 .usage-error-hint {
   color: var(--color-danger);
-  font-size: 12px;
+  font-size: var(--text-sm);
   margin-top: 8px;
 }
 
@@ -403,15 +403,15 @@ html:not(.dark-theme) .usage-tooltip {
 }
 
 .usage-tooltip-date {
-  font-weight: 700;
-  font-size: 12px;
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--text-sm);
 }
 
 .usage-tooltip-date--spaced { margin-bottom: 6px; }
-.usage-tooltip-series { font-weight: 600; font-size: 12px; }
+.usage-tooltip-series { font-weight: var(--font-weight-medium); font-size: var(--text-sm); }
 
 .usage-tooltip-total {
-  font-size: 11px;
+  font-size: var(--text-xs);
   color: var(--text-muted);
   margin-top: 4px;
 }

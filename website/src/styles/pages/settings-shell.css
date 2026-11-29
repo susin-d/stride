@@ -18,12 +18,12 @@
 }
 
 .settings-source-summary strong {
-  font-size: 14px;
+  font-size: var(--text-md);
 }
 
 .settings-source-summary span {
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--text-base);
   line-height: 1.5;
 }
 
@@ -58,8 +58,8 @@
 
 .section-heading h2 {
   margin: 0 0 6px;
-  font-size: 18px;
-  font-weight: 800;
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-bold);
   color: var(--text-primary);
   letter-spacing: -0.015em;
 }
@@ -67,7 +67,7 @@
 .section-heading p {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--text-base);
   line-height: 1.5;
 }
 
@@ -77,7 +77,7 @@
   overflow: hidden;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   box-shadow: var(--shadow-sm);
 }
 
@@ -135,9 +135,9 @@
   flex: 0 0 auto;
   color: var(--text-inverse);
   background: var(--color-primary);
-  border-radius: 11px;
-  font-size: 16px;
-  font-weight: 800;
+  border-radius: var(--radius-lg);
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-bold);
 }
 
 .workspace-google-mark svg,
@@ -152,8 +152,8 @@
 .coding-settings-header h3,
 .hackathon-source-heading h3 {
   margin: 0 0 3px;
-  font-size: 15px;
-  font-weight: 700;
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-semibold);
   color: var(--text-primary);
 }
 
@@ -162,7 +162,7 @@
 .hackathon-source-heading p {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 
 /* Header Connect / Action Buttons */
@@ -177,8 +177,8 @@
   background: var(--color-primary);
   border: 1px solid var(--color-primary);
   border-radius: var(--radius-md, 8px);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
   cursor: pointer;
   white-space: nowrap;
   transition: all 0.18s ease;
@@ -207,7 +207,7 @@
   background: var(--bg-hover);
   border-bottom: 1px solid var(--border-color);
   color: var(--text-primary);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
 }
 

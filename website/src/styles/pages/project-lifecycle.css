@@ -5,7 +5,7 @@
   padding: var(--layout-card-padding);
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 13px;
+  border-radius: var(--radius-lg);
 }
 
 .project-lifecycle-heading {
@@ -19,15 +19,15 @@
 .project-lifecycle-heading p {
   margin: 0 0 5px;
   color: var(--text-muted);
-  font-size: 9px;
-  font-weight: 700;
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-semibold);
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
 
 .project-lifecycle-heading h2 {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--text-xl);
 }
 
 .project-lifecycle-nav {
@@ -44,7 +44,7 @@
   color: var(--text-primary);
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   transition: all 0.15s ease;
 }
@@ -119,8 +119,8 @@
 }
 
 .project-lifecycle-node-index {
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-semibold);
 }
 
 .project-lifecycle-node.done::before {
@@ -151,8 +151,8 @@
 
 .project-lifecycle-node-label {
   color: var(--text-secondary);
-  font-size: 9px;
-  font-weight: 700;
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-semibold);
   white-space: nowrap;
   text-align: center;
 }
@@ -170,7 +170,7 @@
   padding-top: 14px;
   color: var(--text-secondary);
   border-top: 1px solid var(--border-color);
-  font-size: 11px;
+  font-size: var(--text-xs);
   line-height: 1.55;
 }
 
@@ -205,8 +205,8 @@
 
 .project-grid-phase strong {
   color: var(--text-secondary);
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-semibold);
 }
 
 .project-list-phase {
@@ -219,16 +219,16 @@
 
 .project-list-phase > span {
   color: var(--text-muted);
-  font-size: 8px;
-  font-weight: 700;
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-semibold);
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
 
 .project-list-phase strong {
   color: var(--text-secondary);
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-semibold);
 }
 
 @media (max-width: 1100px) {

@@ -38,7 +38,7 @@
   width: 34px;
   height: 34px;
   flex: 0 0 auto;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--color-primary);
   color: var(--text-inverse);
 }
@@ -50,8 +50,8 @@
 
 .workspace-app-list a strong {
   display: block;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
   color: var(--text-primary);
 }
 
@@ -59,7 +59,7 @@
   display: block;
   margin-top: 2px;
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: var(--text-xs);
 }
 
 .workspace-app-list a svg:last-child {
@@ -79,7 +79,7 @@
 .google-calendar-empty {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--text-base);
   line-height: 1.5;
 }
 
@@ -109,8 +109,8 @@
   border-radius: 50%;
   background: var(--color-primary);
   color: var(--text-inverse);
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-semibold);
   overflow: hidden;
 }
 
@@ -127,7 +127,7 @@
 
 .google-calendar-account strong {
   display: block;
-  font-size: 13px;
+  font-size: var(--text-base);
   color: var(--text-primary);
 }
 
@@ -135,7 +135,7 @@
   display: block;
   margin-top: 2px;
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: var(--text-xs);
 }
 
 .google-calendar-chips {
@@ -150,10 +150,10 @@
   align-items: center;
   gap: 5px;
   padding: 3px 8px;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  font-size: 11px;
+  font-size: var(--text-xs);
   color: var(--text-secondary);
 }
 
@@ -166,7 +166,7 @@
 .google-calendar-remove {
   padding: 7px;
   border: 1px solid var(--border-color);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
@@ -192,11 +192,11 @@
   gap: 7px;
   padding: 8px 14px;
   border: 1px solid var(--border-color);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--bg-card);
   color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   transition: all 0.18s ease;
 }
@@ -219,7 +219,7 @@
 .github-settings-copy p {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--text-base);
   line-height: 1.5;
 }
 
@@ -227,7 +227,7 @@
   display: block;
   margin-top: 10px;
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 
 .ics-upload-button {
@@ -236,11 +236,11 @@
   gap: 7px;
   padding: 8px 14px;
   border: 1px solid var(--border-color);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--bg-card);
   color: var(--text-primary);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   transition: all 0.18s ease;
 }
@@ -256,13 +256,13 @@
   gap: 4px;
   padding: 8px 12px;
   background: var(--bg-secondary);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   margin-bottom: 12px;
 }
 
 .mail-account-select label {
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
   text-transform: uppercase;
   color: var(--text-secondary);
 }
@@ -271,11 +271,11 @@
   width: 100%;
   padding: 6px 8px;
   border: 1px solid var(--border-color);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--bg-card);
   color: var(--text-primary);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
 }
 
@@ -307,15 +307,15 @@
 }
 
 .coding-profile-fields strong {
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
   color: var(--text-primary);
 }
 
 .coding-profile-fields small {
   margin-top: 2px;
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: var(--text-xs);
 }
 
 .coding-profile-fields input {
@@ -326,7 +326,7 @@
   background: var(--bg-card, #ffffff);
   color: var(--text-primary);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-base);
   transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
@@ -345,7 +345,7 @@
   background: var(--bg-card, #ffffff);
   color: var(--text-primary);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-base);
   transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
@@ -367,7 +367,7 @@
   align-items: center;
   gap: 8px;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--text-base);
 }
 
 .gmail-accounts-list {
@@ -400,8 +400,8 @@
   justify-content: center;
   background: var(--color-primary);
   color: var(--text-inverse);
-  font-weight: 700;
-  font-size: 14px;
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--text-md);
 }
 
 .gmail-account-info {
@@ -413,13 +413,13 @@
 }
 
 .gmail-account-name {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-medium);
   color: var(--text-primary);
 }
 
 .gmail-account-email {
-  font-size: 12px;
+  font-size: var(--text-sm);
   color: var(--text-secondary);
   overflow: hidden;
   text-overflow: ellipsis;

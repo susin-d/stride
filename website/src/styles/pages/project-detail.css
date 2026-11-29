@@ -15,7 +15,7 @@
   flex: 0 0 auto;
   color: var(--text-inverse);
   background: var(--color-primary);
-  border-radius: 13px;
+  border-radius: var(--radius-lg);
 }
 
 .project-page-heading > div:nth-child(2) {
@@ -62,10 +62,10 @@
   color: var(--text-primary);
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   text-decoration: none;
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-semibold);
 }
 
 .project-edit-button {
@@ -98,7 +98,7 @@
   padding: var(--layout-card-padding);
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 13px;
+  border-radius: var(--radius-lg);
 }
 
 .project-overview-heading {
@@ -112,15 +112,15 @@
 .project-card-label {
   margin: 0 0 5px;
   color: var(--text-muted);
-  font-size: 9px;
-  font-weight: 700;
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-semibold);
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
 
 .project-overview-heading h2 {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--text-xl);
 }
 
 .project-page-progress {
@@ -144,11 +144,11 @@
 
 .project-page-details span {
   color: var(--text-secondary);
-  font-size: 10px;
+  font-size: var(--text-2xs);
 }
 
 .project-page-details strong {
-  font-size: 10px;
+  font-size: var(--text-2xs);
 }
 
 .project-tech-card {
@@ -166,9 +166,9 @@
   padding: 7px 10px;
   color: var(--text-primary);
   background: var(--bg-tertiary);
-  border-radius: 7px;
-  font-size: 10px;
-  font-weight: 650;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-medium);
 }
 
 .project-page-tags .project-no-technologies {
@@ -192,8 +192,8 @@
   display: grid;
   gap: 6px;
   color: var(--text-secondary);
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-semibold);
 }
 
 .project-edit-form input,
@@ -204,10 +204,10 @@
   color: var(--text-primary);
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   outline: 0;
   font: inherit;
-  font-weight: 500;
+  font-weight: var(--font-weight-normal);
 }
 
 .project-edit-form input:focus,

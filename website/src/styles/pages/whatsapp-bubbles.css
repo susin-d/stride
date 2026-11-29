@@ -47,7 +47,7 @@
   position: absolute;
   background: var(--menu-surface);
   border: 1px solid rgba(25, 25, 25, 0.12);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   padding: 10px 8px;
   min-width: 220px;
   width: max-content;
@@ -82,7 +82,7 @@
   justify-content: space-between;
   padding: 6px 8px;
   background: var(--bg-primary, #0a0a0a);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   margin-bottom: 2px;
 }
 
@@ -92,7 +92,7 @@
   font-size: 1.05rem;
   padding: 3px 4px;
   cursor: pointer;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   transition: transform 0.1s ease, background 0.1s ease;
 }
 
@@ -110,9 +110,9 @@
   border: none;
   color: var(--menu-text);
   font-size: 0.9375rem;
-  font-weight: 500;
+  font-weight: var(--font-weight-normal);
   text-align: left;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   cursor: pointer;
   transition: background 0.12s ease, color 0.12s ease;
 }
@@ -139,7 +139,7 @@
 }
 
 .whatsapp-context-item.eve-action {
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
   border-top: 1px solid rgba(25, 25, 25, 0.12);
   margin-top: 4px;
   padding-top: 10px;
@@ -154,7 +154,7 @@
   padding: 6px 8px;
   background: rgba(0, 0, 0, 0.2);
   border-left: 3px solid var(--text-primary, #ffffff);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   margin-bottom: 6px;
   font-size: 0.78rem;
   max-width: 100%;
@@ -176,7 +176,7 @@
 }
 
 .whatsapp-quoted-sender {
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
   display: block;
   margin-bottom: 2px;
   font-size: 0.75rem;
@@ -195,7 +195,7 @@
 }
 
 .whatsapp-quoted-media-tag {
-  font-weight: 500;
+  font-weight: var(--font-weight-normal);
   opacity: 0.9;
 }
 
@@ -205,7 +205,7 @@
   height: 44px;
   min-width: 44px;
   min-height: 44px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   overflow: hidden;
   background: rgba(0, 0, 0, 0.3);
   display: flex;
@@ -251,7 +251,7 @@
 
 .whatsapp-replying-title {
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
   color: var(--text-primary, #ffffff);
   display: block;
 }
@@ -279,7 +279,7 @@
 
 .whatsapp-media-preview-container {
   margin-bottom: 6px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   overflow: hidden;
   max-width: 340px;
   width: fit-content;
@@ -296,7 +296,7 @@
   max-height: 380px;
   object-fit: contain;
   display: block;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   image-rendering: auto;
 }
 
@@ -307,9 +307,9 @@
   background: rgba(0, 0, 0, 0.75);
   color: var(--on-fill);
   font-size: 0.68rem;
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
   padding: 2px 6px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   letter-spacing: 0.05em;
   border: 1px solid rgba(255, 255, 255, 0.2);
 }
@@ -335,7 +335,7 @@
   gap: 8px;
   padding: 10px 14px;
   background: rgba(0, 0, 0, 0.2);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   font-size: 0.8125rem;
   color: var(--text-secondary, #a3a3a3);
 }
@@ -354,7 +354,7 @@
 
 .whatsapp-sender-name {
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
   margin-bottom: 4px;
   letter-spacing: 0.01em;
   opacity: 0.9;

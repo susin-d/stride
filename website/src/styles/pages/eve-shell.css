@@ -58,7 +58,7 @@
 
 .eve-header-info strong {
   font-size: 1rem;
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
   color: var(--text-primary, #ffffff);
   letter-spacing: -0.01em;
 }
@@ -152,7 +152,7 @@
 
 .eve-nav-title {
   font-size: 0.85rem;
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
   color: var(--text-primary, #ffffff);
   white-space: nowrap;
 }
@@ -178,12 +178,12 @@
   min-width: 20px;
   height: 20px;
   padding: 0 5px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--bg-tertiary, #171717);
   border: 1px solid var(--border-color, #262626);
   color: var(--text-primary, #ffffff);
   font-size: 0.7rem;
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
 }
 
 .eve-nav-live-dot {
