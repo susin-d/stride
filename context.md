@@ -1,13 +1,13 @@
 # Stride Context
 
 Living snapshot for AI agents. `AGENTS.md` holds permanent rules; this file holds the **current state**. See `CHANGELOG.md` for history and `PROJECT_MAP.md` for the file index.
-Last updated: 2026-11-25 — Global UI/UX audit & deslop: added canonical PageHeader, wired mobile drawer trigger, deduplicated sidebar toggle, fixed primitive prop mismatches, and unified pages on shared components (ADR 0077).
+Last updated: 2026-11-30 — Pivoted Stride to an AI Timetable & Task Scheduler (`/app/scheduler`, `/app/sources`, unified intake, connectors, two-way Google Calendar opt-in) and updated the Editorial Broadsheet landing page (ADRs 0081, 0082).
 
 ## Contents
 1. [Overview](#1-overview) · 2. [Repository structure](#2-repository-structure) · 3. [Backend](#4-backend) · 4. [Frontend](#4-frontend) · 5. [Design system](#5-design-system) · 6. [Current snapshot](#6-current-snapshot) · 7. [Limitations](#7-limitations) · 8. [Verification](#8-verification)
 
 ## 1. Overview
-Personal productivity workspace: projects, jobs, tasks, documents, code workspace, calendars, email, WhatsApp, hackathons, competitive programming, and EVE AI assistant.
+AI timetable & task scheduler uniting all user sources (Gmail, WhatsApp, Google Calendar & ICS feeds, Google Chat, Call transcripts, Quick Drop text/PDF/image/ICS, Notion/Slack/Discord/Webhooks) with Stride's integrated workspace modules (projects, jobs, tasks, documents, code IDE, hackathons, competitive programming, and EVE AI assistant).
 
 - **Frontend** (`/website`): React 19 + Vite + Vanilla CSS (monochrome semantic tokens, two modes — White and Dark, ADR 0057) + Monaco Editor. Docker multi-stage + Nginx. `vite define __APP_VERSION__` + updaters (`updatesApi`, `desktopUpdater`, `androidUpdater`, `otaUpdater`, `useAutoUpdater`, `UpdateBanner`, `UpdateSection` in Settings).
 - **Backend** (`/server`): FastAPI + Supabase PostgreSQL 16 + pgvector + Async SQLAlchemy 2.0. Mount `server/static/updates` at `/updates` (StaticFiles) + `/api/v1/updates` (check/latest/android/ota).

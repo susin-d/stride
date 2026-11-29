@@ -33,3 +33,49 @@ def handle_delete_eve_schedule(database: SqlClient, user_id: str, arguments: dic
     if not deleted:
         raise ValueError("Schedule not found.")
     return {"message": "Schedule deleted."}, None, {"type": "refresh_eve_schedules"}
+
+
+def handle_plan_timetable(database: SqlClient, user_id: str, arguments: dict) -> tuple[dict, str | None, None]:
+    from app.schemas.scheduler import AutoPlanRequest
+    from app.services.scheduler import plan_schedule
+
+    req = AutoPlanRequest(
+        start_date=arguments.get("start_date"),
+        days=int(arguments.get("days") or 7),
+        dry_run=bool(arguments.get("dry_run", False)),
+    )
+    result = plan_schedule(database, user_id, req)
+    return result.model_dump(mode="json"), None if req.dry_run else "todos", None
+
+
+def handle_rebalance_timetable(database: SqlClient, user_id: str, arguments: dict) -> tuple[dict, str, None]:
+    from app.services.scheduler import rebalance_schedule
+
+    result = rebalance_schedule(database, user_id, days=int(arguments.get("days") or 7))
+    return result.model_dump(mode="json"), "todos", None
+
+
+def handle_find_free_slots(database: SqlClient, user_id: str, arguments: dict) -> tuple[dict, None, None]:
+    from datetime import date, datetime, time, timedelta, timezone
+    from app.repositories import timetable as timetable_repo
+    from app.services.scheduler import expand_recurring_blocks, find_free_slots, parse_dt
+
+    target_day = date.fromisoformat(arguments["date"]) if arguments.get("date") else datetime.now(timezone.utc).date()
+    win_start = datetime.combine(target_day, time(0, 0), tzinfo=timezone.utc)
+    win_end = win_start + timedelta(days=1)
+    blocks = expand_recurring_blocks(
+        timetable_repo.list_blocks(database, user_id, win_start, win_end),
+        win_start,
+        win_end,
+    )
+    busy = []
+    for blk in blocks:
+        s, e = parse_dt(blk.get("start_at")), parse_dt(blk.get("end_at"))
+        if s and e and e > s:
+            busy.append((s, e))
+    prefs = timetable_repo.get_preferences(database, user_id)
+    slots = find_free_slots(busy, target_day, prefs, min_minutes=15)
+    return {
+        "date": target_day.isoformat(),
+        "free_slots": [{"start_at": s.isoformat(), "end_at": e.isoformat()} for s, e in slots],
+    }, None, None

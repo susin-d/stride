@@ -81,7 +81,7 @@
 | [0067](0067-codebase-deslop-and-modularization.md) | Codebase deslop & modularization — dead-code removal, backend/frontend/Go package splits, layering fixes | Accepted | 2026-11-24 |
 | [0068](0068-eve-panel-inline-push-layout.md) | Eve panel: inline push layout with drag resize — panel moved from portal overlay to flex sibling, resizable, width persisted | Accepted | 2026-11-25 |
 | [0069](0069-void-theme.md) | Void theme (pure monochrome obsidian palette sampled from reference IDE interface) | Accepted | 2026-11-25 |
-| [0070](0070-schedulable-email-webhook-and-mail-redesign.md) | Schedulable email webhook and Mail redesign from Gmail OAuth to Calendar/Todo/Eve Scheduler | Accepted | 2026-11-25 |
+| [0070](0070-schedulable-email-webhook-and-mail-redesign.md) | Schedulable email webhook and Mail redesign from Gmail OAuth to Calendar/Todo/Eve Scheduler | Superseded by 0079 | 2026-11-25 |
 | [0071](0071-whatsapp-webhook-auto-scheduling.md) | WhatsApp webhook auto-scheduling and notifications — background AI extraction to Todo/Jobs/Hackathons/Eve Schedules | Accepted | 2026-11-25 |
 | [0072](0072-remove-dead-twilio-gather-routes.md) | Remove dead Twilio gather/TwiML routes superseded by ConversationRelay | Accepted | 2026-11-25 |
 | [0073](0073-remove-unified-models-routes.md) | Remove unused `/models/*` unified model discovery routes | Accepted | 2026-11-25 |
@@ -89,6 +89,11 @@
 | [0075](0075-landing-editorial-broadsheet-redesign.md) | Editorial Broadsheet landing page redesign (White + Dark monochrome, Inter + JetBrains Mono, 6-section Swiss grid) | Accepted | 2026-11-25 |
 | [0076](0076-unify-eve-site-wide-remove-workspace-agent.md) | Remove Workspace-only Eve Agent panel and unify global Eve with site-wide context, actions, and workspace tools | Accepted | 2026-11-25 |
 | [0077](0077-unified-ui-shell-page-header-and-primitives.md) | Unified UI shell, PageHeader, and shared primitives (global audit & deslop) | Accepted | 2026-11-25 |
+| [0078](0078-notification-sql-persistence-and-cleanup.md) | Notification SQL persistence, device tokens, and cleanup | Accepted | 2026-11-25 |
+| [0079](0079-gmail-oauth-integration.md) | Gmail OAuth integration replacing schedulable email webhook | Accepted | 2026-11-29 |
+| [0080](0080-void-framed-ide-shell-and-neumorphism.md) | Void framed IDE shell and dark monochrome neumorphism | Accepted | 2026-11-30 |
+| [0081](0081-ai-scheduler-timetable-and-intake-architecture.md) | AI Scheduler, timetable engine, unified multi-source intake, and connectors | Accepted | 2026-11-30 |
+| [0082](0082-landing-ai-scheduler-broadsheet-reposition.md) | Editorial Broadsheet landing page reposition for AI Scheduler | Accepted | 2026-11-30 |
 | [0058](0058-dashboard-overview-aggregate.md) | Dashboard overview aggregate endpoint | Accepted (renumbered from 0053 — duplicate number) | 2026-09-11 |
 
 ## How to add a new ADR

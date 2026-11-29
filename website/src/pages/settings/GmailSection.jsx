@@ -1,62 +1,121 @@
-import { useEffect, useState } from 'react'
-import { Check, Copy, Mail } from 'lucide-react'
-import { SettingsCard } from '../../components/ui'
-import { getSchedulableWebhookInfo } from '../../lib/schedulableMailApi'
-import { API_URL } from '../../lib/request'
-
-function buildWebhookUrl(endpointPath = '/api/webhooks/schedulable-email') {
-  const base = (API_URL || '').replace(/\/api\/v1\/?$/, '')
-  if (base.startsWith('http')) {
-    return `${base}${endpointPath}`
-  }
-  return `${window.location.origin}${endpointPath}`
-}
+import { useCallback, useEffect, useState } from 'react'
+import { Loader2, Mail, Unlink } from 'lucide-react'
+import { Alert, SettingsCard } from '../../components/ui'
+import { beginGmailOAuth, disconnectGmail, getGmailAccounts } from '../../lib/gmailApi'
 
 export function GmailSection() {
-  const [info, setInfo] = useState({ endpoint: '/api/webhooks/schedulable-email', secret_configured: false })
-  const [copied, setCopied] = useState(false)
+  const [accounts, setAccounts] = useState(null) // null = loading
+  const [connecting, setConnecting] = useState(false)
+  const [disconnecting, setDisconnecting] = useState(false)
+  const [error, setError] = useState('')
 
-  useEffect(() => {
-    getSchedulableWebhookInfo()
-      .then((data) => {
-        if (data?.endpoint) setInfo(data)
-      })
-      .catch(() => {})
+  const loadAccounts = useCallback(async () => {
+    setAccounts(null)
+    setError('')
+    try {
+      const data = await getGmailAccounts()
+      setAccounts(data?.accounts || [])
+    } catch {
+      setAccounts([])
+    }
   }, [])
 
-  const fullUrl = buildWebhookUrl(info.endpoint)
+  useEffect(() => { loadAccounts() }, [loadAccounts])
 
-  const handleCopy = async () => {
+  const handleConnect = async () => {
+    setConnecting(true)
+    setError('')
     try {
-      await navigator.clipboard.writeText(fullUrl)
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 1800)
-    } catch {
-      // Ignore clipboard failures in restricted environments
+      await beginGmailOAuth()
+      await loadAccounts()
+    } catch (err) {
+      setError(err.message || 'Could not connect Gmail.')
+    } finally {
+      setConnecting(false)
     }
   }
 
+  const handleDisconnect = async (accountId) => {
+    setDisconnecting(true)
+    setError('')
+    try {
+      await disconnectGmail(accountId)
+      await loadAccounts()
+    } catch (err) {
+      setError(err.message || 'Could not disconnect Gmail.')
+    } finally {
+      setDisconnecting(false)
+    }
+  }
+
+  const isLoading = accounts === null
+  const connected = accounts && accounts.length > 0
+
   return (
     <SettingsCard
-      icon={Mail}
-      title="Email Scheduler Webhook"
-      description="Receive schedulable emails from Google Workspace Studio for Calendar, Todo, and Eve Scheduler (no Gmail OAuth required)."
+      icon={<Mail size={19} />}
+      title="Gmail"
+      description="Connect your Gmail account to read, reply, archive, and schedule emails directly in Stride."
     >
-      <div className="integration-webhook-summary">
-        <div className="integration-webhook-row">
-          <span className="integration-webhook-label">POST Endpoint</span>
-          <code className="integration-webhook-url">{fullUrl}</code>
-          <button type="button" className="secondary-button" onClick={handleCopy}>
-            {copied ? <Check size={14} /> : <Copy size={14} />}
-            {copied ? 'Copied' : 'Copy'}
+      {error && <Alert variant="error" title="Gmail Error">{error}</Alert>}
+
+      {isLoading ? (
+        <div className="settings-loading-row">
+          <Loader2 size={16} className="mail-spin" />
+          <span>Checking connection…</span>
+        </div>
+      ) : connected ? (
+        <div className="gmail-accounts-list">
+          {accounts.map((account) => (
+            <div key={account.id} className="gmail-account-row">
+              {account.avatar_url ? (
+                <img
+                  src={account.avatar_url}
+                  alt={account.name || account.email}
+                  className="gmail-account-avatar"
+                />
+              ) : (
+                <div className="gmail-account-avatar gmail-account-avatar--placeholder">
+                  {(account.name || account.email || '?').charAt(0).toUpperCase()}
+                </div>
+              )}
+              <div className="gmail-account-info">
+                {account.name && <span className="gmail-account-name">{account.name}</span>}
+                <span className="gmail-account-email">{account.email}</span>
+              </div>
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => handleDisconnect(account.id)}
+                disabled={disconnecting}
+                title="Disconnect"
+              >
+                {disconnecting ? <Loader2 size={14} className="mail-spin" /> : <Unlink size={14} />}
+                Disconnect
+              </button>
+            </div>
+          ))}
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={handleConnect}
+            disabled={connecting}
+          >
+            {connecting ? <Loader2 size={14} className="mail-spin" /> : <Mail size={14} />}
+            {connecting ? 'Connecting…' : 'Add another account'}
           </button>
         </div>
-        <p className="integration-webhook-hint">
-          {info.secret_configured
-            ? 'X-Webhook-Secret header verification is enabled.'
-            : 'Optional X-Webhook-Secret header verification is currently disabled (WEBHOOK_SECRET unset).'}
-        </p>
-      </div>
+      ) : (
+        <button
+          type="button"
+          className="primary-button"
+          onClick={handleConnect}
+          disabled={connecting}
+        >
+          {connecting ? <Loader2 size={15} className="mail-spin" /> : <Mail size={15} />}
+          {connecting ? 'Connecting…' : 'Connect Gmail'}
+        </button>
+      )}
     </SettingsCard>
   )
 }

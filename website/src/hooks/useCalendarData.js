@@ -49,7 +49,6 @@ export function useCalendarData({
     let timer
 
     const syncReminders = () => {
-      if (document.hidden) return
       const generated = buildCalendarReminders(calendarEventIndex)
       const activeReminderIds = new Set(generated.map((reminder) => reminder.id))
       const newHourlyReminders = generated.filter(

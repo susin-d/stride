@@ -16,7 +16,7 @@ export function FAQ({ onNavigate }) {
               The fine print.
             </h2>
             <p className="bs-lead">
-              Straight answers on integrations, privacy, and how Eve operates.
+              Straight answers on multi-source intake, triage control, Google sync, and privacy.
             </p>
           </div>
           <span className="bs-section-meta">05 / QUESTIONS</span>

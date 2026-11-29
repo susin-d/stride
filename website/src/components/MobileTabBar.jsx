@@ -1,7 +1,7 @@
 import { Bot, LayoutDashboard, Search, UserRound } from 'lucide-react'
 
 const TABS = [
-  { id: 'dashboard', label: 'Home', icon: LayoutDashboard },
+  { id: 'scheduler', label: 'Home', icon: LayoutDashboard },
   { id: '__search', label: 'Search', icon: Search },
   { id: 'eve', label: 'Eve', icon: Bot },
   { id: 'profile', label: 'You', icon: UserRound },

@@ -65,6 +65,8 @@ Routes are `/app/<page>` (router `hooks/useRouter.js`, page ids in `appPages.jsx
 | `/login` | AuthPage | Login / signup / forgot password |
 | `/onboarding` | OnboardingPage | First-run setup |
 | `/privacy`, `/terms` | Legal pages | Public |
+| `/app/scheduler` | SchedulerPage | Default Home: Day/Week hourly timetable, AI Auto-Plan, Task Queue, Triage Inbox & Quick Drop |
+| `/app/sources` | SourcesPage | Connected channels, ICS feeds, Notion/Slack/Discord & signed webhooks |
 | `/app/dashboard` | DashboardPage | Editorial Bento layout via `dashboardConfig`, pulse summary, inline TodoWidget |
 | `/app/projects`, `/app/projects/:id` | ProjectsPage → ProjectDetailPage | Lifecycle phases |
 | `/app/jobs` | JobsPage | Application timeline chart |
@@ -76,7 +78,7 @@ Routes are `/app/<page>` (router `hooks/useRouter.js`, page ids in `appPages.jsx
 | `/app/compete` | CompetePage | Contests + coding stats (`stats`/`competitive-coding` resolve to its tabs) |
 | `/app/calls` | CallsPage | WebRTC + Twilio PSTN |
 | `/app/whatsapp` | WhatsAppPage | Chat list + conversation |
-| `/app/mails` | MailsPage | Google Workspace Studio schedulable mail queue |
+| `/app/mails` | MailsPage | Gmail OAuth inbox client + Calendar/Todo/Eve scheduling |
 | `/app/chats` | ChatsPage | Team chats |
 | `/app/contacts` | ContactsPage | → `contacts/` package |
 | `/app/calendar` | CalendarPage | Google Calendar + ICS imports |
@@ -93,6 +95,8 @@ One file per backend feature, all use `apiRequest()` from `request.js`:
 | Client | Backend Feature |
 |--------|----------------|
 | `eveApi.js` | EVE chat, streaming, memories, voice, schedules |
+| `schedulerApi.js` | AI timetable blocks, auto-plan, rebalance, intake triage & Quick Drop |
+| `sourcesApi.js` | External scheduler source connectors & webhooks |
 | `callsApi.js` | Calls (in-app + Twilio) |
 | `callsSocket.js` | `/ws/calls` WebSocket |
 | `whatsappApi.js` | WhatsApp CRUD |
@@ -102,7 +106,7 @@ One file per backend feature, all use `apiRequest()` from `request.js`:
 | `todosApi.js` | Todos |
 | `documentsApi.js` | Documents |
 | `contactsApi.js` | Contacts |
-| `schedulableMailApi.js` | Schedulable mail & webhook info |
+| `gmailApi.js` | Gmail OAuth inbox, send, modify, labels & scheduling |
 | `googleCalendar.js` | Google Calendar |
 | `googleContacts.js` | Google Contacts |
 | `googleDriveApi.js` | Google Drive |

@@ -51,6 +51,11 @@ _TIMESTAMP_KEYS = {
     "ends_at",
     "execute_at",
     "next_run_at",
+    "scheduled_start",
+    "scheduled_end",
+    "start_at",
+    "end_at",
+    "last_synced_at",
 }
 
 

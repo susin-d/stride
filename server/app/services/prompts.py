@@ -227,6 +227,9 @@ SCHEDULE_DESCRIPTIONS = {
     "trigger_eve_call.phone_number": "E.164 phone number required when provider is twilio, e.g. +14155551234",
     "make_twilio_call.phone_number": "E.164 destination, e.g. +14155551234",
     "make_twilio_call.message": "Text to speak when answered",
+    "plan_timetable": "Auto-schedule unscheduled todos into open timetable slots respecting working hours, priorities, and buffers. Set dry_run=true to preview before applying.",
+    "rebalance_timetable": "Rebalance overdue or conflicted unlocked tasks into the next open timetable slots.",
+    "find_free_slots": "List available open time slots for a target date (YYYY-MM-DD) within the user's working hours.",
 }
 
 # --- SEARCH (services/eve/tools/search.py) ---
@@ -338,3 +341,30 @@ WORKSPACE_DESCRIPTIONS = {
     "restore_workspace_record": "Restore a soft-deleted workspace record owned by the current user within the 7-day retention period.",
     "bulk_update_records": "Update several records of the same resource. Use only after the user clearly specifies the changes.",
 }
+
+
+def unified_schedule_intake_prompt(
+    *,
+    source: str,
+    source_label: str,
+    current_date_iso: str,
+    max_items: int = 8,
+) -> str:
+    """System prompt for unified multi-source schedule & todo extraction."""
+    return (
+        "You extract actionable tasks, timetable events, deadlines, and reminders from user inputs.\n"
+        f"Current UTC date: {current_date_iso}.\n"
+        f"Source: {source} ({source_label}).\n"
+        f"Return ONLY valid JSON: {{\"items\": [...]}} with at most {max_items} items.\n"
+        "Each item object must use these fields:\n"
+        '- "proposed_kind": one of "todo", "timetable_block", "eve_schedule", "job", "hackathon"\n'
+        '- "title": concise action/event title (max 200 chars)\n'
+        '- "notes": short context or empty string\n'
+        '- "due_date": optional "YYYY-MM-DD" string or null\n'
+        '- "start_at": optional ISO-8601 datetime string (when a specific time/slot is stated) or null\n'
+        '- "end_at": optional ISO-8601 datetime string or null\n'
+        '- "duration_minutes": integer 15..240 (default 30)\n'
+        '- "priority": one of "low", "medium", "high", "urgent"\n'
+        '- "confidence": float 0.0..1.0\n'
+        "If nothing actionable or schedulable exists, return {\"items\": []}."
+    )

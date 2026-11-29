@@ -35,12 +35,9 @@ export const ENABLED_PLATFORMS_KEY = 'stride-enabled-contest-platforms'
 export const UPDATE_DISMISS_PREFIX = 'stride:update:dismissed:'
 export const OTA_BUNDLE_KEY = 'stride:ota:bundleId'
 
-export const GMAIL_SESSION_KEY = 'stride-gmail-authorization-v2'
-export const GMAIL_ACCOUNTS_KEY = 'stride-gmail-accounts-v2'
-export const GMAIL_CONNECTED_KEY = 'stride-gmail-connected'
-
 export const CALENDAR_VIEW_KEY = 'stride.calendar.view'
 export const CALENDAR_FOCUS_KEY = 'stride.calendar-focus'
+export const SCHEDULER_VIEW_KEY = 'stride.scheduler.view'
 
 export const ACTIVE_WORKSPACE_KEY = 'stride.workspace.active_id'
 export const BROWSER_URL_BASE = 'stride.workspace.browser-url'

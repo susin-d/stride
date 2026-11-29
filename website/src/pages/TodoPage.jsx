@@ -1,14 +1,16 @@
 import "../styles/pages/todo.css"
 import { useEffect, useMemo, useState } from 'react'
-import { CalendarDays, Check, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { CalendarDays, Check, Clock3, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import { createTodo, deleteTodo, updateTodo } from '../lib/todosApi'
-import { Alert, ConfirmDialog, EmptyState, FilterBar, FilterPills, Modal, SearchBar } from '../components/ui'
+import { Alert, ConfirmDialog, CustomDropdown, EmptyState, FilterBar, FilterPills, Modal, SearchBar } from '../components/ui'
 import { usePersistentState } from '../hooks/usePersistentState'
 import { TODO_FILTER_KEY } from '../lib/storageKeys'
 
 export function TodoPage({ tasks, setTasks, createIntent }) {
   const [newTask, setNewTask] = useState('')
   const [dueDate, setDueDate] = useState('')
+  const [priority, setPriority] = useState('medium')
+  const [durationMinutes, setDurationMinutes] = useState('30')
   const [searchQuery, setSearchQuery] = useState('')
   const [filter, setFilter] = usePersistentState(TODO_FILTER_KEY, 'all')
   const [taskFormOpen, setTaskFormOpen] = useState(false)
@@ -52,10 +54,17 @@ export function TodoPage({ tasks, setTasks, createIntent }) {
     setTaskSaving(true)
     setTaskError('')
     try {
-      const created = await createTodo({ title, dueDate })
+      const created = await createTodo({
+        title,
+        dueDate,
+        priority,
+        durationMinutes: Number(durationMinutes) || 30,
+      })
       setTasks((current) => [created, ...current])
       setNewTask('')
       setDueDate('')
+      setPriority('medium')
+      setDurationMinutes('30')
       setTaskFormOpen(false)
     } catch (error) {
       setTaskError(error.message)
@@ -197,6 +206,10 @@ export function TodoPage({ tasks, setTasks, createIntent }) {
               <div className="todo-item-copy">
                 <span>{task.title}</span>
                 {isOverdue(task) && <em className="todo-overdue-flag">Overdue</em>}
+                  <small>
+                    <Clock3 size={12} />
+                    {task.durationMinutes || 30}m · {task.priority || 'medium'}
+                  </small>
                 {task.dueDate && (
                   <small>
                     <CalendarDays size={12} />
@@ -281,6 +294,33 @@ export function TodoPage({ tasks, setTasks, createIntent }) {
             onChange={(event) => setDueDate(event.target.value)}
             disabled={taskSaving}
           />
+          <label>Priority &amp; Duration</label>
+          <div className="todo-modal-actions">
+            <CustomDropdown
+              value={priority}
+              onChange={setPriority}
+              ariaLabel="Priority"
+              options={[
+                { value: 'urgent', label: 'Urgent' },
+                { value: 'high', label: 'High' },
+                { value: 'medium', label: 'Medium' },
+                { value: 'low', label: 'Low' },
+              ]}
+            />
+            <CustomDropdown
+              value={durationMinutes}
+              onChange={setDurationMinutes}
+              ariaLabel="Duration"
+              options={[
+                { value: '15', label: '15 min' },
+                { value: '30', label: '30 min' },
+                { value: '45', label: '45 min' },
+                { value: '60', label: '1 hour' },
+                { value: '90', label: '1.5 hours' },
+                { value: '120', label: '2 hours' },
+              ]}
+            />
+          </div>
           {taskError && (
             <Alert variant="error" onDismiss={() => setTaskError('')}>
               {taskError}

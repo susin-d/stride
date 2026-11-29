@@ -1,0 +1,198 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   Stride Void — Framed Obsidian IDE Shell & Dark Monochrome Neumorphism
+   Loaded after glassmorphism.css so Void's flat outer shell, inset rounded
+   canvas, and tactile neumorphic surfaces override frosted-glass defaults.
+   ───────────────────────────────────────────────────────────────────────────── */
+
+/* ── 1. Outer Shell, Flat Topbar & Sidebar ───────────────────────────────── */
+
+html.void-theme .app-shell {
+  background: var(--void-shell-bg);
+}
+
+html.void-theme .topbar {
+  background: var(--void-shell-bg);
+  border-bottom-color: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+
+html.void-theme .sidebar {
+  background: var(--void-shell-bg);
+  border-right-color: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+
+html.void-theme .sidebar.expanded {
+  background: var(--void-shell-bg);
+  box-shadow: 12px 0 32px rgba(0, 0, 0, 0.62);
+}
+
+html.void-theme .sidebar.is-previewing {
+  border-right: 1px solid var(--border-color);
+}
+
+/* ── 2. Framed Rounded Main Canvas (Desktop) ─────────────────────────────── */
+
+@media (min-width: 901px) {
+  html.void-theme .app-body {
+    margin: 0 10px 10px 0;
+    background: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--void-canvas-radius);
+    box-shadow:
+      inset 0 2px 10px rgba(0, 0, 0, 0.65),
+      0 1px 0 rgba(255, 255, 255, 0.03);
+  }
+}
+
+/* ── 3. Neumorphic Sidebar Navigation Pills ──────────────────────────────── */
+
+html.void-theme .nav-item {
+  border: 1px solid transparent;
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    transform var(--transition-fast),
+    color var(--transition-fast);
+}
+
+html.void-theme .nav-item:hover {
+  background: #1d1d1d;
+  border-color: rgba(255, 255, 255, 0.04);
+  color: var(--text-primary);
+}
+
+html.void-theme .nav-item.active {
+  background: var(--neu-surface-pill);
+  border-color: rgba(255, 255, 255, 0.07);
+  color: var(--text-primary);
+  box-shadow: var(--neu-shadow-pill);
+}
+
+html.void-theme .nav-item.active:hover {
+  background: var(--neu-surface-pill);
+  color: var(--text-primary);
+}
+
+html.void-theme .nav-item.active svg {
+  color: var(--text-primary);
+}
+
+html.void-theme .nav-item:active {
+  box-shadow: var(--neu-shadow-inset);
+}
+
+/* ── 4. Neumorphic Cards, Modals & Composer Surfaces ─────────────────────── */
+
+html.void-theme .card,
+html.void-theme .profile-card,
+html.void-theme .hackathon-source-settings,
+html.void-theme .project-overview-card,
+html.void-theme .workspace-settings-card,
+html.void-theme .coding-settings-card,
+html.void-theme .settings-card,
+html.void-theme .metric-card,
+html.void-theme .empty-state {
+  background: var(--neu-surface-raised);
+  border-color: var(--neu-rim);
+  box-shadow: var(--neu-shadow-raised);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html.void-theme .card:hover,
+html.void-theme .metric-card:hover {
+  border-color: rgba(255, 255, 255, 0.09);
+  box-shadow: var(--neu-shadow-lifted);
+}
+
+html.void-theme .eve-composer {
+  background: transparent;
+  border-top-color: var(--border-light);
+}
+
+html.void-theme .eve-composer-field {
+  background: var(--neu-surface-raised);
+  border-color: rgba(255, 255, 255, 0.07);
+  box-shadow: var(--neu-shadow-raised);
+}
+
+html.void-theme .eve-composer-field:focus-within {
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow:
+    var(--neu-shadow-lifted),
+    var(--shadow-focus);
+}
+
+/* ── 5. Recessed Neumorphic Inputs & Search Wells ────────────────────────── */
+
+html.void-theme input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html.void-theme textarea:not(.eve-composer textarea),
+html.void-theme select,
+html.void-theme .search-bar {
+  background: var(--neu-surface-well);
+  border-color: rgba(255, 255, 255, 0.06);
+  box-shadow: var(--neu-shadow-inset);
+}
+
+html.void-theme input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+html.void-theme textarea:not(.eve-composer textarea):focus,
+html.void-theme select:focus,
+html.void-theme .search-bar:focus-within {
+  background: #080808;
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow:
+    var(--neu-shadow-inset),
+    var(--shadow-focus);
+}
+
+/* ── 6. Tactile Neumorphic Buttons & Filter Pills ────────────────────────── */
+
+html.void-theme .primary-button {
+  background: var(--color-primary);
+  color: var(--on-fill);
+  border-color: var(--color-primary);
+  box-shadow:
+    0 4px 14px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+html.void-theme .primary-button:hover {
+  background: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
+  box-shadow:
+    0 6px 20px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 #ffffff;
+}
+
+html.void-theme .primary-button:active {
+  transform: translateY(1px);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+}
+
+html.void-theme .secondary-button,
+html.void-theme .filter-pill {
+  background: var(--neu-surface-raised);
+  border-color: var(--neu-rim);
+  box-shadow: var(--neu-shadow-pill);
+}
+
+html.void-theme .secondary-button:hover,
+html.void-theme .filter-pill:hover {
+  background: linear-gradient(145deg, #212121 0%, #171717 100%);
+  border-color: rgba(255, 255, 255, 0.09);
+  box-shadow: var(--neu-shadow-raised);
+}
+
+html.void-theme .secondary-button:active,
+html.void-theme .filter-pill:active,
+html.void-theme .filter-pill.active {
+  background: var(--neu-surface-well);
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: var(--neu-shadow-inset);
+}

@@ -163,12 +163,71 @@ class TestNotificationsApi:
 
         marked = client.patch(f"/api/v1/notifications/{nid}", json={"unread": False}, headers=headers)
         assert marked.status_code == 200
+        assert marked.json()["unread"] is False
 
+        # Seed a second unread notification and verify mark-all-read persists
+        repo.create(type="system", title="Second Alert", message="Test persistence")
         all_read = client.post("/api/v1/notifications/mark-all-read", headers=headers).json()
         assert all_read["updated"] >= 1
+        after_list = client.get("/api/v1/notifications", headers=headers).json()["items"]
+        assert all(item["unread"] is False for item in after_list)
 
         deleted = client.delete(f"/api/v1/notifications/{nid}", headers=headers)
         assert deleted.status_code == 204
+
+    def test_device_token_persistence_and_invalid_pruning(self, client, db):
+        from unittest.mock import patch
+        from tests.support.auth import auth_headers
+
+        headers = auth_headers()
+        reg = client.post(
+            "/api/v1/notifications/device-token",
+            json={"token": "fcm-tok-bad", "device_name": "Pixel"},
+            headers=headers,
+        )
+        assert reg.status_code == 201
+
+        devices = client.get("/api/v1/notifications/devices", headers=headers).json()["devices"]
+        assert len(devices) == 1
+        assert devices[0]["device_name"] == "Pixel"
+
+        with patch(
+            "app.api.routes.notifications.send_multicast_notification",
+            return_value={"success_count": 0, "failure_count": 1, "invalid_tokens": ["fcm-tok-bad"]},
+        ):
+            res = client.post(
+                "/api/v1/notifications/send",
+                json={"title": "Test", "body": "Body"},
+                headers=headers,
+            )
+        assert res.status_code == 200
+        assert res.json()["pruned_invalid_tokens"] == 1
+        assert client.get("/api/v1/notifications/devices", headers=headers).json()["devices"] == []
+
+    def test_cleanup_old_read_notifications(self, client, db):
+        from datetime import datetime, timedelta, timezone
+        from sqlalchemy.orm import Session
+        from app.models import Notification
+        from app.services.notifications import cleanup_old_read_notifications
+        from tests.support.db import get_sql_client
+
+        database = get_sql_client()
+        old_dt = datetime.now(timezone.utc) - timedelta(days=45)
+        recent_dt = datetime.now(timezone.utc) - timedelta(days=5)
+
+        with Session(database._sync_engine) as session:
+            session.add(Notification(id="old-read", user_id="user-1", title="Old", body="b", read=True, created_at=old_dt, updated_at=old_dt))
+            session.add(Notification(id="old-unread", user_id="user-1", title="Unread", body="b", read=False, created_at=old_dt, updated_at=old_dt))
+            session.add(Notification(id="new-read", user_id="user-1", title="New", body="b", read=True, created_at=recent_dt, updated_at=recent_dt))
+            session.commit()
+
+        deleted_count = cleanup_old_read_notifications(database, days=30, limit=500)
+        assert deleted_count == 1
+
+        with Session(database._sync_engine) as session:
+            assert session.get(Notification, "old-read") is None
+            assert session.get(Notification, "old-unread") is not None
+            assert session.get(Notification, "new-read") is not None
 
     def test_notification_404s(self, client, db):
         from tests.support.auth import auth_headers

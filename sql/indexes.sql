@@ -46,8 +46,13 @@ CREATE INDEX IF NOT EXISTS ix_projects_user_deleted_created ON projects(user_id,
 CREATE INDEX IF NOT EXISTS ix_hackathons_user_deleted_created ON hackathons(user_id, deleted, created_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS ix_documents_user_deleted_updated ON documents(user_id, deleted, updated_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS ix_todos_user_deleted_due ON todos(user_id, deleted, due_date, created_at DESC);
+CREATE INDEX IF NOT EXISTS ix_todos_user_deleted_sched ON todos(user_id, deleted, scheduled_start);
+CREATE INDEX IF NOT EXISTS ix_timetable_blocks_user_deleted_start ON timetable_blocks(user_id, deleted, start_at, end_at);
+CREATE INDEX IF NOT EXISTS ix_scheduler_intake_user_status_created ON scheduler_intake_items(user_id, status, deleted, created_at DESC);
+CREATE INDEX IF NOT EXISTS ix_scheduler_sources_user_deleted ON scheduler_sources(user_id, deleted, created_at DESC);
 CREATE INDEX IF NOT EXISTS ix_contacts_user_deleted_name ON contacts(user_id, deleted, name);
 CREATE INDEX IF NOT EXISTS ix_notifications_user_read_created ON notifications(user_id, read, created_at DESC);
+CREATE INDEX IF NOT EXISTS ix_device_tokens_user ON device_tokens(user_id);
 CREATE INDEX IF NOT EXISTS ix_calls_status_updated ON calls(status, updated_at) WHERE status='ringing';
 CREATE INDEX IF NOT EXISTS ix_whatsapp_messages_user_chat_ts ON whatsapp_messages(user_id, chat_id, timestamp DESC);
 CREATE INDEX IF NOT EXISTS ix_calls_participants_created ON calls(caller_id, receiver_id, created_at DESC);

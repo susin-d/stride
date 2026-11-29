@@ -1,6 +1,7 @@
 import {
   Bot,
   BriefcaseBusiness,
+  CalendarClock,
   CalendarDays,
   ChartNoAxesCombined,
   Contact,
@@ -18,12 +19,15 @@ import {
   SquareTerminal,
   Trophy,
   UserRound,
+  Workflow,
 } from 'lucide-react'
 
 // IA groups (ADR 0027): Home · Code · Create · Evolve · Connect · You.
 // Order here is the sidebar section order. Ids are routing contracts —
 // renames/merges need redirects (see ADR 0027 pending merges).
 export const navigationItems = [
+  { id: 'scheduler', label: 'Scheduler', icon: CalendarClock, group: 'Home', module: 'home' },
+  { id: 'sources', label: 'Sources', icon: Workflow, group: 'Home', module: 'home' },
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, group: 'Home', module: 'home' },
   { id: 'workspace', label: 'Workspace', icon: SquareTerminal, group: 'Code', module: 'workspace' },
   { id: 'projects', label: 'Projects', icon: FolderKanban, group: 'Code', module: 'projects' },

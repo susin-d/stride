@@ -1,3 +1,4 @@
+import base64
 import json
 import logging
 from collections.abc import Iterator
@@ -11,6 +12,7 @@ from app.services.ai_models.contracts import (
     StreamChunk,
     ToolCall,
     classify_provider_error,
+    extract_image_attachments,
 )
 
 if TYPE_CHECKING:  # pragma: no cover — typing only, never imported at runtime
@@ -74,17 +76,20 @@ class GeminiProviderClient(ProviderClient):
             logger.error(f"[Gemini Provider] Failed to initialize client: {type(error).__name__}: {error}", exc_info=True)
             raise AIServiceError(f"Gemini client initialization failed: {type(error).__name__}: {error}") from error
 
-    def normalize_messages(self, messages: list[dict[str, str]]) -> list[Any]:
+    def normalize_messages(self, messages: list[dict[str, Any]]) -> list[Any]:
         types = _types()
         contents = []
         for message in messages:
             role = "model" if message["role"] == "assistant" else "user"
-            contents.append(
-                types.Content(
-                    role=role,
-                    parts=[types.Part(text=message["content"])],
-                )
-            )
+            parts = [types.Part(text=str(message["content"]))]
+            if role == "user":
+                for img in extract_image_attachments(message):
+                    try:
+                        raw_bytes = base64.b64decode(img["data_base64"])
+                        parts.append(types.Part.from_bytes(data=raw_bytes, mime_type=img["mime_type"]))
+                    except Exception:
+                        continue
+            contents.append(types.Content(role=role, parts=parts))
         return contents
 
     def call(

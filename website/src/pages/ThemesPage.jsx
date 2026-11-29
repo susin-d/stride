@@ -117,7 +117,7 @@ export function ThemesPage() {
       <div className="themes-section">
         <SectionHeading
           title="1. Appearance Mode"
-          description="Stride ships two modes and no color presets — White and Dark, both on the same strictly monochrome ink ramp."
+          description="Stride ships three monochrome modes — White, Dark, and Void (framed obsidian IDE with dark neumorphism)."
         />
         <div className="modes-grid">
           {THEME_MODES.map((themeMode) => {

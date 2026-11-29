@@ -138,7 +138,7 @@ function App() {
       email: user.email,
       providerData: user.providerData,
     })
-    navigateRoute('/app/dashboard')
+    navigateRoute('/app/scheduler')
   }
 
   const userProfile = useMemo(() => buildUserProfile(activeUser), [activeUser])

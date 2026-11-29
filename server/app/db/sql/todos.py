@@ -23,6 +23,15 @@ def todo_to_dict(t: Todo) -> dict[str, Any]:
         "completed": t.completed,
         "due_date": t.due_date,
         "priority": t.priority,
+        "duration_minutes": getattr(t, "duration_minutes", 30) or 30,
+        "scheduled_start": t.scheduled_start.isoformat() if getattr(t, "scheduled_start", None) else None,
+        "scheduled_end": t.scheduled_end.isoformat() if getattr(t, "scheduled_end", None) else None,
+        "preferred_window": getattr(t, "preferred_window", "any") or "any",
+        "energy_level": getattr(t, "energy_level", "medium") or "medium",
+        "source": getattr(t, "source", "manual") or "manual",
+        "source_ref_id": getattr(t, "source_ref_id", None),
+        "auto_scheduled": bool(getattr(t, "auto_scheduled", False)),
+        "locked": bool(getattr(t, "locked", False)),
         "deleted": t.deleted,
         "deleted_at": t.deleted_at.isoformat() if t.deleted_at else None,
         "created_at": t.created_at.isoformat() if t.created_at else "",
@@ -54,13 +63,36 @@ def set_todo_doc(
             title=data.get("title", ""),
             completed=bool(data.get("completed", False)),
             due_date=data.get("due_date"),
-            priority=data.get("priority", "medium"),
+            priority=data.get("priority", "medium") or "medium",
+            duration_minutes=int(data.get("duration_minutes") or 30),
+            scheduled_start=coerce_model_value("scheduled_start", data.get("scheduled_start")),
+            scheduled_end=coerce_model_value("scheduled_end", data.get("scheduled_end")),
+            preferred_window=data.get("preferred_window", "any") or "any",
+            energy_level=data.get("energy_level", "medium") or "medium",
+            source=data.get("source", "manual") or "manual",
+            source_ref_id=data.get("source_ref_id"),
+            auto_scheduled=bool(data.get("auto_scheduled", False)),
+            locked=bool(data.get("locked", False)),
         )
         session.add(t)
     else:
         if t.user_id != user_id:
             raise PermissionError("Not owner")
-        _ALLOWED = {"title", "completed", "due_date", "priority"}
+        _ALLOWED = {
+            "title",
+            "completed",
+            "due_date",
+            "priority",
+            "duration_minutes",
+            "scheduled_start",
+            "scheduled_end",
+            "preferred_window",
+            "energy_level",
+            "source",
+            "source_ref_id",
+            "auto_scheduled",
+            "locked",
+        }
         _TIMESTAMP_FIELDS = {"created_at", "updated_at"}
         _IMMUTABLE = {"id", "user_id"}
         for k, val in data.items():

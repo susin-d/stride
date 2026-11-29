@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { LogOut, Trash2 } from 'lucide-react'
 import { clearAuthSession, deleteAccount } from '../../lib/authApi'
-import { clearGmailAuthorization } from '../../lib/firebase'
 import { Modal, SectionHeading } from '../../components/ui'
 
 export function AccountSection({ user, onSignOut }) {
@@ -20,7 +19,6 @@ export function AccountSection({ user, onSignOut }) {
     try {
       await deleteAccount()
       clearAuthSession()
-      clearGmailAuthorization()
     } catch (error) {
       setAccountDeleteMessage(error.message || 'Your account could not be deleted.')
       setAccountDeleting(false)

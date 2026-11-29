@@ -4,6 +4,7 @@ import {
   Bell,
   BellOff,
   BriefcaseBusiness,
+  CalendarClock,
   CalendarDays,
   CheckCheck,
   FolderKanban,
@@ -28,6 +29,7 @@ const notificationIcons = {
   call_incoming: PhoneIncoming,
   call_missed: PhoneMissed,
   call_declined: PhoneOff,
+  whatsapp_scheduled: CalendarClock,
 }
 
 const notificationDestinations = {
@@ -41,6 +43,7 @@ const notificationDestinations = {
   call_incoming: 'calls',
   call_missed: 'calls',
   call_declined: 'calls',
+  whatsapp_scheduled: 'whatsapp',
 }
 
 export function NotificationsPopover({

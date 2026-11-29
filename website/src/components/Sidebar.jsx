@@ -36,6 +36,7 @@ export function Sidebar({
   onToggleExpand,
 }) {
   const sidebarRef = useRef(null)
+  const navRef = useRef(null)
   const hoverTimerRef = useRef(null)
   const collapseTimerRef = useRef(null)
   // True while the pointer is resting on the sidebar; cleared on leave/touch.
@@ -92,7 +93,12 @@ export function Sidebar({
     hoverTimerRef.current = window.setTimeout(() => {
       hoverTimerRef.current = null
       // Guard: the pointer may have left during the dwell window.
-      if (hoverIntentRef.current) setIsHoverExpanded(true)
+      if (hoverIntentRef.current) {
+        // Reset scroll so the top of the nav stays visible (not auto-scrolled
+        // to the active item when group labels reflow into view).
+        if (navRef.current) navRef.current.scrollTop = 0
+        setIsHoverExpanded(true)
+      }
     }, intent.openAfter)
   }
 
@@ -179,7 +185,7 @@ export function Sidebar({
           )}
         </div>
 
-        <nav aria-label="Main navigation">
+        <nav ref={navRef} aria-label="Main navigation">
           {navigationGroups.map((group) => (
             <div className="sidebar-nav-group" key={group} data-group={getGroupModuleKey(group)}>
               <span className="sidebar-nav-group-label" aria-hidden="true">{group}</span>

@@ -1,52 +1,56 @@
-/* Stride Void — Sampled directly from Antigravity IDE reference screenshot.
-   Pure monochrome obsidian palette. */
+/* Stride Void — Sampled from Antigravity IDE reference screenshot with dark
+   monochrome Neumorphism elevation tokens.
+   Outer shell (#161616) frames a deeper obsidian canvas (#0D0D0D). */
 html.void-theme {
-  /* Surfaces */
-  --bg-primary: #121212;
-  --bg-secondary: #161616;
-  --bg-tertiary: #1e1e1e;
-  --bg-card: #191919;
-  --bg-card-hover: #222222;
-  --bg-hover: #262626;
-  --bg-hover-subtle: #1c1c1c;
-  --bg-overlay: rgba(18, 18, 18, 0.94);
-  --bg-backdrop: rgba(0, 0, 0, 0.70);
+  /* Shell vs. Canvas Surfaces */
+  --void-shell-bg: #161616;
+  --void-canvas-radius: 12px;
+
+  --bg-primary: #0d0d0d;
+  --bg-secondary: #141414;
+  --bg-tertiary: #1c1c1c;
+  --bg-card: #161616;
+  --bg-card-hover: #1e1e1e;
+  --bg-hover: #242424;
+  --bg-hover-subtle: #1a1a1a;
+  --bg-overlay: rgba(22, 22, 22, 0.96);
+  --bg-backdrop: rgba(0, 0, 0, 0.74);
 
   /* Typography */
-  --text-primary: #f0f0f0;
-  --text-secondary: #9e9e9e;
-  --text-muted: #666666;
-  --text-disabled: #424242;
-  --text-inverse: #121212;
+  --text-primary: #ececec;
+  --text-secondary: #9a9a9a;
+  --text-muted: #6e6e6e;
+  --text-disabled: #454545;
+  --text-inverse: #0d0d0d;
 
-  /* Primary Action / Fill (White pill button as seen in reference input bar) */
+  /* Primary Action / Fill (High-contrast white pill button as in reference) */
   --color-primary: #ffffff;
   --color-primary-hover: #e5e5e5;
-  --color-primary-light: rgba(255, 255, 255, 0.12);
-  --on-fill: #121212;
+  --color-primary-light: rgba(255, 255, 255, 0.08);
+  --on-fill: #0d0d0d;
 
   /* Structural outlines */
-  --border-color: #282828;
-  --border-light: #1f1f1f;
-  --border-heavy: #484848;
-  --border-focus: #e0e0e0;
+  --border-color: #242424;
+  --border-light: #1c1c1c;
+  --border-heavy: #3c3c3c;
+  --border-focus: #d4d4d4;
 
   /* Scrollbar */
-  --scrollbar-track: #141414;
-  --scrollbar-thumb: #2f2f2f;
-  --scrollbar-thumb-hover: #505050;
+  --scrollbar-track: #0d0d0d;
+  --scrollbar-thumb: #2a2a2a;
+  --scrollbar-thumb-hover: #484848;
 
   /* Status tones (Tone-only ladder) */
   --color-accent: #d8d8d8;
-  --color-accent-light: rgba(255, 255, 255, 0.10);
+  --color-accent-light: rgba(255, 255, 255, 0.08);
   --color-success: #a8a8a8;
-  --color-success-light: rgba(255, 255, 255, 0.08);
+  --color-success-light: rgba(255, 255, 255, 0.07);
   --color-warning: #909090;
-  --color-warning-light: rgba(255, 255, 255, 0.08);
+  --color-warning-light: rgba(255, 255, 255, 0.07);
   --color-danger: #f5f5f5;
-  --color-danger-light: rgba(255, 255, 255, 0.15);
+  --color-danger-light: rgba(255, 255, 255, 0.14);
   --color-purple: #c0c0c0;
-  --color-purple-light: rgba(255, 255, 255, 0.10);
+  --color-purple-light: rgba(255, 255, 255, 0.08);
 
   /* Status badge semantic colors — luminous hues on void surfaces */
   --badge-success: #4ade80;
@@ -60,76 +64,100 @@ html.void-theme {
 
   /* Module accents */
   --module-work: #e2e2e2;
-  --module-work-light: rgba(255, 255, 255, 0.10);
+  --module-work-light: rgba(255, 255, 255, 0.08);
   --module-workspace: #c4c4c4;
-  --module-workspace-light: rgba(255, 255, 255, 0.09);
+  --module-workspace-light: rgba(255, 255, 255, 0.07);
   --module-todo: #c4c4c4;
-  --module-todo-light: rgba(255, 255, 255, 0.09);
+  --module-todo-light: rgba(255, 255, 255, 0.07);
   --module-projects: #e2e2e2;
-  --module-projects-light: rgba(255, 255, 255, 0.10);
+  --module-projects-light: rgba(255, 255, 255, 0.08);
   --module-documents: #c4c4c4;
-  --module-documents-light: rgba(255, 255, 255, 0.09);
+  --module-documents-light: rgba(255, 255, 255, 0.07);
   --module-studio: #b0b0b0;
-  --module-studio-light: rgba(255, 255, 255, 0.08);
+  --module-studio-light: rgba(255, 255, 255, 0.07);
   --module-eve: #b0b0b0;
-  --module-eve-light: rgba(255, 255, 255, 0.08);
+  --module-eve-light: rgba(255, 255, 255, 0.07);
   --module-growth: #c4c4c4;
-  --module-growth-light: rgba(255, 255, 255, 0.09);
+  --module-growth-light: rgba(255, 255, 255, 0.07);
   --module-comm: #b0b0b0;
-  --module-comm-light: rgba(255, 255, 255, 0.08);
+  --module-comm-light: rgba(255, 255, 255, 0.07);
   --module-whatsapp: #c4c4c4;
-  --module-whatsapp-light: rgba(255, 255, 255, 0.09);
+  --module-whatsapp-light: rgba(255, 255, 255, 0.07);
   --module-mail: #c4c4c4;
-  --module-mail-light: rgba(255, 255, 255, 0.09);
+  --module-mail-light: rgba(255, 255, 255, 0.07);
   --module-calendar: #b0b0b0;
-  --module-calendar-light: rgba(255, 255, 255, 0.08);
+  --module-calendar-light: rgba(255, 255, 255, 0.07);
   --module-calls: #b0b0b0;
-  --module-calls-light: rgba(255, 255, 255, 0.08);
+  --module-calls-light: rgba(255, 255, 255, 0.07);
   --module-chats: #e2e2e2;
-  --module-chats-light: rgba(255, 255, 255, 0.10);
+  --module-chats-light: rgba(255, 255, 255, 0.08);
   --module-account: #888888;
-  --module-account-light: rgba(255, 255, 255, 0.07);
+  --module-account-light: rgba(255, 255, 255, 0.06);
 
   /* Navigation & Overlays */
-  --nav-bg: rgba(18, 18, 18, 0.94);
-  --tooltip-bg: #1e1e1e;
-  --tooltip-border: #333333;
+  --nav-bg: rgba(22, 22, 22, 0.96);
+  --tooltip-bg: #1c1c1c;
+  --tooltip-border: #2e2e2e;
 
   /* Heatmap */
-  --heat-1: #242424;
-  --heat-2: #444444;
-  --heat-3: #6e6e6e;
-  --heat-4: #9e9e9e;
-  --heat-empty: #181818;
-  --heat-empty-border: #242424;
+  --heat-1: #202020;
+  --heat-2: #3a3a3a;
+  --heat-3: #646464;
+  --heat-4: #9a9a9a;
+  --heat-empty: #151515;
+  --heat-empty-border: #222222;
 
-  /* Shadows — low contrast, tight elevation */
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.45);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.55);
-  --shadow-lg: 0 20px 55px rgba(0, 0, 0, 0.75);
-  --shadow-surface: 0 1px 1px rgba(0, 0, 0, 0.55), 0 10px 22px rgba(0, 0, 0, 0.45), 0 28px 60px rgba(0, 0, 0, 0.30);
-  --shadow-lifted: 0 2px 2px rgba(0, 0, 0, 0.60), 0 16px 32px rgba(0, 0, 0, 0.60), 0 36px 72px rgba(0, 0, 0, 0.40);
-  --shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 -1px 0 rgba(0, 0, 0, 0.60);
-  --shadow-focus: 0 0 0 3px rgba(255, 255, 255, 0.25);
+  /* Dark Monochrome Neumorphism Tokens */
+  --neu-surface-raised: linear-gradient(145deg, #1a1a1a 0%, #121212 100%);
+  --neu-surface-pill: linear-gradient(145deg, #252525 0%, #1c1c1c 100%);
+  --neu-surface-well: #0a0a0a;
+  --neu-rim: rgba(255, 255, 255, 0.055);
+  --neu-shadow-raised:
+    4px 4px 12px rgba(0, 0, 0, 0.72),
+    -2px -2px 8px rgba(255, 255, 255, 0.028),
+    inset 0 1px 0 rgba(255, 255, 255, 0.055);
+  --neu-shadow-lifted:
+    8px 8px 22px rgba(0, 0, 0, 0.80),
+    -3px -3px 10px rgba(255, 255, 255, 0.032),
+    inset 0 1px 0 rgba(255, 255, 255, 0.075);
+  --neu-shadow-inset:
+    inset 3px 3px 7px rgba(0, 0, 0, 0.80),
+    inset -2px -2px 5px rgba(255, 255, 255, 0.03);
+  --neu-shadow-pill:
+    3px 3px 8px rgba(0, 0, 0, 0.65),
+    -1px -1px 5px rgba(255, 255, 255, 0.03),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
 
-  --gradient-primary: linear-gradient(135deg, #f0f0f0 0%, #9e9e9e 100%);
-  --gradient-surface: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.01) 100%);
+  /* Standard elevation tokens aligned with Neumorphism */
+  --shadow-sm: var(--neu-shadow-pill);
+  --shadow-md: var(--neu-shadow-raised);
+  --shadow-lg: var(--neu-shadow-lifted);
+  --shadow-surface: var(--neu-shadow-raised);
+  --shadow-lifted: var(--neu-shadow-lifted);
+  --shadow-inset: var(--neu-shadow-inset);
+  --shadow-focus: 0 0 0 2px rgba(255, 255, 255, 0.22);
 
-  /* Glassmorphism overrides (Flattened for reference IDE look) */
+  --gradient-primary: linear-gradient(135deg, #f0f0f0 0%, #9a9a9a 100%);
+  --gradient-surface: var(--neu-surface-raised);
+
+  /* Glassmorphism overrides (Flattened for obsidian neumorphic IDE look) */
   --glass-blur: 0px;
-  --glass-bg: rgba(22, 22, 22, 0.96);
-  --glass-bg-card: rgba(25, 25, 25, 0.96);
-  --glass-bg-overlay: rgba(18, 18, 18, 0.96);
-  --glass-bg-sidebar: rgba(20, 20, 20, 0.98);
-  --glass-bg-topbar: rgba(18, 18, 18, 0.98);
-  --glass-bg-dropdown: rgba(26, 26, 26, 0.98);
-  --glass-bg-input: rgba(0, 0, 0, 0.35);
-  --glass-bg-input-focus: rgba(0, 0, 0, 0.50);
-  --glass-border: rgba(255, 255, 255, 0.08);
-  --glass-border-card: rgba(255, 255, 255, 0.06);
-  --glass-border-input: rgba(255, 255, 255, 0.10);
-  --glass-border-subtle: rgba(255, 255, 255, 0.04);
-  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.60), 0 2px 8px rgba(0, 0, 0, 0.40), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  --glass-shadow-lifted: 0 20px 60px rgba(0, 0, 0, 0.80), 0 6px 16px rgba(0, 0, 0, 0.60), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  --glass-shadow-modal: 0 32px 80px rgba(0, 0, 0, 0.90), 0 8px 24px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --glass-bg: #161616;
+  --glass-bg-card: #161616;
+  --glass-bg-overlay: #141414;
+  --glass-bg-sidebar: #161616;
+  --glass-bg-topbar: #161616;
+  --glass-bg-dropdown: #1a1a1a;
+  --glass-bg-input: #0a0a0a;
+  --glass-bg-input-focus: #080808;
+  --glass-border: rgba(255, 255, 255, 0.06);
+  --glass-border-card: rgba(255, 255, 255, 0.055);
+  --glass-border-input: rgba(255, 255, 255, 0.07);
+  --glass-border-subtle: rgba(255, 255, 255, 0.035);
+  --glass-shadow: var(--neu-shadow-raised);
+  --glass-shadow-lifted: var(--neu-shadow-lifted);
+  --glass-shadow-modal:
+    0 28px 72px rgba(0, 0, 0, 0.88),
+    0 8px 22px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }

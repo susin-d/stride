@@ -93,6 +93,20 @@ ALTER TABLE user_sessions ADD COLUMN IF NOT EXISTS revoked_at TIMESTAMP WITH TIM
 ALTER TABLE user_sessions ADD COLUMN IF NOT EXISTS last_seen_at TIMESTAMP WITH TIME ZONE;
 
 -- ---------------------------------------------------------------------------
+-- todos scheduling backfills
+-- ---------------------------------------------------------------------------
+
+ALTER TABLE todos ADD COLUMN IF NOT EXISTS duration_minutes INTEGER NOT NULL DEFAULT 30;
+ALTER TABLE todos ADD COLUMN IF NOT EXISTS scheduled_start TIMESTAMP WITH TIME ZONE;
+ALTER TABLE todos ADD COLUMN IF NOT EXISTS scheduled_end TIMESTAMP WITH TIME ZONE;
+ALTER TABLE todos ADD COLUMN IF NOT EXISTS preferred_window VARCHAR(32) NOT NULL DEFAULT 'any';
+ALTER TABLE todos ADD COLUMN IF NOT EXISTS energy_level VARCHAR(16) NOT NULL DEFAULT 'medium';
+ALTER TABLE todos ADD COLUMN IF NOT EXISTS source VARCHAR(64) NOT NULL DEFAULT 'manual';
+ALTER TABLE todos ADD COLUMN IF NOT EXISTS source_ref_id VARCHAR(255);
+ALTER TABLE todos ADD COLUMN IF NOT EXISTS auto_scheduled BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE todos ADD COLUMN IF NOT EXISTS locked BOOLEAN NOT NULL DEFAULT FALSE;
+
+-- ---------------------------------------------------------------------------
 -- Row-Level Security (RLS) — defense-in-depth for multi-tenant isolation
 -- Requires app to SET LOCAL app.current_user_id = '<uid>' per request.
 -- See server/app/db/session.py get_session().

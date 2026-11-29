@@ -23,7 +23,7 @@ export const THEME_MODES = [
     id: 'void',
     mode: 'void',
     name: 'Void',
-    description: 'Deep obsidian IDE aesthetic with low-contrast structural dividers and pure neutral ink.',
+    description: 'Framed obsidian IDE shell with dark monochrome neumorphism and pure neutral ink.',
   },
 ]
 
@@ -235,7 +235,7 @@ function syncThemeColorMeta(resolvedMode) {
   const resolved = getComputedStyle(document.documentElement)
     .getPropertyValue('--bg-primary')
     .trim()
-  const fallback = resolvedMode === 'light' ? '#ffffff' : (resolvedMode === 'void' ? '#121212' : '#0a0a0a')
+  const fallback = resolvedMode === 'light' ? '#ffffff' : (resolvedMode === 'void' ? '#161616' : '#0a0a0a')
   metaThemeColor.setAttribute('content', resolved || fallback)
 }
 

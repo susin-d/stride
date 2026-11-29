@@ -15,6 +15,7 @@ import { WhatsAppSummaryModal } from '../components/whatsapp/WhatsAppSummaryModa
 import { useWhatsAppMessageActions } from './whatsapp/useWhatsAppMessageActions'
 import { useWhatsAppPairing } from './whatsapp/useWhatsAppPairing'
 import { WhatsAppEmptyPane } from './whatsapp/WhatsAppEmptyPane'
+import { getNotificationPermission, requestNotificationPermission } from '../utils/browserNotifications'
 import '../styles/pages/whatsapp-shell.css'
 import '../styles/pages/whatsapp-sync.css'
 import '../styles/pages/whatsapp-polish.css'
@@ -187,8 +188,8 @@ export function WhatsAppPage() {
   })
 
   useEffect(() => {
-    if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'default') {
-      Notification.requestPermission().catch(() => {})
+    if (getNotificationPermission() === 'default') {
+      requestNotificationPermission().catch(() => {})
     }
     loadInitialData()
     // Initial load and the notification permission prompt run once per mount.

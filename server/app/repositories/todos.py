@@ -19,6 +19,10 @@ def from_snapshot(snapshot) -> TodoResponse:
 def values_for_firestore(values: dict) -> dict:
     if values.get("due_date") is not None:
         values["due_date"] = values["due_date"].isoformat()
+    for ts_field in ("scheduled_start", "scheduled_end"):
+        val = values.get(ts_field)
+        if val is not None and hasattr(val, "isoformat"):
+            values[ts_field] = val.isoformat()
     return values
 
 

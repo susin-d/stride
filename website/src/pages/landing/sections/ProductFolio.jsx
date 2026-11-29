@@ -15,13 +15,13 @@ export function ProductFolio({ onNavigate }) {
         <div className="bs-section-header">
           <div>
             <h2 id="folio-title" className="bs-h2">
-              One calm surface for everything you build.
+              From raw noise to a packed timetable.
             </h2>
             <p className="bs-lead">
-              Switch between core surfaces — each wired to the same workspace state, calendar feed, and AI memory.
+              Four tightly coupled surfaces — intake triage, hourly timetable, smart task queue, and external connectors.
             </p>
           </div>
-          <span className="bs-section-meta">02 / PRODUCT FOLIO</span>
+          <span className="bs-section-meta">02 / SCHEDULER FOLIO</span>
         </div>
 
         <div className="bs-folio__layout">

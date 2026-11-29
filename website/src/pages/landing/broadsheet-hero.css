@@ -193,6 +193,30 @@
   line-height: 1.5;
 }
 
+.bs-workbench__sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.bs-workbench__src-btn {
+  padding: 4px 10px;
+  border-radius: 3px;
+  border: 1px solid var(--border-color);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.bs-workbench__src-btn.is-active {
+  background: var(--color-primary);
+  color: var(--on-fill);
+  border-color: var(--color-primary);
+}
+
 @media (max-width: 960px) {
   .bs-hero__grid {
     grid-template-columns: 1fr;

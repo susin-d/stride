@@ -7,13 +7,13 @@ export function SystemIndex() {
         <div className="bs-section-header">
           <div>
             <h2 id="index-title" className="bs-h2">
-              Eight modules, one shared state.
+              All sources in, one timetable out.
             </h2>
             <p className="bs-lead">
-              Every surface reads from the same user-scoped database — no scattered tabs, no manual sync.
+              Every inbox, chat, calendar feed, and builder deadline converges into one conflict-checked schedule.
             </p>
           </div>
-          <span className="bs-section-meta">04 / SYSTEM INDEX</span>
+          <span className="bs-section-meta">04 / SOURCE PIPELINE</span>
         </div>
 
         <div className="bs-index__grid">

@@ -11,7 +11,7 @@ from app.repositories.eve_schedules import EveScheduleRepository, list_all_due_s
 from app.repositories.users import get_user_by_id
 from app.schemas.call import CallUser
 from app.services.eve import chat_with_eve
-from app.services.notifications import send_call_notification
+from app.services.notifications import cleanup_old_read_notifications, send_call_notification
 
 logger = logging.getLogger(__name__)
 
@@ -152,19 +152,7 @@ class MaintenanceBackgroundJob:
         except Exception:
             pass
         try:
-            now_ts = datetime.now(timezone.utc).timestamp()
-            thirty_days_ago = now_ts - (30 * 86400)
-            # Bounded: limit 500 per run, chunked delete
-            query = database.collection_group("notifications").where(filter=FieldFilter("read", "==", True)).limit(500)
-            count = 0
-            for doc in query.stream():
-                if stop_event.is_set() or count >= 500:
-                    break
-                data = doc.to_dict() or {}
-                created_at = data.get("created_at")
-                if hasattr(created_at, "timestamp") and created_at.timestamp() < thirty_days_ago:
-                    doc.reference.delete()
-                count += 1
+            cleanup_old_read_notifications(database, days=30, limit=500)
         except Exception as err:
             logger.warning("GCP Worker maintenance notice: %s", err)
 

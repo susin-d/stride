@@ -1,0 +1,295 @@
+import '../styles/pages/sources.css'
+import { useCallback, useEffect, useState } from 'react'
+import {
+  Bot,
+  CalendarDays,
+  CheckCircle2,
+  Link2,
+  Mail,
+  MessageCircle,
+  MessageSquare,
+  Plus,
+  RefreshCw,
+  Trash2,
+  Webhook,
+} from 'lucide-react'
+import { Alert, CustomDropdown, EmptyState, LoadingState, Modal, PageHeader } from '../components/ui'
+import {
+  createSchedulerSource,
+  deleteSchedulerSource,
+  listSchedulerSources,
+  syncSchedulerSource,
+  updateSchedulerSource,
+} from '../lib/sourcesApi'
+
+const BUILTIN_SOURCES = [
+  { id: 'gmail', name: 'Gmail', desc: 'AI inbox scan for tasks, meetings & deadlines', icon: Mail, route: 'mails' },
+  { id: 'whatsapp', name: 'WhatsApp', desc: 'Background message & self-chat auto-scheduling', icon: MessageCircle, route: 'whatsapp' },
+  { id: 'google_calendar', name: 'Google Calendar', desc: 'Busy constraints & opt-in two-way event sync', icon: CalendarDays, route: 'calendar' },
+  { id: 'google_chat', name: 'Google Chat', desc: 'Spaces & DMs action item extraction', icon: MessageSquare, route: 'chats' },
+  { id: 'calls', name: 'Calls & Eve Voice', desc: 'Extract commitments from call transcripts', icon: Bot, route: 'calls' },
+]
+
+export function SourcesPage({ onNavigate }) {
+  const [sources, setSources] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [statusMsg, setStatusMsg] = useState('')
+  const [addOpen, setAddOpen] = useState(false)
+  const [provider, setProvider] = useState('ics_url')
+  const [label, setLabel] = useState('')
+  const [configValue, setConfigValue] = useState('')
+  const [extraId, setExtraId] = useState('')
+  const [autoApply, setAutoApply] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [createdSecret, setCreatedSecret] = useState(null)
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    try {
+      const list = await listSchedulerSources()
+      setSources(Array.isArray(list) ? list : [])
+    } catch (err) {
+      setError(err.message || 'Could not load sources.')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  const handleCreate = async (e) => {
+    e.preventDefault()
+    if (!label.trim() || saving) return
+    setSaving(true)
+    setError('')
+    try {
+      const config = {}
+      if (provider === 'ics_url' || provider === 'outlook_ics') config.url = configValue.trim()
+      if (provider === 'notion') {
+        config.token = configValue.trim()
+        if (extraId.trim()) config.database_id = extraId.trim()
+      }
+      if (provider === 'slack' || provider === 'discord') {
+        config.token = configValue.trim()
+        config.channel_id = extraId.trim()
+      }
+      const created = await createSchedulerSource({
+        provider,
+        label: label.trim(),
+        auto_apply: autoApply,
+        config,
+      })
+      if (created.webhook_secret) {
+        setCreatedSecret({ url: created.webhook_url, secret: created.webhook_secret })
+      }
+      setLabel('')
+      setConfigValue('')
+      setExtraId('')
+      setAddOpen(false)
+      setStatusMsg(`Connected source “${created.label}”.`)
+      await load()
+    } catch (err) {
+      setError(err.message || 'Could not create source.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <section className="sources-page">
+      <PageHeader
+        description="Connect every calendar, inbox, chat, and webhook that feeds your AI Timetable & Triage Queue."
+        actions={
+          <button type="button" className="primary-button" onClick={() => setAddOpen(true)}>
+            <Plus size={14} />
+            <span>Add Connector</span>
+          </button>
+        }
+      />
+
+      {error && <Alert variant="error" onDismiss={() => setError('')}>{error}</Alert>}
+      {statusMsg && <Alert variant="success" onDismiss={() => setStatusMsg('')}>{statusMsg}</Alert>}
+
+      {createdSecret && (
+        <Alert variant="info" onDismiss={() => setCreatedSecret(null)}>
+          Webhook created — URL: <code>{createdSecret.url}</code> · Secret (copy now): <code>{createdSecret.secret}</code>
+        </Alert>
+      )}
+
+      <div className="sources-section">
+        <h2>Native Stride &amp; Google Channels</h2>
+        <div className="sources-grid">
+          {BUILTIN_SOURCES.map((src) => (
+            <article key={src.id} className="sources-card">
+              <div className="sources-card-head">
+                <src.icon size={16} aria-hidden="true" />
+                <strong>{src.name}</strong>
+                <span className="sources-badge"><CheckCircle2 size={11} /> Integrated</span>
+              </div>
+              <p>{src.desc}</p>
+              <button
+                type="button"
+                className="secondary-button sources-card-btn"
+                onClick={() => onNavigate?.(src.route)}
+              >
+                Open {src.name}
+              </button>
+            </article>
+          ))}
+        </div>
+      </div>
+
+      <div className="sources-section">
+        <h2>External Feeds &amp; Connectors</h2>
+        {loading ? (
+          <LoadingState label="Loading connectors…" />
+        ) : sources.length === 0 ? (
+          <EmptyState
+            icon={Webhook}
+            title="No external connectors yet"
+            description="Add an Outlook/Canvas ICS feed, signed Webhook, Notion database, Slack, or Discord channel."
+          />
+        ) : (
+          <div className="sources-grid">
+            {sources.map((src) => (
+              <article key={src.id} className="sources-card">
+                <div className="sources-card-head">
+                  <Link2 size={16} aria-hidden="true" />
+                  <strong>{src.label}</strong>
+                  <span className="sources-badge">{src.provider}</span>
+                </div>
+                <p>
+                  {src.auto_apply ? 'Auto-applies to timetable' : 'Stages in AI Triage Inbox'}
+                  {src.last_error ? ` · Error: ${src.last_error}` : ''}
+                </p>
+                <div className="sources-card-actions">
+                  {src.provider !== 'webhook' && (
+                    <button
+                      type="button"
+                      className="secondary-button sources-card-btn"
+                      onClick={async () => {
+                        try {
+                          const res = await syncSchedulerSource(src.id)
+                          setStatusMsg(`Synced ${src.label}: ${res.extracted} item(s).`)
+                          await load()
+                        } catch (err) {
+                          setError(err.message || 'Sync failed.')
+                        }
+                      }}
+                    >
+                      <RefreshCw size={13} /> Sync
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="secondary-button sources-card-btn"
+                    onClick={async () => {
+                      await updateSchedulerSource(src.id, { auto_apply: !src.auto_apply })
+                      await load()
+                    }}
+                  >
+                    {src.auto_apply ? 'Switch to Triage' : 'Enable Auto-Apply'}
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-button"
+                    aria-label={`Remove ${src.label}`}
+                    onClick={async () => {
+                      await deleteSchedulerSource(src.id)
+                      await load()
+                    }}
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <Modal
+        isOpen={addOpen}
+        onClose={() => setAddOpen(false)}
+        subtitle="External Source"
+        title="Connect feed or webhook"
+      >
+        <form className="sources-form" onSubmit={handleCreate}>
+          <label className="input-label">Connector Type</label>
+          <CustomDropdown
+            value={provider}
+            onChange={setProvider}
+            ariaLabel="Connector provider"
+            options={[
+              { value: 'ics_url', label: 'ICS / iCal Calendar URL' },
+              { value: 'outlook_ics', label: 'Outlook / Canvas ICS Feed' },
+              { value: 'webhook', label: 'Signed Webhook (Zapier / n8n / Custom)' },
+              { value: 'notion', label: 'Notion Integration Token' },
+              { value: 'slack', label: 'Slack Channel (Bot Token)' },
+              { value: 'discord', label: 'Discord Channel (Bot Token)' },
+            ]}
+          />
+
+          <label className="input-label">Label</label>
+          <input
+            className="form-input"
+            value={label}
+            onChange={(e) => setLabel(e.target.value)}
+            placeholder="e.g. University Timetable or Work Slack"
+            required
+          />
+
+          {provider !== 'webhook' && (
+            <>
+              <label className="input-label">
+                {provider.includes('ics') ? 'Feed URL (https://...)' : 'API / Bot Token'}
+              </label>
+              <input
+                className="form-input"
+                type={provider.includes('ics') ? 'url' : 'password'}
+                value={configValue}
+                onChange={(e) => setConfigValue(e.target.value)}
+                required
+              />
+            </>
+          )}
+
+          {(provider === 'notion' || provider === 'slack' || provider === 'discord') && (
+            <>
+              <label className="input-label">
+                {provider === 'notion' ? 'Database ID (optional)' : 'Channel ID'}
+              </label>
+              <input
+                className="form-input"
+                value={extraId}
+                onChange={(e) => setExtraId(e.target.value)}
+                required={provider !== 'notion'}
+              />
+            </>
+          )}
+
+          <label className="sources-checkbox">
+            <input
+              type="checkbox"
+              checked={autoApply}
+              onChange={(e) => setAutoApply(e.target.checked)}
+            />
+            <span>Auto-apply extracted items directly to timetable</span>
+          </label>
+
+          <div className="sources-form-actions">
+            <button type="button" className="secondary-button" onClick={() => setAddOpen(false)}>
+              Cancel
+            </button>
+            <button type="submit" className="primary-button" disabled={saving}>
+              {saving ? 'Connecting…' : 'Connect'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+    </section>
+  )
+}

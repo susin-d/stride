@@ -398,3 +398,16 @@ async def send_google_chat_message(
                 detail=f"Google Chat API rejected message: {res.text}",
             )
         return res.json()
+
+
+@router.post("/scan-schedule")
+async def scan_google_chat_schedule(
+    max_spaces: int = Query(default=5, ge=1, le=15),
+    database: SqlClient = Depends(get_firestore),
+    user: dict = Depends(get_current_user),
+):
+    """Scan recent Google Chat messages into the AI Scheduler triage queue."""
+    from app.services.intake.sources_scan import scan_google_chat_for_intake
+
+    items = await scan_google_chat_for_intake(database, user["uid"], max_spaces=max_spaces)
+    return {"extracted": len(items), "items": items}

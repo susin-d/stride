@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import { Bot, Maximize2, Minimize2, Play, Send, ShieldCheck, Square, Wrench, X } from 'lucide-react'
+import { Maximize2, Minimize2, Play, Send, ShieldCheck, Square, Wrench, X } from 'lucide-react'
+import { GrokBotIcon } from './ui/GrokBotIcon'
 import { ConfirmDialog } from './ui/ConfirmDialog'
 import { ModelSelectorDropdown } from './ui/ModelSelectorDropdown'
 import { EveModalSessions } from './eve/EveModalSessions'
@@ -382,7 +383,7 @@ export function EveAssistantPanel({
       {/* ── Header ── */}
       <header className="eve-panel-header">
         <div className="eve-panel-heading">
-          <div className="eve-panel-avatar" aria-hidden="true"><Bot size={22} /></div>
+          <div className="eve-panel-avatar" aria-hidden="true"><GrokBotIcon size={34} /></div>
           <div>
             <h2 id={titleId}>Eve</h2>
             <p id={descriptionId}>AI workspace assistant</p>

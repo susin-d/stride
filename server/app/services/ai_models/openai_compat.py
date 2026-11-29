@@ -13,6 +13,7 @@ from app.services.ai_models.contracts import (
     StreamChunk,
     ToolCall,
     classify_provider_error,
+    extract_image_attachments,
 )
 
 logger = logging.getLogger(__name__)
@@ -123,11 +124,18 @@ class OpenAiCompatibleClient(ProviderClient):
             logger.error(f"[OpenAI-Compatible Provider] Failed to initialize client: {type(error).__name__}: {error}", exc_info=True)
             raise AIServiceError(f"Provider client initialization failed: {type(error).__name__}: {error}") from error
 
-    def normalize_messages(self, messages: list[dict[str, str]]) -> list[dict[str, str]]:
-        return [
-            {"role": message["role"], "content": message["content"]}
-            for message in messages
-        ]
+    def normalize_messages(self, messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        normalized: list[dict[str, Any]] = []
+        for message in messages:
+            images = extract_image_attachments(message)
+            if images and message["role"] == "user":
+                parts: list[dict[str, Any]] = [{"type": "text", "text": str(message["content"])}]
+                for img in images:
+                    parts.append({"type": "image_url", "image_url": {"url": img["data_url"]}})
+                normalized.append({"role": message["role"], "content": parts})
+            else:
+                normalized.append({"role": message["role"], "content": message["content"]})
+        return normalized
 
     def call(
         self,

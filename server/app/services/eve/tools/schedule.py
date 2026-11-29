@@ -72,4 +72,44 @@ SCHEDULE_TOOLS = [
         },
         "strict": True,
     },
+    {
+        "type": "function",
+        "name": "plan_timetable",
+        "description": D["plan_timetable"],
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "start_date": {"type": "string", "description": "Optional YYYY-MM-DD start date"},
+                "days": {"type": "integer", "minimum": 1, "maximum": 14},
+                "dry_run": {"type": "boolean"},
+            },
+            "required": [],
+            "additionalProperties": False,
+        },
+        "strict": False,
+    },
+    {
+        "type": "function",
+        "name": "rebalance_timetable",
+        "description": D["rebalance_timetable"],
+        "parameters": {
+            "type": "object",
+            "properties": {"days": {"type": "integer", "minimum": 1, "maximum": 14}},
+            "required": [],
+            "additionalProperties": False,
+        },
+        "strict": False,
+    },
+    {
+        "type": "function",
+        "name": "find_free_slots",
+        "description": D["find_free_slots"],
+        "parameters": {
+            "type": "object",
+            "properties": {"date": {"type": "string", "description": "YYYY-MM-DD"}},
+            "required": [],
+            "additionalProperties": False,
+        },
+        "strict": False,
+    },
 ]

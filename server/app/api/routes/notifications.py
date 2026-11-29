@@ -107,7 +107,7 @@ def send_notification_to_user(
         if invalid_tokens:
             for doc in docs:
                 if doc.to_dict().get("token") in invalid_tokens:
-                    doc.reference.delete()
+                    devices_collection(database, user["uid"]).document(doc.id).delete()
                     pruned += 1
         return {
             "status": "multicast_sent",

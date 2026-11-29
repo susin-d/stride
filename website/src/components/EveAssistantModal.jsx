@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Bot, Maximize2, Play, Send, ShieldCheck, X } from 'lucide-react'
+import { Maximize2, Play, Send, ShieldCheck, X } from 'lucide-react'
+import { GrokBotIcon } from './ui/GrokBotIcon'
 import { ConfirmDialog } from './ui/ConfirmDialog'
 import { EveModalSessions } from './eve/EveModalSessions'
 import {
@@ -261,7 +262,7 @@ export function EveAssistantModal({ isOpen, onClose, onNavigate, onWorkspaceChan
             {/* ── Header ── */}
             <header className="eve-panel-header">
               <div className="eve-panel-heading">
-                <div className="eve-panel-avatar" aria-hidden="true"><Bot size={22} /></div>
+                <div className="eve-panel-avatar" aria-hidden="true"><GrokBotIcon size={34} /></div>
                 <div>
                   <h2 id={titleId}>Eve</h2>
                   <p id={descriptionId}>AI workspace assistant</p>

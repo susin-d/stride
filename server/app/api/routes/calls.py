@@ -249,3 +249,17 @@ async def send_call_signal(
     if other_uid:
         _invalidate_calls(other_uid)
     return call
+
+
+@router.post("/{call_id}/extract-schedule")
+async def extract_call_schedule(
+    call_id: str,
+    database: SqlClient = Depends(get_firestore),
+    user: dict = Depends(get_current_user),
+):
+    """Extract tasks and follow-ups from a call's transcript into the AI Scheduler intake queue."""
+    from app.services.intake.sources_scan import extract_call_for_intake
+
+    _require_participant(CallRepository(database).get(call_id), user["uid"])
+    items = await asyncio.to_thread(extract_call_for_intake, database, user["uid"], call_id)
+    return {"extracted": len(items), "items": items}

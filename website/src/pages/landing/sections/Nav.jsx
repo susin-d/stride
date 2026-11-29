@@ -69,7 +69,7 @@ export function Nav({ onNavigate }) {
             <StrideLogo size={26} className="bs-nav__mark" />
             <span>Stride</span>
           </button>
-          <span className="bs-nav__edition">PERSONAL OS · EDITION 01</span>
+          <span className="bs-nav__edition">AI SCHEDULER · TIMETABLE OS</span>
         </div>
 
         <div className="bs-nav__links" role="list">

@@ -11,14 +11,14 @@ export function Eve() {
         <div className="bs-section-header">
           <div>
             <h2 id="eve-title" className="bs-h2">
-              An assistant that lives inside your work.
+              An AI planner that manages your time.
             </h2>
             <p className="bs-lead">
-              Not a separate tab. Eve reads workspace files, recalls semantic memory, browses the web,
-              triages WhatsApp, and calls you when schedules fire.
+              Eve scans your connected channels, detects conflicts, packs unscheduled todos into open slots,
+              rebalances when plans slip, and calls you with briefings.
             </p>
           </div>
-          <span className="bs-section-meta">03 / EVE AI DOSSIER</span>
+          <span className="bs-section-meta">03 / EVE AI PLANNER</span>
         </div>
 
         <div className="bs-eve__grid">

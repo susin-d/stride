@@ -1,6 +1,7 @@
-import { useEffect } from 'react'
-import { whatsappSocket } from '../../lib'
+import { useEffect, useRef } from 'react'
+import { fetchWhatsAppSettings, whatsappSocket } from '../../lib'
 import { normalizeChatId } from '../../components/whatsapp/conversation/utils'
+import { notify } from '../../utils/browserNotifications'
 
 /** Whether an event belongs to the chat the user currently has open. */
 function isActiveChat(chatId, selectedChatId) {
@@ -8,14 +9,15 @@ function isActiveChat(chatId, selectedChatId) {
   return normalizeChatId(chatId) === normalizeChatId(selectedChatId) || chatId === selectedChatId
 }
 
-function notifyIncoming(message) {
-  if (message.is_from_me) return
-  if (typeof window === 'undefined' || !('Notification' in window)) return
-  if (Notification.permission !== 'granted' || !document.hidden) return
-  new Notification(`WhatsApp: ${message.sender_name || 'WhatsApp Contact'}`, {
-    body: message.content || (message.media ? `[${message.media.type}]` : 'New message'),
-    icon: '/icons/icon-192.png',
-  })
+function notifyIncoming(message, notificationsEnabled) {
+  if (!notificationsEnabled || message.is_from_me) return
+  if (typeof document === 'undefined' || !document.hidden) return
+  notify(
+    `WhatsApp: ${message.sender_name || 'WhatsApp Contact'}`,
+    message.content || (message.media ? `[${message.media.type}]` : 'New message'),
+    `wa-msg-${message.chat_id || message.id || 'incoming'}`,
+    { icon: '/icons/icon-192.png' },
+  )
 }
 
 /** Merge a real message into the feed, replacing the matching optimistic one. */
@@ -100,6 +102,30 @@ export function useWhatsAppSocket({
   handleQrUpdate,
   loadChats,
 }) {
+  const notificationsEnabledRef = useRef(true)
+
+  useEffect(() => {
+    let active = true
+    fetchWhatsAppSettings()
+      .then((sett) => {
+        if (active && sett && typeof sett.notifications_enabled === 'boolean') {
+          notificationsEnabledRef.current = sett.notifications_enabled
+        }
+      })
+      .catch(() => {})
+
+    const handleSettingsChange = (event) => {
+      if (typeof event?.detail?.notifications_enabled === 'boolean') {
+        notificationsEnabledRef.current = event.detail.notifications_enabled
+      }
+    }
+    window.addEventListener('stride:whatsapp-settings-change', handleSettingsChange)
+    return () => {
+      active = false
+      window.removeEventListener('stride:whatsapp-settings-change', handleSettingsChange)
+    }
+  }, [])
+
   useEffect(() => {
     const unsubscribe = whatsappSocket.subscribe((event) => {
       if (!event || !event.type) return
@@ -130,7 +156,7 @@ export function useWhatsAppSocket({
         case 'new_message': {
           const incoming = event.message
           if (!incoming) break
-          notifyIncoming(incoming)
+          notifyIncoming(incoming, notificationsEnabledRef.current)
           const currentSelected = selectedChatIdRef.current
           if (isActiveChat(incoming.chat_id, currentSelected)) {
             setMessages((prev) => upsertMessage(prev, incoming))

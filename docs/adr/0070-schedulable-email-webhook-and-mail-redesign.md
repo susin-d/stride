@@ -1,6 +1,6 @@
 # 0070: Schedulable Email Webhook and Mail Redesign
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-0079](0079-gmail-oauth-integration.md)
 - **Date:** 2026-11-25
 
 ## Context

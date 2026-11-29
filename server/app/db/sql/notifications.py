@@ -75,6 +75,9 @@ def set_notification_doc(
                 if hasattr(n, key):
                     setattr(n, key, coerce_model_value(key, val))
                 continue
+            if key == "unread":
+                n.read = not bool(val)
+                continue
             if key in _IMMUTABLE:
                 continue
             column = _NOTIFICATION_COLUMN_ALIASES.get(key, key)

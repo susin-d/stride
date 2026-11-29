@@ -23,7 +23,8 @@ param(
     [string]$Zone = "us-east1-b",
     [string]$Image = "stride-backend",
     [string]$VmUser = "susindransd",
-    [string]$GhcrImage = "ghcr.io/susin-d/dashboard-backend"
+    [string]$GhcrImage = "ghcr.io/susin-d/dashboard-backend",
+    [string]$PullScript = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -134,18 +135,31 @@ Write-Host "SSH OK." -ForegroundColor Green
 Write-Host ""
 Write-Host "Checking VM image pull script..." -ForegroundColor Cyan
 
-$pullScript = "~/stride/scripts/vm-pull.sh"
-
-gcloud compute ssh `
-    "${VmUser}@${Vm}" `
-    --zone=$Zone `
-    --command="test -f $pullScript"
-
-if ($LASTEXITCODE -ne 0) {
-    throw "VM pull script not found: $pullScript"
+$candidates = if ([string]::IsNullOrWhiteSpace($PullScript)) {
+    @("~/stride/scripts/vm-pull.sh", "~/starwaves/scripts/vm-pull.sh")
+} else {
+    @($PullScript)
 }
 
-Write-Host "VM pull script found." -ForegroundColor Green
+$resolvedPullScript = $null
+foreach ($candidate in $candidates) {
+    gcloud compute ssh `
+        "${VmUser}@${Vm}" `
+        --zone=$Zone `
+        --command="test -f $candidate" *> $null
+
+    if ($LASTEXITCODE -eq 0) {
+        $resolvedPullScript = $candidate
+        break
+    }
+}
+
+if (-not $resolvedPullScript) {
+    throw "VM pull script not found. Checked: $($candidates -join ', ')"
+}
+
+$pullScript = $resolvedPullScript
+Write-Host "VM pull script found: $pullScript" -ForegroundColor Green
 
 # ------------------------------------------------------------
 # Build Docker image

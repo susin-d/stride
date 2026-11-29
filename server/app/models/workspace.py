@@ -88,6 +88,15 @@ class Todo(Base):
     completed = Column(Boolean, default=False, nullable=False)
     due_date = Column(String(64), nullable=True)
     priority = Column(String(32), default="medium", nullable=False)
+    duration_minutes = Column(Integer, default=30, nullable=False)
+    scheduled_start = Column(DateTime(timezone=True), nullable=True)
+    scheduled_end = Column(DateTime(timezone=True), nullable=True)
+    preferred_window = Column(String(32), default="any", nullable=False)
+    energy_level = Column(String(16), default="medium", nullable=False)
+    source = Column(String(64), default="manual", nullable=False)
+    source_ref_id = Column(String(255), nullable=True)
+    auto_scheduled = Column(Boolean, default=False, nullable=False)
+    locked = Column(Boolean, default=False, nullable=False)
     deleted = Column(Boolean, default=False, nullable=False)
     deleted_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
@@ -155,3 +164,16 @@ class Notification(Base):
     updated_at = Column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
 
     user = relationship("User", back_populates="notifications")
+
+
+class DeviceToken(Base):
+    __tablename__ = "device_tokens"
+
+    id = Column(String(64), primary_key=True)
+    user_id = Column(String(64), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    token = Column(Text, nullable=False)
+    device_name = Column(String(255), default="Unknown Device", nullable=False)
+    created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
+
+    user = relationship("User", back_populates="device_tokens")

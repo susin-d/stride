@@ -7,10 +7,10 @@ export function Finale({ onNavigate }) {
       <div className="broadsheet__container bs-finale__inner">
         <div>
           <h2 id="finale-title" className="bs-finale__title">
-            Build a workspace that moves with your ambition.
+            Stop juggling tabs. Let AI run your timetable.
           </h2>
           <p className="bs-finale__sub">
-            Free to start. Your tasks, code, calendar, and Eve memory stay isolated to your account.
+            Free to start. Connect your sources, triage in seconds, and keep every task time-blocked.
           </p>
         </div>
 
@@ -76,7 +76,7 @@ export function Footer({ onNavigate }) {
               <span>Stride</span>
             </div>
             <p className="bs-footer__desc">
-              One monochrome operating system for tasks, code, contests, calendar, and Eve AI.
+              AI timetable and task scheduler uniting Gmail, WhatsApp, calendars, and builder workflows.
             </p>
           </div>
 

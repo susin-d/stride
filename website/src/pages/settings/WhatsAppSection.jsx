@@ -118,6 +118,7 @@ export function WhatsAppSection() {
     try {
       const saved = await updateWhatsAppSettings(updates)
       setSettings(saved)
+      window.dispatchEvent(new CustomEvent('stride:whatsapp-settings-change', { detail: saved }))
       setMessage('WhatsApp settings updated.')
     } catch {
       setMessage('Could not save settings.')

@@ -120,3 +120,31 @@ async def google_calendar_data(access_token: str) -> dict:
         ],
         "events": events,
     }
+
+
+async def create_google_calendar_event(
+    access_token: str,
+    *,
+    title: str,
+    description: str,
+    start_at: str,
+    end_at: str,
+    calendar_id: str = "primary",
+) -> dict:
+    """Create an event in Google Calendar (requires calendar.events write scope)."""
+    async with httpx.AsyncClient(
+        base_url="https://www.googleapis.com/calendar/v3",
+        headers={"Authorization": f"Bearer {access_token}"},
+        timeout=20,
+    ) as client:
+        res = await client.post(
+            f"/calendars/{quote(calendar_id, safe='')}/events",
+            json={
+                "summary": title,
+                "description": description,
+                "start": {"dateTime": start_at},
+                "end": {"dateTime": end_at},
+            },
+        )
+        res.raise_for_status()
+        return res.json()

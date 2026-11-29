@@ -24,7 +24,10 @@ from app.services.eve.handlers.navigation import (
 from app.services.eve.handlers.schedule import (
     handle_create_eve_schedule,
     handle_delete_eve_schedule,
+    handle_find_free_slots,
     handle_list_eve_schedules,
+    handle_plan_timetable,
+    handle_rebalance_timetable,
 )
 from app.services.eve.handlers.browser import (
     handle_browser_click,
@@ -115,6 +118,9 @@ _TOOL_HANDLERS: dict[str, Any] = {
     "create_eve_schedule": handle_create_eve_schedule,
     "list_eve_schedules": handle_list_eve_schedules,
     "delete_eve_schedule": handle_delete_eve_schedule,
+    "plan_timetable": handle_plan_timetable,
+    "rebalance_timetable": handle_rebalance_timetable,
+    "find_free_slots": handle_find_free_slots,
     "trigger_eve_call": handle_trigger_eve_call,
     "make_twilio_call": handle_make_twilio_call,
     "list_workspaces": handle_list_workspaces,

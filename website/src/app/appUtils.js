@@ -1,5 +1,5 @@
 export const routeTitles = {
-  '/': 'Stride — Developer productivity workspace',
+  '/': 'Stride — AI Timetable & Task Scheduler',
   '/login': 'Log in — Stride',
   '/signup': 'Create account — Stride',
   '/forgot-password': 'Forgot password — Stride',

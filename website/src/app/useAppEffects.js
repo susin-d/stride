@@ -81,18 +81,18 @@ export function useAuthRedirects({ authReady, activeUser, resetToken, route, set
       !resetToken &&
       (route === '/' || route === '/login' || route === '/signup' || route === '/forgot-password' || route === '/auth')
     ) {
-      window.history.replaceState({}, '', '/app/dashboard')
-      setRoute('/app/dashboard')
-      setActivePage('dashboard')
+      window.history.replaceState({}, '', '/app/scheduler')
+      setRoute('/app/scheduler')
+      setActivePage('scheduler')
       setSelectedProjectId(null)
     }
   }, [authReady, activeUser, route, setRoute, setActivePage, setSelectedProjectId, resetToken])
 
   useEffect(() => {
     if (route === '/app') {
-      window.history.replaceState({}, '', '/app/dashboard')
-      setRoute('/app/dashboard')
-      setActivePage('dashboard')
+      window.history.replaceState({}, '', '/app/scheduler')
+      setRoute('/app/scheduler')
+      setActivePage('scheduler')
     }
     if (route === '/app/competitive') {
       window.history.replaceState({}, '', '/app/competitive-coding')

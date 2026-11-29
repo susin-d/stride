@@ -9,19 +9,20 @@ API so existing `from app.models import X` call sites keep working.
 from app.models._shared import generate_uuid, utc_now
 from app.models.calls import Call
 from app.models.eve import EveMemory, EveSchedule, EveSession
-from app.models.schedulable_email import SchedulableEmail
+from app.models.scheduler import SchedulerIntakeItem, SchedulerSource, TimetableBlock
 from app.models.sessions import UserSession
 from app.models.settings import UserSetting
 from app.models.usage import AiUsage
 from app.models.user import User
 from app.models.whatsapp import WhatsAppChat, WhatsAppMessage
-from app.models.workspace import Contact, Document, Hackathon, Job, Notification, Project, Todo
+from app.models.workspace import Contact, DeviceToken, Document, Hackathon, Job, Notification, Project, Todo
 from app.models.workspace_files import WorkspaceFile
 
 __all__ = [
     "AiUsage",
     "Call",
     "Contact",
+    "DeviceToken",
     "Document",
     "EveMemory",
     "EveSchedule",
@@ -30,7 +31,9 @@ __all__ = [
     "Job",
     "Notification",
     "Project",
-    "SchedulableEmail",
+    "SchedulerIntakeItem",
+    "SchedulerSource",
+    "TimetableBlock",
     "Todo",
     "User",
     "UserSession",

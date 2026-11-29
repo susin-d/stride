@@ -19,6 +19,15 @@ export function mapTodoFromApi(todo) {
     title: todo.title,
     completed: todo.completed,
     dueDate: todo.due_date ?? '',
+    priority: todo.priority ?? 'medium',
+    durationMinutes: todo.duration_minutes ?? 30,
+    scheduledStart: todo.scheduled_start ?? null,
+    scheduledEnd: todo.scheduled_end ?? null,
+    preferredWindow: todo.preferred_window ?? 'any',
+    energyLevel: todo.energy_level ?? 'medium',
+    source: todo.source ?? 'manual',
+    autoScheduled: Boolean(todo.auto_scheduled),
+    locked: Boolean(todo.locked),
   }
 }
 
@@ -29,13 +38,20 @@ export async function loadTodos() {
 }
 
 export async function createTodo(todo) {
+  const body = {
+    title: todo.title,
+    completed: false,
+    due_date: todo.dueDate || null,
+  }
+  if (todo.priority) body.priority = todo.priority
+  if (todo.durationMinutes) body.duration_minutes = Number(todo.durationMinutes)
+  if (todo.preferredWindow) body.preferred_window = todo.preferredWindow
+  if (todo.energyLevel) body.energy_level = todo.energyLevel
+  if (todo.scheduledStart) body.scheduled_start = todo.scheduledStart
+  if (todo.scheduledEnd) body.scheduled_end = todo.scheduledEnd
   const created = await request('', {
     method: 'POST',
-    body: JSON.stringify({
-      title: todo.title,
-      completed: false,
-      due_date: todo.dueDate || null,
-    }),
+    body: JSON.stringify(body),
   })
   return mapTodoFromApi(created)
 }
@@ -45,6 +61,13 @@ export async function updateTodo(todoId, changes) {
   if ('title' in changes) payload.title = changes.title
   if ('completed' in changes) payload.completed = changes.completed
   if ('dueDate' in changes) payload.due_date = changes.dueDate || null
+  if ('priority' in changes) payload.priority = changes.priority
+  if ('durationMinutes' in changes) payload.duration_minutes = Number(changes.durationMinutes)
+  if ('preferredWindow' in changes) payload.preferred_window = changes.preferredWindow
+  if ('energyLevel' in changes) payload.energy_level = changes.energyLevel
+  if ('scheduledStart' in changes) payload.scheduled_start = changes.scheduledStart || null
+  if ('scheduledEnd' in changes) payload.scheduled_end = changes.scheduledEnd || null
+  if ('locked' in changes) payload.locked = Boolean(changes.locked)
   const updated = await request(`/${encodeURIComponent(todoId)}`, {
     method: 'PATCH',
     body: JSON.stringify(payload),

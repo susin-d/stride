@@ -183,3 +183,27 @@ class ProviderClient:
 
     def tool_result_blocks(self, call: ToolCall, output: str) -> list[Any]:
         raise NotImplementedError
+
+
+def extract_image_attachments(message: dict[str, Any]) -> list[dict[str, str]]:
+    """Return normalized [{mime_type, data_base64, data_url}] for any image attachments on a message."""
+    out: list[dict[str, str]] = []
+    for att in message.get("attachments") or []:
+        if not isinstance(att, dict):
+            continue
+        mime = str(att.get("mime_type") or "image/png").strip()
+        if not mime.startswith("image/"):
+            continue
+        data_url = str(att.get("data_url") or "").strip()
+        b64 = str(att.get("data_base64") or "").strip()
+        if data_url.startswith("data:") and "," in data_url:
+            header, b64_part = data_url.split(",", 1)
+            if not b64:
+                b64 = b64_part
+            if ";" in header:
+                mime = header[5:].split(";", 1)[0] or mime
+        elif b64 and not data_url:
+            data_url = f"data:{mime};base64,{b64}"
+        if b64:
+            out.append({"mime_type": mime, "data_base64": b64, "data_url": data_url})
+    return out

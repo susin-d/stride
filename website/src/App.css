@@ -59,3 +59,6 @@
 
 /* Glassmorphism layer — applied last so it overrides base surface styles */
 @import './styles/glassmorphism.css';
+
+/* Void IDE shell & dark monochrome neumorphism overrides (scoped to html.void-theme) */
+@import './styles/themes/void-shell.css';

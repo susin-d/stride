@@ -29,6 +29,7 @@ _WS_NOTIFICATIONS_PREFIX = "workspace:notifications"
 
 def _invalidate_ws_notifications(user_id: str) -> None:
     cache_invalidate_prefix(f"{_WS_NOTIFICATIONS_PREFIX}:{user_id}")
+    cache_invalidate_prefix(f"{_WS_NOTIFICATIONS_PREFIX}:list:{user_id}")
     invalidate_workspace_overview(user_id)
 
 

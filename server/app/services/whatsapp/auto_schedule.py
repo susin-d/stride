@@ -221,6 +221,7 @@ def _notify_scheduled_items(
             message=message,
         )
         cache_invalidate_prefix(f"workspace:notifications:{user_id}")
+        cache_invalidate_prefix(f"workspace:notifications:list:{user_id}")
         cache_invalidate_prefix(f"workspace:overview:{user_id}")
     except Exception as exc:
         logger.warning("[WhatsApp Auto-Schedule] Could not persist notification for %s: %s", user_id, exc)
@@ -296,6 +297,29 @@ def _extract_and_schedule_sync(
 
     if not created_items:
         return [], None
+
+    if created_items:
+        try:
+            from app.repositories import intake as intake_repo
+            from app.schemas.intake import IntakeItemCreate
+
+            for item in created_items:
+                intake_repo.create_intake_item(
+                    database,
+                    user_id,
+                    IntakeItemCreate(
+                        source="whatsapp",
+                        source_ref_id=f"wa:{chat_id}:{item['id']}",
+                        source_label=f"WhatsApp ({sender_name})",
+                        raw_excerpt=content[:500],
+                        proposed_kind=item["kind"] if item["kind"] in ("todo", "eve_schedule", "job", "hackathon") else "todo",
+                        title=item["label"][:300],
+                        status="auto_applied",
+                        target_record_id=item["id"],
+                    ),
+                )
+        except Exception:
+            pass
 
     notification = _notify_scheduled_items(database, user_id, sender_name, created_items)
     logger.info(

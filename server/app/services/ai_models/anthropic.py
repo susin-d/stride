@@ -11,6 +11,7 @@ from app.services.ai_models.contracts import (
     StreamChunk,
     ToolCall,
     classify_provider_error,
+    extract_image_attachments,
 )
 
 logger = logging.getLogger(__name__)
@@ -42,14 +43,28 @@ class AnthropicProviderClient(ProviderClient):
             logger.error(f"[Anthropic Provider] Failed to initialize client: {type(error).__name__}: {error}", exc_info=True)
             raise AIServiceError(f"Anthropic client initialization failed: {type(error).__name__}: {error}") from error
 
-    def normalize_messages(self, messages: list[dict[str, str]]) -> list[dict[str, Any]]:
-        return [
-            {
-                "role": "assistant" if message["role"] == "assistant" else "user",
-                "content": message["content"],
-            }
-            for message in messages
-        ]
+    def normalize_messages(self, messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        normalized: list[dict[str, Any]] = []
+        for message in messages:
+            role = "assistant" if message["role"] == "assistant" else "user"
+            images = extract_image_attachments(message)
+            if images and role == "user":
+                parts: list[dict[str, Any]] = [{"type": "text", "text": str(message["content"])}]
+                for img in images:
+                    parts.append(
+                        {
+                            "type": "image",
+                            "source": {
+                                "type": "base64",
+                                "media_type": img["mime_type"],
+                                "data": img["data_base64"],
+                            },
+                        }
+                    )
+                normalized.append({"role": role, "content": parts})
+            else:
+                normalized.append({"role": role, "content": message["content"]})
+        return normalized
 
     def _response_from(self, response: Any) -> ProviderResponse:
         text = "".join(block.text for block in response.content if block.type == "text") or None

@@ -1,9 +1,12 @@
+import { useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { ArrowRight, ArrowDown } from 'lucide-react'
-import { heroProof, heroWorkbench } from '../data'
+import { heroProof, heroSourcePresets } from '../data'
 
 export function Hero({ onNavigate }) {
   const reduce = useReducedMotion()
+  const [activePresetId, setActivePresetId] = useState(heroSourcePresets[0].id)
+  const preset = heroSourcePresets.find((p) => p.id === activePresetId) || heroSourcePresets[0]
 
   const scrollToFolio = () => {
     document.getElementById('folio')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' })
@@ -13,8 +16,8 @@ export function Hero({ onNavigate }) {
     <section className="bs-hero" aria-labelledby="hero-title">
       <div className="broadsheet__container">
         <div className="bs-hero__strip">
-          <span>01 / OVERVIEW — DEVELOPER PERSONAL OS</span>
-          <span>MONOCHROME · WHITE &amp; DARK MODES</span>
+          <span>01 / OVERVIEW — AI TIMETABLE &amp; TASK SCHEDULER</span>
+          <span>ALL SOURCES IN · ONE SCHEDULE OUT</span>
         </div>
 
         <div className="bs-hero__grid">
@@ -26,12 +29,12 @@ export function Hero({ onNavigate }) {
               animate={reduce ? {} : { opacity: 1, y: 0 }}
               transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
             >
-              Your work and growth, finally in sync.
+              Every message, mail, and deadline — time-blocked by AI.
             </motion.h1>
 
             <p className="bs-hero__lead">
-              Tasks, calendars, competitive coding, jobs, hackathons, a real Monaco workspace,
-              and Eve AI — unified into one calm monochrome operating system.
+              Stride ingests Gmail, WhatsApp, Google Calendar, Slack, Notion, ICS feeds, and messy
+              Quick Drops — triages what matters and packs your day into a conflict-free timetable.
             </p>
 
             <div className="bs-hero__actions">
@@ -40,14 +43,14 @@ export function Hero({ onNavigate }) {
                 className="bs-btn bs-btn--primary"
                 onClick={() => onNavigate('/signup')}
               >
-                Start free <ArrowRight size={15} aria-hidden="true" />
+                Start scheduling <ArrowRight size={15} aria-hidden="true" />
               </button>
               <button
                 type="button"
                 className="bs-btn bs-btn--ghost"
                 onClick={scrollToFolio}
               >
-                Inspect folio <ArrowDown size={15} aria-hidden="true" />
+                Explore flow <ArrowDown size={15} aria-hidden="true" />
               </button>
             </div>
 
@@ -63,7 +66,7 @@ export function Hero({ onNavigate }) {
 
           <motion.aside
             className="bs-workbench"
-            aria-label="Live Stride workbench summary"
+            aria-label="Interactive multi-source timetable preview"
             initial={reduce ? false : { opacity: 0, y: 12 }}
             animate={reduce ? {} : { opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
@@ -71,22 +74,37 @@ export function Hero({ onNavigate }) {
             <div className="bs-workbench__head">
               <span className="bs-workbench__status">
                 <span className="bs-workbench__dot" aria-hidden="true" />
-                {heroWorkbench.workspace}
+                timetable-live
               </span>
-              <span>{heroWorkbench.status}</span>
+              <span>{preset.status}</span>
             </div>
 
             <div className="bs-workbench__body">
+              <div className="bs-workbench__sources" role="tablist" aria-label="Preview input source">
+                {heroSourcePresets.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={item.id === activePresetId}
+                    className={`bs-workbench__src-btn${item.id === activePresetId ? ' is-active' : ''}`}
+                    onClick={() => setActivePresetId(item.id)}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+
               <div className="bs-workbench__block">
                 <div className="bs-workbench__label">
-                  <span>Unified Queue</span>
+                  <span>Scheduled Timetable</span>
                   <span>Today</span>
                 </div>
                 <div className="bs-workbench__rows">
-                  {heroWorkbench.tasks.map((task) => (
-                    <div key={task.title} className="bs-workbench__row">
-                      <span>{task.title}</span>
-                      <span className="bs-workbench__row-meta">{task.meta}</span>
+                  {preset.slots.map((slot) => (
+                    <div key={slot.title} className="bs-workbench__row">
+                      <span>{slot.title}</span>
+                      <span className="bs-workbench__row-meta">{slot.meta}</span>
                     </div>
                   ))}
                 </div>
@@ -94,11 +112,11 @@ export function Hero({ onNavigate }) {
 
               <div className="bs-workbench__eve">
                 <div className="bs-workbench__label">
-                  <span>Eve Tool Loop</span>
-                  <span>Ready</span>
+                  <span>Eve Planner Loop</span>
+                  <span>Active</span>
                 </div>
-                <code className="bs-workbench__eve-cmd">{heroWorkbench.eveCmd}</code>
-                <span className="bs-workbench__eve-note">{heroWorkbench.eveNote}</span>
+                <code className="bs-workbench__eve-cmd">{preset.eveCmd}</code>
+                <span className="bs-workbench__eve-note">{preset.eveNote}</span>
               </div>
             </div>
           </motion.aside>

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
 const workspacePages = new Set([
+  'scheduler',
+  'sources',
   'dashboard',
   'eve',
   'eve-chat',
@@ -31,7 +33,7 @@ const workspacePages = new Set([
 
 export function workspaceStateFromPath(pathname) {
   const [, root, page, detailId] = pathname.split('/')
-  if (root !== 'app') return { page: 'dashboard', projectId: null, documentId: null, hackathonId: null }
+  if (root !== 'app') return { page: 'scheduler', projectId: null, documentId: null, hackathonId: null }
   if (page === 'custom' && detailId) {
     return { page: `custom-${detailId}`, projectId: null, documentId: null, hackathonId: null }
   }
@@ -58,7 +60,7 @@ export function workspaceStateFromPath(pathname) {
     return { page: validEveSubpages[detailId] || 'eve', projectId: null, documentId: null, hackathonId: null }
   }
   return {
-    page: workspacePages.has(page) ? page : 'dashboard',
+    page: workspacePages.has(page) ? page : 'scheduler',
     projectId: null,
     documentId: null,
     hackathonId: null,
@@ -100,7 +102,7 @@ export function useRouter() {
   }, [])
 
   const navigate = useCallback((page, options = {}) => {
-    let path = '/app/dashboard'
+    let path = '/app/scheduler'
 
     if (page.startsWith('custom-')) {
       const slug = page.slice(7)

@@ -25,6 +25,8 @@ const CallsPage = lazy(() => import('./pages/CallsPage').then((m) => ({ default:
 const ContactsPage = lazy(() => import('./pages/ContactsPage').then((m) => ({ default: m.ContactsPage })))
 const WorkspacePage = lazy(() => import('./pages/WorkspacePage').then((m) => ({ default: m.WorkspacePage })))
 const UsagePage = lazy(() => import('./pages/UsagePage').then((m) => ({ default: m.UsagePage })))
+const SchedulerPage = lazy(() => import('./pages/SchedulerPage').then((m) => ({ default: m.SchedulerPage })))
+const SourcesPage = lazy(() => import('./pages/SourcesPage').then((m) => ({ default: m.SourcesPage })))
 
 export function buildAppPages({
   activeUser,
@@ -85,6 +87,12 @@ export function buildAppPages({
           onOpenNotifications={() => setNotificationsOpen(true)}
         />
       ),
+    scheduler: (
+      <SchedulerPage
+        onTasksChanged={() => setWorkspaceRefreshKey((current) => current + 1)}
+      />
+    ),
+    sources: <SourcesPage onNavigate={navigateWorkspace} />,
     eve: (
       <EvePage
         activeSubpage="chat"

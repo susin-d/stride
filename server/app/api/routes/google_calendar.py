@@ -36,6 +36,10 @@ GOOGLE_CALENDAR_SCOPES = (
     "openid email profile "
     "https://www.googleapis.com/auth/calendar.readonly"
 )
+GOOGLE_CALENDAR_WRITE_SCOPES = (
+    "openid email profile "
+    "https://www.googleapis.com/auth/calendar.events"
+)
 
 
 _calendar_cache: dict[str, tuple[float, dict]] = {}
@@ -62,14 +66,18 @@ def accounts_collection(database: SqlClient, user_id: str):
 
 
 @router.get("/authorize")
-def authorize_google_calendar(user: dict = Depends(get_current_user)):
+def authorize_google_calendar(
+    write_enabled: bool = Query(default=False),
+    user: dict = Depends(get_current_user),
+):
     try:
-        state = google_state_serializer().dumps({"uid": user["uid"]})
+        state = google_state_serializer().dumps({"uid": user["uid"], "write": write_enabled})
     except RuntimeError as error:
         raise service_unavailable(str(error)) from None
+    scopes = GOOGLE_CALENDAR_WRITE_SCOPES if write_enabled else GOOGLE_CALENDAR_SCOPES
     url = build_google_authorize_url(
         settings.google_oauth_callback_url,
-        GOOGLE_CALENDAR_SCOPES,
+        scopes,
         state,
     )
     return {"url": url}
@@ -82,7 +90,9 @@ async def google_calendar_callback(
     database: SqlClient = Depends(get_firestore),
 ):
     try:
-        user_id = google_state_serializer().loads(state, max_age=600)["uid"]
+        state_data = google_state_serializer().loads(state, max_age=600)
+        user_id = state_data["uid"]
+        write_enabled = bool(state_data.get("write", False))
         token_data = await exchange_google_code(
             code,
             redirect_uri=settings.google_oauth_callback_url,
@@ -110,6 +120,7 @@ async def google_calendar_callback(
                     "name": profile.get("name") or profile["email"],
                     "picture": profile.get("picture", ""),
                     "refresh_token": encrypted_refresh_token,
+                    "write_enabled": write_enabled or bool(existing.get("write_enabled")),
                     "calendars": calendar_data["calendars"],
                     "updated_at": SERVER_TIMESTAMP,
                 },
@@ -158,6 +169,7 @@ async def _fetch_google_calendar_data(database: SqlClient, user_id: str):
             "email": account["email"],
             "name": account.get("name", account["email"]),
             "picture": account.get("picture", ""),
+            "writeEnabled": bool(account.get("write_enabled")),
             "calendars": data["calendars"],
         }
         enriched_events = [
