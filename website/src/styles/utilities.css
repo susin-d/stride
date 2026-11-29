@@ -35,12 +35,6 @@
   border: 0;
 }
 
-.glass-panel {
-  background: var(--bg-overlay);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-}
-
 /* ── Symmetry helpers ── */
 .stack {
   display: grid;

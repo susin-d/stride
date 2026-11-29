@@ -10,7 +10,7 @@
   padding: var(--space-2xl) var(--space-md);
   color: var(--text-secondary);
   font-size: var(--text-base);
-  font-weight: var(--font-weight-regular);
+  font-weight: var(--font-weight-normal);
   text-align: center;
 }
 

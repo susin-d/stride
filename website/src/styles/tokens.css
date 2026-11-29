@@ -15,11 +15,12 @@
   --text-xl: 18px;
   --text-2xl: 20px;
   --text-3xl: 24px;
-  --text-4xl: clamp(26px, 3vw, 32px);
+  --text-4xl: clamp(28px, 3vw, 32px);
   --leading-tight: 1.15;
   --leading-normal: 1.5;
   --leading-relaxed: 1.65;
-  --font-weight-regular: 500;
+  --font-weight-light: 400;
+  --font-weight-normal: 500;
   --font-weight-medium: 600;
   --font-weight-semibold: 700;
   --font-weight-bold: 800;
@@ -59,29 +60,6 @@
   --shadow-lifted: 0 2px 2px rgba(0, 0, 0, 0.05), 0 14px 28px rgba(0, 0, 0, 0.1), 0 30px 60px rgba(0, 0, 0, 0.07);
   --shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.8), inset 0 -1px 0 rgba(0, 0, 0, 0.05);
   --shadow-focus: 0 0 0 3px rgba(0, 0, 0, 0.05);
-
-  /* Glassmorphism */
-  --glass-blur: 18px;
-  --glass-saturation: saturate(180%);
-  --glass-blur-modal: 30px;
-  --glass-blur-backdrop: 14px;
-  --glass-saturation-modal: saturate(165%);
-  --glass-saturation-backdrop: saturate(135%);
-  --glass-bg: rgba(255, 255, 255, 0.52);
-  --glass-bg-card: rgba(255, 255, 255, 0.42);
-  --glass-bg-overlay: rgba(255, 255, 255, 0.72);
-  --glass-bg-sidebar: rgba(245, 245, 245, 0.68);
-  --glass-bg-topbar: rgba(250, 250, 250, 0.78);
-  --glass-bg-dropdown: rgba(255, 255, 255, 0.78);
-  --glass-bg-input: rgba(0, 0, 0, 0.08);
-  --glass-bg-input-focus: rgba(0, 0, 0, 0.12);
-  --glass-border: rgba(255, 255, 255, 0.72);
-  --glass-border-card: rgba(255, 255, 255, 0.50);
-  --glass-border-input: rgba(0, 0, 0, 0.16);
-  --glass-border-subtle: rgba(255, 255, 255, 0.28);
-  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.10), 0 2px 8px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.80);
-  --glass-shadow-lifted: 0 20px 60px rgba(0, 0, 0, 0.13), 0 6px 16px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.80);
-  --glass-shadow-modal: 0 32px 80px rgba(0, 0, 0, 0.16), 0 8px 24px rgba(0, 0, 0, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.80);
 
   /* Radii */
   --radius-xs: 4px;

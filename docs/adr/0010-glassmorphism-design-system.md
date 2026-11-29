@@ -1,6 +1,6 @@
 # ADR 0010 — Glassmorphism Design System
 
-**Status:** Accepted  
+**Status:** Superseded by [ADR-0083](./0083-glassmorphism-removal.md)  
 **Date:** 2026-09-01
 
 ---

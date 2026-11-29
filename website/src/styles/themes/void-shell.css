@@ -1,7 +1,6 @@
 /* ─────────────────────────────────────────────────────────────────────────────
    Stride Void — Framed Obsidian IDE Shell & Dark Monochrome Neumorphism
-   Loaded after glassmorphism.css so Void's flat outer shell, inset rounded
-   canvas, and tactile neumorphic surfaces override frosted-glass defaults.
+   Flat outer shell, inset rounded canvas, and tactile neumorphic surfaces.
    ───────────────────────────────────────────────────────────────────────────── */
 
 /* ── 1. Outer Shell, Flat Topbar & Sidebar ───────────────────────────────── */
@@ -13,16 +12,12 @@ html.void-theme .app-shell {
 html.void-theme .topbar {
   background: var(--void-shell-bg);
   border-bottom-color: transparent;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
   box-shadow: none;
 }
 
 html.void-theme .sidebar {
   background: var(--void-shell-bg);
   border-right-color: transparent;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
   box-shadow: none;
 }
 
@@ -101,8 +96,6 @@ html.void-theme .empty-state {
   background: var(--neu-surface-raised);
   border-color: var(--neu-rim);
   box-shadow: var(--neu-shadow-raised);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
 }
 
 html.void-theme .card:hover,
