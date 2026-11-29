@@ -11,8 +11,8 @@
   background: var(--color-primary);
   border: 1px solid var(--color-primary);
   border-radius: var(--radius-md);
-  font-size: 13px;
-  font-weight: 650;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-medium);
   line-height: 1.2;
   box-shadow: var(--shadow-sm);
   transition: background var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast);
@@ -41,29 +41,6 @@
   box-shadow: none;
 }
 
-.accent-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2xs);
-  min-height: 40px;
-  padding: var(--space-2xs) var(--space-sm);
-  color: var(--on-fill);
-  background: var(--color-accent);
-  border: 1px solid var(--color-accent);
-  border-radius: var(--radius-md);
-  font-size: 13px;
-  font-weight: 650;
-  line-height: 1.2;
-  box-shadow: var(--shadow-sm);
-  transition: background var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast);
-}
-
-.accent-button:hover {
-  filter: brightness(1.08);
-  box-shadow: var(--shadow-md);
-}
-
 .secondary-button {
   display: inline-flex;
   align-items: center;
@@ -75,8 +52,8 @@
   background: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
-  font-size: 13px;
-  font-weight: 650;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-medium);
   line-height: 1.2;
   box-shadow: var(--shadow-sm), var(--shadow-inset);
   transition: background var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast);
@@ -116,14 +93,13 @@
   background: var(--color-danger-light);
   border: 1px solid color-mix(in srgb, var(--color-danger) 30%, transparent);
   border-radius: var(--radius-md);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
   line-height: 1.2;
   transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .primary-button > svg,
-.accent-button > svg,
 .secondary-button > svg,
 .danger-button > svg {
   flex-shrink: 0;
@@ -162,18 +138,4 @@
 
 .icon-button:hover {
   background: var(--bg-hover);
-}
-
-.theme-toggle {
-  flex: 0 0 38px;
-  border: 1px solid var(--color-primary);
-  background: var(--color-primary);
-  color: var(--text-inverse);
-  transition: color 150ms ease, background 150ms ease, transform 150ms ease;
-}
-
-.theme-toggle:hover {
-  background: var(--bg-primary);
-  color: var(--text-primary);
-  transform: rotate(-8deg);
 }

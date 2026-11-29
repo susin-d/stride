@@ -6,8 +6,8 @@
 
 .section-heading h2 {
   margin: 0 0 6px;
-  font-size: 18px;
-  font-weight: 800;
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-bold);
   color: var(--text-primary);
   letter-spacing: -0.035em;
 }
@@ -15,6 +15,6 @@
 .section-heading p {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--text-base);
   line-height: 1.5;
 }

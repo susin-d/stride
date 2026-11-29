@@ -10,7 +10,7 @@
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md, 8px);
   color: var(--text-primary);
-  font-size: 13px;
+  font-size: var(--text-base);
   line-height: 1.45;
   transition: all var(--transition-fast, 0.18s ease);
 }
@@ -33,13 +33,13 @@
 }
 
 .alert-title {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-medium);
   color: var(--text-primary);
 }
 
 .alert-body {
-  font-size: 13px;
+  font-size: var(--text-base);
   color: var(--text-secondary);
 }
 

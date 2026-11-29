@@ -54,8 +54,8 @@
   border: 1px solid transparent;
   border-radius: var(--radius-md);
   font: inherit;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
   white-space: nowrap;
   cursor: pointer;
   transition: color 160ms ease;
@@ -68,7 +68,7 @@
 
 .tab-nav-item.active {
   color: var(--text-primary);
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
 }
 
 .tab-nav.sticky-nav {
@@ -79,7 +79,6 @@
   max-width: 100%;
   box-sizing: border-box;
   background: var(--bg-card);
-  backdrop-filter: blur(12px);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);

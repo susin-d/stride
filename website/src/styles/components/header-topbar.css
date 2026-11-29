@@ -55,11 +55,9 @@
   justify-content: space-between;
   gap: var(--space-sm);
   padding: 0 var(--content-gutter);
-  background: var(--bg-overlay);
+  background: var(--bg-primary);
   border-bottom: 1px solid var(--border-color);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.07), var(--shadow-inset);
+  box-shadow: var(--shadow-sm), var(--shadow-inset);
 }
 
 .topbar-left {
@@ -72,8 +70,8 @@
 
 .topbar-page-title {
   color: var(--text-primary);
-  font-size: 15px;
-  font-weight: 700;
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-semibold);
   letter-spacing: -0.01em;
   white-space: nowrap;
   overflow: hidden;
@@ -144,7 +142,7 @@
   color: var(--text-inverse);
   background: var(--color-primary);
   border-radius: var(--radius-md);
-  font-size: 14px;
+  font-size: var(--text-md);
 }
 
 .header-actions {
@@ -166,8 +164,8 @@
   background: var(--color-primary);
   border: 1px solid var(--color-primary);
   border-radius: var(--radius-full);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
   transition: transform var(--transition-fast), box-shadow var(--transition-fast);
 }
 
@@ -229,7 +227,7 @@
   }
 
   .brand {
-    font-size: 15px;
+    font-size: var(--text-md);
     gap: 6px;
     min-width: 0;
   }

@@ -19,7 +19,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-xs);
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
   color: var(--text-primary);
 }
 
@@ -32,14 +32,14 @@
   color: var(--text-primary);
   border-radius: var(--radius-md);
   padding: 8px 12px;
-  font-size: 13px;
+  font-size: var(--text-base);
   cursor: pointer;
 }
 .device-revoke-others-btn:hover { background: var(--bg-hover); }
 .device-revoke-others-btn:disabled { opacity: 0.6; cursor: not-allowed; }
 
 .device-loading, .device-error, .device-action-msg, .device-empty {
-  font-size: 13px;
+  font-size: var(--text-base);
   color: var(--text-secondary);
 }
 .device-error { color: var(--text-primary); border: 1px solid var(--border-color); padding: 8px 10px; border-radius: var(--radius-md); background: var(--bg-subtle); }
@@ -77,21 +77,21 @@
 }
 
 .device-row-main { flex: 1; min-width: 0; display: grid; gap: 4px; }
-.device-name-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; }
-.device-name-row strong { color: var(--text-primary); font-weight: 600; }
+.device-name-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: var(--text-md); }
+.device-name-row strong { color: var(--text-primary); font-weight: var(--font-weight-medium); }
 .device-badge-current, .device-badge-revoked, .device-badge-expired {
-  font-size: 10px;
+  font-size: var(--text-2xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   border: 1px solid var(--border-color);
   padding: 2px 6px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--bg-subtle);
   color: var(--text-secondary);
 }
 .device-badge-current { background: var(--text-primary); color: var(--bg-card); border-color: var(--text-primary); }
 .device-badge-revoked { background: transparent; }
-.device-meta { font-size: 12px; color: var(--text-secondary); display: flex; gap: 6px; flex-wrap: wrap; }
+.device-meta { font-size: var(--text-sm); color: var(--text-secondary); display: flex; gap: 6px; flex-wrap: wrap; }
 
 .device-row-actions { display: flex; gap: 6px; flex-shrink: 0; }
 .device-action-btn {
@@ -125,6 +125,6 @@
   padding: 8px 12px;
   background: var(--bg-card);
   cursor: pointer;
-  font-size: 13px;
+  font-size: var(--text-base);
 }
 .device-edit-row button:first-of-type { background: var(--text-primary); color: var(--bg-card); border-color: var(--text-primary); }

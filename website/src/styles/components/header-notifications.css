@@ -16,7 +16,7 @@
   background: var(--color-primary);
   border: 2px solid var(--bg-primary);
   border-radius: var(--radius-full);
-  font-size: 9px;
+  font-size: var(--text-2xs);
   font-weight: var(--font-weight-bold);
   font-variant-numeric: tabular-nums;
 }

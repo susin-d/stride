@@ -1,16 +1,16 @@
 /* Appearance (Eve UI) settings section — replaces inline styles */
 /* Bodies carry their own spacing: settings-card-body provides none. */
-.appearance-note { margin: var(--space-sm) var(--space-md) var(--space-md); font-size: 13px; color: var(--text-muted); }
-.appearance-note-error { margin: var(--space-sm) var(--space-md) var(--space-md); font-size: 13px; color: var(--color-danger); }
+.appearance-note { margin: var(--space-sm) var(--space-md) var(--space-md); font-size: var(--text-base); color: var(--text-muted); }
+.appearance-note-error { margin: var(--space-sm) var(--space-md) var(--space-md); font-size: var(--text-base); color: var(--color-danger); }
 .appearance-stack { display: grid; gap: 12px; margin: var(--space-sm) var(--space-md) var(--space-md); }
-.appearance-label { font-size: 12px; }
+.appearance-label { font-size: var(--text-sm); }
 .appearance-code {
   margin-top: 6px;
   background: var(--bg-tertiary);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   padding: 10px;
-  font-size: 11px;
+  font-size: var(--text-xs);
   overflow: auto;
 }
 .appearance-code-wrap { white-space: pre-wrap; }
@@ -26,9 +26,9 @@
   background: var(--bg-card);
 }
 .appearance-row-active { background: var(--bg-tertiary); }
-.appearance-row-name { font-size: 12px; font-weight: 600; }
+.appearance-row-name { font-size: var(--text-sm); font-weight: var(--font-weight-medium); }
 .appearance-row-meta {
-  font-size: 11px;
+  font-size: var(--text-xs);
   color: var(--text-muted);
   flex: 1;
   margin-left: 8px;
@@ -36,11 +36,11 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.appearance-row-time { color: var(--text-muted); font-size: 11px; }
+.appearance-row-time { color: var(--text-muted); font-size: var(--text-xs); }
 .appearance-pill-btn {
-  font-size: 11px;
+  font-size: var(--text-xs);
   border: 1px solid var(--border-color);
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   padding: 4px 8px;
   background: var(--bg-card);
   cursor: pointer;
@@ -55,11 +55,11 @@
   align-items: center;
   gap: 6px;
   border: 1px solid var(--border-color);
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   padding: 8px 14px;
   background: var(--bg-card);
-  font-weight: 600;
-  font-size: 12px;
+  font-weight: var(--font-weight-medium);
+  font-size: var(--text-sm);
   cursor: pointer;
 }
 .appearance-primary-btn:disabled { opacity: 0.6; cursor: default; }

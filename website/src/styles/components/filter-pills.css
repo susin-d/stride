@@ -16,10 +16,10 @@
   background: var(--bg-card);
   color: var(--text-secondary);
   border: 1px solid var(--border-color);
-  border-radius: 9999px;
+  border-radius: var(--radius-full);
   font-family: inherit;
-  font-size: 12px;
-  font-weight: 500;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-normal);
   cursor: pointer;
   white-space: nowrap;
   transition: all var(--transition-fast, 0.18s ease);
@@ -35,7 +35,7 @@
   background: var(--text-primary);
   color: var(--bg-primary);
   border-color: var(--text-primary);
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
 }
 
 .filter-pill-btn:focus-visible {
@@ -54,9 +54,9 @@
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
-  font-size: 10px;
-  font-weight: 700;
-  border-radius: 9999px;
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-semibold);
+  border-radius: var(--radius-full);
   background: var(--bg-hover);
   color: var(--text-primary);
 }

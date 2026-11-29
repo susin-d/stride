@@ -10,7 +10,7 @@
   border: 0;
   background: transparent;
   color: var(--text-primary);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 }
 
 .profile-button:hover {
@@ -46,13 +46,13 @@
 }
 
 .profile-dropdown-heading strong {
-  font-size: 13px;
+  font-size: var(--text-base);
 }
 
 .profile-dropdown-heading span {
   overflow: hidden;
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: var(--text-xs);
   text-overflow: ellipsis;
 }
 
@@ -72,8 +72,8 @@
   border: 0;
   border-radius: var(--radius-xs);
   text-align: left;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
 }
 
 .profile-dropdown-links button:hover {
@@ -98,18 +98,18 @@
   place-items: center;
   color: var(--text-inverse);
   background: var(--color-primary);
-  font-weight: 650;
+  font-weight: var(--font-weight-medium);
 }
 
 .avatar {
   width: 30px;
   height: 30px;
-  border-radius: 8px;
-  font-size: 11px;
+  border-radius: var(--radius-md);
+  font-size: var(--text-xs);
 }
 
 .profile-name {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-medium);
 }
 

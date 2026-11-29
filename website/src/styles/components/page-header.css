@@ -9,11 +9,6 @@
   width: 100%;
 }
 
-.page-header.has-title {
-  padding-bottom: var(--space-md);
-  border-bottom: 1px solid var(--border-color);
-}
-
 .page-header.is-toolbar {
   justify-content: flex-end;
 }
@@ -42,12 +37,12 @@
   min-width: 0;
 }
 
-.page-header-copy h1 {
+.page-header-detail-title {
   margin: 0;
-  font-size: var(--text-4xl);
+  font-size: var(--text-xl);
   line-height: var(--leading-tight);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: -0.03em;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.02em;
   color: var(--text-primary);
 }
 

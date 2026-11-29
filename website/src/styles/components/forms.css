@@ -40,8 +40,8 @@ label {
   display: grid;
   gap: var(--space-3xs);
   color: var(--text-secondary);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
 }
 
 .form-field {
@@ -51,14 +51,14 @@ label {
 
 .form-field > span {
   color: var(--text-secondary);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
 }
 
 .form-field small {
   color: var(--text-muted);
-  font-size: 10px;
-  font-weight: 500;
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-normal);
 }
 
 .form-field .form-field-error {

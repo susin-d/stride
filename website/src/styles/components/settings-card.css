@@ -6,7 +6,7 @@
   overflow: hidden;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   box-shadow: var(--shadow-sm);
 }
 
@@ -34,15 +34,15 @@
 
 .settings-card-copy h3 {
   margin: 0 0 3px;
-  font-size: 15px;
-  font-weight: 700;
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-semibold);
   color: var(--text-primary);
 }
 
 .settings-card-copy p {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-sm);
   line-height: 1.45;
 }
 
@@ -58,9 +58,9 @@
   color: var(--bg-primary);
   background: var(--text-primary);
   border: 1px solid var(--text-primary);
-  border-radius: 8px;
-  font-size: 16px;
-  font-weight: 800;
+  border-radius: var(--radius-md);
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-bold);
 }
 
 .settings-card-icon svg {
@@ -87,8 +87,8 @@
   border: 1px solid var(--color-primary);
   border-radius: var(--radius-md);
   font: inherit;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
   cursor: pointer;
   white-space: nowrap;
   transition: opacity 180ms ease, transform 180ms ease;
@@ -134,6 +134,6 @@
   margin: 0;
   padding: 12px 22px;
   border-top: 1px solid var(--border-color);
-  font-size: 12px;
+  font-size: var(--text-sm);
   color: var(--text-secondary);
 }

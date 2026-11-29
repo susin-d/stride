@@ -44,7 +44,7 @@
   min-width: 32px;
   height: 32px;
   padding: 0 8px;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
   color: var(--text-secondary);
 }

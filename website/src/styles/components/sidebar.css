@@ -74,8 +74,8 @@
   user-select: none;
   -webkit-user-select: none;
   color: var(--text-primary);
-  font-size: 16px;
-  font-weight: 700;
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-semibold);
   letter-spacing: -0.35px;
   white-space: nowrap;
   overflow: hidden;
@@ -89,8 +89,8 @@
 }
 
 .sidebar-brand-name {
-  font-size: 16px;
-  font-weight: 700;
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-semibold);
   letter-spacing: -0.35px;
   color: var(--text-primary);
   opacity: 0;
@@ -147,8 +147,8 @@ nav {
   display: block;
   padding: 6px 12px 4px;
   color: var(--text-muted);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
   line-height: 16px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -195,7 +195,7 @@ nav {
   border-radius: var(--radius-md);
   text-align: left;
   font-size: 13.5px;
-  font-weight: 550;
+  font-weight: var(--font-weight-medium);
   overflow: hidden;
   white-space: nowrap;
   cursor: pointer;
@@ -356,8 +356,8 @@ nav {
   background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radius-md);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   white-space: nowrap;
   overflow: hidden;
@@ -426,7 +426,6 @@ nav {
   inset: 0;
   z-index: 80;
   background: var(--bg-backdrop);
-  backdrop-filter: blur(2px);
   border: 0;
   animation: modal-fade-in 160ms ease-out;
 }
@@ -523,8 +522,8 @@ nav {
   color: var(--text-primary);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
-  font-size: 13px;
-  font-weight: 550;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-medium);
   line-height: 1.4;
   white-space: nowrap;
   pointer-events: none;
