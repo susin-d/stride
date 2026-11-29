@@ -1,12 +1,6 @@
 /* Calendar Toolbar Styles — split from calendar.css (Wave A) */
 /* Calendar Page Styles */
 
-.calendar-content {
-  height: 100%;
-  padding: 24px;
-  overflow: auto;
-}
-
 .calendar-page {
   flex: 1 1 auto;
   height: auto;

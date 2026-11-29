@@ -12,11 +12,6 @@
 }
 
 @media (max-width: 1024px) {
-  .calendar-content {
-    padding-right: var(--space-sm);
-    padding-left: var(--space-sm);
-  }
-
   .calendar-toolbar {
     gap: var(--space-sm);
   }
@@ -62,11 +57,6 @@
   .page-inline-actions > button,
   .calendar-actions > button {
     min-height: 40px;
-  }
-
-  .calendar-content {
-    height: 100%;
-    overflow: auto;
   }
 
   .calendar-grid {

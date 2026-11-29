@@ -1,8 +1,10 @@
 /* Final geometry pass — symmetric, centered, token-driven.
-   Loaded last via App.css. Keep !important only for true fullscreen exceptions. */
+   Loaded last via App.css. Uses explicit layout composition classes
+   applied on <main> by AppLayout (.layout-flow, .layout-fullscreen, .layout-fixed). */
 
-/* ── Core content shell — centered, symmetric gutters ── */
-.content {
+/* ── Core content shell — centered, symmetric gutters (.layout-flow) ── */
+.content,
+.layout-flow {
   width: min(100%, var(--content-max-width));
   max-width: var(--content-max-width);
   margin-inline: auto;
@@ -31,6 +33,8 @@
   .profile-page,
   .project-page,
   .projects-page,
+  .scheduler-page,
+  .sources-page,
   .setting-page,
   .stats-page,
   .themes-page,
@@ -45,131 +49,68 @@
   min-width: 0;
 }
 
-/* ── Fullscreen exceptions — no gutters, true edge-to-edge ── */
-.content.whatsapp-fullscreen-content,
-.content.workspace-fullscreen-content,
-.content:has(.whatsapp-page),
-.content:has(.whatsapp-page-wrapper),
-.content:has(.workspace-page) {
+/* ── Fullscreen layout — edge-to-edge, flex column, no container scroll ── */
+.content.layout-fullscreen {
   width: 100%;
   max-width: none;
   margin: 0;
-  padding: 0 !important;
-  overflow: hidden !important;
-  height: 100% !important;
-  display: flex !important;
-  flex-direction: column !important;
-  flex: 1 1 auto !important;
-  min-height: 0 !important;
-}
-
-.content:has(.todo-page) {
-  width: 100%;
-  max-width: none;
-  margin: 0;
-  padding: var(--space-md) var(--space-lg) var(--space-xl);
+  padding: 0;
+  overflow: hidden;
+  height: 100%;
   display: flex;
   flex-direction: column;
-  flex: 1;
-  min-height: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
-.content:has(.eve-page-container) {
-  display: flex !important;
-  flex-direction: column !important;
-  flex: 1 1 auto !important;
-  height: calc(100vh - var(--header-height)) !important;
-  max-height: calc(100vh - var(--header-height)) !important;
-  min-height: 0 !important;
-  overflow: hidden !important;
-  padding: var(--space-sm) var(--content-gutter) var(--space-sm);
-}
-
-.content:has(.eve-page-container) > .app-page-enter {
-  display: flex !important;
-  flex-direction: column !important;
-  flex: 1 1 auto !important;
-  min-height: 0 !important;
-  height: 100% !important;
-  width: 100% !important;
-}
-
-/* Keep fullscreen route content stretched beneath the app header. */
-.content:has(.whatsapp-page) > .app-page-enter {
-  display: flex !important;
-  flex: 1 1 auto !important;
-  flex-direction: column !important;
-  min-height: 0 !important;
-  height: 100% !important;
-  width: 100% !important;
-}
-
-.content:has(.eve-page-container) .eve-page-container {
-  display: flex !important;
-  flex-direction: column !important;
-  flex: 1 1 auto !important;
-  min-height: 0 !important;
-  height: 100% !important;
+.content.layout-fullscreen > .app-page-enter {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
   width: 100%;
-  max-width: var(--content-max-width);
-  margin-inline: auto;
 }
 
-/* The mail workspace occupies the centered content shell cleanly. */
-.content:has(.mail-page-container) {
+/* ── Fixed-height layout — guttered, viewport-height flex column (eve, calendar, chats) ── */
+.content.layout-fixed {
   width: min(100%, var(--content-max-width));
   max-width: var(--content-max-width);
   margin-inline: auto;
-  padding: var(--space-lg) var(--content-gutter) var(--space-xl);
+  padding: var(--space-sm) var(--content-gutter);
+  padding-left: max(var(--content-gutter), var(--safe-area-left));
+  padding-right: max(var(--content-gutter), var(--safe-area-right));
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
+  height: calc(100vh - var(--header-height));
+  max-height: calc(100vh - var(--header-height));
   min-height: 0;
+  overflow: hidden;
 }
 
-.content:has(.mail-page-container) > .app-page-enter {
+.content.layout-fixed > .app-page-enter {
   display: flex;
-  flex: 1 1 auto;
   flex-direction: column;
+  flex: 1 1 auto;
   min-height: 0;
+  height: 100%;
   width: 100%;
 }
 
-/* Chats uses an internal split-pane shell that should occupy the available
-   viewport below the app header while retaining the standard content gutters. */
-.content:has(.chats-page) {
+.content.layout-fixed .eve-page-container,
+.content.layout-fixed .calendar-page,
+.content.layout-fixed .chats-page {
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
   min-height: 0;
-}
-
-.content:has(.chats-page) > .app-page-enter {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-height: 0;
+  height: 100%;
   width: 100%;
+  padding: 0;
 }
 
-/* Contacts uses the available viewport for its directory surface while
-   retaining the shared content gutters and natural page scrolling. */
-.content:has(.contacts-page) {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  min-height: 0;
-}
-
-.content:has(.contacts-page) > .app-page-enter {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-height: 0;
-  width: 100%;
-}
-
-/* ── Page heading — symmetric, token-driven ── */
+/* ── Page flow & toolbar actions ── */
 :where(
   .competitive-coding-page,
   .dashboard-page,
@@ -180,6 +121,8 @@
   .profile-page,
   .project-page,
   .projects-page,
+  .scheduler-page,
+  .sources-page,
   .stats-page,
   .todo-page
 ) {
@@ -194,17 +137,11 @@
 .calendar-toolbar {
   display: flex;
   justify-content: space-between;
-  min-height: 72px;
+  min-height: 0;
   align-items: center;
   gap: var(--space-md);
 }
 
-.page-heading {
-  padding-bottom: var(--space-md);
-  border-bottom: 1px solid var(--border-color);
-}
-
-/* Title lives in the topbar — PageHeader renders description/actions only */
 .page-heading.is-toolbar {
   min-height: 0;
   padding-bottom: var(--space-sm);
@@ -271,16 +208,6 @@
   gap: var(--card-gap);
 }
 
-.projects-grid-layout {
-  gap: var(--card-gap) !important;
-}
-
-.project-list,
-.job-list,
-.hackathon-list {
-  gap: var(--card-gap) !important;
-}
-
 :where(
   .workspace-insight-grid,
   .stats-metric-grid,
@@ -292,24 +219,6 @@
 ) > * {
   min-width: 0;
   height: 100%;
-}
-
-.calendar-content {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  padding: 0 !important;
-  overflow: hidden;
-  width: 100%;
-  max-width: 100%;
-  margin: 0;
-}
-
-.calendar-content > .app-page-enter {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-height: 0;
 }
 
 .calendar-toolbar {
@@ -354,7 +263,7 @@
 
 .content small,
 .public-page small {
-  font-size: max(12px, 0.75em);
+  font-size: max(var(--text-sm), 0.75em);
   line-height: 1.4;
 }
 
@@ -371,13 +280,14 @@
 
 @media (max-width: 900px) {
   .content,
+  .layout-flow,
   .sidebar-expanded .content {
     width: 100%;
     max-width: 100%;
     padding: var(--space-sm) max(var(--space-sm), var(--safe-area-left)) var(--space-lg) max(var(--space-sm), var(--safe-area-right));
   }
 
-  .content:has(.eve-page-container) {
+  .content.layout-fixed {
     height: calc(100vh - var(--header-height-mobile));
     max-height: calc(100vh - var(--header-height-mobile));
     padding: var(--space-xs) max(var(--space-sm), var(--safe-area-left)) var(--space-xs) max(var(--space-sm), var(--safe-area-right));
@@ -403,12 +313,10 @@
 }
 
 @media (max-width: 640px) {
-  .calendar-content {
+  .content.layout-fixed:has(.calendar-page) {
     overflow-y: auto;
-  }
-
-  .calendar-page {
-    min-height: 100%;
+    height: auto;
+    max-height: none;
   }
 
   .page-heading-actions,

@@ -14,6 +14,14 @@ const EVE_PANEL_DEFAULT_WIDTH = 480
 const EVE_PANEL_MIN_WIDTH = 300
 const EVE_PANEL_MAX_WIDTH = 760
 
+const LAYOUT_MODES = {
+  whatsapp: 'layout-fullscreen',
+  workspace: 'layout-fullscreen',
+  eve: 'layout-fixed',
+  calendar: 'layout-fixed',
+  chats: 'layout-fixed',
+}
+
 export function AppLayout({
   activePage,
   children,
@@ -108,7 +116,7 @@ export function AppLayout({
         <main
           ref={contentRef}
           id="main-content"
-          className={`app-main content ${activePage === 'calendar' ? 'calendar-content' : ''} ${activePage === 'whatsapp' ? 'whatsapp-fullscreen-content' : ''} ${activePage === 'workspace' ? 'workspace-fullscreen-content' : ''}`}
+          className={`app-main content ${LAYOUT_MODES[activePage] || 'layout-flow'}`}
           tabIndex={-1}
         >
           {children}
