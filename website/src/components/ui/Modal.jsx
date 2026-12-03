@@ -22,6 +22,7 @@ export function Modal({ isOpen, onClose, title, subtitle, children, className = 
       'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
     const focusableElements = () =>
       Array.from(modalRef.current?.querySelectorAll(focusableSelector) ?? [])
+        .filter((element) => element.tabIndex >= 0 && element.getClientRects().length > 0)
 
     window.requestAnimationFrame(() => {
       if (modalRef.current?.contains(document.activeElement)) return

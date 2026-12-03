@@ -26,6 +26,20 @@ if (typeof window !== 'undefined' && import.meta.env.PROD && API_URL.startsWith(
 const DEFAULT_REQUEST_TIMEOUT_MS = 30_000
 const DEFAULT_RETRIES_FOR_IDEMPOTENT = 2
 
+function requestError(message, category, properties) {
+  return Object.assign(new Error(message), { category, ...properties })
+}
+
+function categoryForStatus(status) {
+  if (status === 401) return 'authentication'
+  if (status === 403) return 'permission'
+  if (status === 404) return 'missing'
+  if (status === 409) return 'conflict'
+  if (status === 429) return 'rate-limit'
+  if (status >= 500) return 'service'
+  return 'validation'
+}
+
 function formatErrorDetail(detail, fallback) {
   if (!detail) return fallback
   if (typeof detail === 'string') return detail
@@ -95,6 +109,7 @@ function isRetryableNetworkError(error) {
 // Default policy: cache GETs for 30s unless caller opts out with useCache:false or useCacheTtl:0
 const pendingRequests = new Map()
 const getCache = new Map() // key -> { expires, data }
+let cacheRevision = 0
 const DEFAULT_GET_CACHE_TTL_MS = 30_000
 const GET_CACHE_MAX_SIZE = 150
 
@@ -132,20 +147,24 @@ function getTtlForPath(path, useCacheTtl) {
 
 export async function fetchWithTimeout(url, options = {}, timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS) {
   const controller = new AbortController()
+  const abort = () => controller.abort(options.signal.reason)
+  if (options.signal?.aborted) abort()
+  else options.signal?.addEventListener('abort', abort, { once: true })
   const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs)
 
   try {
     return await fetch(url, {
       ...options,
-      signal: options.signal ?? controller.signal,
+      signal: controller.signal,
     })
   } catch (error) {
     if (error.name === 'AbortError' && !options.signal?.aborted) {
-      throw new Error('The server took too long to respond. Please try again.')
+      throw requestError('The server took too long to respond. Please try again.', 'timeout')
     }
     throw error
   } finally {
     window.clearTimeout(timeoutId)
+    options.signal?.removeEventListener('abort', abort)
   }
 }
 
@@ -162,6 +181,7 @@ export async function apiRequest(
     retries = 0,
     useCache = undefined,
     useCacheTtl = undefined,
+    invalidate = [],
     ...fetchOptions
   } = {},
 ) {
@@ -171,6 +191,7 @@ export async function apiRequest(
   const fullUrl = `${API_URL}${basePath}${path}`
   const dedupKey = cacheKey(method, fullUrl + JSON.stringify(fetchOptions.body || ''))
   const effectiveUseCache = shouldCacheGet(path, useCache, useCacheTtl, method)
+  const revision = cacheRevision
 
   // GET cache for idempotent reads — reduces e2-micro load & spam
   if (effectiveUseCache && !fetchOptions.body) {
@@ -188,7 +209,7 @@ export async function apiRequest(
   const headers = {}
   if (authRequired) {
     const token = getStoredAuthToken()
-    if (!token) throw new Error(missingTokenMessage)
+    if (!token) throw requestError(missingTokenMessage, 'authentication')
     headers.Authorization = `Bearer ${token}`
   }
   // Multi-device: identify device for session creation & per-device metrics
@@ -201,6 +222,9 @@ export async function apiRequest(
   if (fetchOptions.body) headers['Content-Type'] = 'application/json'
 
   const exec = async (attempt = 0) => {
+    if (globalThis.navigator?.onLine === false) {
+      throw requestError('You are offline. Reconnect and try again.', 'offline')
+    }
     let response
     try {
       response = await withConcurrencyLimit(() =>
@@ -223,7 +247,7 @@ export async function apiRequest(
       if (onFetchError) throw onFetchError(error)
       // Surface a friendlier message for CORS/network failures
       if (isRetryableNetworkError(error)) {
-        throw new Error('Network error — please check your connection and try again.')
+        throw requestError('Network error — please check your connection and try again.', error.category ?? 'network')
       }
       throw error
     }
@@ -239,7 +263,7 @@ export async function apiRequest(
         return exec(attempt + 1)
       }
       if (notFoundMessage && response.status === 404) {
-        throw new Error(notFoundMessage)
+        throw requestError(notFoundMessage, 'missing', { status: 404 })
       }
       let failure = null
       try {
@@ -255,12 +279,16 @@ export async function apiRequest(
         } catch {}
       }
       const detailMessage = formatErrorDetail(failure?.detail, errorMessage)
-      throw Object.assign(new Error(detailMessage), { status: response.status, detail: failure?.detail })
+      throw requestError(detailMessage, categoryForStatus(response.status), {
+        status: response.status,
+        detail: failure?.detail,
+      })
     }
+    if (invalidate.length) invalidateRequestCache((key) => invalidate.some((fragment) => key.includes(fragment)))
     if (response.status === 204) return null
     try {
       const data = await response.json()
-      if (effectiveUseCache) {
+      if (effectiveUseCache && revision === cacheRevision) {
         const ttl = getTtlForPath(path, useCacheTtl)
         getCache.set(dedupKey, { data, expires: Date.now() + ttl })
         // Bound cache size (LRU-ish: drop oldest)
@@ -271,26 +299,32 @@ export async function apiRequest(
       }
       return data
     } catch {
-      throw new Error('Received an invalid response from the server.')
+      throw requestError('Received an invalid response from the server.', 'service')
     }
   }
 
   const promise = exec()
   if (method === 'GET') {
     pendingRequests.set(dedupKey, promise)
-    promise.finally(() => pendingRequests.delete(dedupKey))
+    const removePending = () => {
+      if (pendingRequests.get(dedupKey) === promise) pendingRequests.delete(dedupKey)
+    }
+    void promise.then(removePending, removePending)
   }
   return promise
 }
 
 export function clearRequestCache() {
-  getCache.clear()
-  pendingRequests.clear()
+  invalidateRequestCache(() => true)
 }
 
 export function invalidateRequestCache(predicate) {
+  cacheRevision += 1
   for (const key of getCache.keys()) {
     if (predicate(key)) getCache.delete(key)
+  }
+  for (const key of pendingRequests.keys()) {
+    if (predicate(key)) pendingRequests.delete(key)
   }
 }
 

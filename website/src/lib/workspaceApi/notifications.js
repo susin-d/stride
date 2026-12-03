@@ -13,8 +13,12 @@ export function updateNotification(notificationId, unread) {
 
 export function deleteNotification(notificationId) {
   return request(`/notifications/${encodeURIComponent(notificationId)}`, {
-    method: 'DELETE',
+    method: 'DELETE', invalidate: ['/notifications', '/dashboard-overview'],
   })
+}
+
+export function restoreNotification(notificationId) {
+  return request(`/notifications/${encodeURIComponent(notificationId)}/restore`, { method: 'POST', invalidate: ['/notifications', '/dashboard-overview'] })
 }
 
 export function markAllNotificationsRead() {

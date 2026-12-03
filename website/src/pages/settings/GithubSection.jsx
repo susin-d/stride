@@ -1,17 +1,20 @@
 import { useEffect, useState } from 'react'
-import { Check, GitFork } from 'lucide-react'
+import { GitFork } from 'lucide-react'
 import { ConfirmDialog, SettingsCard } from '../../components/ui'
 import {
   beginGithubOAuth,
   disconnectGithub,
   getGithubStatus,
 } from '../../lib/githubApi'
+import { formatMessage } from '../../lib/messages'
+import { settingsMessages as messages } from './settingsMessages'
 
 export function GithubSection({ user }) {
   const [githubConnected, setGithubConnected] = useState(false)
   const [githubBusy, setGithubBusy] = useState(false)
   const [githubMessage, setGithubMessage] = useState('')
   const [confirmDisconnect, setConfirmDisconnect] = useState(false)
+  const [manage, setManage] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -38,19 +41,14 @@ export function GithubSection({ user }) {
     }
   }, [user?.uid])
 
-  const toggleGithub = async () => {
+  const connect = async () => {
     setGithubBusy(true)
     setGithubMessage('')
     try {
-      if (githubConnected) {
-        await disconnectGithub()
-        setGithubConnected(false)
-        setGithubMessage('GitHub disconnected.')
-      } else {
-        await beginGithubOAuth()
-      }
+      await beginGithubOAuth()
     } catch (error) {
       setGithubMessage(error.message)
+    } finally {
       setGithubBusy(false)
     }
   }
@@ -62,26 +60,18 @@ export function GithubSection({ user }) {
         icon={<GitFork size={19} />}
         title="GitHub"
         description="Import repositories and live contribution stats"
-        action={
-          <button
-            className={githubConnected ? 'workspace-connected' : ''}
-            onClick={githubConnected ? () => setConfirmDisconnect(true) : toggleGithub}
-            disabled={githubBusy}
-          >
-            {githubConnected && <Check size={15} />}
-            {githubBusy
-              ? 'Working…'
-              : githubConnected
-                ? 'Disconnect'
-                : 'Connect'}
-          </button>
-        }
+        action={githubConnected ? (
+          <button type="button" className="secondary-button" aria-expanded={manage} aria-controls="settings-github-account" onClick={() => setManage((current) => !current)}>{formatMessage(messages.manageConnection)}</button>
+        ) : (
+          <button type="button" className="primary-button" disabled={githubBusy} onClick={connect}>{githubBusy ? 'Connecting…' : 'Connect GitHub'}</button>
+        )}
       >
         <div className="github-settings-copy">
-          <p>
-            Connected repositories become Stride projects. GitHub activity
-            replaces placeholder statistics.
-          </p>
+          {githubConnected && <p>GitHub connected</p>}
+          <div id="settings-github-account" hidden={!githubConnected || !manage}>
+            <p>Stride requests access to your GitHub profile and repositories to import projects and contribution activity.</p>
+            <button type="button" className="secondary-button" onClick={() => setConfirmDisconnect(true)}>Disconnect GitHub</button>
+          </div>
           {githubMessage && <strong role="status">{githubMessage}</strong>}
         </div>
       </SettingsCard>
@@ -92,9 +82,11 @@ export function GithubSection({ user }) {
         message="Disconnect GitHub from Stride? You can reconnect it later."
         confirmLabel="Disconnect"
         onCancel={() => setConfirmDisconnect(false)}
-        onConfirm={() => {
+        onConfirm={async () => {
+          await disconnectGithub()
+          setGithubConnected(false)
+          setGithubMessage('GitHub disconnected.')
           setConfirmDisconnect(false)
-          toggleGithub()
         }}
       />
     </>

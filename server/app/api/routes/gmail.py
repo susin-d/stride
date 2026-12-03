@@ -12,6 +12,7 @@ from app.db import SERVER_TIMESTAMP, SqlClient, get_firestore
 from app.core.auth import get_current_user
 from app.core.cache import cache_invalidate_prefix
 from app.core.config import settings
+from app.core.dependencies import CurrentUserId, DbClient
 from app.core.errors import bad_request, not_found, service_unavailable, unauthorized
 from app.core.sync import broadcast_data_change
 from app.repositories import todos as todos_repo
@@ -37,6 +38,7 @@ from app.services.google_gmail import (
     modify_gmail_message,
     send_gmail_message,
     trash_gmail_message,
+    untrash_gmail_message,
 )
 from app.services.oauth import (
     decrypt_google_token,
@@ -307,6 +309,22 @@ async def trash_message(
         lambda token: trash_gmail_message(token, message_id),
         database,
         user["uid"],
+        account_id,
+    )
+
+
+@router.post("/messages/{message_id}/untrash", response_model=GmailMessageSummary)
+async def untrash_message(
+    message_id: str,
+    database: DbClient,
+    user_id: CurrentUserId,
+    account_id: str | None = Query(None),
+):
+    """Restore a Gmail message from Trash."""
+    return await _call_gmail_with_refresh(
+        lambda token: untrash_gmail_message(token, message_id),
+        database,
+        user_id,
         account_id,
     )
 

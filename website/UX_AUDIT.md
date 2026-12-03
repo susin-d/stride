@@ -651,24 +651,31 @@ This is a risk assessment, not a conformance declaration.
 | P0 | UX-03 Target size/readability | High | Medium | Very high | Control/type scale and 24/44px testing | Implemented |
 | P0 | UX-04 Bypass/route focus | High | Medium | High | Skip link, titles, focus on navigation | Implemented |
 | P1 | UX-02 Hover-dependent sidebar | High | Medium | High | Explicit persisted expansion control | Implemented |
-| P1 | UX-06 Destructive action safety | High | Medium | High | Named confirms, destructive role, undo | Partially implemented |
-| P1 | UX-09 Custom interactive semantics | High | Medium | High | Native controls and composite patterns | Not started |
-| P1 | UX-10 Settings overload | High | Hard | Very high | Categorized settings and Manage flows | Partially implemented |
-| P1 | UX-08 Dashboard drag accessibility | High | Hard | High | Keyboard move/resize and announcements | Not started |
-| P1 | UX-11 Trust/security substantiation | High | Medium | High | Legal/security data-map review | Not started |
+| P1 | UX-06 Destructive action safety | High | Medium | High | Named confirms, destructive role, undo | Core record and Gmail undo implemented |
+| P1 | UX-09 Custom interactive semantics | High | Medium | High | Native controls and composite patterns | Targeted rows and shared dropdown implemented |
+| P1 | UX-10 Settings overload | High | Hard | Very high | Categorized settings and Manage flows | Categorized settings and core account management implemented |
+| P1 | UX-08 Dashboard drag accessibility | High | Hard | High | Keyboard move/resize and announcements | Implemented |
+| P1 | UX-11 Trust/security substantiation | High | Medium | High | Legal/security data-map review | Data map drafted; production and legal approval pending |
 | P2 | UX-12 Flat IA and terminology | Medium | Medium | High | Intent-based groups and naming | Implemented |
-| P2 | UX-14 Async feedback | Medium | Medium | High | Shared pending/success/error patterns | Partially implemented |
-| P2 | UX-16 Error recovery | Medium | Medium | High | Error taxonomy and recovery actions | Not started |
-| P2 | UX-20 Onboarding mental model | Medium | Hard | Very high | Goal-based first-value journey | Not started |
-| P2 | UX-21 Empty-state actionability | Medium | Medium | High | Shared cause-specific empty states | Not started |
+| P2 | UX-14 Async feedback | Medium | Medium | High | Shared pending/success/error patterns | Shared feedback and primary flows implemented |
+| P2 | UX-16 Error recovery | Medium | Medium | High | Error taxonomy and recovery actions | Request categories and primary read recovery implemented |
+| P2 | UX-20 Onboarding mental model | Medium | Hard | Very high | Goal-based first-value journey | Implemented |
+| P2 | UX-21 Empty-state actionability | Medium | Medium | High | Shared cause-specific empty states | First-use, filtered, unavailable states improved; route coverage partial |
 | P2 | UX-18 Mobile calendar | Medium | Hard | High | Agenda-first narrow-screen design | Implemented |
 | P2 | UX-19 Accessible charts | Medium | Medium | High | Summaries and data tables | Implemented |
 | P2 | UX-13 Search scope | Medium | Easy/Hard | Medium–High | Relabel now; federate later | Implemented: relabeled |
-| P2 | UX-15 Loading structure | Medium | Medium | Medium–High | Stable skeleton and freshness states | Not started |
+| P2 | UX-15 Loading structure | Medium | Medium | Medium–High | Stable skeleton and freshness states | Workspace, Scheduler, Gmail, and Chat skeletons implemented |
 | P2 | UX-17 Persistent filters | Medium | Medium | Medium–High | URL/persisted view state | Implemented |
 | P3 | UX-22 Public/legal consistency | Medium | Easy–Medium | Medium | Shared legal/auth components | Implemented |
-| P3 | UX-23 Offline behavior | Medium | Hard | Medium–High | Connectivity/freshness/retry model | Partially implemented |
-| P3 | UX-24 Internationalization | Low | Hard | Strategic | Message extraction and expansion tests | Not started |
+| P3 | UX-23 Offline behavior | Medium | Hard | Medium–High | Connectivity/freshness/retry model | Reconnect and stale-read handling implemented for primary resources |
+| P3 | UX-24 Internationalization | Low | Hard | Strategic | Message extraction and expansion tests | Initial catalogs and pseudo-locale implemented; app-wide extraction pending |
+
+### December 2026 verification
+
+- Authenticated browser checks with fixture responses exercised first-task onboarding, Scheduler queue and guide persistence, dashboard keyboard ordering and preference persistence, Settings legacy links and tab keys, dropdown keyboard selection, task and Gmail Trash undo, and failed Scheduler refresh and reconnect.
+- Scheduler layout was checked in both themes at 1440, 1024, 768, 390, and 320 px. A development pseudo-locale exercised onboarding copy expansion.
+- Unit and API tests cover dashboard preference migration, expanded messages, request recovery, record restoration, and account-scoped Gmail untrash.
+- Production OAuth consent, assistive technology announcements, full-route internationalization, and the [data handling review](../docs/UX-11-data-handling-review.md) remain open.
 
 ## 16. Standards and references
 

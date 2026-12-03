@@ -116,6 +116,8 @@
 .calendar-detail-contest,
 .calendar-detail-record {
   display: flex;
+  color: inherit;
+  text-decoration: none;
   align-items: flex-start;
   gap: var(--space-sm);
   padding: var(--space-sm) var(--space-md);

@@ -69,5 +69,9 @@ export async function updateJob(jobId, job) {
 }
 
 export function deleteJob(jobId) {
-  return request(`/jobs/${encodeURIComponent(jobId)}`, { method: 'DELETE' })
+  return request(`/jobs/${encodeURIComponent(jobId)}`, { method: 'DELETE', invalidate: ['/jobs', '/dashboard-overview'] })
+}
+
+export async function restoreJob(jobId) {
+  return mapJob(await request(`/jobs/${encodeURIComponent(jobId)}/restore`, { method: 'POST', invalidate: ['/jobs', '/dashboard-overview'] }))
 }

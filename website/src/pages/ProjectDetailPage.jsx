@@ -14,8 +14,8 @@ import {
   Trash2,
   Users,
 } from 'lucide-react'
-import { deleteProject, updateProject } from '../lib/workspaceApi'
-import { ConfirmDialog, CustomDropdown, Modal, PageHeader } from '../components/ui'
+import { deleteProject, restoreProject, updateProject } from '../lib/workspaceApi'
+import { ConfirmDialog, CustomDropdown, Modal, PageHeader, UndoAction } from '../components/ui'
 import { ProjectLifecycleCard } from '../components/ProjectLifecycleCard'
 import {
   getStatusForPhase,
@@ -28,6 +28,7 @@ export function ProjectDetailPage({ project, onBack, onSave }) {
   const [saving, setSaving] = useState(false)
   const [phaseSaving, setPhaseSaving] = useState(false)
   const [deleteRequested, setDeleteRequested] = useState(false)
+  const [removed, setRemoved] = useState(false)
   const [error, setError] = useState('')
   const updatedAt = new Date(project.updatedAt)
 
@@ -121,16 +122,24 @@ export function ProjectDetailPage({ project, onBack, onSave }) {
   }
 
   const confirmDelete = async () => {
+    await deleteProject(project.id)
     setDeleteRequested(false)
-    try {
-      await deleteProject(project.id)
-      onBack()
-    } catch (err) {
-      setError(err.message || 'Failed to delete project.')
-    }
+    setRemoved(true)
   }
 
   const memberCount = Number(project.members) || 0
+
+  if (removed) {
+    return (
+      <section className="project-page">
+        <PageHeader backAction={<button type="button" className="secondary-button" onClick={onBack}>Back to projects</button>} />
+        <UndoAction title={`Removed “${project.name}”`} onDismiss={onBack} onUndo={async () => {
+          onSave(await restoreProject(project.id))
+          setRemoved(false)
+        }} />
+      </section>
+    )
+  }
 
   return (
     <section className="project-page">
@@ -421,7 +430,9 @@ export function ProjectDetailPage({ project, onBack, onSave }) {
       </Modal>
       <ConfirmDialog
         isOpen={deleteRequested}
-        message="Are you sure you want to delete this project?"
+        title="Delete project?"
+        message={`“${project.name}” will be removed. You can undo this after removal.`}
+        confirmLabel="Delete project"
         onCancel={() => setDeleteRequested(false)}
         onConfirm={confirmDelete}
       />

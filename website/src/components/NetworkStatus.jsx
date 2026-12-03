@@ -19,7 +19,7 @@ export function NetworkStatus() {
   return (
     <div className="network-status" role="status">
       <WifiOff size={16} aria-hidden="true" />
-      <span>You are offline. Changes that require the server may not be saved.</span>
+      <span>You are offline. Loaded records may be out of date. Reconnect to save changes.</span>
     </div>
   )
 }

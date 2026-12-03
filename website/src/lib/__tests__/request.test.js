@@ -1,0 +1,51 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { apiRequest, clearRequestCache } from '../request'
+
+beforeEach(() => {
+  vi.stubGlobal('window', { setTimeout, clearTimeout })
+  vi.stubGlobal('navigator', { onLine: true })
+  vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {} })
+  clearRequestCache()
+})
+
+afterEach(() => vi.unstubAllGlobals())
+
+it('rejects offline writes before sending them', async () => {
+  const fetch = vi.fn()
+  vi.stubGlobal('fetch', fetch)
+  navigator.onLine = false
+  await expect(apiRequest('/todos', { method: 'POST', authRequired: false })).rejects.toMatchObject({ category: 'offline' })
+  expect(fetch).not.toHaveBeenCalled()
+})
+
+it('preserves HTTP status and validation detail while classifying the failure', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ detail: 'Check the title.' }), { status: 422 })))
+  await expect(apiRequest('/todos', { method: 'POST', authRequired: false })).rejects.toMatchObject({
+    category: 'validation', status: 422, message: 'Check the title.', detail: 'Check the title.',
+  })
+})
+
+it('allows an explicit GET retry after a rejection', async () => {
+  const fetch = vi.fn()
+    .mockResolvedValueOnce(new Response(JSON.stringify({ detail: 'Forbidden' }), { status: 403 }))
+    .mockResolvedValueOnce(new Response('[]'))
+  vi.stubGlobal('fetch', fetch)
+  await expect(apiRequest('/todos', { authRequired: false })).rejects.toMatchObject({ category: 'permission' })
+  await expect(apiRequest('/todos', { authRequired: false })).resolves.toEqual([])
+  expect(fetch).toHaveBeenCalledTimes(2)
+})
+
+it('does not cache a stale read when a mutation invalidates it before it resolves', async () => {
+  let finishRead
+  const fetch = vi.fn()
+    .mockImplementationOnce(() => new Promise((resolve) => { finishRead = resolve }))
+    .mockResolvedValueOnce(new Response(null, { status: 204 }))
+    .mockResolvedValueOnce(new Response('[]'))
+  vi.stubGlobal('fetch', fetch)
+  const first = apiRequest('/todos', { authRequired: false })
+  await apiRequest('/todos/1', { method: 'DELETE', invalidate: ['/todos'], authRequired: false })
+  finishRead(new Response('[{"id":"1"}]'))
+  await expect(first).resolves.toEqual([{ id: '1' }])
+  await expect(apiRequest('/todos', { authRequired: false })).resolves.toEqual([])
+  expect(fetch).toHaveBeenCalledTimes(3)
+})

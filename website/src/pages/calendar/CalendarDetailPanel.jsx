@@ -12,7 +12,12 @@ import {
   X,
 } from 'lucide-react'
 import { calendarDateKey } from '../../utils/calendarEvents'
-import { navigateFromKey } from './calendarUtils'
+
+function navigateFromLink(event, onNavigate, page, id) {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  onNavigate(page, id)
+}
 
 export function CalendarDetailPanel({ selectedDate, eventsByDate, onClose, onNavigate }) {
   const selectedEvents = selectedDate
@@ -91,16 +96,14 @@ export function CalendarDetailPanel({ selectedDate, eventsByDate, onClose, onNav
           {selectedTasks.length ? (
             <div className="calendar-detail-tasks">
               {selectedTasks.map((task) => (
-                <div
+                <a
                   className={`calendar-detail-task ${
                     task.completed ? 'completed' : ''
                   }`}
                   key={task.id}
                   data-record-id={task.id}
-                  role="link"
-                  tabIndex={0}
-                  onClick={() => onNavigate('todo')}
-                  onKeyDown={(event) => navigateFromKey(event, 'todo', onNavigate)}
+                  href="/app/todo"
+                  onClick={(event) => navigateFromLink(event, onNavigate, 'todo')}
                 >
                   {task.completed ? (
                     <CheckCircle2 size={18} />
@@ -111,7 +114,7 @@ export function CalendarDetailPanel({ selectedDate, eventsByDate, onClose, onNav
                     <strong>{task.title}</strong>
                     <span>{task.completed ? 'Completed' : 'To do'}</span>
                   </div>
-                </div>
+                </a>
               ))}
             </div>
           ) : (
@@ -131,16 +134,12 @@ export function CalendarDetailPanel({ selectedDate, eventsByDate, onClose, onNav
                 const startDate = new Date(contest.startsAt)
 
                 return (
-                  <div
+                  <a
                     className="calendar-detail-contest"
                     key={contest.id}
                     data-record-id={contest.id}
-                    role="link"
-                    tabIndex={0}
-                    onClick={() => onNavigate('compete')}
-                    onKeyDown={(event) =>
-                      navigateFromKey(event, 'compete', onNavigate)
-                    }
+                    href="/app/compete"
+                    onClick={(event) => navigateFromLink(event, onNavigate, 'compete')}
                   >
                     <div className="calendar-detail-contest-logo">
                       {contest.siteShortName}
@@ -161,7 +160,7 @@ export function CalendarDetailPanel({ selectedDate, eventsByDate, onClose, onNav
                         <span>{contest.siteName}</span>
                       </div>
                     </div>
-                  </div>
+                  </a>
                 )
               })}
             </div>
@@ -179,22 +178,12 @@ export function CalendarDetailPanel({ selectedDate, eventsByDate, onClose, onNav
           {selectedHackathons.length ? (
             <div className="calendar-detail-records">
               {selectedHackathons.map((hackathon) => (
-                <div
+                <a
                   className="calendar-detail-record"
                   key={hackathon.id}
                   data-record-id={hackathon.id}
-                  role="link"
-                  tabIndex={0}
-                  onClick={() => {
-                    onNavigate('hackathon-detail', hackathon.id)
-                  }}
-                  onKeyDown={(event) =>
-                    (() => {
-                      if (event.key !== 'Enter' && event.key !== ' ') return
-                      event.preventDefault()
-                      onNavigate('hackathon-detail', hackathon.id)
-                    })()
-                  }
+                  href={`/app/hackathons/${encodeURIComponent(hackathon.id)}`}
+                  onClick={(event) => navigateFromLink(event, onNavigate, 'hackathon-detail', hackathon.id)}
                 >
                   <div className="calendar-detail-record-icon">
                     <Rocket size={16} />
@@ -209,7 +198,7 @@ export function CalendarDetailPanel({ selectedDate, eventsByDate, onClose, onNav
                       <span>{hackathon.organizer}</span>
                     </div>
                   </div>
-                </div>
+                </a>
               ))}
             </div>
           ) : (
@@ -226,14 +215,12 @@ export function CalendarDetailPanel({ selectedDate, eventsByDate, onClose, onNav
           {selectedProjects.length ? (
             <div className="calendar-detail-records">
               {selectedProjects.map((project) => (
-                <div
+                <a
                   className="calendar-detail-record"
                   key={project.id}
                   data-record-id={project.id}
-                  role="link"
-                  tabIndex={0}
-                  onClick={() => onNavigate('projects')}
-                  onKeyDown={(event) => navigateFromKey(event, 'projects', onNavigate)}
+                  href="/app/projects"
+                  onClick={(event) => navigateFromLink(event, onNavigate, 'projects')}
                 >
                   <div className="calendar-detail-record-icon">
                     <FolderKanban size={16} />
@@ -246,7 +233,7 @@ export function CalendarDetailPanel({ selectedDate, eventsByDate, onClose, onNav
                       <span>{project.progress}% complete</span>
                     </div>
                   </div>
-                </div>
+                </a>
               ))}
             </div>
           ) : (
@@ -263,14 +250,12 @@ export function CalendarDetailPanel({ selectedDate, eventsByDate, onClose, onNav
           {selectedJobs.length ? (
             <div className="calendar-detail-records">
               {selectedJobs.map((job) => (
-                <div
+                <a
                   className="calendar-detail-record"
                   key={`${job.id}-${job.calendarKind}`}
                   data-record-id={job.id}
-                  role="link"
-                  tabIndex={0}
-                  onClick={() => onNavigate('jobs')}
-                  onKeyDown={(event) => navigateFromKey(event, 'jobs', onNavigate)}
+                  href="/app/jobs"
+                  onClick={(event) => navigateFromLink(event, onNavigate, 'jobs')}
                 >
                   <div className="calendar-detail-record-icon">
                     <BriefcaseBusiness size={16} />
@@ -285,7 +270,7 @@ export function CalendarDetailPanel({ selectedDate, eventsByDate, onClose, onNav
                       <span>{job.status}</span>
                     </div>
                   </div>
-                </div>
+                </a>
               ))}
             </div>
           ) : (

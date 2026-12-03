@@ -15,7 +15,7 @@ export function beginGmailOAuth() {
 }
 
 export function getGmailAccounts() {
-  return request('/accounts')
+  return request('/accounts', { useCache: false })
 }
 
 export function disconnectGmail(accountId) {
@@ -23,32 +23,41 @@ export function disconnectGmail(accountId) {
   return request(`/disconnect${qs}`, { method: 'POST' })
 }
 
-export function fetchGmailMessages({ maxResults = 50, pageToken, q, labelIds } = {}) {
+export function fetchGmailMessages({ maxResults = 50, pageToken, q, labelIds, accountId } = {}) {
   const params = new URLSearchParams()
   params.set('max_results', String(maxResults))
   if (pageToken) params.set('page_token', pageToken)
   if (q) params.set('q', q)
+  if (accountId) params.set('account_id', accountId)
   if (Array.isArray(labelIds)) labelIds.forEach((l) => params.append('label_ids', l))
-  return request(`/messages?${params}`)
+  return request(`/messages?${params}`, { useCache: false })
 }
 
-export function fetchGmailMessageBody(messageId) {
-  return request(`/messages/${encodeURIComponent(messageId)}`)
+function accountQuery(accountId) {
+  return accountId ? `?account_id=${encodeURIComponent(accountId)}` : ''
 }
 
-export function sendGmailMessage(payload) {
-  return request('/send', { method: 'POST', body: JSON.stringify(payload) })
+export function fetchGmailMessageBody(messageId, accountId) {
+  return request(`/messages/${encodeURIComponent(messageId)}${accountQuery(accountId)}`)
 }
 
-export function modifyGmailMessage(messageId, payload) {
-  return request(`/messages/${encodeURIComponent(messageId)}/modify`, {
+export function sendGmailMessage(payload, accountId) {
+  return request(`/send${accountQuery(accountId)}`, { method: 'POST', body: JSON.stringify(payload) })
+}
+
+export function modifyGmailMessage(messageId, payload, accountId) {
+  return request(`/messages/${encodeURIComponent(messageId)}/modify${accountQuery(accountId)}`, {
     method: 'POST',
     body: JSON.stringify(payload),
   })
 }
 
-export function trashGmailMessage(messageId) {
-  return request(`/messages/${encodeURIComponent(messageId)}/trash`, { method: 'POST' })
+export function trashGmailMessage(messageId, accountId) {
+  return request(`/messages/${encodeURIComponent(messageId)}/trash${accountQuery(accountId)}`, { method: 'POST' })
+}
+
+export function untrashGmailMessage(messageId, accountId) {
+  return request(`/messages/${encodeURIComponent(messageId)}/untrash${accountQuery(accountId)}`, { method: 'POST' })
 }
 
 export function fetchGmailLabels() {

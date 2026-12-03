@@ -89,6 +89,8 @@ export function buildAppPages({
       ),
     scheduler: (
       <SchedulerPage
+        key={activeUser?.uid}
+        userId={activeUser?.uid}
         onTasksChanged={() => setWorkspaceRefreshKey((current) => current + 1)}
       />
     ),
@@ -247,6 +249,7 @@ export function buildAppPages({
     ),
     'project-detail': selectedProject ? (
       <ProjectDetailPage
+        key={selectedProject.id}
         project={selectedProject}
         onBack={() => navigateWorkspace('projects')}
         onSave={(updatedProject) =>

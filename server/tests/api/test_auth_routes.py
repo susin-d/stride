@@ -346,10 +346,16 @@ class TestGoogleOAuth:
             res = client.get(
                 "/api/v1/auth/google/callback", params={"code": "one-time-code", "state": state}
             )
+            returning = client.get(
+                "/api/v1/auth/google/callback", params={"code": "returning-user-code", "state": state}
+            )
 
         assert res.status_code == 200
         assert "STRIDE_AUTH_SUCCESS" in res.text
         assert "guser@example.com" in res.text
+        assert "/onboarding#token=" in res.text
+        assert returning.status_code == 200
+        assert "/onboarding#token=" not in returning.text
 
     def test_callback_token_exchange_failure_400(self, client, db, monkeypatch):
         from tests.support.auth import override_settings

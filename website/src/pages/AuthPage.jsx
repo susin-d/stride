@@ -21,8 +21,8 @@ export function AuthPage({ mode, onNavigate, onAuthenticate, resetToken }) {
   const [infoMessage, setInfoMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
-  const finishAuthentication = (user) => {
-    onAuthenticate(user)
+  const finishAuthentication = (user, isNew) => {
+    onAuthenticate(user, isNew)
   }
 
   const handleResetSubmit = async (event) => {
@@ -66,7 +66,7 @@ export function AuthPage({ mode, onNavigate, onAuthenticate, resetToken }) {
       } else {
         user = await loginWithEmail(email, password)
       }
-      finishAuthentication(user)
+      finishAuthentication(user, signup)
     } catch (authError) {
       setError(authError.message || 'Unable to continue. Please try again.')
     } finally {
@@ -80,7 +80,7 @@ export function AuthPage({ mode, onNavigate, onAuthenticate, resetToken }) {
     setSubmitting(true)
     try {
       const user = await beginGoogleOAuth()
-      finishAuthentication(user)
+      finishAuthentication(user, false)
     } catch (authError) {
       setError(authError.message || 'Google sign-in could not be completed.')
     } finally {
@@ -115,7 +115,7 @@ export function AuthPage({ mode, onNavigate, onAuthenticate, resetToken }) {
           </div>
 
           {resetting ? (
-            <form className="auth-form" onSubmit={handleResetSubmit}>
+            <form className="auth-form" onSubmit={handleResetSubmit} aria-busy={submitting}>
               <label>
                 New password
                 <span>
@@ -144,7 +144,7 @@ export function AuthPage({ mode, onNavigate, onAuthenticate, resetToken }) {
               </button>
               <div className="auth-divider"><span>or continue with email</span></div>
 
-              <form className="auth-form" onSubmit={handleAuthSubmit}>
+              <form className="auth-form" onSubmit={handleAuthSubmit} aria-busy={submitting}>
                 <label>
                   Email
                   <span>

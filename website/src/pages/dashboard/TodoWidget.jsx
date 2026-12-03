@@ -70,7 +70,7 @@ export function TodoWidget({ tasks, setTasks, formatDate }) {
 
   return (
     <div className="dashboard-todo-widget">
-      <form className="dashboard-todo-quickadd" onSubmit={handleAdd}>
+      <form className="dashboard-todo-quickadd" onSubmit={handleAdd} aria-busy={submitting}>
         <input
           type="text"
           value={draftTitle}

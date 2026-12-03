@@ -34,15 +34,6 @@
   color: var(--text-inverse);
 }
 
-.onboarding-eyebrow {
-  margin: 0 0 6px;
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
 .onboarding-title {
   margin: 0 0 8px;
   color: var(--text-primary);
@@ -135,6 +126,7 @@
   color: var(--text-muted);
   font-size: var(--text-sm);
   font-weight: var(--font-weight-normal);
+  overflow-wrap: anywhere;
 }
 
 /* Forgot Password 3-Step Flow Styles */

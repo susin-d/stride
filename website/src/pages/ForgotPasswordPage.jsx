@@ -231,7 +231,7 @@ export function ForgotPasswordPage({ onNavigate }) {
 
           {/* STEP 1: Enter Email */}
           {step === 1 && (
-            <form className="auth-form" onSubmit={handleRequestCode}>
+            <form className="auth-form" onSubmit={handleRequestCode} aria-busy={submitting}>
               <label>
                 Account Email Address
                 <span>
@@ -261,7 +261,7 @@ export function ForgotPasswordPage({ onNavigate }) {
 
           {/* STEP 2: Enter OTP Code */}
           {step === 2 && (
-            <form className="auth-form" onSubmit={handleVerifyCode}>
+            <form className="auth-form" onSubmit={handleVerifyCode} aria-busy={submitting}>
               <div className="auth-email-badge">
                 <span>Verification code sent to <strong>{email}</strong></span>
                 <button type="button" onClick={() => setStep(1)} className="auth-change-email-btn">
@@ -315,7 +315,7 @@ export function ForgotPasswordPage({ onNavigate }) {
 
           {/* STEP 3: Reset Password */}
           {step === 3 && (
-            <form className="auth-form" onSubmit={handleResetPassword}>
+            <form className="auth-form" onSubmit={handleResetPassword} aria-busy={submitting}>
               <label>
                 New Password
                 <span>

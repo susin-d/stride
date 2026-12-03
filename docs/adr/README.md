@@ -96,6 +96,7 @@
 | [0082](0082-landing-ai-scheduler-broadsheet-reposition.md) | Editorial Broadsheet landing page reposition for AI Scheduler | Accepted | 2026-11-30 |
 | [0083](0083-glassmorphism-removal.md) | Remove glassmorphism, enforce opaque monochrome surfaces | Accepted | 2026-11-30 |
 | [0084](0084-ui-hierarchy-audit-and-design-system-enforcement.md) | UI hierarchy audit & design system enforcement | Accepted | 2026-11-30 |
+| [0085](0085-workspace-feedback-and-reversible-actions.md) | Workspace feedback and reversible actions | Accepted | 2026-12-03 |
 | [0058](0058-dashboard-overview-aggregate.md) | Dashboard overview aggregate endpoint | Accepted (renumbered from 0053 — duplicate number) | 2026-09-11 |
 
 ## How to add a new ADR

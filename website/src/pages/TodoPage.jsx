@@ -1,8 +1,8 @@
 import "../styles/pages/todo.css"
 import { useEffect, useMemo, useState } from 'react'
 import { CalendarDays, Check, Clock3, Pencil, Plus, Search, Trash2 } from 'lucide-react'
-import { createTodo, deleteTodo, updateTodo } from '../lib/todosApi'
-import { Alert, ConfirmDialog, CustomDropdown, EmptyState, FilterBar, FilterPills, Modal, SearchBar } from '../components/ui'
+import { createTodo, deleteTodo, restoreTodo, updateTodo } from '../lib/todosApi'
+import { Alert, ConfirmDialog, UndoAction, CustomDropdown, EmptyState, FilterBar, FilterPills, Modal, SearchBar } from '../components/ui'
 import { usePersistentState } from '../hooks/usePersistentState'
 import { TODO_FILTER_KEY } from '../lib/storageKeys'
 
@@ -17,6 +17,7 @@ export function TodoPage({ tasks, setTasks, createIntent }) {
   const [taskSaving, setTaskSaving] = useState(false)
   const [taskError, setTaskError] = useState('')
   const [deleteRequested, setDeleteRequested] = useState(null)
+  const [removed, setRemoved] = useState(null)
 
   const [editingTask, setEditingTask] = useState(null)
   const [editTitle, setEditTitle] = useState('')
@@ -115,20 +116,23 @@ export function TodoPage({ tasks, setTasks, createIntent }) {
   }
 
   const removeTask = async () => {
-    const task = deleteRequested
-    if (!task) return
+    const record = deleteRequested
+    if (!record) return
+    await deleteTodo(record.id)
+    setTasks((current) => current.filter((entry) => entry.id !== record.id))
+    setRemoved(record)
     setDeleteRequested(null)
-    setTaskError('')
-    try {
-      await deleteTodo(task.id)
-      setTasks((current) => current.filter((item) => item.id !== task.id))
-    } catch (error) {
-      setTaskError(error.message)
-    }
+  }
+
+  const undoRemoval = async () => {
+    const restored = await restoreTodo(removed.id)
+    setTasks((current) => current.some((entry) => entry.id === restored.id) ? current : [restored, ...current])
+    setRemoved((current) => current?.id === restored.id ? null : current)
   }
 
   return (
     <section className="todo-page">
+      {removed && <UndoAction key={removed.id} title={`Removed “${removed.title}”`} onUndo={undoRemoval} onDismiss={() => setRemoved(null)} />}
       <FilterBar
         className="todo-toolbar"
         search={
@@ -264,6 +268,8 @@ export function TodoPage({ tasks, setTasks, createIntent }) {
               >
                 Clear filters
               </button>
+            ) : !tasks.length ? (
+              <button type="button" className="primary-button" onClick={() => setTaskFormOpen(true)}>Add task</button>
             ) : null
           }
         />
@@ -276,7 +282,7 @@ export function TodoPage({ tasks, setTasks, createIntent }) {
         subtitle="New task"
         title="What needs to be done?"
       >
-        <form className="todo-modal-form" onSubmit={addTask}>
+        <form className="todo-modal-form" onSubmit={addTask} aria-busy={taskSaving}>
           <label htmlFor="task-title">Task name</label>
           <input
             id="task-title"
@@ -392,7 +398,7 @@ export function TodoPage({ tasks, setTasks, createIntent }) {
       <ConfirmDialog
         isOpen={Boolean(deleteRequested)}
         title="Delete task?"
-        message={deleteRequested ? `“${deleteRequested.title}” will be permanently deleted.` : ''}
+        message={deleteRequested ? `“${deleteRequested.title}” will be removed from the task list. You can undo this after removal.` : ''}
         confirmLabel="Delete task"
         onCancel={() => setDeleteRequested(null)}
         onConfirm={removeTask}

@@ -1,17 +1,19 @@
 import { useEffect, useState } from 'react'
-import { CalendarDays, Check, Plus, RefreshCw, Trash2 } from 'lucide-react'
+import { CalendarDays, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { ConfirmDialog, SettingsCard } from '../../components/ui'
 import {
   beginGoogleCalendarOAuth,
   loadGoogleCalendarData,
   removeGoogleCalendarAccount,
 } from '../../lib/googleCalendar'
+import { formatMessage } from '../../lib/messages'
+import { settingsMessages as messages } from './settingsMessages'
 
 export function CalendarSection({ user, onGoogleCalendarsChange }) {
   const [calendarConnections, setCalendarConnections] = useState([])
   const [calendarBusy, setCalendarBusy] = useState(false)
   const [calendarMessage, setCalendarMessage] = useState('')
-  const [disconnectAllRequested, setDisconnectAllRequested] = useState(false)
+  const [manage, setManage] = useState(false)
   const [removeRequested, setRemoveRequested] = useState(null)
 
   useEffect(() => {
@@ -76,27 +78,16 @@ export function CalendarSection({ user, onGoogleCalendarsChange }) {
     setCalendarMessage('')
     try {
       await removeGoogleCalendarAccount(connection.id)
-      const result = await loadGoogleCalendarData()
-      setCalendarConnections(result.connections)
-      onGoogleCalendarsChange(result.events)
+      setCalendarConnections((current) => current.filter(({ id }) => id !== connection.id))
+      try {
+        const result = await loadGoogleCalendarData()
+        setCalendarConnections(result.connections)
+        onGoogleCalendarsChange(result.events)
+      } catch (error) {
+        console.warn('Could not refresh calendar events after disconnecting.', error)
+      }
       setCalendarMessage(`${connection.email} disconnected.`)
-    } catch (error) {
-      setCalendarMessage(error.message)
-    } finally {
-      setCalendarBusy(false)
-    }
-  }
-
-  const disconnectAllCalendarAccounts = async () => {
-    setCalendarBusy(true)
-    setCalendarMessage('')
-    try {
-      await Promise.all(calendarConnections.map((c) => removeGoogleCalendarAccount(c.id)))
-      setCalendarConnections([])
-      onGoogleCalendarsChange([])
-      setCalendarMessage('All Google Calendar accounts disconnected.')
-    } catch (error) {
-      setCalendarMessage(error.message)
+      setRemoveRequested(null)
     } finally {
       setCalendarBusy(false)
     }
@@ -110,22 +101,21 @@ export function CalendarSection({ user, onGoogleCalendarsChange }) {
         title="Google Calendar"
         description="Combine calendars from multiple Google accounts"
         action={
-          <button
-            className={calendarConnections.length > 0 ? 'workspace-connected' : ''}
-            onClick={calendarConnections.length > 0 ? () => setDisconnectAllRequested(true) : addGoogleCalendarAccount}
-            disabled={calendarBusy}
-          >
-            {calendarConnections.length > 0 && <Check size={15} />}
-            {calendarBusy
-              ? calendarConnections.length > 0 ? 'Disconnecting…' : 'Connecting…'
-              : calendarConnections.length > 0
-                ? 'Disconnect'
-                : 'Add Google account'}
-          </button>
+          calendarConnections.length > 0 ? (
+            <button type="button" className="secondary-button" aria-expanded={manage} aria-controls="settings-calendar-accounts" onClick={() => setManage((current) => !current)}>
+              {formatMessage(messages.manageAccounts)}
+            </button>
+          ) : (
+            <button type="button" className="primary-button" onClick={addGoogleCalendarAccount} disabled={calendarBusy}>
+              {calendarBusy ? 'Connecting…' : 'Connect Google Calendar'}
+            </button>
+          )
         }
       >
 
-        <div className="google-calendar-settings-body">
+        <p role="status">{calendarConnections.length ? formatMessage(messages.connectedCount, { count: new Intl.NumberFormat().format(calendarConnections.length) }) : ''}</p>
+        <div className="google-calendar-settings-body" id="settings-calendar-accounts" hidden={calendarConnections.length > 0 && !manage}>
+          <p>Read calendars and events. Calendar write access is requested only when configured.</p>
           {calendarConnections.length ? (
             <>
               <div className="google-calendar-account-list">
@@ -190,18 +180,6 @@ export function CalendarSection({ user, onGoogleCalendarsChange }) {
       </SettingsCard>
 
       <ConfirmDialog
-        isOpen={disconnectAllRequested}
-        title="Disconnect integration?"
-        message="Disconnect all Google Calendar accounts from Stride? You can reconnect them later."
-        confirmLabel="Disconnect"
-        onCancel={() => setDisconnectAllRequested(false)}
-        onConfirm={() => {
-          setDisconnectAllRequested(false)
-          disconnectAllCalendarAccounts()
-        }}
-      />
-
-      <ConfirmDialog
         isOpen={Boolean(removeRequested)}
         title="Disconnect integration?"
         message={removeRequested?.email
@@ -209,11 +187,7 @@ export function CalendarSection({ user, onGoogleCalendarsChange }) {
           : 'Disconnect this integration from Stride? You can reconnect it later.'}
         confirmLabel="Disconnect"
         onCancel={() => setRemoveRequested(null)}
-        onConfirm={() => {
-          const connection = removeRequested
-          setRemoveRequested(null)
-          if (connection) removeCalendarAccount(connection)
-        }}
+        onConfirm={() => removeCalendarAccount(removeRequested)}
       />
     </>
   )

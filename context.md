@@ -1,10 +1,10 @@
 # Stride Context
 
 Living snapshot for AI agents. `AGENTS.md` holds permanent rules; this file holds the **current state**. See `CHANGELOG.md` for history and `PROJECT_MAP.md` for the file index.
-Last updated: 2026-11-30 — Completed UI hierarchy audit & design system enforcement: removed glassmorphism, enforced tokens/4-button system/minimal toolbar PageHeader, and replaced layout `:has()` hacks with explicit `.layout-{flow,fullscreen,fixed}` classes (ADRs 0083, 0084).
+Last updated: 2026-12-03 — Added workspace loading and recovery, reversible actions, keyboard dashboard layouts, categorized integration settings, and Scheduler onboarding (ADR 0085).
 
 ## Contents
-1. [Overview](#1-overview) · 2. [Repository structure](#2-repository-structure) · 3. [Backend](#4-backend) · 4. [Frontend](#4-frontend) · 5. [Design system](#5-design-system) · 6. [Current snapshot](#6-current-snapshot) · 7. [Limitations](#7-limitations) · 8. [Verification](#8-verification)
+1. [Overview](#1-overview) · 2. [Repository structure](#2-repository-structure) · 3. [Backend](#3-backend) · 4. [Frontend](#4-frontend) · 5. [Design system](#5-design-system) · 6. [Current snapshot](#6-current-snapshot) · 7. [Limitations](#7-limitations) · 8. [Verification](#8-verification)
 
 ## 1. Overview
 AI timetable & task scheduler uniting all user sources (Gmail, WhatsApp, Google Calendar & ICS feeds, Google Chat, Call transcripts, Quick Drop text/PDF/image/ICS, Notion/Slack/Discord/Webhooks) with Stride's integrated workspace modules (projects, jobs, tasks, documents, code IDE, hackathons, competitive programming, and EVE AI assistant).
@@ -17,35 +17,17 @@ AI timetable & task scheduler uniting all user sources (Gmail, WhatsApp, Google 
 - **Auth:** Bearer `itsdangerous` tokens + Google OAuth (web popup + native deep-link `com.stride.app://` / `app.stride.workspace://` via `platform` state → 302, Capacitor Browser/App + Tauri deep-link, `isNativeApp` landing→login, 16px mobile inputs). Deploy targets Vercel (serverless) or Docker VM.
 
 ## 2. Repository structure
-```text
-stride/
-├── website/            React 19 + Vite (monochrome tokens, White/Dark modes, Monaco, lucide-react, Framer Motion)
-├── server/             FastAPI backend (app/api, app/core, app/db/sql, models, repos, schemas, services)
-├── services/whatsapp-worker/  Go bridge
-├── sql/                extensions, schema (18 tables), migrations, indexes (incl. HNSW)
-├── nginx/              reverse proxy (10r/s burst 60, /api /ws /updates + Gzip)
-├── scripts/            build-android/desktop/ota/all + deploy (vm-*, pc-*)
-├── docs/adr/           ADRs 0001–0063 + _template + README
-├── docs/               BUILD.md · DEPLOY.md · SPEECH_PROVIDERS.md
-├── README.md           Onboarding (stack, setup, verification) · SECURITY.md (prod env, scans)
-├── CODEBASE_AUDIT.md   Archived 2026-09-10 audit + refactor outcome (history only)
-├── PROJECT_MAP.md      Agent index — read first (Tier 1) · AGENTS.md: permanent rules
-├── context.md          This file — current snapshot (Tier 2, <15k)
-└── CHANGELOG.md        History log · opencode.json preloads AGENTS + PROJECT_MAP
-```
-For full maps see `PROJECT_MAP.md`. Keep this section brief; expand there.
+See `PROJECT_MAP.md` for route and directory maps. Code lives in `website/`, `server/`, and `services/whatsapp-worker/`. SQL is under `sql/`, deployment in `nginx/` and `scripts/`, and decisions in `docs/adr/`.
 
 ## 3. Backend
 - **Factory:** `server/app/main.py` `create_app()` — lifespan (CORS, `/api/v1` router, `/ws/calls`, `/ws/whatsapp`, `ServerBackgroundWorker`).
 - **Worker:** `core/worker.py` `ServerBackgroundWorker` (Docker) + Vercel Cron `vercel.json` → `/api/v1/cron/execute-schedules` `*/15 * * * *` (serverless, rewrites `((?!api/).*)`). Verify `CRON_SECRET`.
 - **Prefix:** `/api/v1`. Auth via `core/auth.py`. Errors via `core/errors.py`. Pagination via `core/pagination.py` (cursor `created_at,id` + `limit+1`).
 - **Layering:** Routes → Services/Repos → Core/Models. Never import FastAPI types in Services/Repos. Use `CurrentUser`/`CurrentUserId`/`DbClient` from `core/dependencies.py`.
- - **Route groups:** `auth/` (oauth/credentials/password/account/combine/sessions), `workspace/` (jobs/hackathons/projects/notifications/contests/calendar), `whatsapp/` (status/chats/messages/settings/webhook+`_shared`), `workspace_files`, `whatsapp_ws`+`calls_ws`+`twilio-relay`, `eve`+`eve_stream` (SSE), `calls`+`calls_twilio`, `ai_models`, `eve_speech`, `eve_avatar` (`/eve/avatar/preferences|models|upload`, upload 12MB + zip model3.json guard, per-user `avatars/{uid}/`), `ui_preferences` (`/ui/preferences` tokens/CSS/visibility/history + `GET /history`), `cron`, `health`.
-  - **Repos:** one per entity (`helpers.py` soft-delete/snapshot, `pagination.py` facade). **Services:** `eve/` (chat/stream/tools/handlers/memories/RAG + `ui` tools), `ui_preferences` (sanitize CSS, allowlist tokens, history 20), `ai_models/` (contracts `AIServiceError` + `classify_provider_error`; `openai_compat` adapter, `max_tokens` capped by provider, quota retry, default `openrouter/free` with provider fallback — ADRs 0007/0014), `speech/` (Groq/Deepgram STT, Google/OpenRouter TTS), `twilio/`, `oauth/` (canonical `stride.susindran.in`, ADR 0006), `web_browsing/`, `embeddings` (1536-dim).
+- **Route groups and services:** See `PROJECT_MAP.md` for domain packages. Collections use repositories with shared soft-delete, snapshot, and pagination helpers. AI provider errors use `AIServiceError` and `classify_provider_error`; provider caps and fallbacks are documented in ADRs 0007 and 0014. Eve UI preferences sanitize CSS and keep 20 revisions.
  - **DB:** `models/` (`UserSession` for devices) + mixins. SQL in `sql/` (idempotent, `user_sessions` + `ix_user_sessions_*`). `db/sql/` handlers + `registry.py` dispatch + `base.py` CRUD + RLS `SET LOCAL app.current_user_id`. Device sessions 30d expiry, 10 cap LRU.
  - **Performance:** hot reads `async+to_thread`, composite indexes, pools `5/5 recycle 300`, Redis/LRU `cached` + SWR snapshots in `core/cache.py` — **SWR for stale only; a cold miss blocks on the loader** (no false empty list; loader failures log/surface, `snapshot_read_http` keeps loader `HTTPException` — ADR 0062). Provider-backed GitHub/Calendar/Drive/Gmail/coding-stats/contests/hackathons/dashboard reads serve snapshots while refreshing. `usage:summary/logs` `SHORT 30s` + invalidates. Rate-limit `10r/s burst 60` + CORS `$cors_allow_*` + `RateLimitMiddleware`.
-- **Logging:** `core/app_logging.py` `setup_logging()` + `core/request_log.py` access lines → `LOG_DIR` (`server/logs/` local, `/app/logs` + `server-logs` volume in Docker) `stride.log` INFO+ / `stride-error.log` WARNING+, midnight rotation × `LOG_RETENTION_DAYS=7` (ADR 0050); serverless stdout-only.
-- **Health:** `/health` and `/api/v1/health` are **readiness** — report database, cache, WhatsApp worker, and workspace statuses without endpoint inventory, each probe bounded by `PROBE_TIMEOUT_SECONDS` (5s, reports `error` on timeout); a degraded database (or erroring WhatsApp worker) marks the response `degraded` (ADR 0063). `/health/ready` is the zero-I/O liveness alias; `/health/detailed`, `/health/checks`, and `/health/checks/{name}` remain for detailed probes.
+- **Logging and health:** ADR 0050 documents Docker file rotation and serverless stdout. `/health` checks database, cache, WhatsApp, and workspace with bounded probes. `/health/ready` serves zero-I/O liveness (ADR 0063).
 - **Dashboard performance:** GitHub `/data` accepts `repository_limit`/`include_stats`; the dashboard caches 60s and requests the 3 newest repositories without contribution history, while Projects/Stats request full data.
 
 ## 4. Frontend
@@ -75,7 +57,9 @@ For full maps see `PROJECT_MAP.md`. Keep this section brief; expand there.
 - **Eve voice settings:** `pages/settings/EveVoiceSection.jsx` composes `EveSpeechProviderCard` + `useEveSpeechProviders` (catalog load, saved-preference restore).
 - **Calls/search:** `in_app` WebRTC vs Twilio PSTN + `CallWSManager` + `BroadcastChannel`; `⌘K` palette + Landing cinema (`cinema-{base,hero,sections,motion}.css`, pinned monochrome ramp, ADR 0057).
 - **WhatsApp:** `pages/WhatsAppPage.jsx` + `pages/whatsapp/useWhatsAppSocket.js` (socket event dispatch; `normalizeChatId` in `components/whatsapp/conversation/utils.js` is the canonical JID normalizer). **Eve reply gate (ADR 0064):** `services/whatsapp_trigger.py` `should_eve_reply` is the single authority — a real chat is answered only on a bounded `@eve` token (keywords/owner aliases/bare `eve` no longer authorize); the in-app `eve` chat answers incoming only; Eve never replies to her own messages. Called from `routes/whatsapp/webhook.py`, `services/whatsapp.py:send_message`, and `services/eve/handlers/whatsapp.py` (`should_deliver_to_whatsapp` gates the agent send tool). Settings → WhatsApp shows a read-only trigger rule; `keywords` is deprecated in the schema.
-- **Loading:** `WaveLoader` music-bar equalizer (reduced-motion safe) + `LoadingState`.
+- **Workspace UX (ADR 0085):** First-load skeletons, retry controls, stale records during refresh failures, and request error categories. Active workspace, Scheduler, Gmail, and Chat reads refresh on reconnect. Soft-deleted records offer Undo. Gmail undo uses account-scoped untrash or label changes.
+- **Dashboard and Settings:** Keyboard ordering, sections, widths, and presets use dashboard preference v4. Settings groups Profile, Integrations, Sources, Appearance, and Account while retaining legacy anchors.
+- **First run:** New accounts can add a task before opening Scheduler, with a dismissible guide. Initial English catalogs cover onboarding, Scheduler, Settings, and feedback. Dev `?locale=en-XA` expands those strings. See `website/UX_AUDIT.md` and the pending review in `docs/UX-11-data-handling-review.md`.
 - **Branding:** Stride everywhere — storage/event keys, Docker/DB/image names, log files, native IDs, domains (ADR 0056).
 
 ## 7. Limitations

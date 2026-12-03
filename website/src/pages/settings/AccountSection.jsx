@@ -13,7 +13,7 @@ export function AccountSection({ user, onSignOut }) {
 
   const deleteAccountHandler = async (event) => {
     event.preventDefault()
-    if (deleteConfirmation !== expectedConfirmation) return
+    if (accountDeleting || !expectedConfirmation || deleteConfirmation !== expectedConfirmation) return
     setAccountDeleting(true)
     setAccountDeleteMessage('')
     try {
@@ -96,18 +96,17 @@ export function AccountSection({ user, onSignOut }) {
         onClose={closeDeleteModal}
         className="delete-account-modal"
         backdropClassName="delete-account-backdrop"
-        hideHeading
+        title="Delete account?"
       >
         <div className="delete-account-modal-icon">
           <Trash2 size={21} />
         </div>
-        <h2 id="delete-account-title">Delete account?</h2>
         <p>
           This permanently deletes your Stride account and cannot be
           undone.
         </p>
 
-        <form onSubmit={deleteAccountHandler}>
+        <form onSubmit={deleteAccountHandler} aria-busy={accountDeleting}>
           <label htmlFor="delete-account-confirmation">
             Type <strong>{expectedConfirmation}</strong> to confirm
           </label>
@@ -118,9 +117,8 @@ export function AccountSection({ user, onSignOut }) {
               setDeleteConfirmation(event.target.value)
               setAccountDeleteMessage('')
             }}
-            placeholder={user.name}
             autoComplete="off"
-            data-modal-initial-focus
+            disabled={accountDeleting}
           />
           {accountDeleteMessage && (
             <p className="delete-account-modal-error" role="alert">
@@ -133,6 +131,7 @@ export function AccountSection({ user, onSignOut }) {
               type="button"
               onClick={closeDeleteModal}
               disabled={accountDeleting}
+              data-modal-initial-focus
             >
               Cancel
             </button>
@@ -140,7 +139,7 @@ export function AccountSection({ user, onSignOut }) {
               className="delete-account-confirm"
               type="submit"
               disabled={
-                accountDeleting || deleteConfirmation !== user.name
+                accountDeleting || !expectedConfirmation || deleteConfirmation !== expectedConfirmation
               }
             >
               <Trash2 size={15} />

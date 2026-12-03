@@ -36,6 +36,10 @@ export function consumeAuthTokenFromHash() {
   return true
 }
 
+function nativeOAuthDestination(url) {
+  return new URL(url).searchParams.get('onboarding') === '1' ? '/onboarding' : '/app/dashboard'
+}
+
 export function consumeAuthTokenFromUrl(url) {
   if (!url) return false
   try {
@@ -77,9 +81,7 @@ export function setupNativeOAuthListeners() {
           if (data?.url && data.url.includes('token=')) {
             if (consumeAuthTokenFromUrl(data.url)) {
               window.dispatchEvent(new Event('stride:auth-change'))
-              // Navigate to dashboard
-              try { window.history.replaceState({}, '', '/app/dashboard'); window.dispatchEvent(new PopStateEvent('popstate')) } catch {}
-              window.location.replace('/app/dashboard')
+              window.location.replace(nativeOAuthDestination(data.url))
             }
           }
         }).catch(() => {})
@@ -88,7 +90,10 @@ export function setupNativeOAuthListeners() {
       try {
         import('@capacitor/app').then(({ App }) => {
           App.getLaunchUrl?.().then((res) => {
-            if (res?.url && res.url.includes('token=')) consumeAuthTokenFromUrl(res.url)
+            if (res?.url?.includes('token=') && consumeAuthTokenFromUrl(res.url)) {
+              const destination = nativeOAuthDestination(res.url)
+              if (window.location.pathname !== destination) window.location.replace(destination)
+            }
           }).catch(() => {})
         }).catch(() => {})
       } catch {}
@@ -103,7 +108,7 @@ export function setupNativeOAuthListeners() {
           for (const u of list) {
             if (typeof u === 'string' && u.includes('token=')) {
               if (consumeAuthTokenFromUrl(u)) {
-                window.location.replace('/app/dashboard')
+                window.location.replace(nativeOAuthDestination(u))
               }
             }
           }

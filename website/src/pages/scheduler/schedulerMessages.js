@@ -1,0 +1,17 @@
+export const schedulerMessages = {
+  guideTitle: 'Get started with Scheduler',
+  guideTaskAdded: 'First task added to your queue.',
+  guideAddTask: 'Add a task in the Task Queue.',
+  guideChooseTime: 'Choose a time on the timetable or use Auto-slot to preview a plan.',
+  guideQueueLink: 'Go to task queue',
+  loading: 'Loading timetable',
+  unavailable: 'Timetable unavailable',
+  rangeOffline: 'Reconnect to load this date range.',
+  rangeFailed: 'This date range could not be loaded.',
+  refreshFailed: 'Could not refresh the timetable',
+  lastUpdated: 'Last updated {time}.',
+  retry: 'Retry',
+  retryRefresh: 'Retry refresh',
+  queueTitle: 'Task Queue',
+  queueCounts: '{unscheduled} unscheduled · {open} open',
+}

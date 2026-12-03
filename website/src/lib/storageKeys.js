@@ -38,6 +38,7 @@ export const OTA_BUNDLE_KEY = 'stride:ota:bundleId'
 export const CALENDAR_VIEW_KEY = 'stride.calendar.view'
 export const CALENDAR_FOCUS_KEY = 'stride.calendar-focus'
 export const SCHEDULER_VIEW_KEY = 'stride.scheduler.view'
+export const SCHEDULER_GUIDE_PREFIX = 'stride:scheduler:guide:'
 
 export const ACTIVE_WORKSPACE_KEY = 'stride.workspace.active_id'
 export const BROWSER_URL_BASE = 'stride.workspace.browser-url'

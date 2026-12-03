@@ -16,7 +16,8 @@ import {
   Trophy,
   X,
 } from 'lucide-react'
-import { deleteNotification, markAllNotificationsRead } from '../../lib/workspaceApi'
+import { deleteNotification, markAllNotificationsRead, restoreNotification } from '../../lib/workspaceApi'
+import { Alert, UndoAction } from '../ui'
 import { CALENDAR_REMINDER_PREFIX } from '../../utils/calendarReminders'
 import { CALENDAR_FOCUS_KEY } from '../../lib/storageKeys'
 
@@ -60,6 +61,9 @@ export function NotificationsPopover({
   onLoadMore,
 }) {
   const [filter, setFilter] = useState('all')
+  const [removed, setRemoved] = useState(null)
+  const [removing, setRemoving] = useState(false)
+  const [error, setError] = useState('')
 
   if (!isOpen) return null
 
@@ -107,14 +111,25 @@ export function NotificationsPopover({
     )
   }
 
-  const handleDeleteNotification = (event, notificationId) => {
-    event.stopPropagation()
-    if (!notificationId.startsWith(CALENDAR_REMINDER_PREFIX)) {
-      deleteNotification(notificationId).catch((err) => console.error(err))
+  const dismissNotification = async (notification) => {
+    if (removing) return
+    setRemoving(true)
+    setError('')
+    try {
+      if (!notification.id.startsWith(CALENDAR_REMINDER_PREFIX)) await deleteNotification(notification.id)
+      setNotifications((current) => current.filter(({ id }) => id !== notification.id))
+      setRemoved(notification)
+    } catch (failure) {
+      setError(failure.message || 'Could not dismiss the notification.')
+    } finally {
+      setRemoving(false)
     }
-    setNotifications((current) =>
-      current.filter((notification) => notification.id !== notificationId),
-    )
+  }
+
+  const undoDismissal = async () => {
+    if (!removed.id.startsWith(CALENDAR_REMINDER_PREFIX)) await restoreNotification(removed.id)
+    setNotifications((current) => current.some(({ id }) => id === removed.id) ? current : [removed, ...current])
+    setRemoved(null)
   }
 
   return createPortal(
@@ -197,6 +212,8 @@ export function NotificationsPopover({
           </div>
         )}
 
+        {error && <Alert variant="error" onDismiss={() => setError('')}>{error}</Alert>}
+        {removed && <UndoAction key={removed.id} title={`Dismissed “${removed.title}”`} onUndo={undoDismissal} onDismiss={() => setRemoved(null)} />}
         <div className="notification-list">
           {visibleNotifications.length === 0 ? (
             <div className="notification-empty">
@@ -241,7 +258,8 @@ export function NotificationsPopover({
                   </button>
                   <button
                     type="button"
-                    onClick={(e) => handleDeleteNotification(e, notification.id)}
+                    onClick={() => dismissNotification(notification)}
+                    disabled={removing}
                     title="Dismiss notification"
                     className="notification-dismiss"
                     aria-label={`Dismiss ${notification.title}`}

@@ -139,7 +139,8 @@ async def google_callback(
         picture=picture,
     )
 
-    if user_record.get("is_new"):
+    is_new = bool(user_record.get("is_new"))
+    if is_new:
         await asyncio.to_thread(
             _send_welcome_email_best_effort,
             user_record["email"],
@@ -180,12 +181,17 @@ async def google_callback(
         # Prefer the configured Android scheme (default com.stride.app)
         scheme = getattr(settings, "native_app_scheme_android", "com.stride.app")
         # Token in query + hash for compatibility with appUrlOpen listeners that parse either
-        qs = urlencode({"token": token, "uid": user_record["uid"], "email": user_record["email"]})
+        qs = urlencode({
+            "token": token,
+            "uid": user_record["uid"],
+            "email": user_record["email"],
+            "onboarding": int(is_new),
+        })
         deep_link = f"{scheme}://auth?{qs}#token={token}"
         return RedirectResponse(url=deep_link, status_code=302)
     if platform == "tauri":
         scheme = getattr(settings, "native_app_scheme_tauri", "app.stride.workspace")
-        qs = urlencode({"token": token, "uid": user_record["uid"]})
+        qs = urlencode({"token": token, "uid": user_record["uid"], "onboarding": int(is_new)})
         deep_link = f"{scheme}://auth?{qs}#token={token}"
         return RedirectResponse(url=deep_link, status_code=302)
     # Also handle case where target_origin itself is a native scheme but platform was not set (direct deep-link return to same scheme)
@@ -193,14 +199,16 @@ async def google_callback(
         # Echo back to the exact origin with token
         sep = "&" if "?" in target_origin else "?"
         # Use hash fragment to avoid server log leakage, but also query for listeners that inspect search
-        return RedirectResponse(url=f"{target_origin}{sep}token={token}#token={token}", status_code=302)
+        query = urlencode({"token": token, "onboarding": int(is_new)})
+        return RedirectResponse(url=f"{target_origin}{sep}{query}#token={token}", status_code=302)
 
     token_json = json.dumps(token)
     uid_json = json.dumps(user_record["uid"])
     email_json = json.dumps(user_record["email"])
     display_json = json.dumps(user_record.get("display_name") or name)
     origin_json = json.dumps(target_origin)
-    redirect_target = f"{target_origin.rstrip('/')}/#token={token}"
+    redirect_path = "/onboarding" if is_new else "/"
+    redirect_target = f"{target_origin.rstrip('/')}{redirect_path}#token={token}"
     redirect_target_json = json.dumps(redirect_target)
 
     # Token is delivered via postMessage (if popup flow) or via URL fragment (#token=...)

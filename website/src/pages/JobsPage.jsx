@@ -15,8 +15,8 @@ import {
 } from 'lucide-react'
 import { usePersistentState } from '../hooks/usePersistentState'
 import { JOBS_SORT_KEY, JOBS_STATUS_KEY, JOBS_WORK_TYPE_KEY } from '../lib/storageKeys'
-import { createJob, deleteJob, updateJob } from '../lib/workspaceApi'
-import { ConfirmDialog, CustomDropdown, EmptyState, FilterBar, SearchBar } from '../components/ui'
+import { createJob, deleteJob, restoreJob, updateJob } from '../lib/workspaceApi'
+import { ConfirmDialog, UndoAction, CustomDropdown, EmptyState, FilterBar, SearchBar } from '../components/ui'
 import { JobModals } from './jobs/JobModals'
 import { JobPipelineSummary } from './jobs/JobPipelineSummary'
 
@@ -47,6 +47,7 @@ export function JobsPage({ jobs, setJobs, documents, createIntent, canLoadMore, 
   const [editSaving, setEditSaving] = useState(false)
   const [editError, setEditError] = useState('')
   const [deleteId, setDeleteId] = useState(null)
+  const [removed, setRemoved] = useState(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = usePersistentState(JOBS_STATUS_KEY, 'All')
   const [workTypeFilter, setWorkTypeFilter] = usePersistentState(JOBS_WORK_TYPE_KEY, 'All')
@@ -148,15 +149,18 @@ export function JobsPage({ jobs, setJobs, documents, createIntent, canLoadMore, 
   }
 
   const confirmDeleteJob = async () => {
-    const jobId = deleteId
+    const record = jobs.find((record) => record.id === deleteId)
+    if (!record) return
+    await deleteJob(record.id)
+    setJobs((current) => current.filter((entry) => entry.id !== record.id))
+    setRemoved(record)
     setDeleteId(null)
-    if (!jobId) return
-    try {
-      await deleteJob(jobId)
-      setJobs((current) => current.filter((item) => item.id !== jobId))
-    } catch (error) {
-      setEditError(error.message || 'Could not delete job.')
-    }
+  }
+
+  const undoRemoval = async () => {
+    const restored = await restoreJob(removed.id)
+    setJobs((current) => current.some((entry) => entry.id === restored.id) ? current : [restored, ...current])
+    setRemoved((current) => current?.id === restored.id ? null : current)
   }
 
   const updateField = (field, value) => {
@@ -169,6 +173,7 @@ export function JobsPage({ jobs, setJobs, documents, createIntent, canLoadMore, 
 
   return (
     <section className="jobs-page">
+      {removed && <UndoAction key={removed.id} title={`Removed “${removed.company}”`} onUndo={undoRemoval} onDismiss={() => setRemoved(null)} />}
       <FilterBar
         className="jobs-toolbar"
         search={
@@ -346,10 +351,12 @@ export function JobsPage({ jobs, setJobs, documents, createIntent, canLoadMore, 
         {!filteredJobs.length && (
           <EmptyState
             icon={Search}
-            title="No jobs match these filters"
-            description="Try a different search or reset your filters."
+            title={jobs.length ? 'No jobs match these filters' : 'No applications yet'}
+            description={jobs.length ? 'Try a different search or reset your filters.' : 'Add an application to track its status and deadlines.'}
             action={
-              activeFilters ? (
+              !jobs.length ? (
+                <button type="button" className="primary-button" onClick={() => setFormOpen(true)}>Add application</button>
+              ) : activeFilters ? (
                 <button
                   className="secondary-button"
                   type="button"
@@ -388,7 +395,14 @@ export function JobsPage({ jobs, setJobs, documents, createIntent, canLoadMore, 
         editError={editError}
         setEditError={setEditError}
       />
-      <ConfirmDialog isOpen={Boolean(deleteId)} message="Are you sure you want to delete this job entry?" onCancel={() => setDeleteId(null)} onConfirm={confirmDeleteJob} />
+      <ConfirmDialog
+        isOpen={Boolean(deleteId)}
+        title="Delete application?"
+        message={`“${jobs.find((record) => record.id === deleteId)?.company || 'This application'}” will be removed. You can undo this after removal.`}
+        confirmLabel="Delete application"
+        onCancel={() => setDeleteId(null)}
+        onConfirm={confirmDeleteJob}
+      />
     </section>
   )
 }

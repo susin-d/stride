@@ -23,10 +23,3 @@ export function isSameDay(first, second) {
     first.getDate() === second.getDate()
   )
 }
-
-export function navigateFromKey(event, page, onNavigate) {
-  if (event.key === 'Enter' || event.key === ' ') {
-    event.preventDefault()
-    onNavigate(page)
-  }
-}

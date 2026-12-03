@@ -427,3 +427,7 @@
 }
 
 
+.setting-page .gmail-accounts-list[hidden],
+.setting-page .google-calendar-settings-body[hidden] {
+  display: none;
+}

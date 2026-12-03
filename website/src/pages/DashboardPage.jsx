@@ -8,12 +8,7 @@ import {
   SlidersHorizontal,
 } from 'lucide-react'
 import { EmptyState } from '../components/ui'
-import {
-  DASHBOARD_SCHEMA_VERSION,
-  DASHBOARD_STORAGE_KEY,
-  dashboardWidgets,
-  loadDashboardPreferences,
-} from '../dashboard/dashboardConfig'
+import { useDashboardPreferences } from './dashboard/useDashboardPreferences'
 import { calendarDateKey } from '../utils/calendarEvents'
 import { RecordList, WidgetCard } from './dashboard/WidgetCard'
 import { TodoWidget } from './dashboard/TodoWidget'
@@ -50,9 +45,10 @@ export function DashboardPage({
   onCreate,
   onOpenNotifications,
 }) {
-  const initial = useMemo(() => loadDashboardPreferences(), [])
-  const [hiddenWidgetIds, setHiddenWidgetIds] = useState(initial.hiddenWidgetIds)
-  const [density, setDensity] = useState(initial.density)
+  const {
+    hiddenWidgetIds, density, setDensity, widgetLayout, layoutAnnouncement,
+    toggleWidget, resetDashboard, applyPlanningLayout, moveWidget, updateWidget,
+  } = useDashboardPreferences()
   const [customizeOpen, setCustomizeOpen] = useState(false)
   const [createOpen, setCreateOpen] = useState(false)
   const createRef = useRef(null)
@@ -154,36 +150,12 @@ export function DashboardPage({
   })
 
   useEffect(() => {
-    localStorage.setItem(
-      DASHBOARD_STORAGE_KEY,
-      JSON.stringify({
-        version: DASHBOARD_SCHEMA_VERSION,
-        hiddenWidgetIds,
-        density,
-      }),
-    )
-  }, [hiddenWidgetIds, density])
-
-  useEffect(() => {
     const closeMenu = (event) => {
       if (!createRef.current?.contains(event.target)) setCreateOpen(false)
     }
     document.addEventListener('mousedown', closeMenu)
     return () => document.removeEventListener('mousedown', closeMenu)
   }, [])
-
-  const toggleWidget = (id) => {
-    setHiddenWidgetIds((current) =>
-      current.includes(id)
-        ? current.filter((widgetId) => widgetId !== id)
-        : [...current, id],
-    )
-  }
-
-  const resetDashboard = () => {
-    setHiddenWidgetIds([])
-    setDensity('balanced')
-  }
 
   const createAction = (type) => {
     setCreateOpen(false)
@@ -336,7 +308,7 @@ export function DashboardPage({
   }
 
   const visibleBySection = (section) =>
-    dashboardWidgets.filter(
+    widgetLayout.filter(
       (widget) =>
         widget.section === section && !hiddenWidgetIds.includes(widget.id),
     )
@@ -351,7 +323,7 @@ export function DashboardPage({
     <WidgetCard
       key={definition.id}
       definition={definition}
-      className={spanClass}
+      className={definition.width ? `dashboard-span-${definition.width}` : spanClass}
       total={widgetContent[definition.id].total}
       onOpen={() =>
         definition.id === 'notifications'
@@ -468,6 +440,11 @@ export function DashboardPage({
         density={density}
         onChangeDensity={setDensity}
         onReset={resetDashboard}
+        onPlanning={applyPlanningLayout}
+        layout={widgetLayout}
+        announcement={layoutAnnouncement}
+        onMove={moveWidget}
+        onUpdate={updateWidget}
       />
     </div>
   )

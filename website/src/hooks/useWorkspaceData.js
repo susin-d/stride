@@ -47,6 +47,7 @@ export function useWorkspaceData(currentUser, activePage, refreshKey = 0) {
   const [hackathons, setHackathons] = useState([])
   const [pagination, setPagination] = useState({ jobs: {}, projects: {}, hackathons: {}, notifications: {}, contests: {} })
   const [loadingMore, setLoadingMore] = useState(false)
+  const [workspaceLoads, setWorkspaceLoads] = useState({ owner: null, resources: {} })
   const [googleCalendarEvents, setGoogleCalendarEvents] = useState([])
 
   useEffect(() => {
@@ -99,6 +100,8 @@ export function useWorkspaceData(currentUser, activePage, refreshKey = 0) {
   useEffect(() => {
     let active = true
     if (!currentUserId) {
+      setProjects([])
+      setWorkspaceLoads({ owner: null, resources: {} })
       setDocuments([])
       setGoogleCalendarEvents([])
       setJobs([])
@@ -107,6 +110,17 @@ export function useWorkspaceData(currentUser, activePage, refreshKey = 0) {
       setContestSites([])
       setTasks([])
       return () => { active = false }
+    }
+
+    const recordLoad = (keys, error = null) => {
+      if (!active) return
+      setWorkspaceLoads(({ owner, resources }) => {
+        const next = owner === currentUserId ? { ...resources } : {}
+        for (const key of keys) {
+          next[key] = { error, refreshedAt: error ? next[key]?.refreshedAt : new Date() }
+        }
+        return { owner: currentUserId, resources: next }
+      })
     }
 
     const staggered = (fn, delayMs) =>
@@ -156,57 +170,46 @@ export function useWorkspaceData(currentUser, activePage, refreshKey = 0) {
         contests: overview.contests ?? {},
       })
       setProjects((current) => [...projectsItems, ...current.filter((project) => project.source === 'github')])
+      recordLoad(['jobs', 'projects', 'hackathons', 'notifications', 'contests', 'todos', 'documents'])
     }
 
-    const loadGranularFallback = () => {
-      loadGoogleCalendarData()
-        .then(({ events }) => { if (active) setGoogleCalendarEvents(events) })
-        .catch((error) => { console.error('Could not load Google Calendar:', error); if (active) setGoogleCalendarEvents([]) })
-      loadDocuments()
-        .then((savedDocuments) => { if (active) setDocuments(savedDocuments) })
-        .catch((error) => { console.error('Could not load documents:', error); if (active) setDocuments([]) })
-      staggered(loadTodos, 120)
-        .then((savedTasks) => { if (active) setTasks(savedTasks) })
-        .catch((error) => { console.error('Could not load todos:', error); if (active) setTasks([]) })
-      Promise.allSettled([
-        loadJobs(),
-        staggered(loadHackathons, 150),
-        staggered(loadNotifications, 300),
-        staggered(loadContests, 300),
-        staggered(loadProjects, 450),
-      ]).then(([jobsResult, hackathonsResult, notificationsResult, contestsResult, projectsResult]) => {
+    const fetchResource = async (key, load, apply) => {
+      try {
+        const data = await load()
         if (!active) return
-        const jobsPage = jobsResult.status === 'fulfilled' ? jobsResult.value : { items: [] }
-        const projectsPage = projectsResult.status === 'fulfilled' ? projectsResult.value : { items: [] }
-        const hackathonsPage = hackathonsResult.status === 'fulfilled' ? hackathonsResult.value : { items: [] }
-        const notificationsPage = notificationsResult.status === 'fulfilled' ? notificationsResult.value : { items: [] }
-        setJobs(jobsPage.items)
-        setPagination({
-          jobs: jobsPage,
-          projects: projectsPage,
-          hackathons: hackathonsPage,
-          notifications: notificationsPage,
-          contests: contestsResult.status === 'fulfilled' ? contestsResult.value : {},
-        })
-        setHackathons(hackathonsPage.items)
-        setNotifications(notificationsPage.items)
-        setContestSites(groupContestItems(contestsResult.status === 'fulfilled' ? contestsResult.value.items : []))
-        setProjects((current) => [...projectsPage.items, ...current.filter((project) => project.source === 'github')])
+        apply(data)
+        recordLoad([key])
+      } catch (error) {
+        recordLoad([key], error)
+      }
+    }
+
+    const fetchCalendar = () => fetchResource('calendar', loadGoogleCalendarData, ({ events }) => {
+      setGoogleCalendarEvents(Array.isArray(events) ? events : [])
+    })
+
+    const fetchPage = (key, load, apply) => fetchResource(key, load, (page) => {
+      apply(page.items ?? [])
+      setPagination((current) => ({ ...current, [key]: page }))
+    })
+
+    const loadGranularFallback = () => {
+      void fetchCalendar()
+      void fetchResource('documents', loadDocuments, setDocuments)
+      void fetchResource('todos', () => staggered(loadTodos, 120), setTasks)
+      void fetchPage('jobs', loadJobs, setJobs)
+      void fetchPage('hackathons', () => staggered(loadHackathons, 150), setHackathons)
+      void fetchPage('notifications', () => staggered(loadNotifications, 300), setNotifications)
+      void fetchPage('contests', () => staggered(loadContests, 300), (items) => setContestSites(groupContestItems(items)))
+      void fetchPage('projects', () => staggered(loadProjects, 450), (items) => {
+        setProjects((current) => [...items, ...current.filter((project) => project.source === 'github')])
       })
     }
 
     if (activePage === 'dashboard') {
       const idleGcal = window.requestIdleCallback
-        ? window.requestIdleCallback(() => {
-          loadGoogleCalendarData()
-            .then(({ events }) => { if (active) setGoogleCalendarEvents(events) })
-            .catch(() => { if (active) setGoogleCalendarEvents([]) })
-        }, { timeout: 2000 })
-        : window.setTimeout(() => {
-          loadGoogleCalendarData()
-            .then(({ events }) => { if (active) setGoogleCalendarEvents(events) })
-            .catch(() => { if (active) setGoogleCalendarEvents([]) })
-        }, 800)
+        ? window.requestIdleCallback(fetchCalendar, { timeout: 2000 })
+        : window.setTimeout(fetchCalendar, 800)
       loadDashboardOverview(3)
         .then(applyOverview)
         .catch((error) => {
@@ -366,6 +369,7 @@ export function useWorkspaceData(currentUser, activePage, refreshKey = 0) {
     calendarEventIndex,
     pagination,
     loadingMore,
+    workspaceLoads: workspaceLoads.owner === currentUserId ? workspaceLoads.resources : {},
     loadMore,
   }
 }

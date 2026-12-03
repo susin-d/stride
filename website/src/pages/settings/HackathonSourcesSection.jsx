@@ -16,6 +16,7 @@ export function HackathonSourcesSection({ user, onHackathonsChange }) {
     let active = true
     loadHackathonSources()
       .then(({ sources }) => {
+        if (!Array.isArray(sources)) throw new Error('Could not read the hackathon sources.')
         if (active) setHackathonSources(sources)
       })
       .catch((error) => {

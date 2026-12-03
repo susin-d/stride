@@ -51,6 +51,7 @@ export async function createTodo(todo) {
   if (todo.scheduledEnd) body.scheduled_end = todo.scheduledEnd
   const created = await request('', {
     method: 'POST',
+    invalidate: ['/todos', '/dashboard-overview'],
     body: JSON.stringify(body),
   })
   return mapTodoFromApi(created)
@@ -76,5 +77,9 @@ export async function updateTodo(todoId, changes) {
 }
 
 export function deleteTodo(todoId) {
-  return request(`/${encodeURIComponent(todoId)}`, { method: 'DELETE' })
+  return request(`/${encodeURIComponent(todoId)}`, { method: 'DELETE', invalidate: ['/todos', '/dashboard-overview'] })
+}
+
+export async function restoreTodo(todoId) {
+  return mapTodoFromApi(await request(`/${encodeURIComponent(todoId)}/restore`, { method: 'POST', invalidate: ['/todos', '/dashboard-overview'] }))
 }

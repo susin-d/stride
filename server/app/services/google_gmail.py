@@ -231,9 +231,18 @@ async def modify_gmail_message(
 
 async def trash_gmail_message(access_token: str, message_id: str) -> dict[str, Any]:
     """Move a Gmail message to Trash."""
+    return await _change_gmail_trash(access_token, message_id, "trash")
+
+
+async def untrash_gmail_message(access_token: str, message_id: str) -> dict[str, Any]:
+    """Restore a Gmail message from Trash."""
+    return await _change_gmail_trash(access_token, message_id, "untrash")
+
+
+async def _change_gmail_trash(access_token: str, message_id: str, action: str) -> dict[str, Any]:
     async with create_async_client(timeout=20) as client:
         resp = await client.post(
-            f"{_GMAIL_API_BASE}/messages/{message_id}/trash",
+            f"{_GMAIL_API_BASE}/messages/{message_id}/{action}",
             headers=_auth_headers(access_token),
         )
         resp.raise_for_status()

@@ -1,5 +1,5 @@
 import '../styles/pages/scheduler.css'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ChevronLeft,
   ChevronRight,
@@ -9,9 +9,11 @@ import {
   SlidersHorizontal,
   Sparkles,
 } from 'lucide-react'
-import { Alert, FilterPills, LoadingState, PageHeader } from '../components/ui'
+import { Alert, EmptyState, FilterPills, LoadingState, PageHeader } from '../components/ui'
 import { usePersistentState } from '../hooks/usePersistentState'
-import { SCHEDULER_VIEW_KEY } from '../lib/storageKeys'
+import { SCHEDULER_GUIDE_PREFIX, SCHEDULER_VIEW_KEY } from '../lib/storageKeys'
+import { formatMessage } from '../lib/messages'
+import { schedulerMessages as messages } from './scheduler/schedulerMessages'
 import {
   approveIntakeItem,
   autoPlanSchedule,
@@ -44,8 +46,9 @@ function startOfWeek(date) {
   return d
 }
 
-export function SchedulerPage({ onTasksChanged }) {
+export function SchedulerPage({ onTasksChanged, userId }) {
   const [view, setView] = usePersistentState(SCHEDULER_VIEW_KEY, 'week')
+  const [guide, setGuide] = usePersistentState(`${SCHEDULER_GUIDE_PREFIX}${userId}`, '')
   const [anchorDate, setAnchorDate] = useState(() => new Date())
   const [overview, setOverview] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -58,6 +61,10 @@ export function SchedulerPage({ onTasksChanged }) {
   const [intakeItems, setIntakeItems] = useState([])
   const [syncingSources, setSyncingSources] = useState(false)
   const [quickDropOpen, setQuickDropOpen] = useState(false)
+  const [overviewError, setOverviewError] = useState(null)
+  const [intakeError, setIntakeError] = useState(false)
+  const [lastRefresh, setLastRefresh] = useState(null)
+  const loadRevision = useRef(0)
 
   const visibleDays = useMemo(() => {
     if (view === 'day') {
@@ -72,27 +79,39 @@ export function SchedulerPage({ onTasksChanged }) {
   }, [anchorDate, view])
 
   const loadOverview = useCallback(async () => {
+    const revision = ++loadRevision.current
     setLoading(true)
-    setError('')
+    setOverviewError(null)
     try {
       const first = visibleDays[0]
       const last = new Date(visibleDays[visibleDays.length - 1])
       last.setDate(last.getDate() + 1)
-      const [data, pendingIntake] = await Promise.all([
+      const [data, pendingIntake] = await Promise.allSettled([
         fetchSchedulerOverview(first.toISOString(), last.toISOString()),
-        fetchIntakeItems('pending').catch(() => []),
+        fetchIntakeItems('pending'),
       ])
-      setOverview(data)
-      setIntakeItems(Array.isArray(pendingIntake) ? pendingIntake : [])
-    } catch (err) {
-      setError(err.message || 'Could not load timetable.')
+      if (revision !== loadRevision.current) return
+      const hasIntake = pendingIntake.status === 'fulfilled' && Array.isArray(pendingIntake.value)
+      if (hasIntake) setIntakeItems(pendingIntake.value)
+      setIntakeError(!hasIntake)
+      if (data.status === 'rejected') {
+        setOverviewError(data.reason)
+        return
+      }
+      setOverview({ ...data.value, rangeStart: visibleDays[0] })
+      setLastRefresh(new Date())
     } finally {
-      setLoading(false)
+      if (revision === loadRevision.current) setLoading(false)
     }
   }, [visibleDays])
 
   useEffect(() => {
     loadOverview()
+    window.addEventListener('online', loadOverview)
+    return () => {
+      loadRevision.current += 1
+      window.removeEventListener('online', loadOverview)
+    }
   }, [loadOverview])
 
   const shiftRange = (dir) => {
@@ -188,7 +207,13 @@ export function SchedulerPage({ onTasksChanged }) {
   }
 
   const handleAddTodo = async (payload) => {
-    await createTodo(payload)
+    try {
+      await createTodo(payload)
+    } catch (failure) {
+      if (['network', 'timeout', 'service'].includes(failure.category)) await loadOverview()
+      throw failure
+    }
+    setStatusMsg('Task added to the queue.')
     await loadOverview()
     onTasksChanged?.()
   }
@@ -254,6 +279,21 @@ export function SchedulerPage({ onTasksChanged }) {
 
       {error && <Alert variant="error" onDismiss={() => setError('')}>{error}</Alert>}
       {statusMsg && <Alert variant="success" onDismiss={() => setStatusMsg('')}>{statusMsg}</Alert>}
+      {['started', 'task-created'].includes(guide) && (
+        <Alert title={formatMessage(messages.guideTitle)} onDismiss={() => setGuide('dismissed')}>
+          <ol>
+            <li>{formatMessage(guide === 'task-created' ? messages.guideTaskAdded : messages.guideAddTask)}</li>
+            <li>{formatMessage(messages.guideChooseTime)}</li>
+          </ol>
+          <a className="secondary-button" href="#scheduler-task-queue">{formatMessage(messages.guideQueueLink)}</a>
+        </Alert>
+      )}
+      {overviewError && overview && (
+        <Alert variant="error" title={formatMessage(messages.refreshFailed)}>
+          {lastRefresh && formatMessage(messages.lastUpdated, { time: new Intl.DateTimeFormat(undefined, { timeStyle: 'short' }).format(lastRefresh) })}
+          <button type="button" className="secondary-button" onClick={loadOverview}>{formatMessage(messages.retryRefresh)}</button>
+        </Alert>
+      )}
 
       <div className="sched-toolbar">
         <div className="sched-nav-group">
@@ -290,10 +330,16 @@ export function SchedulerPage({ onTasksChanged }) {
         </div>
       </div>
 
-      {loading && !overview ? (
-        <LoadingState label="Loading timetable…" />
+      {loading && overview?.rangeStart !== visibleDays[0] ? (
+        <LoadingState label={formatMessage(messages.loading)} skeleton />
+      ) : overview?.rangeStart !== visibleDays[0] ? (
+        <EmptyState
+          title={formatMessage(messages.unavailable)}
+          description={formatMessage(overviewError?.category === 'offline' ? messages.rangeOffline : messages.rangeFailed)}
+          action={<button type="button" className="secondary-button" onClick={loadOverview}>{formatMessage(messages.retry)}</button>}
+        />
       ) : (
-        <div className="sched-layout">
+        <div className="sched-layout" aria-busy={loading}>
           <TimetableGrid
             days={visibleDays}
             blocks={overview?.blocks || []}
@@ -302,7 +348,8 @@ export function SchedulerPage({ onTasksChanged }) {
             onSelectBlock={(blk) => setEditorState({ open: true, block: blk })}
           />
           <div className="sched-rail-stack">
-            <IntakeTriagePanel
+            {intakeError && <Alert variant="error">Could not refresh the intake inbox. <button type="button" className="secondary-button" onClick={loadOverview}>Retry</button></Alert>}
+            {(!intakeError || intakeItems.length > 0) && <IntakeTriagePanel
               items={intakeItems}
               syncing={syncingSources}
               onSyncAll={async () => {
@@ -327,7 +374,7 @@ export function SchedulerPage({ onTasksChanged }) {
                 await dismissIntakeItem(id)
                 await loadOverview()
               }}
-            />
+            />}
             <TaskQueuePanel
               todos={overview?.todos || []}
               onAddTodo={handleAddTodo}

@@ -1,6 +1,6 @@
 import "../styles/pages/chats-shell.css"
 import "../styles/pages/chats-thread.css"
-import { useEffect, useState, useMemo, useCallback } from 'react'
+import { useEffect, useState, useMemo, useCallback, useRef } from 'react'
 import {
   MessageSquare,
   Send,
@@ -19,7 +19,7 @@ import {
   getGoogleChatSpaces,
   sendGoogleChatMessage,
 } from '../lib/googleChatApi'
-import { EmptyState, FilterPills, LoadingState, PageHeader, SearchBar } from '../components/ui'
+import { Alert, EmptyState, FilterPills, LoadingState, PageHeader, SearchBar } from '../components/ui'
 
 export function ChatsPage({ onNavigate: _onNavigate }) {
   const [accounts, setAccounts] = useState([])
@@ -34,29 +34,37 @@ export function ChatsPage({ onNavigate: _onNavigate }) {
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState('')
   const [connectingChat, setConnectingChat] = useState(false)
+  const spaceRevision = useRef(0)
 
   const fetchSpaces = useCallback((accountEmail) => {
+    const revision = ++spaceRevision.current
     setLoading(true)
     setError(null)
     const email = accountEmail === 'all' ? undefined : accountEmail
-    getGoogleChatSpaces(email)
+    return getGoogleChatSpaces(email)
       .then(({ accounts: fetchedAccounts, spaces: fetchedSpaces }) => {
+        if (revision !== spaceRevision.current) return
         setAccounts(fetchedAccounts || [])
         setSpaces(fetchedSpaces || [])
         setLoading(false)
-        if (!activeSpaceId && fetchedSpaces?.length) {
-          setActiveSpaceId(fetchedSpaces[0].id)
-        }
+        setActiveSpaceId((current) => fetchedSpaces?.some(({ id }) => id === current) ? current : fetchedSpaces?.[0]?.id ?? null)
       })
       .catch((err) => {
+        if (revision !== spaceRevision.current) return
         setError(err.message || 'Could not load Google Chat data.')
         setLoading(false)
       })
-  }, [activeSpaceId])
+  }, [])
 
   useEffect(() => {
-    fetchSpaces(selectedAccountEmail)
-  }, [selectedAccountEmail]) // eslint-disable-line react-hooks/exhaustive-deps
+    const refresh = () => fetchSpaces(selectedAccountEmail)
+    refresh()
+    window.addEventListener('online', refresh)
+    return () => {
+      spaceRevision.current += 1
+      window.removeEventListener('online', refresh)
+    }
+  }, [fetchSpaces, selectedAccountEmail])
 
   const filteredSpaces = useMemo(() => {
     return spaces.filter((space) => {
@@ -107,12 +115,14 @@ export function ChatsPage({ onNavigate: _onNavigate }) {
       await sendGoogleChatMessage(activeSpace.id, text, activeSpace.accountEmail)
     } catch (err) {
       setSendError(err.message || 'Message could not be sent.')
+      setMessageInput((current) => current || text)
       // Roll back optimistic message on error
       setSpaces((prev) =>
         prev.map((s) =>
           s.id === activeSpace.id
             ? {
                 ...s,
+                lastMessage: s.lastMessage === text ? activeSpace.lastMessage : s.lastMessage,
                 messages: (s.messages || []).filter((m) => m.id !== optimisticMsg.id),
               }
             : s,
@@ -175,7 +185,7 @@ export function ChatsPage({ onNavigate: _onNavigate }) {
       />
 
       {/* No accounts connected empty state */}
-      {!loading && accounts.length === 0 && (
+      {!loading && !error && accounts.length === 0 && (
         <EmptyState
           icon={MessageSquare}
           title="No Google Chat Accounts Connected"
@@ -212,8 +222,9 @@ export function ChatsPage({ onNavigate: _onNavigate }) {
       )}
 
       {/* Main chat UI - only render when we have accounts or are loading */}
+      {error && accounts.length > 0 && <Alert variant="error">{error} <button type="button" className="secondary-button" onClick={() => fetchSpaces(selectedAccountEmail)}>Retry refresh</button></Alert>}
       {(loading || accounts.length > 0) && (
-        <div className="chats-container">
+        <div className="chats-container" aria-busy={loading}>
           {/* Sidebar */}
           <aside className="chats-sidebar">
             {/* Account Selector */}
@@ -266,14 +277,17 @@ export function ChatsPage({ onNavigate: _onNavigate }) {
 
             {/* Space list */}
             <div className="chats-list">
-              {loading ? (
-                <LoadingState message="Loading spaces…" />
+              {loading && !spaces.length ? (
+                <LoadingState message="Loading spaces" skeleton />
               ) : filteredSpaces.length === 0 ? (
-                <div className="empty-chats">
-                  {spaces.length === 0
-                    ? 'No spaces found. Try refreshing or connect an account.'
-                    : 'No conversations match your search.'}
-                </div>
+                <EmptyState
+                  title={spaces.length ? 'No conversations match' : 'No spaces found'}
+                  action={spaces.length ? (
+                    <button type="button" className="secondary-button" onClick={() => { setSearchQuery(''); setFilterType('all') }}>Clear filters</button>
+                  ) : (
+                    <button type="button" className="secondary-button" onClick={() => fetchSpaces(selectedAccountEmail)}>Refresh spaces</button>
+                  )}
+                />
               ) : (
                 filteredSpaces.map((space) => (
                   <button

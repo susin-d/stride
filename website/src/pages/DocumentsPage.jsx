@@ -18,8 +18,8 @@ import {
   loadGoogleDriveFiles,
   uploadGoogleDriveFile,
 } from '../lib/googleDriveApi'
-import { deleteDocument, persistDocument } from '../lib/documentsApi'
-import { ConfirmDialog, EmptyState, FilterBar, SearchBar } from '../components/ui'
+import { deleteDocument, restoreDocument, persistDocument } from '../lib/documentsApi'
+import { ConfirmDialog, UndoAction, EmptyState, FilterBar, SearchBar } from '../components/ui'
 import { DocumentEditorModal } from './documents/DocumentEditorModal'
 import { DriveImportModal } from './documents/DriveImportModal'
 import { EMPTY_DOCUMENT } from './documents/documentConstants'
@@ -41,6 +41,7 @@ export function DocumentsPage({ documents, setDocuments, createIntent, onOpenDoc
   const [documentSaving, setDocumentSaving] = useState(false)
   const [documentSaveError, setDocumentSaveError] = useState('')
   const [deleteId, setDeleteId] = useState(null)
+  const [removed, setRemoved] = useState(null)
   const [query, setQuery] = useState('')
 
   const { visibleDocuments, filteredDriveFiles } = useDocumentFilters({ documents, query, driveFiles, driveQuery })
@@ -50,15 +51,18 @@ export function DocumentsPage({ documents, setDocuments, createIntent, onOpenDoc
   }
 
   const confirmDeleteDocument = async () => {
-    const documentId = deleteId
+    const record = documents.find((record) => record.id === deleteId)
+    if (!record) return
+    await deleteDocument(record.id)
+    setDocuments((current) => current.filter((entry) => entry.id !== record.id))
+    setRemoved(record)
     setDeleteId(null)
-    if (!documentId) return
-    try {
-      await deleteDocument(documentId)
-      setDocuments((current) => current.filter((doc) => doc.id !== documentId))
-    } catch (err) {
-      setDocumentSaveError(err.message || 'Could not delete document.')
-    }
+  }
+
+  const undoRemoval = async () => {
+    const restored = await restoreDocument(removed.id)
+    setDocuments((current) => current.some((entry) => entry.id === restored.id) ? current : [restored, ...current])
+    setRemoved((current) => current?.id === restored.id ? null : current)
   }
 
   useEffect(() => {
@@ -237,6 +241,7 @@ export function DocumentsPage({ documents, setDocuments, createIntent, onOpenDoc
 
   return (
     <section className="documents-page">
+      {removed && <UndoAction key={removed.id} title={`Removed “${removed.name}”`} onUndo={undoRemoval} onDismiss={() => setRemoved(null)} />}
       <FilterBar
         className="document-toolbar"
         search={
@@ -369,6 +374,7 @@ export function DocumentsPage({ documents, setDocuments, createIntent, onOpenDoc
           icon={FileText}
           title="No documents match"
           description={`Nothing matches “${query.trim()}”. Try a different search.`}
+          action={<button type="button" className="secondary-button" onClick={() => setQuery('')}>Clear search</button>}
         />
       )}
 
@@ -413,7 +419,14 @@ export function DocumentsPage({ documents, setDocuments, createIntent, onOpenDoc
         onRetry={connectGoogleDrive}
         projectId={import.meta.env.VITE_FIREBASE_PROJECT_ID}
       />
-      <ConfirmDialog isOpen={Boolean(deleteId)} message="Are you sure you want to delete this document?" onCancel={() => setDeleteId(null)} onConfirm={confirmDeleteDocument} />
+      <ConfirmDialog
+        isOpen={Boolean(deleteId)}
+        title="Delete document?"
+        message={`“${documents.find((record) => record.id === deleteId)?.name || 'This document'}” will be removed. You can undo this after removal.`}
+        confirmLabel="Delete document"
+        onCancel={() => setDeleteId(null)}
+        onConfirm={confirmDeleteDocument}
+      />
     </section>
   )
 }

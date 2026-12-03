@@ -1,6 +1,10 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Check, Clock3, Plus, Sparkles } from 'lucide-react'
-import { CustomDropdown, EmptyState } from '../../components/ui'
+import { Alert, CustomDropdown, EmptyState } from '../../components/ui'
+import { formatMessage } from '../../lib/messages'
+import { schedulerMessages as messages } from './schedulerMessages'
+
+const number = new Intl.NumberFormat()
 
 export function TaskQueuePanel({
   todos,
@@ -15,14 +19,18 @@ export function TaskQueuePanel({
   const [priority, setPriority] = useState('medium')
   const [preferredWindow, setPreferredWindow] = useState('any')
   const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState('')
+  const pending = useRef(false)
 
   const openTodos = (todos || []).filter((t) => !t.completed)
   const unscheduled = openTodos.filter((t) => !t.scheduled_start && !t.scheduledStart)
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    if (!title.trim() || saving) return
+    if (!title.trim() || pending.current) return
+    pending.current = true
     setSaving(true)
+    setSaveError('')
     try {
       await onAddTodo({
         title: title.trim(),
@@ -31,17 +39,22 @@ export function TaskQueuePanel({
         preferredWindow,
       })
       setTitle('')
+    } catch (error) {
+      setSaveError(['network', 'timeout', 'service'].includes(error.category)
+        ? 'The save could not be confirmed. Check the queue before trying again.'
+        : error.message || 'Could not add the task.')
     } finally {
+      pending.current = false
       setSaving(false)
     }
   }
 
   return (
-    <aside className="sched-queue" aria-label="Task queue">
+    <aside className="sched-queue" id="scheduler-task-queue" aria-label="Task queue" tabIndex={-1}>
       <div className="sched-queue-head">
         <div>
-          <h2>Task Queue</h2>
-          <p>{unscheduled.length} unscheduled · {openTodos.length} open</p>
+          <h2>{formatMessage(messages.queueTitle)}</h2>
+          <p>{formatMessage(messages.queueCounts, { unscheduled: number.format(unscheduled.length), open: number.format(openTodos.length) })}</p>
         </div>
         <button
           type="button"
@@ -54,10 +67,11 @@ export function TaskQueuePanel({
         </button>
       </div>
 
-      <form className="sched-quick-task" onSubmit={handleSubmit}>
+      <form className="sched-quick-task" onSubmit={handleSubmit} aria-busy={saving}>
         <input
           type="text"
           className="form-input"
+          aria-label="Task name"
           placeholder="Add task to schedule..."
           value={title}
           onChange={(e) => setTitle(e.target.value)}
@@ -105,6 +119,7 @@ export function TaskQueuePanel({
           </button>
         </div>
       </form>
+      {saveError && <Alert variant="error" onDismiss={() => setSaveError('')}>{saveError}</Alert>}
 
       {openTodos.length === 0 ? (
         <EmptyState

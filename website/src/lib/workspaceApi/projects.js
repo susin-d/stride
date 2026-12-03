@@ -71,5 +71,9 @@ export async function updateProject(projectId, project) {
 
 export function deleteProject(projectId) {
   const rawId = cleanProjectId(projectId)
-  return request(`/projects/${encodeURIComponent(rawId)}`, { method: 'DELETE' })
+  return request(`/projects/${encodeURIComponent(rawId)}`, { method: 'DELETE', invalidate: ['/projects', '/dashboard-overview'] })
+}
+
+export async function restoreProject(projectId) {
+  return mapProject(await request(`/projects/${encodeURIComponent(cleanProjectId(projectId))}/restore`, { method: 'POST', invalidate: ['/projects', '/dashboard-overview'] }))
 }

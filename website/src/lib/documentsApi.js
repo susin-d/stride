@@ -56,7 +56,11 @@ export async function persistDocument(document) {
 
 export function deleteDocument(documentId) {
   return authenticatedRequest(`/documents/${encodeURIComponent(documentId)}`, {
-    method: 'DELETE',
+    method: 'DELETE', invalidate: ['/documents', '/dashboard-overview'],
   })
+}
+
+export async function restoreDocument(documentId) {
+  return mapDocumentFromApi(await authenticatedRequest(`/documents/${encodeURIComponent(documentId)}/restore`, { method: 'POST', invalidate: ['/documents', '/dashboard-overview'] }))
 }
 

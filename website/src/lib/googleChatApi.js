@@ -39,7 +39,7 @@ export function disconnectGoogleChatAccount(accountId) {
 
 export function getGoogleChatSpaces(accountEmail) {
   const query = accountEmail ? `?account_email=${encodeURIComponent(accountEmail)}` : ''
-  return request(`/spaces${query}`)
+  return request(`/spaces${query}`, { useCache: false })
 }
 
 export function sendGoogleChatMessage(spaceId, text, accountEmail) {

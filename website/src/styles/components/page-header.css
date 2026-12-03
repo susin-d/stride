@@ -13,7 +13,7 @@
   justify-content: flex-end;
 }
 
-.page-header.is-toolbar:has(.page-header-main) {
+.page-header.is-toolbar.has-main {
   justify-content: space-between;
 }
 
@@ -85,5 +85,10 @@
   .page-header-actions {
     width: 100%;
     justify-content: flex-start;
+  }
+
+  .page-header-main {
+    flex: 0 1 auto;
+    width: 100%;
   }
 }

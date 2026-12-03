@@ -18,7 +18,7 @@ export function fetchSchedulerOverview(startIso, endIso) {
   if (startIso) params.set('start', startIso)
   if (endIso) params.set('end', endIso)
   const qs = params.toString() ? `?${params.toString()}` : ''
-  return request(`/overview${qs}`)
+  return request(`/overview${qs}`, { useCache: false })
 }
 
 export function createTimetableBlock(payload) {
@@ -67,7 +67,7 @@ export function saveSchedulerPreferences(prefs) {
 
 export function fetchIntakeItems(status = 'pending') {
   const qs = status ? `?status=${encodeURIComponent(status)}` : ''
-  return request(`/intake${qs}`)
+  return request(`/intake${qs}`, { useCache: false })
 }
 
 export function quickDropText(text, sourceLabel = 'Quick Drop', autoApply = null) {

@@ -27,6 +27,8 @@ import { useWorkspaceData } from './hooks/useWorkspaceData'
 import { useCallCenter } from './hooks/call/useCallCenter'
 import { useSyncEvents } from './hooks/useSyncEvents'
 import { WaveLoader } from './components/WaveLoader'
+import { LoadingState } from './components/ui'
+import { WorkspaceLoadState } from './app/WorkspaceLoadState'
 import { useDialogAccessibility } from './hooks/useDialogAccessibility'
 import { CustomUIProvider } from './hooks/useCustomUI'
 import { EveUiBanner } from './components/ui/EveUiBanner'
@@ -96,6 +98,7 @@ function App() {
     calendarEventIndex,
     pagination,
     loadingMore,
+    workspaceLoads,
     loadMore,
   } = useWorkspaceData(activeUser, activePage, workspaceRefreshKey)
 
@@ -126,9 +129,9 @@ function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  const beginOnboarding = (user) => {
+  const beginOnboarding = (user, isNew = false) => {
     setSessionUser(user)
-    navigateRoute('/onboarding')
+    navigateRoute(isNew ? '/onboarding' : '/app/scheduler')
   }
 
   const completeOnboarding = (user, displayName) => {
@@ -138,6 +141,7 @@ function App() {
       email: user.email,
       providerData: user.providerData,
     })
+    setWorkspaceRefreshKey((current) => current + 1)
     navigateRoute('/app/scheduler')
   }
 
@@ -312,14 +316,13 @@ function App() {
             contestSites,
           }}
         >
-          <Suspense fallback={<WaveLoader />}>
+          <Suspense fallback={<LoadingState skeleton />}>
             <div key={activePage} className="app-page-enter">
-              {activePage.startsWith('custom-')
-                ? (() => {
-                  const slug = activePage.slice(7)
-                  return <CustomPage slug={slug} />
-                })()
-                : (pages[activePage] ?? pages.dashboard)}
+              <WorkspaceLoadState page={activePage} loads={workspaceLoads} onRetry={() => setWorkspaceRefreshKey((current) => current + 1)}>
+                {activePage.startsWith('custom-')
+                  ? <CustomPage slug={activePage.slice(7)} />
+                  : (pages[activePage] ?? pages.dashboard)}
+              </WorkspaceLoadState>
             </div>
           </Suspense>
           <IncomingCallOverlay callCenter={callCenter} myUid={userProfile?.uid} />

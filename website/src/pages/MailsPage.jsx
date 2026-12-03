@@ -1,26 +1,20 @@
 import '../styles/pages/mail-shell.css'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  Archive,
-  Bot,
-  CalendarPlus,
-  ListTodo,
   Loader2,
   Mail,
   RefreshCw,
-  Reply,
   Search,
-  Send,
-  Star,
-  Trash2,
   X,
 } from 'lucide-react'
 import {
   Alert,
   Badge,
+  ConfirmDialog,
   EmptyState,
   LoadingState,
   PageHeader,
+  UndoAction,
 } from '../components/ui'
 import {
   beginGmailOAuth,
@@ -32,103 +26,18 @@ import {
   scheduleTodoFromGmail,
   sendGmailMessage,
   trashGmailMessage,
+  untrashGmailMessage,
 } from '../lib/gmailApi'
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-function parseSenderName(from = '') {
-  const match = from.match(/^"?([^"<]+?)"?\s*</)
-  return match ? match[1].trim() : from.split('@')[0] || from
-}
-
-function formatDate(dateStr = '') {
-  if (!dateStr) return ''
-  try {
-    const d = new Date(dateStr)
-    const now = new Date()
-    if (d.toDateString() === now.toDateString()) {
-      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    }
-    return d.toLocaleDateString([], { month: 'short', day: 'numeric' })
-  } catch {
-    return dateStr
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Sub-components
-// ---------------------------------------------------------------------------
-
-function ComposePanel({ replyTo, onSend, onClose, isSending }) {
-  const [to, setTo] = useState(replyTo?.from || '')
-  const [subject, setSubject] = useState(replyTo ? `Re: ${replyTo.subject}` : '')
-  const [body, setBody] = useState('')
-
-  const handleSend = () => {
-    if (!to.trim() || !subject.trim() || !body.trim()) return
-    onSend({
-      to: to.trim(),
-      subject: subject.trim(),
-      body: body.trim(),
-      reply_to_message_id: replyTo?.id,
-      thread_id: replyTo?.threadId,
-    })
-  }
-
-  return (
-    <div className="mail-compose-panel">
-      <div className="mail-compose-header">
-        <span className="mail-compose-title">{replyTo ? 'Reply' : 'New Message'}</span>
-        <button type="button" className="icon-button" onClick={onClose} title="Close">
-          <X size={16} />
-        </button>
-      </div>
-      <div className="mail-compose-fields">
-        <label className="mail-compose-field">
-          <span>To</span>
-          <input value={to} onChange={(e) => setTo(e.target.value)} placeholder="recipient@example.com" />
-        </label>
-        <label className="mail-compose-field">
-          <span>Subject</span>
-          <input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Subject" />
-        </label>
-        <textarea
-          className="mail-compose-body"
-          placeholder="Write your message…"
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-          rows={6}
-        />
-      </div>
-      <div className="mail-compose-actions">
-        <button
-          type="button"
-          className="primary-button"
-          onClick={handleSend}
-          disabled={isSending || !to.trim() || !body.trim()}
-        >
-          {isSending ? <Loader2 size={14} className="mail-spin" /> : <Send size={14} />}
-          {isSending ? 'Sending…' : 'Send'}
-        </button>
-        <button type="button" className="secondary-button" onClick={onClose}>
-          Cancel
-        </button>
-      </div>
-    </div>
-  )
-}
-
-// ---------------------------------------------------------------------------
-// Main component
-// ---------------------------------------------------------------------------
+import { MessageReader } from './mail/MessageReader'
+import { formatDate, parseSenderName } from './mail/mailPresentation'
 
 export function MailsPage() {
   // Connection
   const [accounts, setAccounts] = useState(null) // null = loading, [] = none, [...] = connected
   const [connecting, setConnecting] = useState(false)
   const [connectError, setConnectError] = useState('')
+  const [accountError, setAccountError] = useState('')
 
   // Message list
   const [messages, setMessages] = useState([])
@@ -146,6 +55,8 @@ export function MailsPage() {
   // Actions
   const [busyId, setBusyId] = useState('')
   const [toast, setToast] = useState('')
+  const [trashRequested, setTrashRequested] = useState(null)
+  const [undoAction, setUndoAction] = useState(null)
   const [dueDate, setDueDate] = useState(() => new Date().toISOString().slice(0, 10))
   const [eveScheduleAt, setEveScheduleAt] = useState('')
 
@@ -154,6 +65,9 @@ export function MailsPage() {
   const [isSending, setIsSending] = useState(false)
 
   const toastTimer = useRef(null)
+  const listRevision = useRef(0)
+  const activeAccountId = accounts?.[0]?.id
+  useEffect(() => () => clearTimeout(toastTimer.current), [])
 
   const showToast = useCallback((msg) => {
     setToast(msg)
@@ -165,12 +79,12 @@ export function MailsPage() {
   // Load accounts on mount
   // ---------------------------------------------------------------------------
   const loadAccounts = useCallback(async () => {
-    setAccounts(null)
+    setAccountError('')
     try {
       const data = await getGmailAccounts()
       setAccounts(data?.accounts || [])
-    } catch {
-      setAccounts([])
+    } catch (error) {
+      setAccountError(error.message || 'Could not check Gmail connections.')
     }
   }, [])
 
@@ -196,6 +110,7 @@ export function MailsPage() {
   // Load messages
   // ---------------------------------------------------------------------------
   const loadMessages = useCallback(async ({ replace = true, pageToken } = {}) => {
+    const revision = ++listRevision.current
     setLoadingList(true)
     setListError('')
     try {
@@ -203,20 +118,21 @@ export function MailsPage() {
         maxResults: 50,
         pageToken,
         q: searchQuery || undefined,
+        accountId: activeAccountId,
       })
+      if (revision !== listRevision.current) return
       const list = data?.messages || []
       setMessages((prev) => replace ? list : [...prev, ...list])
       setNextPageToken(data?.nextPageToken || null)
       if (replace) {
-        setSelected(list[0] || null)
-        setDetail(null)
+        setSelected((current) => list.find(({ id }) => id === current?.id) ?? list[0] ?? null)
       }
     } catch (err) {
-      setListError(err.message || 'Could not load Gmail messages.')
+      if (revision === listRevision.current) setListError(err.message || 'Could not load Gmail messages.')
     } finally {
-      setLoadingList(false)
+      if (revision === listRevision.current) setLoadingList(false)
     }
-  }, [searchQuery])
+  }, [searchQuery, activeAccountId])
 
   useEffect(() => {
     if (accounts && accounts.length > 0) {
@@ -229,14 +145,23 @@ export function MailsPage() {
   // ---------------------------------------------------------------------------
   const selectedId = selected?.id || null
   useEffect(() => {
-    if (!selectedId) { setDetail(null); return }
+    if (!selectedId) { setDetail(null); setLoadingDetail(false); return }
+    let current = true
     setLoadingDetail(true)
     setDetail(null)
-    fetchGmailMessageBody(selectedId)
-      .then((d) => setDetail(d))
-      .catch(() => setDetail(null))
-      .finally(() => setLoadingDetail(false))
-  }, [selectedId])
+    fetchGmailMessageBody(selectedId, activeAccountId)
+      .then((data) => { if (current) setDetail(data) })
+      .catch(() => { if (current) setDetail(null) })
+      .finally(() => { if (current) setLoadingDetail(false) })
+    return () => { current = false }
+  }, [selectedId, activeAccountId])
+
+  useEffect(() => {
+    if (!activeAccountId) return undefined
+    const refresh = () => loadMessages({ replace: true })
+    window.addEventListener('online', refresh)
+    return () => window.removeEventListener('online', refresh)
+  }, [activeAccountId, loadMessages])
 
   // ---------------------------------------------------------------------------
   // Search
@@ -261,9 +186,13 @@ export function MailsPage() {
   const handleArchive = async (msg) => {
     setBusyId(msg.id)
     try {
-      await modifyGmailMessage(msg.id, { add_label_ids: [], remove_label_ids: ['INBOX'] })
+      await modifyGmailMessage(msg.id, { add_label_ids: [], remove_label_ids: ['INBOX'] }, activeAccountId)
       removeMessageFromList(msg.id)
-      showToast('Archived')
+      if (msg.labelIds?.includes('INBOX')) {
+        setUndoAction({ id: msg.id, message: 'Message archived.', restore: () => modifyGmailMessage(msg.id, { add_label_ids: ['INBOX'] }, activeAccountId) })
+      } else {
+        showToast('Archived')
+      }
     } catch (err) {
       showToast(err.message || 'Archive failed.')
     } finally {
@@ -278,7 +207,7 @@ export function MailsPage() {
       const updated = await modifyGmailMessage(msg.id, {
         add_label_ids: isStarred ? [] : ['STARRED'],
         remove_label_ids: isStarred ? ['STARRED'] : [],
-      })
+      }, activeAccountId)
       setMessages((prev) => prev.map((m) => (m.id === msg.id ? { ...m, ...updated } : m)))
       if (selected?.id === msg.id) setSelected((s) => ({ ...s, ...updated }))
     } catch (err) {
@@ -295,7 +224,7 @@ export function MailsPage() {
       const updated = await modifyGmailMessage(msg.id, {
         add_label_ids: isUnread ? [] : ['UNREAD'],
         remove_label_ids: isUnread ? ['UNREAD'] : [],
-      })
+      }, activeAccountId)
       setMessages((prev) => prev.map((m) => (m.id === msg.id ? { ...m, ...updated } : m)))
       if (selected?.id === msg.id) setSelected((s) => ({ ...s, ...updated }))
     } catch (err) {
@@ -308,14 +237,20 @@ export function MailsPage() {
   const handleTrash = async (msg) => {
     setBusyId(msg.id)
     try {
-      await trashGmailMessage(msg.id)
+      await trashGmailMessage(msg.id, activeAccountId)
       removeMessageFromList(msg.id)
-      showToast('Moved to Trash')
-    } catch (err) {
-      showToast(err.message || 'Trash failed.')
+      setUndoAction({ id: msg.id, message: 'Message moved to Trash.', restore: () => untrashGmailMessage(msg.id, activeAccountId) })
+      setTrashRequested(null)
     } finally {
       setBusyId('')
     }
+  }
+
+  const undoMessageAction = async () => {
+    await undoAction.restore()
+    setUndoAction((current) => current === undoAction ? null : current)
+    await loadMessages()
+    showToast('Message restored.')
   }
 
   const handleScheduleTodo = async (msg, target) => {
@@ -357,7 +292,7 @@ export function MailsPage() {
   const handleSend = async (payload) => {
     setIsSending(true)
     try {
-      await sendGmailMessage(payload)
+      await sendGmailMessage(payload, activeAccountId)
       setCompose(null)
       showToast('Message sent')
     } catch (err) {
@@ -374,7 +309,10 @@ export function MailsPage() {
     return (
       <div className="mail-page-container">
         <PageHeader />
-        <LoadingState message="Loading Gmail…" />
+        {accountError ? (
+          <EmptyState title="Gmail connection unavailable" description={accountError}
+            action={<button type="button" className="secondary-button" onClick={loadAccounts}>Retry connection check</button>} />
+        ) : <LoadingState message="Loading Gmail" skeleton />}
       </div>
     )
   }
@@ -384,6 +322,7 @@ export function MailsPage() {
       <div className="mail-page-container">
         <PageHeader />
         {connectError && <Alert variant="error" title="Connection Error">{connectError}</Alert>}
+        {accountError && <Alert variant="error" title="Gmail connection check failed">{accountError} <button type="button" className="secondary-button" onClick={loadAccounts}>Retry connection check</button></Alert>}
         <EmptyState
           icon={Mail}
           title="Connect your Gmail"
@@ -440,11 +379,12 @@ export function MailsPage() {
         <button type="submit" className="secondary-button">Search</button>
       </form>
 
-      {listError && <Alert variant="error" title="Error">{listError}</Alert>}
+      {listError && <Alert variant="error" title="Could not refresh Gmail">{listError} <button type="button" className="secondary-button" onClick={() => loadMessages()}>Retry</button></Alert>}
+      {undoAction && <UndoAction key={undoAction.id} title={undoAction.message} onUndo={undoMessageAction} onDismiss={() => setUndoAction(null)} />}
 
       {loadingList && !messages.length ? (
-        <LoadingState message="Loading inbox…" />
-      ) : !messages.length ? (
+        <LoadingState message="Loading inbox" skeleton />
+      ) : listError && !messages.length ? null : !messages.length ? (
         <EmptyState
           icon={Mail}
           title="No messages"
@@ -466,6 +406,7 @@ export function MailsPage() {
                 key={msg.id}
                 type="button"
                 className={`mail-list-row${selected?.id === msg.id ? ' is-selected' : ''}${msg.isUnread ? ' is-unread' : ''}`}
+                aria-pressed={selected?.id === msg.id}
                 onClick={() => setSelected(msg)}
               >
                 <div className="mail-list-row-top">
@@ -493,146 +434,39 @@ export function MailsPage() {
             )}
           </div>
 
-          {/* Right: message reader */}
           {selected && (
-            <div className="mail-reader-pane">
-              <div className="mail-reader-header">
-                <div>
-                  <h2>{selected.subject}</h2>
-                  <p className="mail-reader-meta">
-                    From <strong>{selected.from}</strong>
-                    {selected.date ? ` · ${formatDate(selected.date)}` : ''}
-                  </p>
-                </div>
-                <div className="mail-reader-status-actions">
-                  <button
-                    type="button"
-                    className="secondary-button"
-                    title={selected.isStarred ? 'Unstar' : 'Star'}
-                    disabled={busyId === selected.id}
-                    onClick={() => handleToggleStar(selected)}
-                  >
-                    <Star size={14} fill={selected.isStarred ? 'currentColor' : 'none'} />
-                  </button>
-                  <button
-                    type="button"
-                    className="secondary-button"
-                    title={selected.isUnread ? 'Mark read' : 'Mark unread'}
-                    disabled={busyId === selected.id}
-                    onClick={() => handleToggleRead(selected)}
-                  >
-                    <Mail size={14} />
-                    {selected.isUnread ? 'Mark Read' : 'Mark Unread'}
-                  </button>
-                  <button
-                    type="button"
-                    className="secondary-button"
-                    title="Archive"
-                    disabled={busyId === selected.id}
-                    onClick={() => handleArchive(selected)}
-                  >
-                    <Archive size={14} /> Archive
-                  </button>
-                  <button
-                    type="button"
-                    className="secondary-button"
-                    title="Move to Trash"
-                    disabled={busyId === selected.id}
-                    onClick={() => handleTrash(selected)}
-                  >
-                    <Trash2 size={14} />
-                  </button>
-                </div>
-              </div>
-
-              {/* Body */}
-              <div className="mail-reader-body">
-                {loadingDetail ? (
-                  <div className="mail-state">
-                    <Loader2 size={20} className="mail-spin" />
-                  </div>
-                ) : detail?.bodyHtml ? (
-                  <iframe
-                    className="mail-reader-iframe"
-                    srcDoc={detail.bodyHtml}
-                    title="Email body"
-                    sandbox="allow-same-origin"
-                  />
-                ) : (
-                  <pre className="mail-reader-plaintext">
-                    {detail?.bodyText || selected.snippet || '(No content)'}
-                  </pre>
-                )}
-              </div>
-
-              {/* Reply compose */}
-              {compose?.replyTo?.id === selected.id ? (
-                <ComposePanel
-                  replyTo={selected}
-                  onSend={handleSend}
-                  onClose={() => setCompose(null)}
-                  isSending={isSending}
-                />
-              ) : (
-                <button
-                  type="button"
-                  className="secondary-button"
-                  onClick={() => setCompose({ replyTo: selected })}
-                >
-                  <Reply size={14} /> Reply
-                </button>
-              )}
-
-              {/* Schedule controls */}
-              <div className="mail-scheduler-controls">
-                <label className="mail-scheduler-field">
-                  <span>Due Date (Todo / Calendar)</span>
-                  <input
-                    type="date"
-                    value={dueDate}
-                    onChange={(e) => setDueDate(e.target.value)}
-                  />
-                </label>
-                <label className="mail-scheduler-field">
-                  <span>Eve Schedule Time (optional)</span>
-                  <input
-                    type="datetime-local"
-                    value={eveScheduleAt}
-                    onChange={(e) => setEveScheduleAt(e.target.value)}
-                  />
-                </label>
-              </div>
-
-              <div className="mail-scheduler-actions">
-                <button
-                  type="button"
-                  className="primary-button"
-                  disabled={busyId === selected.id}
-                  onClick={() => handleScheduleTodo(selected, 'calendar')}
-                >
-                  <CalendarPlus size={14} /> Schedule on Calendar
-                </button>
-                <button
-                  type="button"
-                  className="secondary-button"
-                  disabled={busyId === selected.id}
-                  onClick={() => handleScheduleTodo(selected, 'todo')}
-                >
-                  <ListTodo size={14} /> Add to Todo
-                </button>
-                <button
-                  type="button"
-                  className="secondary-button"
-                  disabled={busyId === selected.id}
-                  onClick={() => handleScheduleEve(selected)}
-                >
-                  <Bot size={14} /> Add to Eve Scheduler
-                </button>
-              </div>
-            </div>
+            <MessageReader
+              selected={selected}
+              detail={detail}
+              loadingDetail={loadingDetail}
+              busyId={busyId}
+              compose={compose}
+              isSending={isSending}
+              dueDate={dueDate}
+              eveScheduleAt={eveScheduleAt}
+              handleToggleStar={handleToggleStar}
+              handleToggleRead={handleToggleRead}
+              handleArchive={handleArchive}
+              setTrashRequested={setTrashRequested}
+              handleSend={handleSend}
+              setCompose={setCompose}
+              handleScheduleTodo={handleScheduleTodo}
+              handleScheduleEve={handleScheduleEve}
+              setDueDate={setDueDate}
+              setEveScheduleAt={setEveScheduleAt}
+            />
           )}
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={Boolean(trashRequested)}
+        title="Move message to Trash?"
+        message={trashRequested ? `“${trashRequested.subject || 'No subject'}” will move to Trash in ${activeAccount.email}.` : ''}
+        confirmLabel="Move to Trash"
+        onCancel={() => setTrashRequested(null)}
+        onConfirm={() => handleTrash(trashRequested)}
+      />
 
       {/* Toast */}
       {toast && (

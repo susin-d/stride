@@ -11,7 +11,11 @@ export function usePersistentState(key, initialValue) {
   })
 
   useEffect(() => {
-    localStorage.setItem(key, JSON.stringify(value))
+    try {
+      localStorage.setItem(key, JSON.stringify(value))
+    } catch (error) {
+      console.warn('Could not persist the current preference.', error)
+    }
   }, [key, value])
 
   return [value, setValue]

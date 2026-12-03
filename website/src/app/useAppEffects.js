@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { confirmEmailVerification } from '../lib/emailApi'
 import { verifyAccountCombine } from '../lib/authApi'
+import { invalidateRequestCache } from '../lib/request'
 import { CUSTOM_THEME_KEY } from '../lib/storageKeys'
 import { applyTheme, readStoredMode } from '../themes/themeApplicator'
 import { routeTitles } from './appUtils'
@@ -112,10 +113,16 @@ export function useSessionEvents({ setSessionUser, setWorkspaceRefreshKey, clear
     }
     window.addEventListener('stride:session-revoked', onRevoked)
     const onSync = () => setWorkspaceRefreshKey((k) => k + 1)
+    const onReconnect = () => {
+      invalidateRequestCache(() => true)
+      onSync()
+    }
     window.addEventListener('stride:sync-invalidate', onSync)
+    window.addEventListener('online', onReconnect)
     return () => {
       window.removeEventListener('stride:session-revoked', onRevoked)
       window.removeEventListener('stride:sync-invalidate', onSync)
+      window.removeEventListener('online', onReconnect)
     }
   }, [setSessionUser, setWorkspaceRefreshKey, clearAuthSession])
 }

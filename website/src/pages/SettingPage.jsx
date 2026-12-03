@@ -6,8 +6,10 @@ import "../styles/pages/settings-account-danger.css"
 import "../styles/pages/settings-account-profile.css"
 import "../styles/pages/settings-whatsapp.css"
 import "../styles/pages/settings-whatsapp-eve.css"
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { TabNav } from '../components/ui'
+import { formatMessage } from '../lib/messages'
+import { settingsMessages as messages } from './settings/settingsMessages'
 import { isTauri } from '../lib/desktopUpdater'
 import { isNative as isCapacitorNative } from '../lib/otaUpdater'
 import { AccountSection } from './settings/AccountSection'
@@ -25,22 +27,17 @@ import { ThemeSection } from './settings/ThemeSection'
 import { UpdateSection } from './settings/UpdateSection'
 import { WhatsAppSection } from './settings/WhatsAppSection'
 
-const SETTINGS_SECTIONS = [
-  { id: 'settings-profile', href: '#settings-profile', label: 'Profile' },
-  { id: 'settings-themes', href: '#settings-themes', label: 'Themes & Appearance' },
-  { id: 'settings-appearance', href: '#settings-appearance', label: 'Eve UI Overrides' },
-  { id: 'settings-apps', href: '#settings-apps', label: 'Integrations' },
-  { id: 'settings-whatsapp', href: '#settings-whatsapp', label: 'WhatsApp' },
-  { id: 'settings-ai-models', href: '#settings-ai-models', label: 'AI Models' },
-  { id: 'settings-eve-memory', href: '#settings-eve-memory', label: 'Eve memory' },
-  { id: 'settings-coding', href: '#settings-coding', label: 'Coding profiles' },
-  { id: 'settings-hackathons', href: '#settings-hackathons', label: 'Hackathons' },
-  { id: 'settings-eve-voice', href: '#settings-eve-voice', label: 'Eve voice' },
-  { id: 'settings-eve-avatar', href: '#settings-eve-avatar', label: 'Eve avatar' },
-  { id: 'settings-devices', href: '#settings-devices', label: 'Devices & sessions' },
-  ...(isTauri() || isCapacitorNative() ? [{ id: 'settings-updates', href: '#settings-updates', label: 'Updates' }] : []),
-  { id: 'settings-account', href: '#settings-account', label: 'Account & security' },
-]
+const SETTINGS_CATEGORIES = [
+  { id: 'settings-category-profile', label: formatMessage(messages.profile), sections: ['settings-profile'] },
+  { id: 'settings-category-integrations', label: formatMessage(messages.integrations), sections: ['settings-apps', 'settings-whatsapp', 'settings-ai-models'] },
+  { id: 'settings-category-sources', label: formatMessage(messages.sources), sections: ['settings-coding', 'settings-hackathons'] },
+  { id: 'settings-category-appearance', label: formatMessage(messages.appearance), sections: ['settings-themes', 'settings-appearance', 'settings-eve-voice', 'settings-eve-avatar'] },
+  { id: 'settings-category-account', label: formatMessage(messages.account), sections: ['settings-eve-memory', 'settings-devices', 'settings-updates', 'settings-account'] },
+].map((category) => ({ ...category, panelId: `${category.id}-panel` }))
+
+function getSettingsCategory(target) {
+  return SETTINGS_CATEGORIES.find(({ id, sections }) => id === target || sections.includes(target)) ?? SETTINGS_CATEGORIES[0]
+}
 
 export function SettingPage({
   user,
@@ -53,87 +50,27 @@ export function SettingPage({
   setImportedIcsEvents,
   onSignOut,
 }) {
-  const [activeSection, setActiveSection] = useState('settings-profile')
-  const isClickScrollingRef = useRef(false)
-  const clickTimeoutRef = useRef(null)
+  const [target, setTarget] = useState(() => window.location.hash.slice(1))
+  const category = getSettingsCategory(target)
 
   useEffect(() => {
-    let rafId = null
-    const scrollContainer = document.querySelector('.content') || window
-
-    const handleScroll = () => {
-      if (isClickScrollingRef.current) return
-
-      if (rafId) cancelAnimationFrame(rafId)
-      rafId = requestAnimationFrame(() => {
-        const scrollTop = scrollContainer === window ? window.scrollY : scrollContainer.scrollTop
-        const scrollPos = scrollTop + 100
-        let current = SETTINGS_SECTIONS[0].id
-
-        for (const section of SETTINGS_SECTIONS) {
-          const el = document.getElementById(section.id)
-          if (el && el.offsetTop <= scrollPos) {
-            current = section.id
-          }
-        }
-        setActiveSection((prev) => (prev !== current ? current : prev))
-      })
-    }
-
-    scrollContainer.addEventListener('scroll', handleScroll, { passive: true })
-    handleScroll()
-
-    return () => {
-      if (rafId) cancelAnimationFrame(rafId)
-      scrollContainer.removeEventListener('scroll', handleScroll)
-      if (clickTimeoutRef.current) clearTimeout(clickTimeoutRef.current)
-    }
-  }, [])
-
-  useEffect(() => {
-    const handleHash = () => {
-      const hash = (window.location.hash || '').replace('#', '')
-      if (hash && SETTINGS_SECTIONS.some((s) => s.id === hash)) {
-        setTimeout(() => {
-          handleNavClick(hash)
-        }, 60)
-      }
-    }
-
-    handleHash()
+    const handleHash = () => setTarget(window.location.hash.slice(1))
     window.addEventListener('hashchange', handleHash)
     return () => window.removeEventListener('hashchange', handleHash)
   }, [])
 
-  const handleNavClick = (sectionId) => {
-    isClickScrollingRef.current = true
-    setActiveSection(sectionId)
+  useLayoutEffect(() => {
+    if (category.sections.includes(target)) document.getElementById(target)?.scrollIntoView({ block: 'start' })
+  }, [category, target])
 
-    if (clickTimeoutRef.current) clearTimeout(clickTimeoutRef.current)
-    clickTimeoutRef.current = setTimeout(() => {
-      isClickScrollingRef.current = false
-    }, 700)
-
-    const el = document.getElementById(sectionId)
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      window.history.replaceState(null, '', `#${sectionId}`)
-    }
+  const selectCategory = (id) => {
+    window.history.replaceState(null, '', `#${id}`)
+    setTarget(id)
   }
 
-  return (
-    <section className="setting-page">
-      <TabNav
-        tabs={SETTINGS_SECTIONS}
-        activeTab={activeSection}
-        onChange={handleNavClick}
-        className="sticky-nav"
-        ariaLabel="Settings sections"
-      />
-
-      <ProfileSection user={user} />
-      <ThemeSection onNavigate={onNavigate} />
-      <AppearanceSection />
+  const panels = {
+    'settings-category-profile': <ProfileSection user={user} />,
+    'settings-category-integrations': <>
       <AppsSection
         user={user}
         onGoogleCalendarsChange={onGoogleCalendarsChange}
@@ -143,14 +80,39 @@ export function SettingPage({
       />
       <WhatsAppSection />
       <AiModelsSection />
-      <AutoMemorySection />
+    </>,
+    'settings-category-sources': <>
       <CodingSection user={user} onContestSitesChange={onContestSitesChange} />
       <HackathonSourcesSection user={user} onHackathonsChange={onHackathonsChange} />
+    </>,
+    'settings-category-appearance': <>
+      <ThemeSection onNavigate={onNavigate} />
+      <AppearanceSection />
       <EveVoiceSection />
       <EveAvatarSection />
+    </>,
+    'settings-category-account': <>
+      <AutoMemorySection />
       <DeviceSection />
-      <UpdateSection />
+      {(isTauri() || isCapacitorNative()) && <UpdateSection />}
       <AccountSection user={user} onSignOut={onSignOut} />
+    </>,
+  }
+
+  return (
+    <section className="setting-page">
+      <TabNav
+        tabs={SETTINGS_CATEGORIES}
+        activeTab={category.id}
+        onChange={selectCategory}
+        className="sticky-nav"
+        ariaLabel={formatMessage(messages.navigation)}
+      />
+      {SETTINGS_CATEGORIES.map(({ id, panelId }) => (
+        <div key={id} id={panelId} role="tabpanel" aria-labelledby={id} hidden={id !== category.id}>
+          {panels[id]}
+        </div>
+      ))}
     </section>
   )
 }

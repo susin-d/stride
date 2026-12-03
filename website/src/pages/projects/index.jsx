@@ -3,8 +3,8 @@ import '../../styles/pages/projects-list.css'
 import '../../styles/pages/project-cards.css'
 import { useState } from 'react'
 import { LayoutGrid, List, Plus, Search, SlidersHorizontal } from 'lucide-react'
-import { createProject, deleteProject, updateProject } from '../../lib/workspaceApi'
-import { ConfirmDialog, CustomDropdown, EmptyState, FilterBar, SearchBar } from '../../components/ui'
+import { createProject, deleteProject, restoreProject, updateProject } from '../../lib/workspaceApi'
+import { ConfirmDialog, UndoAction, CustomDropdown, EmptyState, FilterBar, SearchBar } from '../../components/ui'
 import { usePersistentState } from '../../hooks/usePersistentState'
 import { PROJECTS_SORT_KEY, PROJECTS_STATUS_KEY, PROJECTS_VIEW_KEY } from '../../lib/storageKeys'
 import { emptyProject } from './constants'
@@ -22,6 +22,7 @@ export function ProjectsPage({ projects, setProjects, onOpenProject, canLoadMore
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [deleteId, setDeleteId] = useState(null)
+  const [removed, setRemoved] = useState(null)
   const [query, setQuery] = useState('')
   const [statusFilter, setStatusFilter] = usePersistentState(PROJECTS_STATUS_KEY, 'All')
   const [sortOrder, setSortOrder] = usePersistentState(PROJECTS_SORT_KEY, 'updated')
@@ -82,19 +83,23 @@ export function ProjectsPage({ projects, setProjects, onOpenProject, canLoadMore
   }
 
   const confirmDelete = async () => {
-    const projectId = deleteId
+    const record = projects.find((record) => record.id === deleteId)
+    if (!record) return
+    await deleteProject(record.id)
+    setProjects((current) => current.filter((entry) => entry.id !== record.id))
+    setRemoved(record)
     setDeleteId(null)
-    if (!projectId) return
-    try {
-      await deleteProject(projectId)
-      setProjects((current) => current.filter((p) => p.id !== projectId))
-    } catch (err) {
-      setError(err.message || 'Failed to delete project')
-    }
+  }
+
+  const undoRemoval = async () => {
+    const restored = await restoreProject(removed.id)
+    setProjects((current) => current.some((entry) => entry.id === restored.id) ? current : [restored, ...current])
+    setRemoved((current) => current?.id === restored.id ? null : current)
   }
 
   return (
     <section className="projects-page">
+      {removed && <UndoAction key={removed.id} title={`Removed “${removed.name}”`} onUndo={undoRemoval} onDismiss={() => setRemoved(null)} />}
       <ProjectMetrics projects={projects} statusCounts={statusCounts} statusFilter={statusFilter} setStatusFilter={setStatusFilter} />
 
       <FilterBar
@@ -181,7 +186,14 @@ export function ProjectsPage({ projects, setProjects, onOpenProject, canLoadMore
       )}
 
       <ProjectFormModal isOpen={formOpen} onClose={() => setFormOpen(false)} form={form} setForm={setForm} error={error} setError={setError} saving={saving} onSubmit={submitProject} />
-      <ConfirmDialog isOpen={Boolean(deleteId)} message="Are you sure you want to delete this project?" onCancel={() => setDeleteId(null)} onConfirm={confirmDelete} />
+      <ConfirmDialog
+        isOpen={Boolean(deleteId)}
+        title="Delete project?"
+        message={`“${projects.find((record) => record.id === deleteId)?.name || 'This project'}” will be removed. You can undo this after removal.`}
+        confirmLabel="Delete project"
+        onCancel={() => setDeleteId(null)}
+        onConfirm={confirmDelete}
+      />
     </section>
   )
 }

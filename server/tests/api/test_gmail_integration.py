@@ -40,6 +40,10 @@ class TestGmailAuthAndAccounts:
 
 
 class TestGmailMessagesAndActions:
+    def test_untrash_requires_auth(self, client, db):
+        res = client.post("/api/v1/integrations/gmail/messages/msg-1/untrash?account_id=acc-1")
+        assert res.status_code == 401
+
     def test_messages_requires_connected_account(self, auth_client, db):
         res = auth_client.get("/api/v1/integrations/gmail/messages")
         assert res.status_code == 400
@@ -106,6 +110,17 @@ class TestGmailMessagesAndActions:
             )
             assert res.status_code == 200
             assert res.json()["id"] == "sent-1"
+
+        restored = {**mock_list["messages"][0], "labelIds": ["INBOX"]}
+        with patch("app.api.routes.gmail.untrash_gmail_message", new=AsyncMock(return_value=restored)) as untrash:
+            res = auth_client.post("/api/v1/integrations/gmail/messages/msg-1/untrash?account_id=acc-1")
+            assert res.status_code == 200
+            assert res.json()["labelIds"] == ["INBOX"]
+            untrash.assert_awaited_once_with("fake-access-token", "msg-1")
+
+            res = auth_client.post("/api/v1/integrations/gmail/messages/msg-1/untrash?account_id=other")
+            assert res.status_code == 400
+            untrash.assert_awaited_once()
 
     def test_schedule_todo_and_eve_from_gmail(self, auth_client, db):
         todo_res = auth_client.post(

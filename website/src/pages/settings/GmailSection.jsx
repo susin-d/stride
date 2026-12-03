@@ -1,22 +1,25 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Loader2, Mail, Unlink } from 'lucide-react'
-import { Alert, SettingsCard } from '../../components/ui'
+import { Alert, ConfirmDialog, SettingsCard } from '../../components/ui'
 import { beginGmailOAuth, disconnectGmail, getGmailAccounts } from '../../lib/gmailApi'
+import { formatMessage } from '../../lib/messages'
+import { settingsMessages as messages } from './settingsMessages'
 
 export function GmailSection() {
   const [accounts, setAccounts] = useState(null) // null = loading
   const [connecting, setConnecting] = useState(false)
   const [disconnecting, setDisconnecting] = useState(false)
   const [error, setError] = useState('')
+  const [manage, setManage] = useState(false)
+  const [disconnectTarget, setDisconnectTarget] = useState(null)
 
   const loadAccounts = useCallback(async () => {
-    setAccounts(null)
     setError('')
     try {
       const data = await getGmailAccounts()
       setAccounts(data?.accounts || [])
-    } catch {
-      setAccounts([])
+    } catch (failure) {
+      setError(failure.message || 'Could not check Gmail connections.')
     }
   }, [])
 
@@ -40,9 +43,8 @@ export function GmailSection() {
     setError('')
     try {
       await disconnectGmail(accountId)
-      await loadAccounts()
-    } catch (err) {
-      setError(err.message || 'Could not disconnect Gmail.')
+      setAccounts((current) => current?.filter(({ id }) => id !== accountId))
+      setDisconnectTarget(null)
     } finally {
       setDisconnecting(false)
     }
@@ -56,16 +58,20 @@ export function GmailSection() {
       icon={<Mail size={19} />}
       title="Gmail"
       description="Connect your Gmail account to read, reply, archive, and schedule emails directly in Stride."
+      action={connected && <button type="button" className="secondary-button" aria-expanded={manage} aria-controls="settings-gmail-accounts" onClick={() => setManage((current) => !current)}>{formatMessage(messages.manageAccounts)}</button>}
     >
-      {error && <Alert variant="error" title="Gmail Error">{error}</Alert>}
+      {error && <Alert variant="error" title="Gmail error">{error} <button type="button" className="secondary-button" onClick={loadAccounts}>Retry connection check</button></Alert>}
 
-      {isLoading ? (
+      {isLoading && !error ? (
         <div className="settings-loading-row">
           <Loader2 size={16} className="mail-spin" />
           <span>Checking connection…</span>
         </div>
       ) : connected ? (
-        <div className="gmail-accounts-list">
+        <>
+        <p role="status">{formatMessage(messages.connectedCount, { count: new Intl.NumberFormat().format(accounts.length) })}</p>
+        <div className="gmail-accounts-list" id="settings-gmail-accounts" hidden={!manage}>
+          <p>Gmail access allows Stride to read, send, and organize messages in the connected mailbox.</p>
           {accounts.map((account) => (
             <div key={account.id} className="gmail-account-row">
               {account.avatar_url ? (
@@ -86,9 +92,9 @@ export function GmailSection() {
               <button
                 type="button"
                 className="secondary-button"
-                onClick={() => handleDisconnect(account.id)}
+                onClick={() => setDisconnectTarget(account)}
                 disabled={disconnecting}
-                title="Disconnect"
+                aria-label={`Disconnect ${account.email}`}
               >
                 {disconnecting ? <Loader2 size={14} className="mail-spin" /> : <Unlink size={14} />}
                 Disconnect
@@ -105,7 +111,8 @@ export function GmailSection() {
             {connecting ? 'Connecting…' : 'Add another account'}
           </button>
         </div>
-      ) : (
+        </>
+      ) : accounts ? (
         <button
           type="button"
           className="primary-button"
@@ -115,7 +122,15 @@ export function GmailSection() {
           {connecting ? <Loader2 size={15} className="mail-spin" /> : <Mail size={15} />}
           {connecting ? 'Connecting…' : 'Connect Gmail'}
         </button>
-      )}
+      ) : null}
+      <ConfirmDialog
+        isOpen={Boolean(disconnectTarget)}
+        title="Disconnect Gmail account?"
+        message={disconnectTarget ? `Stride will stop accessing Gmail for ${disconnectTarget.email}. You can reconnect this account later.` : ''}
+        confirmLabel="Disconnect Gmail"
+        onCancel={() => setDisconnectTarget(null)}
+        onConfirm={() => handleDisconnect(disconnectTarget.id)}
+      />
     </SettingsCard>
   )
 }

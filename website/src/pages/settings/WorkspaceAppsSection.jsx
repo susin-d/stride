@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
-import { Check, Contact, ExternalLink, FileText, HardDrive, Plus, Presentation, Sheet } from 'lucide-react'
+import { Contact, ExternalLink, FileText, HardDrive, Presentation, Sheet } from 'lucide-react'
 import { ConfirmDialog, SettingsCard } from '../../components/ui'
 import {
   beginGoogleDriveOAuth,
   disconnectGoogleDrive,
   getGoogleDriveStatus,
 } from '../../lib/googleDriveApi'
+import { formatMessage } from '../../lib/messages'
+import { settingsMessages as messages } from './settingsMessages'
 
 const workspaceApps = [
   {
@@ -46,7 +48,8 @@ const workspaceApps = [
 ]
 
 export function WorkspaceAppsSection() {
-  const [workspaceConnected, setWorkspaceConnected] = useState(false)
+  const [connection, setConnection] = useState(null)
+  const [manage, setManage] = useState(false)
   const [connecting, setConnecting] = useState(false)
   const [connectionError, setConnectionError] = useState('')
   const [confirmDisconnect, setConfirmDisconnect] = useState(false)
@@ -63,8 +66,8 @@ export function WorkspaceAppsSection() {
       window.history.replaceState({}, '', window.location.pathname)
     }
     getGoogleDriveStatus()
-      .then(({ connected }) => {
-        if (active) setWorkspaceConnected(connected)
+      .then(({ account }) => {
+        if (active) setConnection(account)
       })
       .catch((error) => {
         if (active) setConnectionError(error.message)
@@ -78,30 +81,11 @@ export function WorkspaceAppsSection() {
     setConnecting(true)
     setConnectionError('')
     try {
-      if (workspaceConnected) {
-        await disconnectGoogleDrive()
-        setWorkspaceConnected(false)
-      } else {
-        await beginGoogleDriveOAuth()
-        const { connected } = await getGoogleDriveStatus()
-        setWorkspaceConnected(connected)
-      }
+      await beginGoogleDriveOAuth()
+      const { account } = await getGoogleDriveStatus()
+      setConnection(account)
     } catch (error) {
       setConnectionError(error.message || 'Google Workspace could not be connected.')
-    } finally {
-      setConnecting(false)
-    }
-  }
-
-  const addWorkspaceAccount = async () => {
-    setConnecting(true)
-    setConnectionError('')
-    try {
-      await beginGoogleDriveOAuth()
-      const { connected } = await getGoogleDriveStatus()
-      setWorkspaceConnected(connected)
-    } catch (error) {
-      setConnectionError(error.message || 'Google Workspace account could not be connected.')
     } finally {
       setConnecting(false)
     }
@@ -113,20 +97,11 @@ export function WorkspaceAppsSection() {
         icon="G"
         title="Google Workspace"
         description="Drive, Docs, Sheets, and Slides"
-        action={
-          <button
-            className={workspaceConnected ? 'workspace-connected' : ''}
-            onClick={workspaceConnected ? () => setConfirmDisconnect(true) : connectWorkspace}
-            disabled={connecting}
-          >
-            {workspaceConnected && <Check size={15} />}
-            {connecting
-              ? 'Connecting…'
-              : workspaceConnected
-                ? 'Disconnect'
-                : 'Connect'}
-          </button>
-        }
+        action={connection ? (
+          <button type="button" className="secondary-button" aria-expanded={manage} aria-controls="settings-workspace-connection" onClick={() => setManage((current) => !current)}>{formatMessage(messages.manageConnection)}</button>
+        ) : (
+          <button type="button" className="primary-button" onClick={connectWorkspace} disabled={connecting}>{connecting ? 'Connecting…' : 'Connect Google Workspace'}</button>
+        )}
       >
 
         {connectionError && (
@@ -155,31 +130,27 @@ export function WorkspaceAppsSection() {
             )
           })}
         </div>
-        {workspaceConnected && (
-          <button
-            className="google-calendar-add-account workspace-add-account"
-            onClick={addWorkspaceAccount}
-            disabled={connecting}
-          >
-            {connecting ? 'Connecting…' : (
-              <>
-                <Plus size={14} />
-                Add another account
-              </>
-            )}
-          </button>
+        {connection && (
+          <>
+            <p>Connected as {connection.email}</p>
+            <div id="settings-workspace-connection" hidden={!manage}>
+              <p>Stride uses Google Drive access to list and import files from this account.</p>
+              <button type="button" className="secondary-button" onClick={() => setConfirmDisconnect(true)}>Disconnect Google Workspace</button>
+            </div>
+          </>
         )}
       </SettingsCard>
 
       <ConfirmDialog
         isOpen={confirmDisconnect}
         title="Disconnect integration?"
-        message="Disconnect Google Workspace from Stride? You can reconnect it later."
+        message={`Disconnect Google Workspace for ${connection?.email}? Stride will stop accessing this Drive account.`}
         confirmLabel="Disconnect"
         onCancel={() => setConfirmDisconnect(false)}
-        onConfirm={() => {
+        onConfirm={async () => {
+          await disconnectGoogleDrive()
+          setConnection(null)
           setConfirmDisconnect(false)
-          connectWorkspace()
         }}
       />
     </>

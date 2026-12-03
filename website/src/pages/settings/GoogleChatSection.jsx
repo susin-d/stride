@@ -1,17 +1,19 @@
 import { useEffect, useState } from 'react'
-import { Check, MessageSquare, Plus, Trash2 } from 'lucide-react'
+import { MessageSquare, Plus, Trash2 } from 'lucide-react'
 import { ConfirmDialog, SettingsCard } from '../../components/ui'
 import {
   beginGoogleChatOAuth,
   disconnectGoogleChatAccount,
   getGoogleChatAccounts,
 } from '../../lib/googleChatApi'
+import { formatMessage } from '../../lib/messages'
+import { settingsMessages as messages } from './settingsMessages'
 
 export function GoogleChatSection({ user }) {
   const [googleChatAccounts, setGoogleChatAccounts] = useState([])
   const [googleChatBusy, setGoogleChatBusy] = useState(false)
   const [googleChatMessage, setGoogleChatMessage] = useState('')
-  const [disconnectAllRequested, setDisconnectAllRequested] = useState(false)
+  const [manage, setManage] = useState(false)
   const [removeRequested, setRemoveRequested] = useState(null)
 
   const fetchGoogleChatAccounts = () => {
@@ -54,31 +56,10 @@ export function GoogleChatSection({ user }) {
     setGoogleChatBusy(true)
     setGoogleChatMessage('')
     try {
-      if (account.id) {
-        await disconnectGoogleChatAccount(account.id)
-      }
-      fetchGoogleChatAccounts()
+      await disconnectGoogleChatAccount(account.id)
+      setGoogleChatAccounts((current) => current.filter((entry) => entry.id !== account.id))
       setGoogleChatMessage(`Disconnected Google Chat for ${account.email}.`)
-    } catch (error) {
-      setGoogleChatMessage(error.message || 'Could not disconnect account.')
-    } finally {
-      setGoogleChatBusy(false)
-    }
-  }
-
-  const disconnectAllGoogleChatAccounts = async () => {
-    setGoogleChatBusy(true)
-    setGoogleChatMessage('')
-    try {
-      await Promise.all(
-        googleChatAccounts
-          .filter((acc) => acc.id)
-          .map((acc) => disconnectGoogleChatAccount(acc.id)),
-      )
-      setGoogleChatAccounts([])
-      setGoogleChatMessage('All Google Chat accounts disconnected.')
-    } catch (error) {
-      setGoogleChatMessage(error.message || 'Could not disconnect accounts.')
+      setRemoveRequested(null)
     } finally {
       setGoogleChatBusy(false)
     }
@@ -92,21 +73,20 @@ export function GoogleChatSection({ user }) {
         title="Google Chat"
         description="Connect and manage multiple Google Chat accounts"
         action={
-          <button
-            className={googleChatAccounts.length > 0 ? 'workspace-connected' : ''}
-            onClick={googleChatAccounts.length > 0 ? () => setDisconnectAllRequested(true) : addGoogleChatAccount}
-            disabled={googleChatBusy}
-          >
-            {googleChatAccounts.length > 0 && <Check size={15} />}
-            {googleChatBusy
-              ? googleChatAccounts.length > 0 ? 'Disconnecting…' : 'Connecting…'
-              : googleChatAccounts.length > 0
-                ? 'Disconnect'
-                : 'Add Google Chat account'}
-          </button>
+          googleChatAccounts.length > 0 ? (
+            <button type="button" className="secondary-button" aria-expanded={manage} aria-controls="settings-googlechat-accounts" onClick={() => setManage((current) => !current)}>
+              {formatMessage(messages.manageAccounts)}
+            </button>
+          ) : (
+            <button type="button" className="primary-button" onClick={addGoogleChatAccount} disabled={googleChatBusy}>
+              {googleChatBusy ? 'Connecting…' : 'Connect Google Chat'}
+            </button>
+          )
         }
       >
-        <div className="google-calendar-settings-body">
+        <p role="status">{googleChatAccounts.length ? formatMessage(messages.connectedCount, { count: new Intl.NumberFormat().format(googleChatAccounts.length) }) : ''}</p>
+        <div className="google-calendar-settings-body" id="settings-googlechat-accounts" hidden={googleChatAccounts.length > 0 && !manage}>
+          <p>Access Google Chat spaces and messages through the connected account.</p>
           {googleChatAccounts.length ? (
             <>
               <div className="google-calendar-account-list">
@@ -144,18 +124,6 @@ export function GoogleChatSection({ user }) {
       </SettingsCard>
 
       <ConfirmDialog
-        isOpen={disconnectAllRequested}
-        title="Disconnect integration?"
-        message="Disconnect all Google Chat accounts from Stride? You can reconnect them later."
-        confirmLabel="Disconnect"
-        onCancel={() => setDisconnectAllRequested(false)}
-        onConfirm={() => {
-          setDisconnectAllRequested(false)
-          disconnectAllGoogleChatAccounts()
-        }}
-      />
-
-      <ConfirmDialog
         isOpen={Boolean(removeRequested)}
         title="Disconnect integration?"
         message={removeRequested?.email
@@ -163,11 +131,7 @@ export function GoogleChatSection({ user }) {
           : 'Disconnect this integration from Stride? You can reconnect it later.'}
         confirmLabel="Disconnect"
         onCancel={() => setRemoveRequested(null)}
-        onConfirm={() => {
-          const account = removeRequested
-          setRemoveRequested(null)
-          if (account) removeGoogleChatAccount(account)
-        }}
+        onConfirm={() => removeGoogleChatAccount(removeRequested)}
       />
     </>
   )

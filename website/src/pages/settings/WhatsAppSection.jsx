@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { MessageSquare, QrCode, Trash2, Bot, Bell, Key, X, Sparkles, Check, CalendarClock, Users } from 'lucide-react'
-import { ConfirmDialog, SectionHeading, SettingsCard } from '../../components/ui'
+import { Alert, ConfirmDialog, SectionHeading, SettingsCard } from '../../components/ui'
 import {
   fetchWhatsAppStatus,
   disconnectWhatsApp,
@@ -25,24 +25,21 @@ export function WhatsAppSection() {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [disconnectRequested, setDisconnectRequested] = useState(false)
+  const [manage, setManage] = useState(false)
+  const [loadError, setLoadError] = useState('')
   const [isQrModalOpen, setIsQrModalOpen] = useState(false)
   const [pairingData, setPairingData] = useState({ qr_code: null, pairing_code: null })
 
   const loadData = async () => {
-    try {
-      const [stat, sett] = await Promise.all([
-        fetchWhatsAppStatus().catch(() => ({ connected: false })),
-        fetchWhatsAppSettings().catch(() => ({})),
-      ])
-      if (stat) setStatus(stat)
-      if (sett) {
-        setSettings(sett)
-        if (sett.auto_reply_prompt) {
-          setPromptInput(sett.auto_reply_prompt)
-        }
-      }
-    } catch {
-      // ignore
+    setLoadError('')
+    const [connection, preferences] = await Promise.allSettled([fetchWhatsAppStatus(), fetchWhatsAppSettings()])
+    if (connection.status === 'fulfilled') setStatus(connection.value)
+    if (preferences.status === 'fulfilled') {
+      setSettings(preferences.value)
+      setPromptInput(preferences.value.auto_reply_prompt || '')
+    }
+    if (connection.status === 'rejected' || preferences.status === 'rejected') {
+      setLoadError('Could not refresh WhatsApp connection details or preferences.')
     }
   }
 
@@ -105,12 +102,11 @@ export function WhatsAppSection() {
     try {
       await disconnectWhatsApp()
       setStatus({ connected: false })
+      setManage(false)
       setMessage('WhatsApp disconnected.')
-    } catch {
-      setMessage('Could not disconnect WhatsApp.')
+      setDisconnectRequested(false)
     } finally {
       setBusy(false)
-      setDisconnectRequested(false)
     }
   }
 
@@ -141,18 +137,19 @@ export function WhatsAppSection() {
           status.connected ? (
             <button
               type="button"
-              className="workspace-connected"
-              onClick={() => setDisconnectRequested(true)}
+              className="secondary-button"
+              aria-expanded={manage}
+              aria-controls="settings-whatsapp-connection"
+              onClick={() => setManage((current) => !current)}
               disabled={busy}
             >
-              <Trash2 size={14} />
-              Disconnect
+              Manage connection
             </button>
           ) : (
             <button
               type="button"
               onClick={handleOpenQr}
-              disabled={busy}
+              disabled={busy || Boolean(loadError)}
             >
               <QrCode size={14} />
               Link Device
@@ -161,8 +158,9 @@ export function WhatsAppSection() {
         }
       >
         <div className="whatsapp-settings-body">
+          {loadError && <Alert variant="error">{loadError} <button type="button" className="secondary-button" onClick={loadData}>Retry</button></Alert>}
           {message && (
-            <div className="whatsapp-settings-alert">
+            <div className="whatsapp-settings-alert" role="status">
               {message}
             </div>
           )}
@@ -185,6 +183,14 @@ export function WhatsAppSection() {
               </span>
             )}
           </div>
+          {status.connected && (
+            <div id="settings-whatsapp-connection" hidden={!manage}>
+              <p>Stride uses this linked device to sync chats and contacts and send messages from the linked account.</p>
+              <button type="button" className="secondary-button" onClick={() => setDisconnectRequested(true)}>
+                <Trash2 size={14} /> Disconnect WhatsApp
+              </button>
+            </div>
+          )}
         </div>
       </SettingsCard>
 
@@ -356,7 +362,8 @@ export function WhatsAppSection() {
       <ConfirmDialog
         isOpen={disconnectRequested}
         title="Disconnect WhatsApp?"
-        message="Are you sure you want to unlink your WhatsApp account? You can re-link at any time."
+        message={`Unlink ${status.phone_number || status.push_name || 'the linked WhatsApp device'}? Stride will stop syncing this account.`}
+        confirmLabel="Disconnect WhatsApp"
         onConfirm={handleDisconnect}
         onCancel={() => setDisconnectRequested(false)}
       />
