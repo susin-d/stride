@@ -61,19 +61,39 @@ class TestRunWorkspaceCommand(unittest.TestCase):
         finally:
             object.__setattr__(settings, "workspace_storage_path", "workspaces")
 
+    def _write_script(self, filename: str, content: str) -> None:
+        from app.core.config import settings
+        from app.repositories.workspace_files import _workspace_root
+
+        object.__setattr__(settings, "workspace_storage_path", self.temp_dir)
+        try:
+            root = _workspace_root("sandbox-user", "default")
+            os.makedirs(root, exist_ok=True)
+            with open(os.path.join(root, filename), "w", encoding="utf-8") as handle:
+                handle.write(content)
+        finally:
+            object.__setattr__(settings, "workspace_storage_path", "workspaces")
+
     def test_runs_python(self):
-        result = self._run('python -c "print(1 + 1)"')
+        self._write_script("add.py", "print(1 + 1)\n")
+        result = self._run("python add.py")
         if result["exit_code"] == 127:
             self.skipTest("python not on PATH")
         self.assertEqual(result["exit_code"], 0)
         self.assertIn("2", result["stdout"])
 
     def test_stops_chain_on_failure(self):
-        result = self._run('python -c "import sys; sys.exit(3)" && python -c "print(\'nope\')"')
+        self._write_script("fail.py", "import sys; sys.exit(3)\n")
+        self._write_script("nope.py", "print('nope')\n")
+        result = self._run("python fail.py && python nope.py")
         if result["exit_code"] == 127:
             self.skipTest("python not on PATH")
         self.assertEqual(result["exit_code"], 3)
         self.assertNotIn("nope", result["stdout"])
+
+    def test_rejects_interpreter_inline_code(self):
+        with self.assertRaises(CommandNotAllowedError):
+            self._run('python -c "print(1)"')
 
     def test_rejects_disallowed(self):
         with self.assertRaises(CommandNotAllowedError):

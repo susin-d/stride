@@ -129,11 +129,11 @@ def run_workspace_command(
                 "NODE_ENV": "development",
             }
             # Block dangerous interpreter escapes: `python -c` / `node -e`
-            if os.path.basename(argv[0]).lower() in {"python", "python3", "node"}:
+            base = os.path.splitext(os.path.basename(argv[0]).lower())[0]
+            if base in {"python", "python3", "node"}:
                 if any(flag in argv for flag in ("-c", "-e")):
                     raise CommandNotAllowedError("Interpreter -c/-e execution is not allowed.")
             # Prevent npm/pip arbitrary script execution (pip setup.py / npm postinstall)
-            base = os.path.basename(argv[0]).lower()
             if base in {"npm", "yarn"} and "--ignore-scripts" not in argv:
                 argv = argv + ["--ignore-scripts"]
             elif base in {"pip", "pip3"} and "--no-build-isolation" not in argv:
