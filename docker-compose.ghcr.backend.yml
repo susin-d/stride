@@ -1,6 +1,7 @@
-# GHCR backend-only overlay — single image, no website.
-# Image built by .github/workflows/docker-backend.yml:
-#   ghcr.io/susin-d/dashboard-backend:latest  (and alias ghcr.io/susin-d/dashboard:latest)
+# GHCR backend-only overlay — server + whatsapp-worker, no website.
+# Images built by .github/workflows/cd-vm.yml:
+#   ghcr.io/susin-d/stride-server:latest
+#   ghcr.io/susin-d/stride-whatsapp-worker:latest
 #
 # Usage:
 #   docker login ghcr.io -u susin-d
@@ -10,13 +11,13 @@
 #
 services:
   server:
-    image: ghcr.io/susin-d/dashboard-backend:${TAG:-latest}
+    image: ghcr.io/susin-d/stride-server:${TAG:-latest}
     # keep build as fallback for local dev without GHCR
     build:
       context: ./server
       dockerfile: Dockerfile
   whatsapp-worker:
-    image: ghcr.io/susin-d/dashboard-whatsapp-worker:${TAG:-latest}
+    image: ghcr.io/susin-d/stride-whatsapp-worker:${TAG:-latest}
     build:
       context: ./services/whatsapp-worker
       dockerfile: Dockerfile

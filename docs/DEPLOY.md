@@ -38,11 +38,12 @@ comments in `.env.docker.example`. Never commit `server/.env`.
 
 ## 3. GHCR prebuilt images (no local build)
 
-Published on every push to `main` by `.github/workflows/docker-ghcr.yml` (full
-stack) and `.github/workflows/docker-backend.yml` (backend-only):
+Published on push to `main` by `.github/workflows/cd-vm.yml` (backend + VM services)
+and `.github/workflows/docker-ghcr.yml` (full stack / `website`):
 
-- `ghcr.io/susin-d/dashboard-server:latest`, `-website`, `-whatsapp-worker`
-- `ghcr.io/susin-d/dashboard-backend:latest` — backend-only image
+- `ghcr.io/susin-d/stride-server:latest`
+- `ghcr.io/susin-d/stride-whatsapp-worker:latest`
+- `ghcr.io/susin-d/stride-website:latest` (full-stack only)
 - Tags: `latest`, `main`, `main-<sha>`, `v*.*.*`
 
 ```bash
@@ -147,13 +148,10 @@ Local dev keeps `VITE_API_URL=http://127.0.0.1:8000/api/v1` in `website/.env`.
 ## 7. Updating a running VM
 
 ```bash
-cd ~/stride && git pull
-echo $GITHUB_TOKEN | docker login ghcr.io -u susin-d --password-stdin
-docker compose -f docker-compose.yml -f docker-compose.backend.yml -f docker-compose.ghcr.backend.yml pull
-docker compose -f docker-compose.yml -f docker-compose.backend.yml -f docker-compose.ghcr.backend.yml up -d
+cd ~/stride && TAG=latest bash scripts/vm-deploy.sh
 ```
 
-Or dispatch the **Backend — Build and Push to GHCR** workflow and let the VM pull.
+Or dispatch the **CD — Build & Deploy VM Services** (`.github/workflows/cd-vm.yml`) workflow (supports `deploy_only` with an explicit `tag`).
 
 ## 8. Useful commands
 

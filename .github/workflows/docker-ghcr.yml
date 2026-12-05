@@ -4,13 +4,18 @@ on:
   push:
     branches: [main]
     tags: ["v*.*.*"]
+    paths:
+      - "website/**"
+      - ".github/workflows/docker-ghcr.yml"
   pull_request:
     branches: [main]
+    paths:
+      - "website/**"
   workflow_dispatch:
 
 env:
   REGISTRY: ghcr.io
-  # image base = ghcr.io/<owner-lower>/dashboard
+  # image base = ghcr.io/<owner-lower>/stride
   # final tags: -server, -website, -whatsapp-worker
 
 permissions:

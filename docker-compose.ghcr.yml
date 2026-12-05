@@ -4,25 +4,25 @@
 #   docker compose -f docker-compose.yml -f docker-compose.ghcr.yml up -d
 #
 # Images are published by .github/workflows/docker-ghcr.yml on push to main:
-#   ghcr.io/susin-d/dashboard-server
-#   ghcr.io/susin-d/dashboard-website
-#   ghcr.io/susin-d/dashboard-whatsapp-worker
+#   ghcr.io/susin-d/stride-server
+#   ghcr.io/susin-d/stride-website
+#   ghcr.io/susin-d/stride-whatsapp-worker
 #
 # Override with TAG env (default: latest or main-sha). Example:
 #   TAG=main-abc1234 docker compose -f docker-compose.yml -f docker-compose.ghcr.yml pull
 services:
   server:
-    image: ghcr.io/susin-d/dashboard-server:${TAG:-latest}
+    image: ghcr.io/susin-d/stride-server:${TAG:-latest}
     build:
       context: ./server
       dockerfile: Dockerfile
   website:
-    image: ghcr.io/susin-d/dashboard-website:${TAG:-latest}
+    image: ghcr.io/susin-d/stride-website:${TAG:-latest}
     build:
       context: ./website
       dockerfile: Dockerfile
   whatsapp-worker:
-    image: ghcr.io/susin-d/dashboard-whatsapp-worker:${TAG:-latest}
+    image: ghcr.io/susin-d/stride-whatsapp-worker:${TAG:-latest}
     build:
       context: ./services/whatsapp-worker
       dockerfile: Dockerfile

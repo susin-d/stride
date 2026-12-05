@@ -1,0 +1,139 @@
+name: CD — Build & Deploy VM Services
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*.*.*"]
+    paths:
+      - "server/**"
+      - "services/whatsapp-worker/**"
+      - "nginx/**"
+      - "docker-compose*.yml"
+      - "scripts/vm-deploy.sh"
+      - ".github/workflows/cd-vm.yml"
+      - ".github/workflows/ci.yml"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Image tag to deploy (leave empty to build and deploy current ref)"
+        required: false
+        default: ""
+      deploy_only:
+        description: "Skip tests/build and deploy existing image tag"
+        type: boolean
+        required: false
+        default: false
+
+env:
+  REGISTRY: ghcr.io
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  test:
+    if: ${{ !inputs.deploy_only }}
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    needs: test
+    if: ${{ !inputs.deploy_only && (needs.test.result == 'success' || needs.test.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    outputs:
+      sha_tag: ${{ steps.tag.outputs.sha_tag }}
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - name: server
+            context: ./server
+            dockerfile: ./server/Dockerfile
+            image: ghcr.io/susin-d/stride-server
+          - name: whatsapp-worker
+            context: ./services/whatsapp-worker
+            dockerfile: ./services/whatsapp-worker/Dockerfile
+            image: ghcr.io/susin-d/stride-whatsapp-worker
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Compute deploy tag
+        id: tag
+        run: |
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            echo "sha_tag=${{ github.ref_name }}" >> "$GITHUB_OUTPUT"
+          else
+            SHORT_SHA="$(git rev-parse --short=7 "$GITHUB_SHA")"
+            echo "sha_tag=main-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ matrix.image }}
+          tags: |
+            type=ref,event=branch
+            type=sha,prefix={{branch}}-,format=short
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest,enable={{is_default_branch}}
+          labels: |
+            org.opencontainers.image.title=Stride ${{ matrix.name }}
+            org.opencontainers.image.description=Stride ${{ matrix.name }} service
+            org.opencontainers.image.vendor=susin-d
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          provenance: false
+
+  deploy:
+    needs: [test, build]
+    if: ${{ always() && (needs.test.result == 'success' || needs.test.result == 'skipped') && (needs.build.result == 'success' || (inputs.deploy_only && needs.build.result == 'skipped')) }}
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+    concurrency:
+      group: deploy-gcp-vm
+      cancel-in-progress: false
+    steps:
+      - name: Deploy to GCP VM over SSH
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.GCP_HOST }}
+          username: ${{ secrets.GCP_USER }}
+          key: ${{ secrets.GCP_SSH_KEY }}
+          script: |
+            set -euo pipefail
+            cd ~/stride
+            export TAG="${{ inputs.tag || needs.build.outputs.sha_tag || 'latest' }}"
+            export GITHUB_TOKEN='${{ secrets.GITHUB_TOKEN }}'
+            export GHCR_USER='${{ github.actor }}'
+            bash scripts/vm-deploy.sh
+
+      - name: Deployment summary
+        run: |
+          echo "Deployed TAG=${{ inputs.tag || needs.build.outputs.sha_tag || 'latest' }} to GCP VM"
