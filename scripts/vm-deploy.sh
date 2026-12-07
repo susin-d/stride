@@ -44,7 +44,7 @@ echo "== Pulling images (TAG=${TAG}) =="
 
 echo "== Starting backend + VM services =="
 "${COMPOSE_CMD[@]}" up -d --remove-orphans
-docker exec stride-nginx nginx -s reload 2>/dev/null || true
+"${COMPOSE_CMD[@]}" up -d --force-recreate --no-deps nginx
 
 wait_for_health() {
   local name="$1"
