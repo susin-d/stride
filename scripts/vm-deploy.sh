@@ -19,9 +19,15 @@ COMPOSE_CMD=(
 )
 
 echo "== Syncing repository (main) =="
+git checkout -- nginx/conf.d/default.backend.conf 2>/dev/null || true
 git fetch origin main
 git checkout main
 git pull --ff-only origin main
+
+if [ -f "certbot/certs/live/api.stride.susindran.in/fullchain.pem" ]; then
+  echo "== Enabling HTTPS (TLS certs present) =="
+  bash scripts/enable-https.sh
+fi
 
 echo "== GHCR login =="
 GHCR_USER="${GHCR_USER:-susin-d}"
@@ -38,6 +44,7 @@ echo "== Pulling images (TAG=${TAG}) =="
 
 echo "== Starting backend + VM services =="
 "${COMPOSE_CMD[@]}" up -d --remove-orphans
+docker exec stride-nginx nginx -s reload 2>/dev/null || true
 
 wait_for_health() {
   local name="$1"
