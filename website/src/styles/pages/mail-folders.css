@@ -2,7 +2,7 @@
 /* Fixed Sub-Sidebar Attached Next to Main App Sidebar */
 .mail-folders {
   position: fixed;
-  top: 68px;
+  top: var(--header-height);
   bottom: 0;
   left: var(--sidebar-collapsed);
   z-index: 20;

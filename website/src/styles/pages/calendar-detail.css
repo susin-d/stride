@@ -2,8 +2,8 @@
 /* Detail Drawer Panel */
 .calendar-detail-backdrop {
   position: fixed;
-  inset: 68px 0 0;
-  z-index: 70;
+  inset: 0;
+  z-index: 95;
   background: var(--bg-backdrop);
   animation: modal-fade-in 140ms ease-out;
 }
