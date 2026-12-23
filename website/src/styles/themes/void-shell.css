@@ -6,13 +6,9 @@
 /* ── 1. Outer Shell, Flat Topbar & Sidebar ───────────────────────────────── */
 
 html.void-theme .app-shell {
-  padding-left: var(--sidebar-collapsed);
+  padding-left: 0;
   background: var(--void-shell-bg);
   background-image: none;
-}
-
-html.void-theme .app-shell.sidebar-expanded {
-  padding-left: var(--sidebar-expanded);
 }
 
 html.void-theme .topbar {
@@ -26,10 +22,6 @@ html.void-theme .topbar {
 }
 
 html.void-theme .sidebar {
-  top: 0;
-  bottom: 0;
-  left: 0;
-  height: 100dvh;
   border-radius: 0;
   background: var(--void-shell-bg);
   border-color: transparent;
@@ -41,20 +33,9 @@ html.void-theme .sidebar-tooltip-pill {
   left: calc(var(--sidebar-collapsed) + var(--space-2xs));
 }
 
-@media (max-width: 900px) {
-  html.void-theme .app-shell,
-  html.void-theme .app-shell.sidebar-expanded {
-    padding-left: 0;
-  }
-}
-
 html.void-theme .sidebar.expanded {
   background: var(--void-shell-bg);
-  box-shadow: 12px 0 32px rgba(0, 0, 0, 0.62);
-}
-
-html.void-theme .sidebar.is-previewing {
-  border-right: 1px solid var(--border-color);
+  box-shadow: none;
 }
 
 /* ── 2. Framed Rounded Main Canvas (Desktop) ─────────────────────────────── */

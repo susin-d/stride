@@ -1,4 +1,4 @@
-/* Header & Floating Topbar Component Styles (ADR 0088) */
+/* Header & Docked Topbar Component Styles */
 
 .app-shell {
   width: 100%;
@@ -6,22 +6,14 @@
   height: 100dvh;
   display: flex;
   flex-direction: row;
-  padding-left: calc(var(--sidebar-collapsed) + 24px);
+  padding-left: 0;
   overflow: hidden;
-  background: var(--bg-canvas, var(--bg-primary));
+  background: var(--bg-primary);
   color: var(--text-primary);
-  transition: padding-left 240ms cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-/* Only pinned-open state shifts the content. Hover-preview overlays. */
-.app-shell.sidebar-expanded {
-  padding-left: calc(var(--sidebar-expanded) + 24px);
 }
 
 @media (max-width: 900px) {
-  .app-shell,
-  .app-shell.sidebar-expanded {
-    padding-left: 0;
+  .app-shell {
     flex-direction: column;
   }
 }
@@ -45,22 +37,23 @@
   overflow: hidden;
 }
 
-/* Floating capsule topbar over the drafting grid */
+/* Standard docked full-width navbar */
 .topbar {
   flex: 0 0 auto;
   z-index: 30;
   height: var(--header-height);
   min-height: var(--header-height);
-  margin: 12px var(--content-gutter) 0;
-  padding: 0 12px 0 20px;
+  margin: 0;
+  padding: 0 var(--content-gutter);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-sm);
   background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-full);
-  box-shadow: var(--shadow-pill);
+  border: 0;
+  border-bottom: 1px solid var(--border-color);
+  border-radius: 0;
+  box-shadow: none;
 }
 
 .topbar-left {
@@ -142,8 +135,8 @@
 @media (max-width: 900px) {
   .topbar {
     justify-content: space-between;
-    margin: 8px 12px 0;
-    padding: 0 10px 0 12px;
+    margin: 0;
+    padding: 0 12px;
     height: var(--header-height-mobile);
     min-height: var(--header-height-mobile);
     gap: 8px;
@@ -161,11 +154,11 @@
   }
 
   .notification-backdrop {
-    top: calc(var(--header-height-mobile) + 12px);
+    top: var(--header-height-mobile);
   }
 
   .notification-panel {
-    top: calc(var(--header-height-mobile) + 14px);
+    top: var(--header-height-mobile);
     width: 100%;
     border-left: 0;
   }
@@ -186,7 +179,7 @@
 
   .search-results {
     position: fixed;
-    top: calc(var(--header-height-mobile) + 16px);
+    top: calc(var(--header-height-mobile) + 4px);
     left: 12px;
     right: 12px;
     width: auto;
@@ -239,8 +232,8 @@
 
 @media (max-width: 520px) {
   .topbar {
-    margin: 8px 10px 0;
-    padding: 0 8px;
+    margin: 0;
+    padding: 0 10px;
     gap: 6px;
   }
 
@@ -295,7 +288,7 @@
   .search.open {
     position: fixed;
     z-index: 46;
-    top: calc(var(--header-height-mobile) + 16px);
+    top: calc(var(--header-height-mobile) + 4px);
     right: 12px;
     left: 12px;
     width: auto;

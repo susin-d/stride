@@ -1,49 +1,74 @@
 @import './sidebar-items.css';
 
-/* ── Sidebar: floating hover-expandable dock (ADR 0065 + ADR 0088) ──────────
-   Inset 12px from top/left/bottom on desktop so the drafting grid frames it.
-   Hover-expanding overlays content with zero layout shift; pinning open
-   reserves the expanded width on desktop. */
+/* ── Sidebar: standard docked full-height rail that pushes page content ───
+   In-flow flex child of .app-shell on desktop; expands/collapses and
+   supports custom drag-resizing via --sidebar-width without overlaying. */
 .sidebar {
-  position: fixed;
-  top: 12px;
-  left: 12px;
-  bottom: 12px;
+  position: relative;
+  flex: 0 0 auto;
   width: var(--sidebar-collapsed);
-  height: auto;
+  height: 100%;
   min-height: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
   padding: 0 var(--space-2xs) var(--space-2xs);
   background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: 20px;
-  box-shadow: var(--shadow-float);
-  transition:
-    width 240ms cubic-bezier(0.32, 0.72, 0, 1),
-    box-shadow 240ms cubic-bezier(0.32, 0.72, 0, 1),
-    border-color 240ms ease;
+  border: 0;
+  border-right: 1px solid var(--border-color);
+  border-radius: 0;
+  box-shadow: none;
+  transition: width 220ms cubic-bezier(0.32, 0.72, 0, 1);
   will-change: width;
   z-index: 40;
 }
 
-/* An open rail overlays the content instead of widening the flex row. */
 .sidebar.expanded {
-  width: var(--sidebar-expanded);
-  z-index: 50;
-  box-shadow: var(--shadow-lg);
+  width: var(--sidebar-width, var(--sidebar-expanded));
 }
 
-/* Hover-expanded (unpinned) rail gets a slightly stronger edge than resting. */
-.sidebar.is-previewing {
-  border-color: var(--border-heavy, var(--text-muted));
+.sidebar.is-resizing {
+  transition: none;
 }
 
-.sidebar.is-previewing.expanded {
-  box-shadow:
-    var(--shadow-lg),
-    0 0 0 1px var(--border-color);
+/* ── Custom width drag resize handle ── */
+.sidebar-resize-handle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 6px;
+  cursor: ew-resize;
+  z-index: 20;
+  background: transparent;
+  transition: background var(--transition-fast);
+}
+
+.sidebar-resize-handle::after {
+  content: '';
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 2px;
+  height: 36px;
+  border-radius: var(--radius-xs);
+  background: var(--border-heavy);
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+}
+
+.sidebar-resize-handle:hover,
+.sidebar-resize-handle:focus-visible,
+.sidebar-resize-handle.is-active {
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  outline: none;
+}
+
+.sidebar-resize-handle:hover::after,
+.sidebar-resize-handle:focus-visible::after,
+.sidebar-resize-handle.is-active::after {
+  opacity: 1;
 }
 
 .sidebar > nav:not(.sidebar-bottom-nav)::-webkit-scrollbar {
@@ -191,7 +216,8 @@
     border-radius: var(--radius-md);
   }
 
-  .sidebar {
+  .sidebar,
+  .sidebar.expanded {
     position: fixed;
     inset: 0 auto 0 0;
     z-index: 90;
@@ -210,6 +236,10 @@
 
   .sidebar.open {
     transform: translateX(0);
+  }
+
+  .sidebar-resize-handle {
+    display: none;
   }
 
   .sidebar .nav-item-label,

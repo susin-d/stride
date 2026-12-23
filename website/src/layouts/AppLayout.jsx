@@ -4,11 +4,15 @@ import { Sidebar } from '../components/Sidebar'
 import { MobileTabBar } from '../components/MobileTabBar'
 import { NetworkStatus } from '../components/NetworkStatus'
 import '../App.css'
-import { EVE_PANEL_WIDTH_KEY, SIDEBAR_EXPANDED_KEY } from '../lib/storageKeys'
+import { EVE_PANEL_WIDTH_KEY, SIDEBAR_EXPANDED_KEY, SIDEBAR_WIDTH_KEY } from '../lib/storageKeys'
 
 const EveAssistantPanel = lazy(() =>
   import('../components/EveAssistantPanel').then((m) => ({ default: m.EveAssistantPanel })),
 )
+
+const SIDEBAR_DEFAULT_WIDTH = 244
+const SIDEBAR_MIN_WIDTH = 180
+const SIDEBAR_MAX_WIDTH = 420
 
 const EVE_PANEL_DEFAULT_WIDTH = 480
 const EVE_PANEL_MIN_WIDTH = 300
@@ -42,11 +46,13 @@ export function AppLayout({
   workspaceData,
 }) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
-  // The rail starts collapsed and expands on hover; the stored flag only
-  // records an explicit "pin open" choice from the toggle.
   const [sidebarExpanded, setSidebarExpanded] = useState(
-    () => localStorage.getItem(SIDEBAR_EXPANDED_KEY) === 'true',
+    () => localStorage.getItem(SIDEBAR_EXPANDED_KEY) !== 'false',
   )
+  const [sidebarWidth, setSidebarWidth] = useState(() => {
+    const saved = parseInt(localStorage.getItem(SIDEBAR_WIDTH_KEY), 10)
+    return saved >= SIDEBAR_MIN_WIDTH && saved <= SIDEBAR_MAX_WIDTH ? saved : SIDEBAR_DEFAULT_WIDTH
+  })
   const [eveOpen, setEveOpen] = useState(false)
   const [evePanelWidth, setEvePanelWidth] = useState(() => {
     const saved = parseInt(localStorage.getItem(EVE_PANEL_WIDTH_KEY), 10)
@@ -64,6 +70,10 @@ export function AppLayout({
   }, [sidebarExpanded])
 
   useEffect(() => {
+    localStorage.setItem(SIDEBAR_WIDTH_KEY, String(sidebarWidth))
+  }, [sidebarWidth])
+
+  useEffect(() => {
     localStorage.setItem(EVE_PANEL_WIDTH_KEY, String(evePanelWidth))
   }, [evePanelWidth])
 
@@ -74,19 +84,36 @@ export function AppLayout({
     return () => window.removeEventListener('stride:open-eve', handleOpenEve)
   }, [])
 
+  const handleSidebarResize = useCallback((newWidth) => {
+    const clamped = Math.min(SIDEBAR_MAX_WIDTH, Math.max(SIDEBAR_MIN_WIDTH, Math.round(newWidth)))
+    setSidebarWidth(clamped)
+  }, [])
+
+  const handleSidebarResetWidth = useCallback(() => {
+    setSidebarWidth(SIDEBAR_DEFAULT_WIDTH)
+  }, [])
+
   const handleEveResize = useCallback((newWidth) => {
     const clamped = Math.min(EVE_PANEL_MAX_WIDTH, Math.max(EVE_PANEL_MIN_WIDTH, newWidth))
     setEvePanelWidth(clamped)
   }, [])
 
   return (
-    <div className={`app-shell ${isSidebarExpanded ? 'sidebar-expanded' : ''} ${eveOpen ? 'eve-panel-open' : ''}`}>
+    <div
+      className={`app-shell ${isSidebarExpanded ? 'sidebar-expanded' : ''} ${eveOpen ? 'eve-panel-open' : ''}`}
+      style={{ '--sidebar-width': `${sidebarWidth}px` }}
+    >
       <a className="skip-link" href="#main-content">Skip to main content</a>
       <NetworkStatus />
       <Sidebar
         activePage={activePage}
         isExpanded={isSidebarExpanded}
         isOpen={sidebarOpen}
+        width={sidebarWidth}
+        minWidth={SIDEBAR_MIN_WIDTH}
+        maxWidth={SIDEBAR_MAX_WIDTH}
+        onResize={handleSidebarResize}
+        onResetWidth={handleSidebarResetWidth}
         onNavigate={onNavigate}
         onClose={() => setSidebarOpen(false)}
         onToggleExpand={() => setSidebarExpanded((expanded) => !expanded)}

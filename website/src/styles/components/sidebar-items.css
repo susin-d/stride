@@ -288,8 +288,8 @@ nav {
 /* Sidebar Hover Tooltip Pill (Collapsed Mode) */
 .sidebar-tooltip-pill {
   position: fixed;
-  /* Anchored just past the 12px-inset floating rail so it never overlaps the icon. */
-  left: calc(var(--sidebar-collapsed) + 20px);
+  /* Anchored just past the docked rail so it never overlaps the icon. */
+  left: calc(var(--sidebar-collapsed) + 8px);
   transform: translateY(-50%);
   z-index: 100;
   padding: 6px 14px;

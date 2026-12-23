@@ -72,14 +72,10 @@ body::before {
   background: var(--bg-primary);
 }
 
-/* Drafting grid-paper backdrop — scoped strictly away from raw body,
-   .avatar-overlay-root, and html.void-theme (ADR 0088). */
-html:not(.void-theme) .app-shell,
-html:not(.void-theme) .public-page,
-html:not(.void-theme) .auth-cinematic {
-  background-color: var(--bg-canvas, var(--bg-primary));
-  background-image: var(--canvas-grid-bg);
-  background-size: var(--grid-size) var(--grid-size);
+/* Solid app canvas backdrop (no drafting grid pattern). */
+html:not(.void-theme) .app-shell {
+  background-color: var(--bg-primary);
+  background-image: none;
 }
 
 .primary-button, .secondary-button, .auth-button, .danger-button,

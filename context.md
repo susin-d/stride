@@ -1,7 +1,7 @@
 # Stride Context & Project Map
 
 Living snapshot + file index for AI agents. Permanent rules live in `AGENTS.md`; build/deploy/security live in `docs/OPERATIONS.md`.
-Last updated: 2026-12-23 — Added empty `todo.md` for feature additions (remove items once implemented).
+Last updated: 2026-12-23 — Switched app shell to solid background + standard docked navbar and push-content resizable sidebar (`stride.sidebar-width`).
 
 ---
 
@@ -41,7 +41,7 @@ stride/
 | `components/eve/avatar/` | Dual VRM + Live2D avatar (`EveAvatar`, `EveGlobalCompanion`, `EveInlineAvatar`, `VrmModel`, `Live2DModel`, `EveAvatarProvider`, lip-sync/eye-tracking hooks) |
 | `components/calls/` | `CallScreen`, `IncomingCallOverlay` |
 | `components/whatsapp/` | `WhatsAppChatList`, `conversation/` package (`normalizeChatId` in `utils.js`), `WhatsAppQrModal`, `WhatsAppInfoDrawer` |
-| `components/Sidebar.jsx` & `Header.jsx` | Floating `12px`-inset hover-expanding dock (`72px`→`244px`, `sidebarHoverIntent.js`), full-height Void IDE rail, floating capsule `.topbar` with Light↔Dark toggle + `⌘K` search, mobile drawer + `MobileTabBar` |
+| `components/Sidebar.jsx` & `Header.jsx` | Standard docked full-height sidebar (`72px` collapsed, customizable `180px`–`420px` via drag handle, persisted in `SIDEBAR_WIDTH_KEY`) that pushes page content, full-width docked `.topbar` with Light↔Dark toggle + `⌘K` search, mobile drawer + `MobileTabBar` |
 | `components/StrideLogo.jsx` | Brushstroke "S" mask (`styles/components/brand-mark.css`, `public/logo-mark.png`) |
 | `hooks/` | `useAuth`, `useRouter`, `useThemeCustomizer`, `useWorkspaceData`, `useCustomUI`, `useDevices`, `useSyncEvents`, `useAutoUpdater`, `usePersistentState`, `call/` (`useWebRTC`, `useEveVoice`, `useCallCenter`) |
 | `lib/` | API clients via `request.js` (`apiRequest`: dedup, 30s/15s cache, concurrency 6, retries, `X-Device-Id`, 401 logout): `authApi`, `eveApi`, `eveAvatarApi`, `eveSpeechApi`, `schedulerApi`, `sourcesApi`, `callsApi`, `callsSocket`, `whatsappApi`, `whatsappSocket`, `workspaceFilesApi`, `workspaceApi/`, `todosApi`, `documentsApi`, `contactsApi`, `gmailApi`, `googleCalendar`, `googleContacts`, `googleDriveApi`, `githubApi`, `aiModelsApi`, `uiPreferencesApi`, `updatesApi`, `firebase` |

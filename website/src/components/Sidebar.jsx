@@ -2,14 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { PanelLeftClose, PanelLeftOpen, X } from 'lucide-react'
 import { getGroupModuleKey, navigationItems } from '../config/navigation'
 import { StrideLogo } from './StrideLogo'
-import {
-  RAIL_MEDIA_QUERY,
-  SIDEBAR_TIMERS,
-  isRailExpanded,
-  onPointerEnter as resolveEnter,
-  onPointerLeave as resolveLeave,
-  shouldShowTooltip,
-} from './sidebarHoverIntent'
+import { RAIL_MEDIA_QUERY } from './sidebarHoverIntent'
+
+const RESIZE_KEYBOARD_STEP = 12
 
 function useRailCapable() {
   const [railCapable, setRailCapable] = useState(() =>
@@ -31,103 +26,25 @@ export function Sidebar({
   activePage,
   isExpanded,
   isOpen,
+  width = 244,
+  minWidth = 180,
+  maxWidth = 420,
+  onResize,
+  onResetWidth,
   onClose,
   onNavigate,
   onToggleExpand,
 }) {
   const sidebarRef = useRef(null)
   const navRef = useRef(null)
-  const hoverTimerRef = useRef(null)
-  const collapseTimerRef = useRef(null)
-  // True while the pointer is resting on the sidebar; cleared on leave/touch.
-  const hoverIntentRef = useRef(false)
+  const dragStartX = useRef(null)
+  const dragStartWidth = useRef(null)
   const railCapable = useRailCapable()
   const [hoveredItem, setHoveredItem] = useState(null)
-  // Hover-driven expansion of the collapsed rail. Independent of the pin.
-  const [isHoverExpanded, setIsHoverExpanded] = useState(false)
+  const [isResizing, setIsResizing] = useState(false)
 
   const navigationGroups = Array.from(new Set(navigationItems.map(({ group }) => group)))
-
-  const railState = { pinned: isExpanded, hoverExpanded: isHoverExpanded, drawerOpen: isOpen, railCapable }
-  const expanded = isRailExpanded(railState)
-
-  const clearHoverTimer = useCallback(() => {
-    if (hoverTimerRef.current) {
-      window.clearTimeout(hoverTimerRef.current)
-      hoverTimerRef.current = null
-    }
-  }, [])
-
-  const clearCollapseTimer = useCallback(() => {
-    if (collapseTimerRef.current) {
-      window.clearTimeout(collapseTimerRef.current)
-      collapseTimerRef.current = null
-    }
-  }, [])
-
-  const collapseNow = useCallback(() => {
-    clearHoverTimer()
-    clearCollapseTimer()
-    hoverIntentRef.current = false
-    setIsHoverExpanded(false)
-    setHoveredItem(null)
-  }, [clearHoverTimer, clearCollapseTimer])
-
-  useEffect(() => () => {
-    clearHoverTimer()
-    clearCollapseTimer()
-  }, [clearHoverTimer, clearCollapseTimer])
-
-  // A pinned-open sidebar is already expanded; never keep a stale hover state.
-  useEffect(() => {
-    if (isExpanded) setIsHoverExpanded(false)
-  }, [isExpanded])
-
-  const handlePointerEnter = () => {
-    const intent = resolveEnter(railState)
-    if (!intent) return
-    hoverIntentRef.current = true
-    clearCollapseTimer()
-    if (!isHoverExpanded) clearHoverTimer()
-    // Dwell briefly so a pointer merely crossing the rail does not flash it open.
-    hoverTimerRef.current = window.setTimeout(() => {
-      hoverTimerRef.current = null
-      // Guard: the pointer may have left during the dwell window.
-      if (hoverIntentRef.current) {
-        // Reset scroll so the top of the nav stays visible (not auto-scrolled
-        // to the active item when group labels reflow into view).
-        if (navRef.current) navRef.current.scrollTop = 0
-        setIsHoverExpanded(true)
-      }
-    }, intent.openAfter)
-  }
-
-  const handlePointerLeave = () => {
-    setHoveredItem(null)
-    hoverIntentRef.current = false
-    clearHoverTimer()
-    const intent = resolveLeave(railState)
-    if (!intent) return
-    // Grace delay: lets the pointer travel back in without collapsing.
-    clearCollapseTimer()
-    collapseTimerRef.current = window.setTimeout(() => {
-      collapseTimerRef.current = null
-      setIsHoverExpanded(false)
-    }, intent.closeAfter)
-  }
-
-  const handleBlurCapture = (event) => {
-    // Keyboard users leaving the sidebar should get the collapsed rail back too,
-    // unless the pointer is still hovering inside the sidebar.
-    if (sidebarRef.current?.contains(event.relatedTarget)) return
-    if (hoverIntentRef.current) return
-    if (!isHoverExpanded) return
-    clearCollapseTimer()
-    collapseTimerRef.current = window.setTimeout(() => {
-      collapseTimerRef.current = null
-      setIsHoverExpanded(false)
-    }, SIDEBAR_TIMERS.collapse)
-  }
+  const expanded = Boolean(isOpen) || !railCapable || Boolean(isExpanded)
 
   const handleNavigate = (page) => {
     onNavigate(page)
@@ -136,28 +53,69 @@ export function Sidebar({
   }
 
   const handleToggleExpand = () => {
-    collapseNow()
+    setHoveredItem(null)
     onToggleExpand()
   }
 
-  // Tooltip pills are only useful on the collapsed rail.
+  // Tooltip pills are only useful on the collapsed desktop rail.
   const showTooltip = (event, label) => {
-    if (!shouldShowTooltip(railState)) return
+    if (!railCapable || expanded) return
     const rect = event.currentTarget.getBoundingClientRect()
     setHoveredItem({ label, top: rect.top + rect.height / 2 })
   }
+
+  const handleResizeStart = useCallback((event) => {
+    if (!onResize) return
+    event.preventDefault()
+    dragStartX.current = event.clientX
+    dragStartWidth.current = sidebarRef.current?.offsetWidth ?? width
+    setIsResizing(true)
+    document.body.style.cursor = 'ew-resize'
+    document.body.style.userSelect = 'none'
+
+    const handleMouseMove = (moveEvent) => {
+      const delta = moveEvent.clientX - dragStartX.current
+      onResize(dragStartWidth.current + delta)
+    }
+
+    const handleMouseUp = () => {
+      document.removeEventListener('mousemove', handleMouseMove)
+      document.removeEventListener('mouseup', handleMouseUp)
+      document.body.style.cursor = ''
+      document.body.style.userSelect = ''
+      setIsResizing(false)
+    }
+
+    document.addEventListener('mousemove', handleMouseMove)
+    document.addEventListener('mouseup', handleMouseUp)
+  }, [onResize, width])
+
+  const handleResizeKeyDown = useCallback((event) => {
+    if (!onResize) return
+    if (event.key === 'ArrowRight') {
+      event.preventDefault()
+      onResize(width + RESIZE_KEYBOARD_STEP)
+    } else if (event.key === 'ArrowLeft') {
+      event.preventDefault()
+      onResize(width - RESIZE_KEYBOARD_STEP)
+    } else if (event.key === 'Home') {
+      event.preventDefault()
+      onResize(minWidth)
+    } else if (event.key === 'End') {
+      event.preventDefault()
+      onResize(maxWidth)
+    } else if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault()
+      onResetWidth?.()
+    }
+  }, [onResize, onResetWidth, width, minWidth, maxWidth])
 
   return (
     <>
       <aside
         ref={sidebarRef}
-        className={`sidebar ${expanded ? 'expanded' : ''} ${isHoverExpanded ? 'is-previewing' : ''} ${isOpen ? 'open' : ''}`}
-        onMouseEnter={handlePointerEnter}
-        onMouseLeave={handlePointerLeave}
-        onFocus={clearCollapseTimer}
-        onTouchStart={collapseNow}
+        className={`sidebar ${expanded ? 'expanded' : ''} ${isOpen ? 'open' : ''} ${isResizing ? 'is-resizing' : ''}`}
         onScroll={() => setHoveredItem(null)}
-        onBlurCapture={handleBlurCapture}
       >
         <div className="sidebar-header-row">
           <div
@@ -166,8 +124,8 @@ export function Sidebar({
             role="button"
             tabIndex={0}
             onKeyDown={(e) => e.key === 'Enter' && (expanded ? handleNavigate('dashboard') : handleToggleExpand())}
-            title={expanded ? 'Stride Dashboard' : 'Expand navigation'}
-            aria-label={expanded ? 'Stride Dashboard' : 'Expand navigation'}
+            title={expanded ? 'Stride Dashboard' : 'Expand sidebar'}
+            aria-label={expanded ? 'Stride Dashboard' : 'Expand sidebar'}
           >
             <StrideLogo size={28} />
             <span className="sidebar-brand-name">Stride</span>
@@ -221,18 +179,35 @@ export function Sidebar({
             type="button"
             className="sidebar-footer-toggle"
             onClick={handleToggleExpand}
-            onMouseEnter={(e) => showTooltip(e, isExpanded ? 'Collapse navigation' : 'Pin navigation open')}
+            onMouseEnter={(e) => showTooltip(e, isExpanded ? 'Collapse sidebar' : 'Expand sidebar')}
             onMouseLeave={() => setHoveredItem(null)}
-            onFocus={(e) => showTooltip(e, isExpanded ? 'Collapse navigation' : 'Pin navigation open')}
+            onFocus={(e) => showTooltip(e, isExpanded ? 'Collapse sidebar' : 'Expand sidebar')}
             onBlur={() => setHoveredItem(null)}
-            aria-label={isExpanded ? 'Collapse navigation' : 'Pin navigation open'}
+            aria-label={isExpanded ? 'Collapse sidebar' : 'Expand sidebar'}
             aria-expanded={expanded}
             aria-pressed={isExpanded}
           >
             {isExpanded ? <PanelLeftClose size={18} aria-hidden="true" /> : <PanelLeftOpen size={18} aria-hidden="true" />}
-            <span className="sidebar-footer-label">{isExpanded ? 'Collapse' : 'Pin open'}</span>
+            <span className="sidebar-footer-label">{isExpanded ? 'Collapse' : 'Expand'}</span>
           </button>
         </div>
+
+        {railCapable && isExpanded && onResize && (
+          <div
+            className={`sidebar-resize-handle ${isResizing ? 'is-active' : ''}`}
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize sidebar"
+            aria-valuenow={width}
+            aria-valuemin={minWidth}
+            aria-valuemax={maxWidth}
+            tabIndex={0}
+            onMouseDown={handleResizeStart}
+            onDoubleClick={onResetWidth}
+            onKeyDown={handleResizeKeyDown}
+            title="Drag to resize sidebar (double-click to reset)"
+          />
+        )}
       </aside>
 
       {!expanded && hoveredItem && (
