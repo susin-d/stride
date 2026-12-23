@@ -1,0 +1,121 @@
+/* Record card: expandable list card shared by Jobs, Contests, Hackathons,
+   Documents and Projects, plus its status badge. Loaded globally so no page
+   depends on another page's stylesheet. */
+
+.contest-site-card {
+  overflow: hidden;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.contest-site-card.open {
+  border-color: var(--border-focus);
+  box-shadow: var(--shadow-sm);
+}
+
+.contest-site-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 15px;
+  color: var(--text-primary);
+  background: var(--bg-card);
+  border: 0;
+  text-align: left;
+}
+
+.contest-site-header:hover {
+  background: var(--bg-hover-subtle);
+}
+
+.contest-site-logo {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  color: var(--text-inverse);
+  background: var(--color-primary);
+  border-radius: var(--radius-md);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-bold);
+}
+
+.contest-site-copy {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  gap: 3px;
+}
+
+.contest-site-copy strong {
+  font-size: var(--text-base);
+}
+
+.contest-site-copy small {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--text-2xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.contest-site-header > svg {
+  transition: transform var(--transition-fast);
+}
+
+.contest-site-card.open .contest-site-header > svg {
+  transform: rotate(180deg);
+}
+
+.contest-site-content {
+  padding: 0 15px 15px;
+  border-top: 1px solid var(--border-color);
+}
+
+@media (max-width: 640px) {
+  .contest-site-header {
+    padding: 12px;
+  }
+}
+
+.project-status {
+  padding: 4px 9px;
+  color: var(--text-secondary);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-full);
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.project-status.status-active {
+  color: var(--badge-success);
+  background: var(--badge-success-bg);
+  border-color: color-mix(in srgb, var(--badge-success) 28%, transparent);
+}
+
+.project-status.status-planning {
+  color: var(--badge-purple);
+  background: var(--badge-purple-bg);
+  border: 1px solid color-mix(in srgb, var(--badge-purple) 28%, transparent);
+}
+
+.project-status.status-on-hold {
+  color: var(--badge-warning);
+  background: var(--badge-warning-bg);
+  border-color: color-mix(in srgb, var(--badge-warning) 28%, transparent);
+}
+
+.project-status.status-completed {
+  color: var(--badge-success);
+  background: var(--badge-success-bg);
+  border: 1px solid color-mix(in srgb, var(--badge-success) 28%, transparent);
+}

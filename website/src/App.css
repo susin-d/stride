@@ -36,6 +36,7 @@
 @import './styles/components/page-header.css';
 @import './styles/components/filter-bar.css';
 @import './styles/components/page-template.css';
+@import './styles/components/record-card.css';
 @import './styles/components/alerts.css';
 @import './styles/components/badge.css';
 @import './styles/components/filter-pills.css';

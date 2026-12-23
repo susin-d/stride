@@ -176,42 +176,6 @@
   font-weight: var(--font-weight-semibold);
 }
 
-.project-status {
-  padding: 4px 9px;
-  color: var(--text-secondary);
-  background: var(--bg-tertiary);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-full);
-  font-size: var(--text-2xs);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-}
-
-.project-status.status-active {
-  color: var(--badge-success);
-  background: var(--badge-success-bg);
-  border-color: color-mix(in srgb, var(--badge-success) 28%, transparent);
-}
-
-.project-status.status-planning {
-  color: var(--badge-purple);
-  background: var(--badge-purple-bg);
-  border: 1px solid color-mix(in srgb, var(--badge-purple) 28%, transparent);
-}
-
-.project-status.status-on-hold {
-  color: var(--badge-warning);
-  background: var(--badge-warning-bg);
-  border-color: color-mix(in srgb, var(--badge-warning) 28%, transparent);
-}
-
-.project-status.status-completed {
-  color: var(--badge-success);
-  background: var(--badge-success-bg);
-  border: 1px solid color-mix(in srgb, var(--badge-success) 28%, transparent);
-}
-
 /* View Mode Switcher Toggle */
 .project-view-toggle {
   display: flex;
@@ -260,4 +224,3 @@
   border-color: var(--color-primary);
   box-shadow: 0 0 0 1px var(--color-primary);
 }
-
