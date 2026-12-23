@@ -126,6 +126,8 @@ class Settings:
         "DATABASE_URL",
         "sqlite+aiosqlite:///stride.db",
     )
+    # Optional table-owner URL for startup migrations when DATABASE_URL uses a restricted role
+    migration_database_url: str | None = os.getenv("MIGRATION_DATABASE_URL") or None
     smtp_host: str = os.getenv("SMTP_HOST", "")
     smtp_port: int = int(os.getenv("SMTP_PORT", "587"))
     smtp_user: str | None = os.getenv("SMTP_USER")

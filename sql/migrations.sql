@@ -1,9 +1,9 @@
 -- ============================================================================
 -- Stride · Idempotent migrations for pre-existing deployments
 --
--- The project has no Alembic migrations; init_db (server/app/db/session.py)
--- backfills columns on databases created before these columns existed.
--- create_all only creates missing tables, so existing tables need ALTERs.
+-- The server applies schema changes itself on start (server/app/db/migrations).
+-- Use this file for manual setup, and for the row-level security policies and
+-- stride_app role at the end, which are never applied automatically.
 --
 -- Run order: extensions.sql -> schema.sql -> migrations.sql -> indexes.sql
 -- Every statement is idempotent; fresh databases may skip this file.

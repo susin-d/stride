@@ -90,6 +90,13 @@ cd ~/stride && TAG=latest bash scripts/vm-deploy.sh
 - Set `VITE_API_URL=https://api.stride.susindran.in/api/v1` in Vercel Project Settings.
 - Set `stride.susindran.in` as Primary domain (`vercel.json` handles SPA rewrites, 308 redirect from `stride.vercel.app`, and cron `*/15 * * * *` → `/api/v1/cron/execute-schedules`).
 
+### Database Migrations
+- They run automatically each time the server starts; no manual SQL is needed. Look for `Database migrations:` in `docker logs stride-server`.
+- Each run is one transaction behind a lock: a failure changes nothing, and servers starting together do not clash. The server still starts after a failure, so check the log for `Database migration failed`.
+- Tables, columns and non-unique indexes are added from the models. One-time data changes live in `server/app/db/migrations/steps.py` and are recorded in `schema_migrations`. Nothing is dropped automatically.
+- If `DATABASE_URL` uses the restricted `stride_app` role, set `MIGRATION_DATABASE_URL` to the table owner's URL.
+- Row-level security and the `stride_app` role stay manual (see Security).
+
 ### Common Troubleshooting
 | Symptom | Fix |
 |---|---|
@@ -115,7 +122,7 @@ CORS_ORIGINS=https://stride.susindran.in
 
 ### Controls & Verification
 - **Runtime**: Non-root `appuser` (UID 10001), fail-closed secrets, BOLA owner guards, SSRF `_assert_public_url`, `realpath` traversal checks, `DOMPurify`, `pickle`-free JSON cache, prod-only rate limiting (`core/rate_limit.py`), API docs gated in prod.
-- **RLS**: Apply `psql $DATABASE_URL -f sql/migrations.sql` (idempotent); app sets `SET LOCAL app.current_user_id = '<uid>'` per request.
+- **RLS**: Apply `psql $DATABASE_URL -f sql/migrations.sql` as the table owner (idempotent; not part of the automatic migrations); app sets `SET LOCAL app.current_user_id = '<uid>'` per request.
 - **Webhooks**: Go worker sends `X-Worker-Signature: hex(HMAC-SHA256(secret, rawBody))` verified in `api/routes/whatsapp/webhook.py`. Twilio `X-Twilio-Signature` (HMAC-SHA1) is verified in production.
 - **Scans**: `gitleaks detect --source . --verbose`, `pip-audit`, `npm audit --audit-level=moderate`.
 

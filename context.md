@@ -1,7 +1,7 @@
 # Stride Context & Project Map
 
 Living snapshot + file index for AI agents. Permanent rules live in `AGENTS.md`; build/deploy/security live in `docs/OPERATIONS.md`.
-Last updated: 2026-12-23 — Tasks gained a kanban board and user-defined milestones (`/api/v1/milestones`, `todos.status`, `todos.milestone_id`); app pages now use the full width with one slim `--page-edge` margin.
+Last updated: 2026-12-23 — Database migrations run automatically on server start (`server/app/db/migrations/`): missing tables/columns/indexes come from the models, one-time data steps are recorded in `schema_migrations`.
 
 ---
 
@@ -88,7 +88,7 @@ stride/
 |---|---|
 | `api/router.py` & `api/routes/` | `auth/` (oauth, credentials, password, account, combine), `workspace/` (jobs, hackathons, projects, notifications, contests, calendar), `whatsapp/` (status, chats, messages, settings, webhook), `eve.py`, `eve_stream.py`, `calls.py`, `calls_twilio.py`, `calls_ws.py`, `whatsapp_ws.py`, `workspace_files.py`, `ai_models.py`, `eve_speech.py`, `gmail.py`, `google_calendar.py`, `google_chat.py`, `google_contacts.py`, `google_drive.py`, `github.py`, `updates.py`, `cron.py`, `health.py`, scheduler/sources routes |
 | `core/` | `config.py`, `auth.py` (Bearer `itsdangerous` + 30d/10-LRU `user_sessions`), `errors.py`, `http.py`, `dependencies.py`, `pagination.py`, `cache.py` (Redis/LRU + SWR snapshots), `rate_limit.py`, `worker.py`, `rls.py`, `app_logging.py` (7-day Docker rotation / serverless stdout), `ws/` |
-| `db/` & `models/` | `db/session.py`, `db/sql/` (entity handlers, `registry.py`, `base.py` CRUD + RLS); `models/` SQLAlchemy models + mixins |
+| `db/` & `models/` | `db/session.py`, `db/migrations/` (automatic migrations: `runner`, `schema_sync`, `indexes`, `steps`), `db/sql/` (entity handlers, `registry.py`, `base.py` CRUD + RLS); `models/` SQLAlchemy models + mixins |
 | `repositories/` | One per entity (`users`, `projects`, `jobs`, `todos`, `milestones`, `documents`, `contacts`, `calls`, `eve`, `eve_sessions`, `workspace_files`, `whatsapp`, `account_deletion`, etc.) + `helpers.py` |
 | `schemas/` | Pydantic request/response models mirroring route groups |
 | `services/` | `eve/` (chat, stream, tools, handlers, memories, context), `ai_models/` (OpenAI, Anthropic, Gemini, Ollama, OpenRouter, OpenCode + `AIServiceError` / fallback order), `prompts.py`, `speech/` (Groq Whisper, Google TTS, OpenRouter Fish), `twilio/`, `whatsapp/` + `whatsapp_trigger.py`, `oauth/` (google, github), `google_gmail.py`, `web_browsing/`, `embeddings.py` (OpenAI 1536-dim), `ui_preferences.py` |

@@ -85,7 +85,8 @@ ServerBackgroundWorker (Docker) | Vercel Cron /api/v1/cron/* (serverless)
   - `services/`: Business logic, orchestration, AI, external APIs. Never import FastAPI types (`Request`, `Response`, `HTTPException`).
   - `repositories/`: Pure CRUD/queries/pagination/soft-delete (one per entity). No business logic or HTTP calls.
   - `schemas/` & `models/`: Pydantic request/response models; SQLAlchemy models using `TimestampMixin`, `SoftDeleteMixin`, `UserOwnedMixin`.
-- **SQL**: Keep `sql/extensions.sql`, `schema.sql`, `migrations.sql`, `indexes.sql` idempotent (`IF NOT EXISTS`). Use soft-delete (`WHERE deleted=false`) and composite indexes.
+- **Migrations**: Automatic on server start (`app/db/migrations/`). New tables, columns and non-unique indexes come from the models; required columns need a `default`. Data changes, renames, type changes and unique indexes need a new entry at the end of `migrations/steps.py` — never edit a shipped one.
+- **SQL**: Mirror schema changes in `sql/` for manual setup, keeping `extensions.sql`, `schema.sql`, `migrations.sql`, `indexes.sql` idempotent (`IF NOT EXISTS`). Use soft-delete (`WHERE deleted=false`) and composite indexes.
 - **API conventions**: `/api/v1` prefix, REST verbs, `{ "detail": "…" }` errors, SSE with `text/event-stream` + `X-Accel-Buffering: no`.
 - **Background & Serverless**: Docker uses `ServerBackgroundWorker` (`core/worker.py`); Vercel uses Cron endpoints (`/api/v1/cron/*`) verified with `CRON_SECRET`. Check `is_serverless` to avoid duplicating work.
 

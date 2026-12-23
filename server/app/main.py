@@ -58,8 +58,8 @@ async def lifespan(app: FastAPI):
     )
     try:
         await init_db()
-    except Exception as err:
-        logger.warning("Could not auto-init database tables: %s", err)
+    except Exception:
+        logger.exception("Database migration failed; pages that need the new schema will not work")
     # Serverless detection lives on settings (ADR 0045) — single source, no os.getenv bypass.
     is_serverless = settings.is_serverless
     if not is_serverless:

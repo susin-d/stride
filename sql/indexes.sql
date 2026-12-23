@@ -69,7 +69,7 @@ CREATE INDEX IF NOT EXISTS ix_ai_usage_provider_model ON ai_usage(provider, mode
 
 -- ---------------------------------------------------------------------------
 -- pgvector semantic recall index
--- (server/app/db/session.py -> _ensure_eve_memory_embedding; requires the
+-- (server/app/db/migrations/indexes.py; requires the
 --  vector extension from extensions.sql. HNSW preferred, ivfflat fallback.)
 -- ---------------------------------------------------------------------------
 

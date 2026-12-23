@@ -10,7 +10,7 @@
 -- Notes:
 -- - Primary-key UUIDs and created_at/updated_at timestamps are Python-side
 --   defaults applied by SQLAlchemy on INSERT, so no DEFAULT clauses appear.
--- - Server-side defaults added by init_db backfills live in migrations.sql.
+-- - Server-side defaults for columns added later live in migrations.sql.
 -- ============================================================================
 
 CREATE TABLE IF NOT EXISTS users (

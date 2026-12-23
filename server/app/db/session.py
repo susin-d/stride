@@ -3,16 +3,17 @@
 import asyncio
 from collections.abc import AsyncGenerator
 
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
     async_sessionmaker,
     create_async_engine,
 )
 from sqlalchemy.orm import DeclarativeBase
+from sqlalchemy.pool import NullPool
 
 from app.core.config import settings
-from app.db.schema_backfills import run_schema_backfills
+from app.db.migrations import run_migrations
 
 
 class Base(DeclarativeBase):
@@ -28,8 +29,7 @@ def get_async_db_url() -> str:
     return url
 
 
-def get_sync_db_url() -> str:
-    url = settings.database_url
+def _to_sync_url(url: str) -> str:
     if url.startswith("postgresql+asyncpg://"):
         url = url.replace("postgresql+asyncpg://", "postgresql+psycopg2://", 1)
     elif url.startswith("postgres://"):
@@ -39,6 +39,10 @@ def get_sync_db_url() -> str:
     elif url.startswith("sqlite+aiosqlite://"):
         url = url.replace("sqlite+aiosqlite://", "sqlite://", 1)
     return url
+
+
+def get_sync_db_url() -> str:
+    return _to_sync_url(settings.database_url)
 
 
 async_db_url = get_async_db_url()
@@ -80,20 +84,15 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
             await session.close()
 
 
+def _migrate() -> None:
+    if not settings.migration_database_url:
+        run_migrations(sync_engine, Base.metadata)
+        return
+    # DATABASE_URL may use a restricted role that is not allowed to change tables
+    owner_engine = create_engine(_to_sync_url(settings.migration_database_url), poolclass=NullPool)
+    run_migrations(owner_engine, Base.metadata)
+
+
 async def init_db() -> None:
-    """Initialize database tables and run idempotent column/index backfills."""
-    if not is_sqlite:
-        try:
-            with sync_engine.connect() as conn:
-                conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
-                conn.commit()
-        except Exception:
-            pass
-        try:
-            async with engine.begin() as conn:
-                await conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
-        except Exception:
-            pass
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-    await asyncio.to_thread(run_schema_backfills, sync_engine, is_sqlite)
+    """Create or upgrade the database schema to match the models."""
+    await asyncio.to_thread(_migrate)
