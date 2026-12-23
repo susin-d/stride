@@ -51,8 +51,8 @@
   --layout-card-padding: clamp(16px, 1.8vw, 22px);
   --card-padding: clamp(16px, 1.8vw, 22px);
   --card-gap: 16px;
-  --header-height: 64px;
-  --header-height-mobile: 58px;
+  --header-height: 56px;
+  --header-height-mobile: 54px;
   --sidebar-collapsed: 72px;
   --sidebar-expanded: 244px;
 

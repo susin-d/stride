@@ -129,8 +129,8 @@ export function Header({
   return (
     <>
       <header className={`topbar ${hubTabs ? 'has-center-tabs' : ''}`}>
-        <div className="topbar-left">
-          {onOpenSidebar && (
+        {onOpenSidebar && (
+          <div className="topbar-left">
             <button
               type="button"
               className="header-menu-btn"
@@ -139,9 +139,8 @@ export function Header({
             >
               <Menu size={19} aria-hidden="true" />
             </button>
-          )}
-          <span className="topbar-page-title" aria-current="page">{currentNav.label}</span>
-        </div>
+          </div>
+        )}
 
         {hubTabs && (
           <div className="topbar-center">

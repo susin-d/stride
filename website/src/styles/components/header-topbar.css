@@ -44,7 +44,7 @@
   height: var(--header-height);
   min-height: var(--header-height);
   margin: 0;
-  padding: 0 var(--content-gutter);
+  padding: 0 var(--space-md);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -56,27 +56,22 @@
   box-shadow: none;
 }
 
-.topbar.has-center-tabs {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+.topbar-left {
+  display: none;
   align-items: center;
-}
-
-.topbar.has-center-tabs .topbar-left {
-  justify-self: start;
-}
-
-.topbar.has-center-tabs .header-actions {
-  justify-self: end;
+  gap: var(--space-xs);
+  min-width: 0;
+  flex: 0 0 auto;
 }
 
 .topbar-center {
   display: flex;
   align-items: center;
   justify-content: center;
-  justify-self: center;
+  flex: 1 1 auto;
   min-width: 0;
   max-width: 100%;
+  overflow: hidden;
 }
 
 .topbar-hub-tabs {
@@ -86,23 +81,22 @@
 }
 
 .topbar-hub-tabs .tab-nav-item {
-  padding: 6px 13px;
-  min-height: 32px;
+  padding: 5px 12px;
+  min-height: 30px;
+  font-size: var(--text-xs);
 }
 
-.topbar.has-center-tabs .search-container {
-  flex-basis: 185px;
-  max-width: 185px;
+.topbar:not(.has-center-tabs) .header-actions {
+  margin-left: auto;
 }
 
-@media (max-width: 1320px) {
+@media (max-width: 1024px) {
   .topbar.has-center-tabs {
-    display: flex;
     flex-wrap: wrap;
     height: auto;
-    padding-top: 8px;
-    padding-bottom: 8px;
-    row-gap: 8px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    row-gap: 6px;
   }
 
   .topbar.has-center-tabs .topbar-center {
@@ -110,14 +104,10 @@
     flex: 1 0 100%;
     justify-content: center;
   }
-}
 
-.topbar-left {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-  min-width: 0;
-  flex: 0 1 auto;
+  .topbar.has-center-tabs .header-actions {
+    margin-left: auto;
+  }
 }
 
 .topbar-page-title {
@@ -200,15 +190,15 @@
     gap: 8px;
   }
 
-  .topbar-page-title {
-    max-width: 34vw;
+  .topbar-left {
+    display: flex;
   }
 
   .header-menu-btn {
     display: inline-flex !important;
-    width: 44px;
-    height: 44px;
-    min-width: 44px;
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
   }
 
   .notification-backdrop {
@@ -268,8 +258,8 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-3xs);
-  height: 38px;
-  padding: 0 14px;
+  height: 36px;
+  padding: 0 13px;
   color: var(--on-fill);
   background: var(--color-primary);
   border: 1px solid var(--color-primary);
