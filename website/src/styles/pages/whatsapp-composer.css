@@ -131,7 +131,7 @@
   align-items: center;
   gap: 10px;
   border-top: 1px solid var(--border-color);
-  background: var(--bg-secondary);
+  background: var(--bg-card);
 }
 
 .whatsapp-composer-input {
@@ -170,7 +170,7 @@
 /* Eve Suggestion Bar */
 .whatsapp-eve-prompt-bar {
   padding: 8px 16px;
-  background: var(--bg-secondary);
+  background: var(--bg-card);
   border-top: 1px solid var(--border-color);
   display: flex;
   align-items: center;
