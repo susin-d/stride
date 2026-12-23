@@ -1,0 +1,359 @@
+/* Dashboard Category Cards — Unique Solid Color Plate & Layout per Category */
+
+/* ── 1. TODAY — Warm Coral Solid Agenda Card with Left Timeline Rail ─────── */
+.dashboard-widget[data-widget="today"] {
+  --card-bg: var(--loopsii-coral);
+  --card-ink: var(--loopsii-dark);
+  --card-ink-muted: color-mix(in srgb, var(--loopsii-dark) 74%, transparent);
+  border-radius: var(--radius-xl) var(--radius-xl) var(--radius-xl) var(--radius-sm);
+}
+
+.dashboard-widget[data-widget="today"] .dashboard-widget-icon {
+  border-radius: var(--radius-full);
+  background: var(--loopsii-dark);
+  color: var(--loopsii-coral);
+}
+
+.dashboard-widget[data-widget="today"] .dashboard-record {
+  padding: var(--space-2xs) var(--space-xs);
+  margin-bottom: 6px;
+  border-top: 0;
+  border-left: 3px solid var(--loopsii-dark);
+  border-radius: var(--radius-xs) var(--radius-md) var(--radius-md) var(--radius-xs);
+  background: color-mix(in srgb, var(--canvas-white) 58%, transparent);
+}
+
+/* ── 2. TASKS — Electric Lime Solid Action Board ─────────────────────────── */
+.dashboard-widget[data-widget="todo"] {
+  --card-bg: var(--loopsii-lime);
+  --card-ink: var(--loopsii-dark);
+  --card-ink-muted: color-mix(in srgb, var(--loopsii-dark) 72%, transparent);
+  border-width: 1.5px;
+  border-color: color-mix(in srgb, var(--loopsii-dark) 22%, transparent);
+}
+
+.dashboard-widget[data-widget="todo"] .dashboard-widget-icon {
+  background: var(--loopsii-dark);
+  color: var(--loopsii-lime);
+}
+
+.dashboard-widget[data-widget="todo"] .dashboard-todo-quickadd input {
+  background: color-mix(in srgb, var(--canvas-white) 76%, transparent);
+  border-color: color-mix(in srgb, var(--loopsii-dark) 22%, transparent);
+  color: var(--loopsii-dark);
+}
+
+.dashboard-widget[data-widget="todo"] .dashboard-todo-quickadd input::placeholder {
+  color: color-mix(in srgb, var(--loopsii-dark) 56%, transparent);
+}
+
+.dashboard-widget[data-widget="todo"] .dashboard-todo-add-btn {
+  background: var(--loopsii-dark);
+  border-color: var(--loopsii-dark);
+  color: var(--loopsii-lime);
+}
+
+.dashboard-widget[data-widget="todo"] .dashboard-todo-row {
+  padding: var(--space-2xs) var(--space-xs);
+  margin-bottom: 6px;
+  border-top: 0;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--canvas-white) 55%, transparent);
+}
+
+/* ── 3. PROJECTS — Solid Cobalt Studio Blueprint Card ────────────────────── */
+.dashboard-widget[data-widget="projects"] {
+  --card-bg: var(--accent-blue);
+  --card-ink: var(--canvas-white);
+  --card-ink-muted: color-mix(in srgb, var(--canvas-white) 78%, transparent);
+  --card-divider: color-mix(in srgb, var(--canvas-white) 18%, transparent);
+  --card-surface: color-mix(in srgb, var(--canvas-white) 12%, transparent);
+  --card-chip-bg: color-mix(in srgb, var(--canvas-white) 20%, transparent);
+  --card-chip-ink: var(--canvas-white);
+  --card-icon-bg: var(--canvas-white);
+  --card-icon-ink: var(--accent-blue);
+}
+
+.dashboard-widget[data-widget="projects"] .dashboard-project-item {
+  padding: var(--space-xs);
+  border-top: 0;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--canvas-white) 12%, transparent);
+}
+
+.dashboard-widget[data-widget="projects"] .dashboard-project-percent {
+  color: var(--loopsii-lime);
+  font-family: var(--font-mono);
+}
+
+.dashboard-widget[data-widget="projects"] .dashboard-project-bar-track {
+  background: color-mix(in srgb, var(--canvas-white) 22%, transparent);
+}
+
+.dashboard-widget[data-widget="projects"] .dashboard-project-bar-fill {
+  background: var(--loopsii-lime);
+}
+
+/* ── 4. UPCOMING — Crisp Sky Solid Editorial Schedule Card ───────────────── */
+.dashboard-widget[data-widget="calendar"] {
+  --card-bg: var(--loopsii-sky);
+  --card-ink: var(--loopsii-dark);
+  --card-ink-muted: color-mix(in srgb, var(--loopsii-dark) 72%, transparent);
+}
+
+.dashboard-widget[data-widget="calendar"] .dashboard-widget-header {
+  border-bottom-style: dashed;
+}
+
+.dashboard-widget[data-widget="calendar"] .dashboard-widget-icon {
+  background: var(--accent-blue);
+  color: var(--canvas-white);
+  border-radius: var(--radius-md);
+}
+
+.dashboard-widget[data-widget="calendar"] .dashboard-record {
+  padding: var(--space-xs);
+  margin-bottom: 6px;
+  border-top: 0;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--canvas-white) 66%, transparent);
+}
+
+/* ── 5. APPLICATIONS (JOBS) — Warm Apricot Pipeline Card ─────────────────── */
+.dashboard-widget[data-widget="jobs"] {
+  --card-bg: var(--loopsii-apricot);
+  --card-ink: var(--loopsii-dark);
+  --card-ink-muted: color-mix(in srgb, var(--loopsii-dark) 72%, transparent);
+  border-radius: var(--radius-md) var(--radius-xl) var(--radius-xl) var(--radius-xl);
+}
+
+.dashboard-widget[data-widget="jobs"] .dashboard-widget-header {
+  --card-header-bg: color-mix(in srgb, var(--loopsii-dark) 8%, transparent);
+}
+
+.dashboard-widget[data-widget="jobs"] .dashboard-widget-icon {
+  background: var(--accent-orange-ink);
+  color: var(--canvas-white);
+}
+
+/* ── 6. CONTESTS — High-Contrast Obsidian Arena Card ─────────────────────── */
+.dashboard-widget[data-widget="competitive-coding"] {
+  --card-bg: var(--loopsii-dark);
+  --card-ink: var(--canvas-white);
+  --card-ink-muted: color-mix(in srgb, var(--canvas-white) 70%, transparent);
+  --card-divider: color-mix(in srgb, var(--canvas-white) 14%, transparent);
+  --card-surface: color-mix(in srgb, var(--canvas-white) 10%, transparent);
+  --card-chip-bg: var(--loopsii-lime);
+  --card-chip-ink: var(--loopsii-dark);
+  --card-icon-bg: var(--loopsii-lime);
+  --card-icon-ink: var(--loopsii-dark);
+}
+
+.dashboard-widget[data-widget="competitive-coding"] .dashboard-widget-count {
+  font-family: var(--font-mono);
+}
+
+.dashboard-widget[data-widget="competitive-coding"] .dashboard-record em {
+  background: color-mix(in srgb, var(--loopsii-lime) 18%, transparent);
+  color: var(--loopsii-lime);
+  border-color: color-mix(in srgb, var(--loopsii-lime) 38%, transparent);
+  font-family: var(--font-mono);
+}
+
+/* ── 7. HACKATHONS — Botanical Sage Launchpad Card ───────────────────────── */
+.dashboard-widget[data-widget="hackathons"] {
+  --card-bg: var(--loopsii-sage);
+  --card-ink: var(--loopsii-dark);
+  --card-ink-muted: color-mix(in srgb, var(--loopsii-dark) 74%, transparent);
+}
+
+.dashboard-widget[data-widget="hackathons"] .dashboard-widget-icon {
+  border-radius: var(--radius-full);
+  background: var(--accent-sage-ink);
+  color: var(--canvas-white);
+}
+
+.dashboard-widget[data-widget="hackathons"] .dashboard-record {
+  border-top-style: dashed;
+}
+
+/* ── 8. ACTIVITY (DOCUMENTS) — Cool Steel Timeline Feed Card ─────────────── */
+.dashboard-widget[data-widget="documents"] {
+  --card-bg: var(--loopsii-steel);
+  --card-ink: var(--loopsii-dark);
+  --card-ink-muted: color-mix(in srgb, var(--loopsii-dark) 74%, transparent);
+}
+
+.dashboard-widget[data-widget="documents"] .dashboard-widget-icon {
+  background: var(--loopsii-dark);
+  color: var(--loopsii-steel);
+}
+
+.dashboard-widget[data-widget="documents"] .dashboard-record {
+  position: relative;
+  padding-left: var(--space-sm);
+}
+
+.dashboard-widget[data-widget="documents"] .dashboard-record::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--loopsii-dark);
+  transform: translateY(-50%);
+}
+
+/* ── 9. ALERTS (NOTIFICATIONS) — Bold Signal Header Card ─────────────────── */
+.dashboard-widget[data-widget="notifications"] {
+  --card-bg: var(--color-danger-light);
+  --card-ink: var(--text-primary);
+  --card-ink-muted: var(--text-secondary);
+  border-color: color-mix(in srgb, var(--color-danger) 36%, transparent);
+}
+
+.dashboard-widget[data-widget="notifications"] .dashboard-widget-header {
+  --card-header-bg: var(--color-danger);
+  border-bottom-color: transparent;
+}
+
+.dashboard-widget[data-widget="notifications"] .dashboard-widget-title h2,
+.dashboard-widget[data-widget="notifications"] .dashboard-widget-open {
+  color: var(--canvas-white);
+}
+
+.dashboard-widget[data-widget="notifications"] .dashboard-widget-open {
+  background: color-mix(in srgb, var(--canvas-white) 16%, transparent);
+  border-color: color-mix(in srgb, var(--canvas-white) 28%, transparent);
+}
+
+.dashboard-widget[data-widget="notifications"] .dashboard-widget-icon {
+  background: var(--canvas-white);
+  color: var(--color-danger);
+  border-radius: var(--radius-full);
+}
+
+.dashboard-widget[data-widget="notifications"] .dashboard-widget-count {
+  background: var(--canvas-white);
+  color: var(--color-danger);
+}
+
+/* ── Dark & Void Theme Solid Category Plates ─────────────────────────────── */
+html.dark-theme .dashboard-widget[data-widget="today"],
+html.void-theme .dashboard-widget[data-widget="today"] {
+  --card-bg: color-mix(in srgb, var(--accent-orange) 22%, var(--bg-card));
+  --card-ink: var(--text-primary);
+  --card-ink-muted: var(--text-secondary);
+}
+
+html.dark-theme .dashboard-widget[data-widget="today"] .dashboard-widget-icon,
+html.void-theme .dashboard-widget[data-widget="today"] .dashboard-widget-icon {
+  background: var(--accent-orange);
+  color: var(--text-inverse);
+}
+
+html.dark-theme .dashboard-widget[data-widget="today"] .dashboard-record,
+html.void-theme .dashboard-widget[data-widget="today"] .dashboard-record {
+  border-left-color: var(--accent-orange);
+  background: color-mix(in srgb, var(--bg-primary) 50%, transparent);
+}
+
+html.dark-theme .dashboard-widget[data-widget="todo"],
+html.void-theme .dashboard-widget[data-widget="todo"] {
+  --card-bg: color-mix(in srgb, var(--accent-lime) 20%, var(--bg-card));
+  --card-ink: var(--text-primary);
+  --card-ink-muted: var(--text-secondary);
+  border-color: color-mix(in srgb, var(--accent-lime) 34%, transparent);
+}
+
+html.dark-theme .dashboard-widget[data-widget="todo"] .dashboard-widget-icon,
+html.void-theme .dashboard-widget[data-widget="todo"] .dashboard-widget-icon {
+  background: var(--accent-lime);
+  color: var(--text-inverse);
+}
+
+html.dark-theme .dashboard-widget[data-widget="todo"] .dashboard-todo-quickadd input,
+html.void-theme .dashboard-widget[data-widget="todo"] .dashboard-todo-quickadd input {
+  background: color-mix(in srgb, var(--bg-primary) 72%, transparent);
+  border-color: var(--border-color);
+  color: var(--text-primary);
+}
+
+html.dark-theme .dashboard-widget[data-widget="todo"] .dashboard-todo-quickadd input::placeholder,
+html.void-theme .dashboard-widget[data-widget="todo"] .dashboard-todo-quickadd input::placeholder {
+  color: var(--text-muted);
+}
+
+html.dark-theme .dashboard-widget[data-widget="todo"] .dashboard-todo-add-btn,
+html.void-theme .dashboard-widget[data-widget="todo"] .dashboard-todo-add-btn {
+  background: var(--accent-lime);
+  border-color: var(--accent-lime);
+  color: var(--text-inverse);
+}
+
+html.dark-theme .dashboard-widget[data-widget="todo"] .dashboard-todo-row,
+html.void-theme .dashboard-widget[data-widget="todo"] .dashboard-todo-row {
+  background: color-mix(in srgb, var(--bg-primary) 50%, transparent);
+}
+
+html.dark-theme .dashboard-widget[data-widget="projects"],
+html.void-theme .dashboard-widget[data-widget="projects"] {
+  --card-bg: color-mix(in srgb, var(--accent-blue) 26%, var(--bg-card));
+  --card-ink: var(--text-primary);
+  --card-ink-muted: var(--text-secondary);
+  --card-icon-bg: var(--accent-blue);
+  --card-icon-ink: var(--text-inverse);
+}
+
+html.dark-theme .dashboard-widget[data-widget="calendar"],
+html.void-theme .dashboard-widget[data-widget="calendar"] {
+  --card-bg: color-mix(in srgb, var(--module-documents) 22%, var(--bg-card));
+  --card-ink: var(--text-primary);
+  --card-ink-muted: var(--text-secondary);
+}
+
+html.dark-theme .dashboard-widget[data-widget="calendar"] .dashboard-record,
+html.void-theme .dashboard-widget[data-widget="calendar"] .dashboard-record {
+  background: color-mix(in srgb, var(--bg-primary) 50%, transparent);
+}
+
+html.dark-theme .dashboard-widget[data-widget="jobs"],
+html.void-theme .dashboard-widget[data-widget="jobs"] {
+  --card-bg: color-mix(in srgb, var(--module-mail) 22%, var(--bg-card));
+  --card-ink: var(--text-primary);
+  --card-ink-muted: var(--text-secondary);
+}
+
+html.dark-theme .dashboard-widget[data-widget="hackathons"],
+html.void-theme .dashboard-widget[data-widget="hackathons"] {
+  --card-bg: color-mix(in srgb, var(--accent-sage) 20%, var(--bg-card));
+  --card-ink: var(--text-primary);
+  --card-ink-muted: var(--text-secondary);
+}
+
+html.dark-theme .dashboard-widget[data-widget="documents"],
+html.void-theme .dashboard-widget[data-widget="documents"] {
+  --card-bg: color-mix(in srgb, var(--module-calls) 20%, var(--bg-card));
+  --card-ink: var(--text-primary);
+  --card-ink-muted: var(--text-secondary);
+}
+
+html.dark-theme .dashboard-widget[data-widget="documents"] .dashboard-widget-icon,
+html.void-theme .dashboard-widget[data-widget="documents"] .dashboard-widget-icon {
+  background: var(--module-calls);
+  color: var(--text-inverse);
+}
+
+html.dark-theme .dashboard-widget[data-widget="documents"] .dashboard-record::before,
+html.void-theme .dashboard-widget[data-widget="documents"] .dashboard-record::before {
+  background: var(--module-calls);
+}
+
+html.dark-theme .dashboard-widget[data-widget="notifications"],
+html.void-theme .dashboard-widget[data-widget="notifications"] {
+  --card-bg: color-mix(in srgb, var(--color-danger) 16%, var(--bg-card));
+  --card-ink: var(--text-primary);
+  --card-ink-muted: var(--text-secondary);
+}

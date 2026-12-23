@@ -1,5 +1,6 @@
-/* Dashboard Page — Loopsii Tactile Editorial Bento */
+/* Dashboard Page — Solid Color Plates & Unique Category Cards */
 @import './dashboard-widgets.css';
+@import './dashboard-cards.css';
 
 .dashboard-page {
   display: grid;
@@ -92,7 +93,7 @@
   background: var(--bg-hover);
 }
 
-/* Pulse Summary Strip */
+/* ── Pulse Summary Strip — Solid Color KPI Cards ─────────────────────────── */
 .dashboard-pulse {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -100,61 +101,123 @@
 }
 
 .dashboard-pulse-item {
+  --pulse-bg: var(--loopsii-coral);
+  --pulse-ink: var(--loopsii-dark);
+  --pulse-icon-bg: color-mix(in srgb, var(--loopsii-dark) 12%, transparent);
   position: relative;
   display: flex;
-  align-items: baseline;
+  flex-direction: column;
   justify-content: space-between;
   gap: var(--space-xs);
-  padding: var(--space-sm) var(--space-sm);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  background: var(--bg-card);
-  color: var(--text-primary);
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid color-mix(in srgb, var(--pulse-ink) 14%, transparent);
+  border-radius: var(--radius-xl);
+  background: var(--pulse-bg);
+  color: var(--pulse-ink);
   font: inherit;
   text-align: left;
   cursor: pointer;
   overflow: hidden;
   box-shadow: var(--shadow-card);
-  transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast), filter var(--transition-fast);
 }
 
-.dashboard-pulse-item::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 3px;
-  background: var(--accent-orange);
+.dashboard-pulse-item[data-metric="tasks"] {
+  --pulse-bg: var(--loopsii-lime);
+  --pulse-ink: var(--loopsii-dark);
 }
 
-.dashboard-pulse-item:nth-child(2)::before { background: var(--accent-blue); }
-.dashboard-pulse-item:nth-child(3)::before { background: var(--accent-lime); }
-.dashboard-pulse-item:nth-child(4)::before { background: var(--accent-sage); }
+.dashboard-pulse-item[data-metric="events"] {
+  --pulse-bg: var(--loopsii-coral);
+  --pulse-ink: var(--loopsii-dark);
+}
+
+.dashboard-pulse-item[data-metric="projects"] {
+  --pulse-bg: var(--accent-blue);
+  --pulse-ink: var(--on-fill);
+  --pulse-icon-bg: color-mix(in srgb, var(--on-fill) 18%, transparent);
+}
+
+.dashboard-pulse-item[data-metric="alerts"] {
+  --pulse-bg: var(--loopsii-dark);
+  --pulse-ink: var(--canvas-white);
+  --pulse-icon-bg: color-mix(in srgb, var(--canvas-white) 14%, transparent);
+}
 
 .dashboard-pulse-item:hover {
-  border-color: var(--border-heavy);
   box-shadow: var(--shadow-lifted);
   transform: translateY(-2px);
+  filter: brightness(0.98);
 }
 
 .dashboard-pulse-item:focus-visible {
   outline: 2px solid var(--border-focus);
-  outline-offset: -2px;
+  outline-offset: 2px;
+}
+
+.dashboard-pulse-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  width: 100%;
+}
+
+.dashboard-pulse-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-md);
+  background: var(--pulse-icon-bg);
+  color: var(--pulse-ink);
+  flex: 0 0 auto;
 }
 
 .dashboard-pulse-value {
-  font-size: var(--text-2xl);
+  font-size: var(--text-3xl);
   font-weight: var(--font-weight-bold);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 
 .dashboard-pulse-label {
-  color: var(--text-secondary);
+  color: color-mix(in srgb, var(--pulse-ink) 78%, transparent);
   font-size: var(--text-sm);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-semibold);
 }
 
-/* Bento Grid Bands */
+/* Dark & Void theme solid pulse plates */
+html.dark-theme .dashboard-pulse-item[data-metric="tasks"],
+html.void-theme .dashboard-pulse-item[data-metric="tasks"] {
+  --pulse-bg: color-mix(in srgb, var(--accent-lime) 24%, var(--bg-card));
+  --pulse-ink: var(--text-primary);
+  --pulse-icon-bg: color-mix(in srgb, var(--accent-lime) 24%, transparent);
+}
+
+html.dark-theme .dashboard-pulse-item[data-metric="events"],
+html.void-theme .dashboard-pulse-item[data-metric="events"] {
+  --pulse-bg: color-mix(in srgb, var(--accent-orange) 24%, var(--bg-card));
+  --pulse-ink: var(--text-primary);
+  --pulse-icon-bg: color-mix(in srgb, var(--accent-orange) 24%, transparent);
+}
+
+html.dark-theme .dashboard-pulse-item[data-metric="projects"],
+html.void-theme .dashboard-pulse-item[data-metric="projects"] {
+  --pulse-bg: color-mix(in srgb, var(--accent-blue) 28%, var(--bg-card));
+  --pulse-ink: var(--text-primary);
+  --pulse-icon-bg: color-mix(in srgb, var(--accent-blue) 26%, transparent);
+}
+
+html.dark-theme .dashboard-pulse-item[data-metric="alerts"],
+html.void-theme .dashboard-pulse-item[data-metric="alerts"] {
+  --pulse-bg: color-mix(in srgb, var(--accent-sage) 24%, var(--bg-card));
+  --pulse-ink: var(--text-primary);
+  --pulse-icon-bg: color-mix(in srgb, var(--accent-sage) 24%, transparent);
+}
+
+/* ── Bento Grid Bands ────────────────────────────────────────────────────── */
 .dashboard-bento {
   display: grid;
   gap: var(--space-md);
@@ -191,32 +254,33 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
 }
 
-/* Loopsii Tactile Bento Widget Card */
+/* ── Base Dashboard Category Card Shell ──────────────────────────────────── */
 .dashboard-widget {
+  --card-bg: var(--bg-card);
+  --card-ink: var(--text-primary);
+  --card-ink-muted: var(--text-secondary);
+  --card-divider: color-mix(in srgb, var(--card-ink) 12%, transparent);
+  --card-surface: color-mix(in srgb, var(--card-ink) 7%, transparent);
+  --card-chip-bg: color-mix(in srgb, var(--card-ink) 12%, transparent);
+  --card-chip-ink: var(--card-ink);
+  --card-icon-bg: color-mix(in srgb, var(--card-ink) 12%, transparent);
+  --card-icon-ink: var(--card-ink);
+  --card-header-bg: transparent;
   position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
   overflow: hidden;
-  border: 1px solid var(--border-color);
+  border: 1px solid color-mix(in srgb, var(--card-ink) 14%, transparent);
   border-radius: var(--radius-xl);
-  background: var(--bg-card);
+  background: var(--card-bg);
+  color: var(--card-ink);
   box-shadow: var(--shadow-card);
   transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
-.dashboard-widget::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 3px;
-  background: var(--widget-accent, var(--accent-blue));
-  opacity: 0.9;
-  pointer-events: none;
-}
-
 .dashboard-widget:hover {
-  border-color: var(--border-heavy);
+  border-color: color-mix(in srgb, var(--card-ink) 28%, transparent);
   box-shadow: var(--shadow-lifted);
   transform: translateY(-2px);
 }
@@ -226,8 +290,9 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-xs);
-  padding: var(--space-sm) var(--space-sm) var(--space-xs);
-  border-bottom: 1px solid var(--border-light);
+  padding: var(--space-sm) var(--space-md) var(--space-xs);
+  background: var(--card-header-bg);
+  border-bottom: 1px solid var(--card-divider);
 }
 
 .dashboard-widget-title {
@@ -240,62 +305,32 @@
 .dashboard-widget-icon {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   flex: 0 0 auto;
   border-radius: var(--radius-sm);
-  border: 1px solid color-mix(in srgb, var(--widget-accent, var(--accent-blue)) 26%, transparent);
-  background: var(--widget-accent-soft, var(--accent-blue-soft));
-  color: var(--widget-accent-ink, var(--accent-blue-ink));
-}
-
-.dashboard-widget[data-widget="today"],
-.dashboard-widget[data-widget="jobs"],
-.dashboard-widget[data-widget="notifications"] {
-  --widget-accent: var(--accent-orange);
-  --widget-accent-soft: var(--accent-orange-soft);
-  --widget-accent-ink: var(--accent-orange-ink);
-}
-
-.dashboard-widget[data-widget="todo"],
-.dashboard-widget[data-widget="hackathons"] {
-  --widget-accent: var(--accent-lime);
-  --widget-accent-soft: var(--accent-lime-soft);
-  --widget-accent-ink: var(--accent-lime-ink);
-}
-
-.dashboard-widget[data-widget="projects"],
-.dashboard-widget[data-widget="competitive-coding"] {
-  --widget-accent: var(--accent-blue);
-  --widget-accent-soft: var(--accent-blue-soft);
-  --widget-accent-ink: var(--accent-blue-ink);
-}
-
-.dashboard-widget[data-widget="calendar"],
-.dashboard-widget[data-widget="documents"] {
-  --widget-accent: var(--accent-sage);
-  --widget-accent-soft: var(--accent-sage-soft);
-  --widget-accent-ink: var(--accent-sage-ink);
+  background: var(--card-icon-bg);
+  color: var(--card-icon-ink);
 }
 
 .dashboard-widget-title h2 {
   margin: 0;
-  color: var(--text-primary);
+  color: var(--card-ink);
   font-size: var(--text-md);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: -0.01em;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: -0.015em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .dashboard-widget-count {
-  padding: 2px 8px;
+  padding: 2px 9px;
   border-radius: var(--radius-full);
-  background: var(--bg-secondary);
-  color: var(--text-secondary);
+  background: var(--card-chip-bg);
+  color: var(--card-chip-ink);
   font-size: var(--text-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-bold);
   font-variant-numeric: tabular-nums;
 }
 
@@ -303,31 +338,31 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  padding: 4px 9px;
-  border: 0;
+  padding: 5px 10px;
+  border: 1px solid color-mix(in srgb, var(--card-ink) 16%, transparent);
   border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--text-secondary);
+  background: var(--card-surface);
+  color: var(--card-ink);
   font: inherit;
   font-size: var(--text-xs);
   font-weight: var(--font-weight-semibold);
   cursor: pointer;
   flex: 0 0 auto;
-  transition: background var(--transition-fast), color var(--transition-fast);
+  transition: background var(--transition-fast), transform var(--transition-fast);
 }
 
 .dashboard-widget-open:hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
+  background: var(--card-chip-bg);
+  transform: translateY(-1px);
 }
 
 .dashboard-widget-open:focus-visible {
-  outline: 2px solid var(--border-focus);
+  outline: 2px solid var(--card-ink);
   outline-offset: 2px;
 }
 
 .dashboard-widget-body {
   flex: 1;
   min-height: 0;
-  padding: var(--space-xs) var(--space-sm) var(--space-sm);
+  padding: var(--space-sm) var(--space-md) var(--space-md);
 }

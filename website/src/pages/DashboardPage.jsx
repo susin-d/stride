@@ -1,7 +1,16 @@
 import '../styles/pages/dashboard.css'
 import '../styles/pages/dashboard-customize.css'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronDown, LayoutGrid, Plus, SlidersHorizontal } from 'lucide-react'
+import {
+  Bell,
+  CalendarDays,
+  CheckSquare2,
+  ChevronDown,
+  FolderKanban,
+  LayoutGrid,
+  Plus,
+  SlidersHorizontal,
+} from 'lucide-react'
 import { EmptyState } from '../components/ui'
 import { useDashboardPreferences } from './dashboard/useDashboardPreferences'
 import { calendarDateKey } from '../utils/calendarEvents'
@@ -294,10 +303,10 @@ export function DashboardPage({
   )
 
   const pulseMetrics = [
-    { label: 'Open tasks', value: openTasksCount, action: () => onNavigate('todo') },
-    { label: "Today's events", value: todayEvents.length, action: () => onNavigate('calendar') },
-    { label: 'Active projects', value: projects.length, action: () => onNavigate('projects') },
-    { label: 'Unread alerts', value: unreadCount, action: onOpenNotifications },
+    { id: 'tasks', label: 'Open tasks', value: openTasksCount, icon: CheckSquare2, action: () => onNavigate('todo') },
+    { id: 'events', label: "Today's events", value: todayEvents.length, icon: CalendarDays, action: () => onNavigate('calendar') },
+    { id: 'projects', label: 'Active projects', value: projects.length, icon: FolderKanban, action: () => onNavigate('projects') },
+    { id: 'alerts', label: 'Unread alerts', value: unreadCount, icon: Bell, action: onOpenNotifications },
   ]
 
   return (
@@ -328,12 +337,26 @@ export function DashboardPage({
       </header>
 
       <section className="dashboard-pulse" aria-label="Workspace summary">
-        {pulseMetrics.map((metric) => (
-          <button key={metric.label} type="button" className="dashboard-pulse-item" onClick={metric.action}>
-            <span className="dashboard-pulse-value">{metric.value}</span>
-            <span className="dashboard-pulse-label">{metric.label}</span>
-          </button>
-        ))}
+        {pulseMetrics.map((metric) => {
+          const MetricIcon = metric.icon
+          return (
+            <button
+              key={metric.id}
+              type="button"
+              className="dashboard-pulse-item"
+              data-metric={metric.id}
+              onClick={metric.action}
+            >
+              <div className="dashboard-pulse-top">
+                <span className="dashboard-pulse-value">{metric.value}</span>
+                <span className="dashboard-pulse-icon" aria-hidden="true">
+                  <MetricIcon size={17} />
+                </span>
+              </div>
+              <span className="dashboard-pulse-label">{metric.label}</span>
+            </button>
+          )
+        })}
       </section>
 
       {!hasVisibleWidgets ? (

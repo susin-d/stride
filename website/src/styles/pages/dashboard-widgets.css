@@ -12,7 +12,7 @@
   justify-content: space-between;
   gap: var(--space-xs);
   padding: var(--space-2xs) 0;
-  border-top: 1px solid var(--border-light);
+  border-top: 1px solid var(--card-divider, var(--border-light));
 }
 
 .dashboard-record:first-child {
@@ -34,9 +34,9 @@
 
 .dashboard-record strong {
   max-width: 100%;
-  color: var(--text-primary);
+  color: var(--card-ink, var(--text-primary));
   font-size: var(--text-base);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-semibold);
   overflow-wrap: anywhere;
 }
 
@@ -69,7 +69,7 @@
 .dashboard-record span {
   display: block;
   margin-top: 2px;
-  color: var(--text-secondary);
+  color: var(--card-ink-muted, var(--text-secondary));
   font-size: var(--text-xs);
   line-height: 1.35;
 }
@@ -78,9 +78,9 @@
   flex: 0 0 auto;
   padding: 2px 9px;
   border-radius: var(--radius-full);
-  background: var(--bg-secondary);
-  color: var(--text-secondary);
-  border: 1px solid var(--border-color);
+  background: var(--card-chip-bg, var(--bg-secondary));
+  color: var(--card-chip-ink, var(--text-secondary));
+  border: 1px solid var(--card-divider, var(--border-color));
   font-size: var(--text-2xs);
   font-style: normal;
   font-weight: var(--font-weight-semibold);
@@ -90,7 +90,7 @@
 
 .dashboard-widget-empty {
   margin: var(--space-xs) 0;
-  color: var(--text-muted);
+  color: var(--card-ink-muted, var(--text-muted));
   font-size: var(--text-base);
 }
 
@@ -208,15 +208,15 @@
 .dashboard-todo-title {
   flex: 1;
   min-width: 0;
-  color: var(--text-primary);
+  color: var(--card-ink, var(--text-primary));
   font-size: var(--text-base);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-semibold);
   overflow-wrap: anywhere;
 }
 
 .dashboard-todo-due {
   flex: 0 0 auto;
-  color: var(--text-secondary);
+  color: var(--card-ink-muted, var(--text-secondary));
   font-size: var(--text-xs);
   font-style: normal;
   font-variant-numeric: tabular-nums;
@@ -227,8 +227,8 @@
   justify-content: space-between;
   gap: var(--space-xs);
   padding-top: var(--space-3xs);
-  border-top: 1px solid var(--border-light);
-  color: var(--text-muted);
+  border-top: 1px solid var(--card-divider, var(--border-light));
+  color: var(--card-ink-muted, var(--text-muted));
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
 }
@@ -266,7 +266,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--text-primary);
+  color: var(--card-ink, var(--text-primary));
   font: inherit;
   font-size: var(--text-base);
   font-weight: var(--font-weight-semibold);
