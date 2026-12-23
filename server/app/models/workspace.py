@@ -79,6 +79,21 @@ class Hackathon(Base):
     user = relationship("User", back_populates="hackathons")
 
 
+class Milestone(Base):
+    __tablename__ = "milestones"
+
+    id = Column(String(64), primary_key=True, default=generate_uuid)
+    user_id = Column(String(64), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    title = Column(String(255), nullable=False)
+    due_date = Column(String(64), nullable=True)
+    deleted = Column(Boolean, default=False, nullable=False)
+    deleted_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
+
+    user = relationship("User", back_populates="milestones")
+
+
 class Todo(Base):
     __tablename__ = "todos"
 
@@ -86,6 +101,10 @@ class Todo(Base):
     user_id = Column(String(64), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
     title = Column(String(255), nullable=False)
     completed = Column(Boolean, default=False, nullable=False)
+    # Kanban column; kept in step with ``completed`` by the todo schemas.
+    status = Column(String(32), default="todo", nullable=False)
+    # Not a foreign key: milestones are soft-deleted and restoring one brings its tasks back.
+    milestone_id = Column(String(64), nullable=True)
     due_date = Column(String(64), nullable=True)
     priority = Column(String(32), default="medium", nullable=False)
     duration_minutes = Column(Integer, default=30, nullable=False)

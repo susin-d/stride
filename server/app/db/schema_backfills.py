@@ -11,6 +11,7 @@ _PERFORMANCE_INDEX_STATEMENTS = (
     "CREATE INDEX IF NOT EXISTS ix_documents_user_deleted_updated ON documents(user_id, deleted, updated_at DESC, id DESC)",
     "CREATE INDEX IF NOT EXISTS ix_todos_user_deleted_due ON todos(user_id, deleted, due_date, created_at DESC)",
     "CREATE INDEX IF NOT EXISTS ix_todos_user_deleted_sched ON todos(user_id, deleted, scheduled_start)",
+    "CREATE INDEX IF NOT EXISTS ix_milestones_user_deleted_created ON milestones(user_id, deleted, created_at DESC, id DESC)",
     "CREATE INDEX IF NOT EXISTS ix_timetable_blocks_user_deleted_start ON timetable_blocks(user_id, deleted, start_at, end_at)",
     "CREATE INDEX IF NOT EXISTS ix_scheduler_intake_user_status_created ON scheduler_intake_items(user_id, status, deleted, created_at DESC)",
     "CREATE INDEX IF NOT EXISTS ix_scheduler_sources_user_deleted ON scheduler_sources(user_id, deleted, created_at DESC)",
@@ -148,6 +149,13 @@ def _ensure_performance_indexes(sync_engine: Engine, is_sqlite: bool) -> None:
         conn.commit()
 
 
+def _backfill_todo_status(sync_engine: Engine) -> None:
+    """Move tasks completed before the kanban board existed into its Done column."""
+    with sync_engine.connect() as conn:
+        conn.execute(text("UPDATE todos SET status='done' WHERE completed AND status <> 'done'"))
+        conn.commit()
+
+
 def run_schema_backfills(sync_engine: Engine, is_sqlite: bool) -> None:
     """Run all idempotent column backfills and index creations."""
     _ensure_call_columns(sync_engine, is_sqlite)
@@ -219,6 +227,8 @@ def run_schema_backfills(sync_engine: Engine, is_sqlite: bool) -> None:
         is_sqlite,
         "todos",
         [
+            ("status", "VARCHAR(32) NOT NULL DEFAULT 'todo'", None),
+            ("milestone_id", "VARCHAR(64)", None),
             ("duration_minutes", "INTEGER NOT NULL DEFAULT 30", None),
             ("scheduled_start", "TIMESTAMP WITH TIME ZONE", None),
             ("scheduled_end", "TIMESTAMP WITH TIME ZONE", None),
@@ -231,4 +241,5 @@ def run_schema_backfills(sync_engine: Engine, is_sqlite: bool) -> None:
         ],
         require_table=True,
     )
+    _backfill_todo_status(sync_engine)
     _ensure_performance_indexes(sync_engine, is_sqlite)

@@ -6,11 +6,22 @@ from pydantic import BaseModel, Field, model_validator
 PriorityLevel = Literal["low", "medium", "high", "urgent"]
 PreferredWindow = Literal["any", "morning", "afternoon", "evening"]
 EnergyLevel = Literal["deep", "medium", "light"]
+TaskStatus = Literal["todo", "in_progress", "done"]
+
+
+def _sync_completion(todo: BaseModel) -> None:
+    """Keep the kanban ``status`` and the ``completed`` flag in step; ``status`` wins when both are sent."""
+    if "status" in todo.model_fields_set and todo.status is not None:
+        todo.completed = todo.status == "done"
+    elif "completed" in todo.model_fields_set and todo.completed is not None:
+        todo.status = "done" if todo.completed else "todo"
 
 
 class TodoCreate(BaseModel):
     title: str = Field(min_length=1, max_length=300)
     completed: bool = False
+    status: TaskStatus = "todo"
+    milestone_id: str | None = Field(default=None, max_length=64)
     due_date: date | None = None
     priority: PriorityLevel = "medium"
     duration_minutes: int = Field(default=30, ge=5, le=480)
@@ -23,10 +34,17 @@ class TodoCreate(BaseModel):
     auto_scheduled: bool = False
     locked: bool = False
 
+    @model_validator(mode="after")
+    def sync_completion(self):
+        _sync_completion(self)
+        return self
+
 
 class TodoUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=300)
     completed: bool | None = None
+    status: TaskStatus | None = None
+    milestone_id: str | None = Field(default=None, max_length=64)
     due_date: date | None = None
     priority: PriorityLevel | None = None
     duration_minutes: int | None = Field(default=None, ge=5, le=480)
@@ -43,6 +61,7 @@ class TodoUpdate(BaseModel):
     def require_change(self):
         if not self.model_fields_set:
             raise ValueError("At least one todo field is required.")
+        _sync_completion(self)
         return self
 
 

@@ -24,6 +24,7 @@ from app.db.sql.eve import (
 )
 from app.db.sql.hackathons import delete_hackathon_doc, get_hackathon_doc, query_hackathons, set_hackathon_doc
 from app.db.sql.jobs import delete_job_doc, get_job_doc, query_jobs, set_job_doc
+from app.db.sql.milestones import delete_milestone_doc, get_milestone_doc, query_milestones, set_milestone_doc
 from app.db.sql.notifications import delete_notification_doc, get_notification_doc, query_notifications, set_notification_doc
 from app.db.sql.intake import (
     delete_intake_item_doc,
@@ -55,6 +56,7 @@ REGISTRY: dict[tuple, dict] = {
     (1, "users"): {"get": get_user_doc, "set": set_user_doc, "delete": delete_user_doc, "query": query_users},
     (1, "calls"): {"get": get_call_doc, "set": set_call_doc, "delete": delete_call_doc, "query": query_calls},
     (3, "users", "todos"): {"get": get_todo_doc, "set": set_todo_doc, "delete": delete_todo_doc, "query": query_todos},
+    (3, "users", "milestones"): {"get": get_milestone_doc, "set": set_milestone_doc, "delete": delete_milestone_doc, "query": query_milestones},
     (3, "users", "jobs"): {"get": get_job_doc, "set": set_job_doc, "delete": delete_job_doc, "query": query_jobs},
     (3, "users", "projects"): {"get": get_project_doc, "set": set_project_doc, "delete": delete_project_doc, "query": query_projects},
     (3, "users", "hackathons"): {"get": get_hackathon_doc, "set": set_hackathon_doc, "delete": delete_hackathon_doc, "query": query_hackathons},

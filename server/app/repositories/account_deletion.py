@@ -13,6 +13,7 @@ from app.repositories.users import get_users_collection
 # Every subcollection the app ever creates under users/{uid}.
 USER_SUBCOLLECTIONS = [
     "todos",
+    "milestones",
     "jobs",
     "projects",
     "hackathons",

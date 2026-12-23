@@ -1,146 +1,139 @@
-import "../styles/pages/todo.css"
+import '../styles/pages/todo.css'
+import '../styles/pages/todo-board.css'
 import { useEffect, useMemo, useState } from 'react'
-import { CalendarDays, Check, Clock3, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { Check, Flag, Plus, Search, SquareKanban, List } from 'lucide-react'
 import { createTodo, deleteTodo, restoreTodo, updateTodo } from '../lib/todosApi'
-import { Alert, ConfirmDialog, UndoAction, CustomDropdown, EmptyState, FilterBar, FilterPills, Modal, SearchBar, PageTemplate } from '../components/ui'
+import { Alert, ConfirmDialog, EmptyState, FilterBar, FilterPills, PageTemplate, SearchBar, TabNav, UndoAction } from '../components/ui'
 import { usePersistentState } from '../hooks/usePersistentState'
-import { TODO_FILTER_KEY } from '../lib/storageKeys'
+import { TODO_FILTER_KEY, TODO_VIEW_KEY } from '../lib/storageKeys'
+import { MilestoneFormModal } from './todo/MilestoneFormModal'
+import { MilestoneStrip } from './todo/MilestoneStrip'
+import { TaskBoard } from './todo/TaskBoard'
+import { TaskFormModal } from './todo/TaskFormModal'
+import { TaskList } from './todo/TaskList'
+import { filterTasks, isOverdue, taskProgress } from './todo/taskUtils'
+import { useMilestones } from './todo/useMilestones'
+
+const VIEW_TABS = [
+  { id: 'list', label: 'List', icon: List },
+  { id: 'board', label: 'Board', icon: SquareKanban },
+]
 
 export function TodoPage({ tasks, setTasks, createIntent }) {
-  const [newTask, setNewTask] = useState('')
-  const [dueDate, setDueDate] = useState('')
-  const [priority, setPriority] = useState('medium')
-  const [durationMinutes, setDurationMinutes] = useState('30')
-  const [searchQuery, setSearchQuery] = useState('')
+  const [view, setView] = usePersistentState(TODO_VIEW_KEY, 'list')
   const [filter, setFilter] = usePersistentState(TODO_FILTER_KEY, 'all')
-  const [taskFormOpen, setTaskFormOpen] = useState(false)
-  const [taskSaving, setTaskSaving] = useState(false)
-  const [taskError, setTaskError] = useState('')
-  const [deleteRequested, setDeleteRequested] = useState(null)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [selectedMilestoneId, setSelectedMilestoneId] = useState(null)
+  const [taskForm, setTaskForm] = useState(null)
+  const [milestoneForm, setMilestoneForm] = useState(null)
+  const [deleteRequest, setDeleteRequest] = useState(null)
   const [removed, setRemoved] = useState(null)
-
-  const [editingTask, setEditingTask] = useState(null)
-  const [editTitle, setEditTitle] = useState('')
-  const [editDueDate, setEditDueDate] = useState('')
-  const [editSaving, setEditSaving] = useState(false)
-  const [editError, setEditError] = useState('')
+  const [taskError, setTaskError] = useState('')
+  const { milestones, error: milestoneError, clearError, ...milestoneActions } = useMilestones()
 
   useEffect(() => {
-    if (createIntent?.type === 'todo') setTaskFormOpen(true)
+    if (createIntent?.type === 'todo') setTaskForm({})
   }, [createIntent?.requestId, createIntent?.type])
 
-  const visibleTasks = useMemo(() => {
-    let result = tasks
-    if (filter === 'active') result = result.filter((task) => !task.completed)
-    else if (filter === 'completed') result = result.filter((task) => task.completed)
+  const milestoneById = useMemo(() => new Map(milestones.map((item) => [item.id, item])), [milestones])
+  const milestoneId = milestoneById.has(selectedMilestoneId) ? selectedMilestoneId : null
+  const isBoard = view === 'board'
+  // Board columns already split tasks by completion, so the pills apply to the list only
+  const completion = isBoard ? 'all' : filter
+  const visibleTasks = useMemo(
+    () => filterTasks(tasks, { completion, query: searchQuery, milestoneId }),
+    [completion, milestoneId, searchQuery, tasks],
+  )
 
-    const q = searchQuery.trim().toLowerCase()
-    if (q) {
-      result = result.filter((task) => task.title.toLowerCase().includes(q))
-    }
-    return result
-  }, [filter, searchQuery, tasks])
+  const progress = taskProgress(tasks)
+  const overdueCount = tasks.filter((task) => isOverdue(task)).length
+  const isFiltered = Boolean(searchQuery || completion !== 'all' || milestoneId)
 
-  const now = new Date()
-  const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
-  const isOverdue = (task) => !task.completed && Boolean(task.dueDate) && task.dueDate < todayKey
-  const doneCount = tasks.filter((task) => task.completed).length
-  const overdueCount = tasks.filter(isOverdue).length
-  const donePercent = tasks.length ? Math.round((doneCount / tasks.length) * 100) : 0
+  const replaceTask = (next) => setTasks((current) => current.map((item) => (item.id === next.id ? next : item)))
 
-  const addTask = async (event) => {
-    event.preventDefault()
-    const title = newTask.trim()
-    if (!title) return
-    setTaskSaving(true)
-    setTaskError('')
-    try {
-      const created = await createTodo({
-        title,
-        dueDate,
-        priority,
-        durationMinutes: Number(durationMinutes) || 30,
-      })
+  const saveTask = async ({ id, ...values }) => {
+    if (id) replaceTask(await updateTodo(id, values))
+    else {
+      const created = await createTodo(values)
       setTasks((current) => [created, ...current])
-      setNewTask('')
-      setDueDate('')
-      setPriority('medium')
-      setDurationMinutes('30')
-      setTaskFormOpen(false)
-    } catch (error) {
-      setTaskError(error.message)
-    } finally {
-      setTaskSaving(false)
     }
   }
 
-  const openEditModal = (task) => {
-    setEditingTask(task)
-    setEditTitle(task.title || '')
-    setEditDueDate(task.dueDate || '')
-    setEditError('')
-  }
-
-  const saveTaskEdit = async (event) => {
-    event.preventDefault()
-    if (!editingTask) return
-    const title = editTitle.trim()
-    if (!title) return
-    setEditSaving(true)
-    setEditError('')
-    try {
-      const updated = await updateTodo(editingTask.id, { title, dueDate: editDueDate })
-      setTasks((current) =>
-        current.map((item) => (item.id === editingTask.id ? updated : item)),
-      )
-      setEditingTask(null)
-    } catch (error) {
-      setEditError(error.message)
-    } finally {
-      setEditSaving(false)
-    }
-  }
-
-  const toggleTask = async (id) => {
-    const task = tasks.find((item) => item.id === id)
-    if (!task) return
+  const moveTask = async (task, status) => {
     setTaskError('')
+    replaceTask({ ...task, status, completed: status === 'done' })
     try {
-      const updated = await updateTodo(id, { completed: !task.completed })
-      setTasks((current) =>
-        current.map((item) => (item.id === id ? updated : item)),
-      )
+      replaceTask(await updateTodo(task.id, { status }))
     } catch (error) {
+      replaceTask(task)
       setTaskError(error.message)
     }
   }
 
-  const removeTask = async () => {
-    const record = deleteRequested
-    if (!record) return
-    await deleteTodo(record.id)
-    setTasks((current) => current.filter((entry) => entry.id !== record.id))
-    setRemoved(record)
-    setDeleteRequested(null)
+  const openNewTask = (status = 'todo') => setTaskForm({ status, milestoneId })
+
+  const resetFilters = () => {
+    setSearchQuery('')
+    setFilter('all')
+    setSelectedMilestoneId(null)
+  }
+
+  const confirmDelete = async () => {
+    const { kind, record } = deleteRequest
+    if (kind === 'milestone') await milestoneActions.remove(record.id)
+    else {
+      await deleteTodo(record.id)
+      setTasks((current) => current.filter((item) => item.id !== record.id))
+    }
+    setRemoved(deleteRequest)
+    setDeleteRequest(null)
   }
 
   const undoRemoval = async () => {
-    const restored = await restoreTodo(removed.id)
-    setTasks((current) => current.some((entry) => entry.id === restored.id) ? current : [restored, ...current])
-    setRemoved((current) => current?.id === restored.id ? null : current)
+    const { kind, record } = removed
+    if (kind === 'milestone') await milestoneActions.restore(record.id)
+    else {
+      const restored = await restoreTodo(record.id)
+      setTasks((current) => (current.some((item) => item.id === restored.id) ? current : [restored, ...current]))
+    }
+    setRemoved((current) => (current?.record.id === record.id ? null : current))
   }
+
+  const taskActions = {
+    milestoneById,
+    onEdit: setTaskForm,
+    onDelete: (record) => setDeleteRequest({ kind: 'task', record }),
+  }
+
+  const emptyState = (
+    <EmptyState
+      icon={isFiltered ? Search : Check}
+      title={isFiltered ? 'No tasks match' : 'No tasks here'}
+      description={isFiltered ? 'Try a different search, filter or milestone.' : 'Create your first task to get started.'}
+      action={isFiltered ? (
+        <button className="secondary-button" type="button" onClick={resetFilters}>Clear filters</button>
+      ) : (
+        <button className="primary-button" type="button" onClick={() => openNewTask()}>Add task</button>
+      )}
+    />
+  )
 
   return (
     <PageTemplate
       title="Tasks"
+      tabs={<TabNav tabs={VIEW_TABS} activeTab={view} onChange={setView} ariaLabel="Task views" />}
       notices={
         <>
-          {removed && <UndoAction key={removed.id} title={`Removed “${removed.title}”`} onUndo={undoRemoval} onDismiss={() => setRemoved(null)} />}
-          {taskError && (
-            <Alert variant="error" onDismiss={() => setTaskError('')}>
-              {taskError}
-            </Alert>
+          {removed && (
+            <UndoAction
+              key={removed.record.id}
+              title={`Removed “${removed.record.title}”`}
+              onUndo={undoRemoval}
+              onDismiss={() => setRemoved(null)}
+            />
           )}
+          {taskError && <Alert variant="error" onDismiss={() => setTaskError('')}>{taskError}</Alert>}
+          {milestoneError && <Alert variant="error" onDismiss={clearError}>{milestoneError}</Alert>}
         </>
       }
       toolbar={
@@ -153,260 +146,86 @@ export function TodoPage({ tasks, setTasks, createIntent }) {
               ariaLabel="Search tasks"
             />
           }
-          filters={
+          filters={!isBoard && (
             <FilterPills
               className="todo-filters"
               ariaLabel="Filter tasks"
               items={[
-                { id: 'all', label: 'All', count: tasks.length },
-                { id: 'active', label: 'Active', count: tasks.filter((t) => !t.completed).length },
-                { id: 'completed', label: 'Completed', count: tasks.filter((t) => t.completed).length },
+                { id: 'all', label: 'All', count: progress.total },
+                { id: 'active', label: 'Active', count: progress.total - progress.done },
+                { id: 'completed', label: 'Completed', count: progress.done },
               ]}
               activeId={filter}
               onChange={setFilter}
             />
-          }
+          )}
           actions={
-            <button
-              className="primary-button todo-add-trigger"
-              type="button"
-              onClick={() => setTaskFormOpen(true)}
-            >
-              <Plus size={15} />
-              Add task
-            </button>
+            <>
+              <button className="secondary-button" type="button" onClick={() => setMilestoneForm({})}>
+                <Flag size={15} /> New milestone
+              </button>
+              <button className="primary-button" type="button" onClick={() => openNewTask()}>
+                <Plus size={15} /> Add task
+              </button>
+            </>
           }
-          isFiltered={Boolean(searchQuery || filter !== 'all')}
-          onReset={() => {
-            setSearchQuery('')
-            setFilter('all')
-          }}
+          isFiltered={isFiltered}
+          onReset={resetFilters}
         />
       }
-      metrics={tasks.length > 0 && (
-        <div className="todo-progress" role="status">
-          <div className="todo-progress-track">
-            <i style={{ '--progress': `${donePercent}%` }} />
-          </div>
-          <span>
-            {doneCount} of {tasks.length} done
-            {overdueCount > 0 && ` · ${overdueCount} overdue`}
-          </span>
-        </div>
+      metrics={(tasks.length > 0 || milestones.length > 0) && (
+        <>
+          {tasks.length > 0 && (
+            <div className="todo-progress" role="status">
+              <div className="todo-progress-track"><i style={{ '--progress': `${progress.percent}%` }} /></div>
+              <span>
+                {progress.done} of {progress.total} done
+                {overdueCount > 0 && ` · ${overdueCount} overdue`}
+              </span>
+            </div>
+          )}
+          {milestones.length > 0 && (
+            <MilestoneStrip
+              milestones={milestones}
+              tasks={tasks}
+              activeId={milestoneId}
+              onSelect={setSelectedMilestoneId}
+              onEdit={setMilestoneForm}
+              onDelete={(record) => setDeleteRequest({ kind: 'milestone', record })}
+            />
+          )}
+        </>
       )}
       overlays={
         <>
-          <Modal
-            isOpen={taskFormOpen}
-            onClose={() => setTaskFormOpen(false)}
-            className="todo-modal"
-            subtitle="New task"
-            title="What needs to be done?"
-          >
-            <form className="todo-modal-form" onSubmit={addTask} aria-busy={taskSaving}>
-              <label htmlFor="task-title">Task name</label>
-              <input
-                id="task-title"
-                value={newTask}
-                onChange={(event) => setNewTask(event.target.value)}
-                placeholder="Enter a task"
-                data-modal-initial-focus
-                disabled={taskSaving}
-              />
-              <label htmlFor="task-date">Due date (optional)</label>
-              <input
-                id="task-date"
-                type="date"
-                value={dueDate}
-                onChange={(event) => setDueDate(event.target.value)}
-                disabled={taskSaving}
-              />
-              <label>Priority &amp; Duration</label>
-              <div className="todo-modal-actions">
-                <CustomDropdown
-                  value={priority}
-                  onChange={setPriority}
-                  ariaLabel="Priority"
-                  options={[
-                    { value: 'urgent', label: 'Urgent' },
-                    { value: 'high', label: 'High' },
-                    { value: 'medium', label: 'Medium' },
-                    { value: 'low', label: 'Low' },
-                  ]}
-                />
-                <CustomDropdown
-                  value={durationMinutes}
-                  onChange={setDurationMinutes}
-                  ariaLabel="Duration"
-                  options={[
-                    { value: '15', label: '15 min' },
-                    { value: '30', label: '30 min' },
-                    { value: '45', label: '45 min' },
-                    { value: '60', label: '1 hour' },
-                    { value: '90', label: '1.5 hours' },
-                    { value: '120', label: '2 hours' },
-                  ]}
-                />
-              </div>
-              {taskError && (
-                <Alert variant="error" onDismiss={() => setTaskError('')}>
-                  {taskError}
-                </Alert>
-              )}
-              <div className="todo-modal-actions">
-                <button
-                  className="secondary-button"
-                  type="button"
-                  onClick={() => setTaskFormOpen(false)}
-                  disabled={taskSaving}
-                >
-                  Cancel
-                </button>
-                <button className="primary-button" type="submit" disabled={taskSaving}>
-                  <Plus size={17} />
-                  {taskSaving ? 'Saving…' : 'Add task'}
-                </button>
-              </div>
-            </form>
-          </Modal>
-          <Modal
-            isOpen={Boolean(editingTask)}
-            onClose={() => setEditingTask(null)}
-            className="todo-modal"
-            subtitle="Edit task"
-            title="Update details"
-          >
-            <form className="todo-modal-form" onSubmit={saveTaskEdit}>
-              <label htmlFor="edit-task-title-input">Task name</label>
-              <input
-                id="edit-task-title-input"
-                value={editTitle}
-                onChange={(event) => setEditTitle(event.target.value)}
-                placeholder="Enter task name"
-                data-modal-initial-focus
-                disabled={editSaving}
-                required
-              />
-              <label htmlFor="edit-task-date-input">Due date (optional)</label>
-              <input
-                id="edit-task-date-input"
-                type="date"
-                value={editDueDate}
-                onChange={(event) => setEditDueDate(event.target.value)}
-                disabled={editSaving}
-              />
-              {editError && (
-                <Alert variant="error" onDismiss={() => setEditError('')}>
-                  {editError}
-                </Alert>
-              )}
-              <div className="todo-modal-actions">
-                <button
-                  className="secondary-button"
-                  type="button"
-                  onClick={() => setEditingTask(null)}
-                  disabled={editSaving}
-                >
-                  Cancel
-                </button>
-                <button className="primary-button" type="submit" disabled={editSaving}>
-                  {editSaving ? 'Saving…' : 'Save changes'}
-                </button>
-              </div>
-            </form>
-          </Modal>
+          {taskForm && (
+            <TaskFormModal task={taskForm} milestones={milestones} onSave={saveTask} onClose={() => setTaskForm(null)} />
+          )}
+          {milestoneForm && (
+            <MilestoneFormModal milestone={milestoneForm} onSave={milestoneActions.save} onClose={() => setMilestoneForm(null)} />
+          )}
           <ConfirmDialog
-            isOpen={Boolean(deleteRequested)}
-            title="Delete task?"
-            message={deleteRequested ? `“${deleteRequested.title}” will be removed from the task list. You can undo this after removal.` : ''}
-            confirmLabel="Delete task"
-            onCancel={() => setDeleteRequested(null)}
-            onConfirm={removeTask}
+            isOpen={Boolean(deleteRequest)}
+            title={`Delete ${deleteRequest?.kind ?? 'task'}?`}
+            message={
+              deleteRequest?.kind === 'milestone'
+                ? `“${deleteRequest.record.title}” will be removed. Its tasks stay in your list. You can undo this after removal.`
+                : `“${deleteRequest?.record.title}” will be removed from the task list. You can undo this after removal.`
+            }
+            confirmLabel={`Delete ${deleteRequest?.kind ?? 'task'}`}
+            onCancel={() => setDeleteRequest(null)}
+            onConfirm={confirmDelete}
           />
         </>
       }
     >
-      {visibleTasks.length ? (
-        <div className="todo-list">
-          {visibleTasks.map((task) => (
-            <div
-              className={`todo-item ${task.completed ? 'completed' : ''} ${isOverdue(task) ? 'is-overdue' : ''}`}
-              data-record-id={task.id}
-              key={task.id}
-            >
-              <button
-                type="button"
-                className="todo-check"
-                onClick={() => toggleTask(task.id)}
-                aria-label={`${task.completed ? 'Mark active' : 'Complete'} ${task.title}`}
-              >
-                {task.completed && <Check size={12} strokeWidth={2.5} />}
-              </button>
-              <div className="todo-item-copy">
-                <span>{task.title}</span>
-                {isOverdue(task) && <em className="todo-overdue-flag">Overdue</em>}
-                  <small>
-                    <Clock3 size={12} />
-                    {task.durationMinutes || 30}m · {task.priority || 'medium'}
-                  </small>
-                {task.dueDate && (
-                  <small>
-                    <CalendarDays size={12} />
-                    {new Date(`${task.dueDate}T00:00:00`).toLocaleDateString(
-                      undefined,
-                      { day: 'numeric', month: 'short', year: 'numeric' },
-                    )}
-                  </small>
-                )}
-              </div>
-              <div className="todo-item-actions">
-                <button
-                  className="todo-delete"
-                  type="button"
-                  onClick={() => openEditModal(task)}
-                  aria-label={`Edit ${task.title}`}
-                >
-                  <Pencil size={15} />
-                </button>
-                <button
-                  className="todo-delete"
-                  type="button"
-                  onClick={() => setDeleteRequested(task)}
-                  aria-label={`Delete ${task.title}`}
-                >
-                  <Trash2 size={16} />
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
+      {!visibleTasks.length ? emptyState : isBoard ? (
+        <TaskBoard tasks={visibleTasks} onMove={moveTask} onAdd={openNewTask} {...taskActions} />
       ) : (
-        <EmptyState
-          icon={searchQuery ? Search : Check}
-          title={searchQuery ? 'No tasks match' : 'No tasks here'}
-          description={
-            searchQuery
-              ? `Nothing matches “${searchQuery.trim()}”. Try a different search or filter.`
-              : filter === 'all'
-                ? 'Create your first task to get started.'
-                : `No ${filter} tasks. Try a different filter.`
-          }
-          action={
-            searchQuery || filter !== 'all' ? (
-              <button
-                className="secondary-button"
-                type="button"
-                onClick={() => {
-                  setSearchQuery('')
-                  setFilter('all')
-                }}
-              >
-                Clear filters
-              </button>
-            ) : !tasks.length ? (
-              <button type="button" className="primary-button" onClick={() => setTaskFormOpen(true)}>Add task</button>
-            ) : null
-          }
+        <TaskList
+          tasks={visibleTasks}
+          onToggle={(task) => moveTask(task, task.completed ? 'todo' : 'done')}
+          {...taskActions}
         />
       )}
     </PageTemplate>

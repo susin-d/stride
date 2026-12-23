@@ -1,11 +1,5 @@
 /* Todo Page Styles */
 
-.todo-add-trigger {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-}
-
 .todo-filters {
   margin: 0;
 }
@@ -91,11 +85,14 @@
 .todo-item-copy {
   min-width: 0;
   flex: 1;
-  display: grid;
-  gap: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
 }
 
 .todo-item-copy > span {
+  flex-basis: 100%;
   font-size: var(--text-base);
   font-weight: var(--font-weight-medium);
 }

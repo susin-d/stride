@@ -36,6 +36,7 @@ _IMMUTABLE_FIELDS = {"id", "user_id", "created_at"}
 # Per-model allowlists for mass-assignment protection (explicit fields clients may write)
 _ALLOWLIST_BY_MODEL: dict[str, set[str]] = {
     "Todo": {"title", "completed", "due_date", "priority"},
+    "Milestone": {"title", "due_date"},
     "Project": {"name", "status", "lifecycle_phase", "progress", "start_date", "end_date", "members", "description"},
     "Job": {"title", "company", "status", "work_type", "location", "applied_date", "deadline", "notes", "link"},
     "Contact": {"name", "email", "phone", "category", "notes", "avatar"},

@@ -71,6 +71,7 @@ export const PROJECTS_VIEW_KEY = 'stride.projects.view_mode'
 export const PROJECTS_STATUS_KEY = 'stride.projects.status'
 export const PROJECTS_SORT_KEY = 'stride.projects.sort'
 export const TODO_FILTER_KEY = 'stride.todo.filter'
+export const TODO_VIEW_KEY = 'stride.todo.view'
 
 export function themeExportFilename(mode) {
   return `stride-ui-ux-${mode || 'custom'}.json`

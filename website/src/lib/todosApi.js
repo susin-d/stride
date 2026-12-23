@@ -18,6 +18,8 @@ export function mapTodoFromApi(todo) {
     id: todo.id,
     title: todo.title,
     completed: todo.completed,
+    status: todo.status ?? (todo.completed ? 'done' : 'todo'),
+    milestoneId: todo.milestone_id ?? null,
     dueDate: todo.due_date ?? '',
     priority: todo.priority ?? 'medium',
     durationMinutes: todo.duration_minutes ?? 30,
@@ -40,7 +42,8 @@ export async function loadTodos() {
 export async function createTodo(todo) {
   const body = {
     title: todo.title,
-    completed: false,
+    status: todo.status ?? 'todo',
+    milestone_id: todo.milestoneId || null,
     due_date: todo.dueDate || null,
   }
   if (todo.priority) body.priority = todo.priority
@@ -61,6 +64,8 @@ export async function updateTodo(todoId, changes) {
   const payload = {}
   if ('title' in changes) payload.title = changes.title
   if ('completed' in changes) payload.completed = changes.completed
+  if ('status' in changes) payload.status = changes.status
+  if ('milestoneId' in changes) payload.milestone_id = changes.milestoneId || null
   if ('dueDate' in changes) payload.due_date = changes.dueDate || null
   if ('priority' in changes) payload.priority = changes.priority
   if ('durationMinutes' in changes) payload.duration_minutes = Number(changes.durationMinutes)

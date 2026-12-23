@@ -42,7 +42,7 @@ export const PAGES_ITEMS = [
     badge: 'Code > Tasks',
     page: 'todo',
     icon: ListTodo,
-    keywords: ['tasks', 'todos', 'checklist', 'actions', 'done', 'pending', 'priority'],
+    keywords: ['tasks', 'todos', 'checklist', 'actions', 'done', 'pending', 'priority', 'kanban', 'board', 'milestones'],
   },
   {
     id: 'page-projects',

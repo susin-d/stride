@@ -68,7 +68,7 @@ export function useWorkspaceData(currentUser, activePage, refreshKey = 0) {
       }
       const kinds = new Set((event.items || []).map((item) => item.kind))
       if (kinds.has('todo')) {
-        loadTodos().then((rows) => setTasks(rows.map(mapTodoFromApi))).catch(() => {})
+        loadTodos().then(setTasks).catch(() => {})
       }
       if (kinds.has('job')) {
         loadJobs().then((page) => setJobs((page.items || []).map(mapJob))).catch(() => {})

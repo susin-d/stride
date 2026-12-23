@@ -1,0 +1,194 @@
+/* Tasks page — milestones strip and kanban board */
+
+.milestone-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: var(--page-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.milestone-card {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.milestone-card.is-active {
+  border-color: var(--border-focus);
+  background: var(--bg-card-hover);
+}
+
+.milestone-card-select {
+  display: grid;
+  flex: 1;
+  gap: var(--space-2xs);
+  min-width: 0;
+  padding: var(--space-xs) 14px;
+  color: var(--text-primary);
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: inherit;
+  cursor: pointer;
+}
+
+.milestone-card-select:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+.milestone-card-select strong {
+  overflow: hidden;
+  padding-right: 72px;
+  font-size: var(--text-base);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.milestone-card-select small {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-3xs) var(--space-xs);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.milestone-card-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.milestone-card-actions {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  display: flex;
+}
+
+.milestone-card:hover .todo-delete,
+.milestone-card:focus-within .todo-delete,
+.task-card .todo-delete {
+  opacity: 1;
+}
+
+.todo-item-copy .todo-milestone-tag {
+  color: var(--text-secondary);
+}
+
+.todo-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-xs);
+}
+
+.todo-form-cell {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2xs);
+  min-width: 0;
+}
+
+.task-board {
+  display: grid;
+  flex: 1 0 auto;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--page-gap);
+}
+
+.task-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  min-width: 0;
+  padding: var(--space-xs);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.task-column.is-drop-target {
+  background: var(--bg-tertiary);
+  border-color: var(--border-focus);
+}
+
+.task-column-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2xs);
+}
+
+.task-column-header h2 {
+  margin: 0;
+  font-size: var(--text-base);
+}
+
+.task-column-header > span {
+  flex: 1;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.task-column-empty {
+  margin: 0;
+  padding: var(--space-md) 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.task-card {
+  display: grid;
+  gap: var(--space-2xs);
+  padding: var(--space-xs);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  cursor: grab;
+}
+
+.task-card.is-overdue {
+  border-left: 2px solid var(--color-danger);
+}
+
+.task-card.is-dragging {
+  opacity: 0.5;
+  cursor: grabbing;
+}
+
+.task-card .todo-item-copy > span {
+  overflow-wrap: anywhere;
+}
+
+.task-column[data-status="done"] .todo-item-copy > span {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.task-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 -6px -6px;
+}
+
+@media (max-width: 768px) {
+  .task-board {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: max-content;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .task-column {
+    transition: none;
+  }
+}

@@ -107,6 +107,14 @@ ALTER TABLE todos ADD COLUMN IF NOT EXISTS auto_scheduled BOOLEAN NOT NULL DEFAU
 ALTER TABLE todos ADD COLUMN IF NOT EXISTS locked BOOLEAN NOT NULL DEFAULT FALSE;
 
 -- ---------------------------------------------------------------------------
+-- todos kanban status + milestone link
+-- ---------------------------------------------------------------------------
+
+ALTER TABLE todos ADD COLUMN IF NOT EXISTS status VARCHAR(32) NOT NULL DEFAULT 'todo';
+ALTER TABLE todos ADD COLUMN IF NOT EXISTS milestone_id VARCHAR(64);
+UPDATE todos SET status = 'done' WHERE completed AND status <> 'done';
+
+-- ---------------------------------------------------------------------------
 -- Row-Level Security (RLS) — defense-in-depth for multi-tenant isolation
 -- Requires app to SET LOCAL app.current_user_id = '<uid>' per request.
 -- See server/app/db/session.py get_session().
@@ -124,6 +132,13 @@ DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'user_isolation_projects') THEN
     ALTER TABLE projects ENABLE ROW LEVEL SECURITY;
     CREATE POLICY user_isolation_projects ON projects USING (user_id = current_setting('app.current_user_id', true)) WITH CHECK (user_id = current_setting('app.current_user_id', true));
+  END IF;
+EXCEPTION WHEN OTHERS THEN NULL; END $$;
+
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'user_isolation_milestones') THEN
+    ALTER TABLE milestones ENABLE ROW LEVEL SECURITY;
+    CREATE POLICY user_isolation_milestones ON milestones USING (user_id = current_setting('app.current_user_id', true)) WITH CHECK (user_id = current_setting('app.current_user_id', true));
   END IF;
 EXCEPTION WHEN OTHERS THEN NULL; END $$;
 

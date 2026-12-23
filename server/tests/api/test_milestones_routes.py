@@ -1,0 +1,82 @@
+"""API tests: /milestones routes and the kanban fields on /todos."""
+
+import pytest
+
+BASE = "/api/v1/milestones"
+
+
+@pytest.fixture()
+def milestone(auth_client):
+    res = auth_client.post(BASE, json={"title": "Beta launch", "due_date": "2026-09-30"})
+    assert res.status_code == 201
+    return res.json()
+
+
+def _titles(client):
+    return [item["title"] for item in client.get(BASE).json()["items"]]
+
+
+class TestMilestoneCrud:
+    def test_create_and_list(self, auth_client, milestone):
+        assert milestone["id"]
+        assert milestone["due_date"] == "2026-09-30"
+        assert _titles(auth_client) == ["Beta launch"]
+
+    def test_blank_title_rejected(self, auth_client):
+        assert auth_client.post(BASE, json={"title": ""}).status_code == 422
+
+    def test_rename_and_clear_due_date(self, auth_client, milestone):
+        res = auth_client.patch(f"{BASE}/{milestone['id']}", json={"title": "GA", "due_date": None})
+        assert res.status_code == 200
+        assert (res.json()["title"], res.json()["due_date"]) == ("GA", None)
+        assert _titles(auth_client) == ["GA"]
+
+    @pytest.mark.parametrize("body", [{}, {"title": None}])
+    def test_invalid_patch_rejected(self, auth_client, milestone, body):
+        assert auth_client.patch(f"{BASE}/{milestone['id']}", json=body).status_code == 422
+
+    def test_missing_milestone_404(self, auth_client):
+        assert auth_client.patch(f"{BASE}/ghost", json={"title": "x"}).status_code == 404
+        assert auth_client.delete(f"{BASE}/ghost").status_code == 404
+        assert auth_client.post(f"{BASE}/ghost/restore").status_code == 404
+
+    def test_delete_then_restore_keeps_task_link(self, auth_client, milestone):
+        todo = auth_client.post("/api/v1/todos", json={"title": "Ship", "milestone_id": milestone["id"]}).json()
+        assert auth_client.delete(f"{BASE}/{milestone['id']}").status_code == 204
+        assert _titles(auth_client) == []
+        assert auth_client.post(f"{BASE}/{milestone['id']}/restore").status_code == 200
+        assert _titles(auth_client) == ["Beta launch"]
+        assert auth_client.get(f"/api/v1/todos/{todo['id']}").json()["milestone_id"] == milestone["id"]
+
+
+class TestTodoKanbanStatus:
+    @pytest.fixture()
+    def todo(self, auth_client):
+        return auth_client.post("/api/v1/todos", json={"title": "Card"}).json()
+
+    def _patch(self, client, todo, body):
+        res = client.patch(f"/api/v1/todos/{todo['id']}", json=body)
+        assert res.status_code == 200
+        return client.get(f"/api/v1/todos/{todo['id']}").json()
+
+    def test_new_task_starts_in_todo(self, todo):
+        assert (todo["status"], todo["completed"]) == ("todo", False)
+
+    def test_moving_card_updates_completed(self, auth_client, todo):
+        assert self._patch(auth_client, todo, {"status": "in_progress"})["completed"] is False
+        assert self._patch(auth_client, todo, {"status": "done"})["completed"] is True
+
+    def test_ticking_task_moves_card(self, auth_client, todo):
+        assert self._patch(auth_client, todo, {"completed": True})["status"] == "done"
+        assert self._patch(auth_client, todo, {"completed": False})["status"] == "todo"
+
+    def test_other_edits_keep_status(self, auth_client, todo):
+        self._patch(auth_client, todo, {"status": "in_progress"})
+        assert self._patch(auth_client, todo, {"title": "Renamed"})["status"] == "in_progress"
+
+    def test_milestone_can_be_assigned_and_cleared(self, auth_client, todo, milestone):
+        assert self._patch(auth_client, todo, {"milestone_id": milestone["id"]})["milestone_id"] == milestone["id"]
+        assert self._patch(auth_client, todo, {"milestone_id": None})["milestone_id"] is None
+
+    def test_unknown_status_rejected(self, auth_client, todo):
+        assert auth_client.patch(f"/api/v1/todos/{todo['id']}", json={"status": "later"}).status_code == 422

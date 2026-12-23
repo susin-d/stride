@@ -15,7 +15,7 @@ from app.models.settings import UserSetting
 from app.models.usage import AiUsage
 from app.models.user import User
 from app.models.whatsapp import WhatsAppChat, WhatsAppMessage
-from app.models.workspace import Contact, DeviceToken, Document, Hackathon, Job, Notification, Project, Todo
+from app.models.workspace import Contact, DeviceToken, Document, Hackathon, Job, Milestone, Notification, Project, Todo
 from app.models.workspace_files import WorkspaceFile
 
 __all__ = [
@@ -29,6 +29,7 @@ __all__ = [
     "EveSession",
     "Hackathon",
     "Job",
+    "Milestone",
     "Notification",
     "Project",
     "SchedulerIntakeItem",

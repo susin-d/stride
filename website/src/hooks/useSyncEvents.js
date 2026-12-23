@@ -28,6 +28,7 @@ export function useSyncEvents({ onInvalidate, user }) {
         // Only bust workspace-related caches, not entire cache which defeats request.js TTL
         invalidateCacheForPath('/workspace')
         invalidateCacheForPath('/todos')
+        invalidateCacheForPath('/milestones')
         invalidateCacheForPath('/workspace-files')
         scheduleInvalidate(event)
       }
