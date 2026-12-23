@@ -1,33 +1,43 @@
-import { MotionConfig, useReducedMotion } from 'framer-motion'
+import { useRef } from 'react'
+import { useLoopsiiScroll } from './useLoopsiiScroll'
 import { Nav } from './sections/Nav'
 import { Hero } from './sections/Hero'
-import { ProductFolio } from './sections/ProductFolio'
-import { Eve } from './sections/Eve'
-import { SystemIndex } from './sections/SystemIndex'
+import { DistractionBand } from './sections/DistractionBand'
+import { AppDemoStage } from './sections/AppDemoStage'
+import { IntakeShowcase } from './sections/IntakeShowcase'
+import { FeatureMatrix } from './sections/FeatureMatrix'
 import { FAQ } from './sections/FAQ'
-import { Finale, Footer } from './sections/Finale'
-import './broadsheet-base.css'
-import './broadsheet-hero.css'
-import './broadsheet-sections.css'
+import { Footer } from './sections/Footer'
+import './loopsii-base.css'
+import './loopsii-hero.css'
+import './loopsii-sections.css'
+import './loopsii-motion.css'
+import './loopsii-responsive.css'
 
 export function LandingPage({ user, onNavigate }) {
-  const reduce = useReducedMotion()
+  const rootRef = useRef(null)
+  const { reducedMotion, navCompact, navDark, activeSection } = useLoopsiiScroll(rootRef)
 
-  // user prop is accepted for contract; all CTAs still go to /signup or /login per spec
   void user
 
   return (
-    <MotionConfig reducedMotion={reduce ? 'always' : 'user'}>
-      <main id="main-content" className="broadsheet" tabIndex={-1}>
-        <Nav onNavigate={onNavigate} />
-        <Hero onNavigate={onNavigate} />
-        <ProductFolio onNavigate={onNavigate} />
-        <Eve onNavigate={onNavigate} />
-        <SystemIndex />
-        <FAQ onNavigate={onNavigate} />
-        <Finale onNavigate={onNavigate} />
-        <Footer onNavigate={onNavigate} />
+    <div ref={rootRef} className="lp-page">
+      <Nav
+        onNavigate={onNavigate}
+        reducedMotion={reducedMotion}
+        compact={navCompact}
+        darkBand={navDark}
+        activeSection={activeSection}
+      />
+      <main id="main-content" tabIndex={-1}>
+        <Hero reducedMotion={reducedMotion} />
+        <DistractionBand />
+        <AppDemoStage onNavigate={onNavigate} />
+        <IntakeShowcase />
+        <FeatureMatrix />
+        <FAQ />
       </main>
-    </MotionConfig>
+      <Footer onNavigate={onNavigate} />
+    </div>
   )
 }

@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Superseded by [ADR-0088](0088-loopsii-tactile-editorial-redesign.md)
 
 - Date: 2026-11-24
 - Deciders: user ("remove all theme and add only white and dark mode and monochrome design")

@@ -1,6 +1,5 @@
-/* Eve Composer — split from eve.css (Wave D) */
-/* ── Chat Composer ── */
-/* ── Composer & Queued Messages Container ── */
+/* Eve Composer & Queued Messages — Loopsii Tactile Editorial */
+
 .eve-composer-container {
   display: flex;
   flex-direction: column;
@@ -13,7 +12,7 @@
 .eve-queued-panel {
   display: flex;
   flex-direction: column;
-  border-radius: var(--radius-lg, 12px);
+  border-radius: var(--radius-lg);
   background: var(--bg-card);
   border: 1px solid var(--border-color);
   overflow: hidden;
@@ -50,8 +49,8 @@
   height: 20px;
   padding: 0 6px;
   border-radius: var(--radius-full);
-  background: var(--bg-tertiary, var(--border-heavy));
-  color: var(--text-primary);
+  background: var(--accent-orange-soft);
+  color: var(--accent-orange-ink);
   font-size: 0.72rem;
   font-weight: var(--font-weight-semibold);
 }
@@ -77,8 +76,8 @@
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  padding: 0.25rem 0.55rem;
-  border-radius: var(--radius-xs, 4px);
+  padding: 0.25rem 0.6rem;
+  border-radius: var(--radius-full);
   background: transparent;
   border: 1px solid var(--border-color);
   color: var(--text-secondary);
@@ -106,7 +105,7 @@
   width: 26px;
   height: 26px;
   padding: 0;
-  border-radius: var(--radius-xs, 4px);
+  border-radius: var(--radius-xs);
   background: transparent;
   border: none;
   color: var(--text-muted);
@@ -136,7 +135,7 @@
 }
 
 .eve-queued-item-row:hover {
-  background: var(--bg-hover);
+  background: var(--bg-hover-subtle);
 }
 
 .eve-queued-item-preview {
@@ -173,7 +172,7 @@
   justify-content: center;
   width: 28px;
   height: 28px;
-  border-radius: var(--radius-xs, 4px);
+  border-radius: var(--radius-xs);
   background: transparent;
   border: none;
   color: var(--text-muted);
@@ -187,15 +186,14 @@
 }
 
 .eve-queued-action-btn.delete:hover:not(:disabled) {
-  color: var(--text-primary);
-  background: var(--bg-secondary);
+  color: var(--color-danger);
+  background: var(--badge-danger-bg);
 }
 
-/* Composer refinements — colors come from the base token rules above */
 .eve-composer-bottom-bar--dark {
   padding-top: 8px;
   margin-top: 8px;
-  border-top: 1px solid var(--border-color, #e5e5e5);
+  border-top: 1px solid var(--border-color);
 }
 
 .eve-composer-bottom-left {
@@ -205,8 +203,7 @@
 .eve-stop-btn--dark {
   width: 32px;
   height: 32px;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-full);
   padding: 0;
   justify-content: center;
 }
-

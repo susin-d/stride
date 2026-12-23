@@ -1,0 +1,145 @@
+/* Hackathons Detail & Modals — split from hackathons.css */
+
+.hackathon-title-link {
+  color: var(--text-primary);
+  text-decoration: none;
+  font-weight: var(--font-weight-semibold);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  width: fit-content;
+  transition: opacity 120ms ease;
+}
+
+.hackathon-title-link:hover {
+  text-decoration: underline;
+  opacity: 0.85;
+}
+
+.hackathon-title-clickable {
+  color: var(--text-primary);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  transition: opacity 120ms ease;
+}
+
+.hackathon-title-clickable:hover {
+  text-decoration: underline;
+  opacity: 0.85;
+}
+
+.hackathon-link-icon {
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.hackathon-detail-modal-body {
+  display: grid;
+  gap: 16px;
+  padding: 16px 0;
+}
+
+.hackathon-modal-detail-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hackathon-modal-detail-row span {
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  font-weight: var(--font-weight-medium);
+}
+
+.hackathon-modal-detail-row strong {
+  font-size: var(--text-md);
+  color: var(--text-primary);
+}
+
+.hackathon-modal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+
+/* Hackathon Detail Page Styles */
+.hackathon-detail-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.hackathon-detail-header h1 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--text-4xl);
+  line-height: var(--leading-tight);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: -0.03em;
+}
+
+.hackathon-organizer-subhead {
+  color: var(--text-secondary);
+  font-size: var(--text-base);
+  margin-top: 4px;
+}
+
+.hackathon-organizer-subhead strong {
+  color: var(--text-primary);
+}
+
+.hackathon-detail-insights {
+  margin-top: 0;
+}
+
+.hackathon-detail-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.hackathon-detail-section h3 {
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.hackathon-tag-pill {
+  display: inline-block;
+  padding: 6px 12px;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+}
+
+.hackathon-detail-empty-tags {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.hackathon-url-display a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent-blue-ink);
+  word-break: break-all;
+  font-size: var(--text-base);
+  text-decoration: underline;
+}
+
+.hackathon-url-display a:hover {
+  opacity: 0.85;
+}

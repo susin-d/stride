@@ -1,14 +1,6 @@
 import '../styles/pages/scheduler.css'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import {
-  ChevronLeft,
-  ChevronRight,
-  FileUp,
-  Plus,
-  RefreshCw,
-  SlidersHorizontal,
-  Sparkles,
-} from 'lucide-react'
+import { ChevronLeft, ChevronRight, FileUp, Plus, RefreshCw, SlidersHorizontal, Sparkles } from 'lucide-react'
 import { Alert, EmptyState, FilterPills, LoadingState, PageHeader } from '../components/ui'
 import { usePersistentState } from '../hooks/usePersistentState'
 import { SCHEDULER_GUIDE_PREFIX, SCHEDULER_VIEW_KEY } from '../lib/storageKeys'
@@ -239,39 +231,17 @@ export function SchedulerPage({ onTasksChanged, userId }) {
         description="AI-managed timetable and task queue — pack open slots, resolve conflicts, and rebalance your week."
         actions={
           <div className="sched-header-actions">
-            <button
-              type="button"
-              className="secondary-button"
-              onClick={() => setQuickDropOpen(true)}
-            >
-              <FileUp size={14} />
-              <span>Quick Drop</span>
+            <button type="button" className="secondary-button" onClick={() => setQuickDropOpen(true)}>
+              <FileUp size={14} /> <span>Quick Drop</span>
             </button>
-            <button
-              type="button"
-              className="secondary-button"
-              onClick={() => setSettingsOpen(true)}
-            >
-              <SlidersHorizontal size={14} />
-              <span>Hours</span>
+            <button type="button" className="secondary-button" onClick={() => setSettingsOpen(true)}>
+              <SlidersHorizontal size={14} /> <span>Hours</span>
             </button>
-            <button
-              type="button"
-              className="secondary-button"
-              onClick={handleRebalance}
-              disabled={planning}
-            >
-              <RefreshCw size={14} />
-              <span>Rebalance</span>
+            <button type="button" className="secondary-button" onClick={handleRebalance} disabled={planning}>
+              <RefreshCw size={14} /> <span>Rebalance</span>
             </button>
-            <button
-              type="button"
-              className="primary-button"
-              onClick={() => handlePreviewPlan(null)}
-              disabled={planning}
-            >
-              <Sparkles size={14} />
-              <span>{planning ? 'Planning…' : 'AI Auto-Plan'}</span>
+            <button type="button" className="primary-button" onClick={() => handlePreviewPlan(null)} disabled={planning}>
+              <Sparkles size={14} /> <span>{planning ? 'Planning…' : 'AI Auto-Plan'}</span>
             </button>
           </div>
         }
@@ -312,20 +282,12 @@ export function SchedulerPage({ onTasksChanged, userId }) {
         <div className="sched-view-group">
           <FilterPills
             ariaLabel="Timetable view"
-            items={[
-              { id: 'day', label: 'Day' },
-              { id: 'week', label: 'Week' },
-            ]}
+            items={[{ id: 'day', label: 'Day' }, { id: 'week', label: 'Week' }]}
             activeId={view}
             onChange={setView}
           />
-          <button
-            type="button"
-            className="secondary-button sched-btn-compact"
-            onClick={() => handleSelectSlot(visibleDays[0], 9)}
-          >
-            <Plus size={14} />
-            <span>Add block</span>
+          <button type="button" className="secondary-button sched-btn-compact" onClick={() => handleSelectSlot(visibleDays[0], 9)}>
+            <Plus size={14} /> <span>Add block</span>
           </button>
         </div>
       </div>

@@ -1,0 +1,325 @@
+/* ==========================================================================
+   STRIDE LANDING — LOOPSII MOTION, KINETIC ORBIT & MICRO-INTERACTIONS (ADR 0088)
+   ========================================================================== */
+
+/* ── 1. Nav Entrance & Active Link Indicator ── */
+@keyframes lp-nav-drop {
+  from { opacity: 0; transform: translateY(-20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.lp-nav__pill {
+  animation: lp-nav-drop 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.lp-nav__link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--lp-lime);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lp-nav__link:hover::after,
+.lp-nav__link.is-active::after {
+  transform: scaleX(1);
+}
+
+/* ── 2. Hero Cycling Word & Living Bauhaus Mosaic ── */
+@keyframes lp-word-pop {
+  0% { opacity: 0; transform: translateY(14px) scale(0.92) rotate(-2deg); }
+  65% { opacity: 1; transform: translateY(-2px) scale(1.03) rotate(0.5deg); }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+}
+
+.lp-hero__word {
+  animation: lp-word-pop 460ms cubic-bezier(0.22, 1.25, 0.36, 1) both;
+}
+
+@keyframes lp-hub-pulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(250, 142, 102, 0.45); }
+  50% { transform: scale(1.06); box-shadow: 0 0 0 14px rgba(250, 142, 102, 0); }
+}
+
+@keyframes lp-tile-turn {
+  0%, 72%, 100% { transform: rotate(0deg) scale(1); }
+  84% { transform: rotate(90deg) scale(0.92); }
+}
+
+@keyframes lp-tile-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(0.86); }
+}
+
+.lp-tile--hub {
+  animation: lp-hub-pulse 3.6s ease-in-out infinite;
+}
+
+.lp-tile--hub svg {
+  transition: transform 420ms cubic-bezier(0.22, 1.3, 0.36, 1);
+}
+
+.lp-tile--hub:hover svg {
+  transform: rotate(180deg) scale(1.1);
+}
+
+.lp-tile .lp-shape {
+  transition: transform 320ms cubic-bezier(0.22, 1.3, 0.36, 1), border-radius 280ms ease;
+}
+
+.lp-tile:hover .lp-shape {
+  transform: scale(0.88) rotate(8deg);
+}
+
+/* Selected geometric shapes gently animate so the Bauhaus board feels alive */
+.lp-tile:nth-child(5) .lp-shape { animation: lp-tile-breathe 5.2s ease-in-out 0.4s infinite; }
+.lp-tile:nth-child(12) .lp-shape { animation: lp-tile-turn 7.4s cubic-bezier(0.22, 1, 0.36, 1) 1.1s infinite; }
+.lp-tile:nth-child(16) .lp-shape { animation: lp-tile-turn 8.2s cubic-bezier(0.22, 1, 0.36, 1) 2.5s infinite; }
+.lp-tile:nth-child(22) .lp-shape { animation: lp-tile-breathe 6s ease-in-out 1.8s infinite; }
+.lp-tile:nth-child(24) .lp-shape { animation: lp-tile-turn 6.8s cubic-bezier(0.22, 1, 0.36, 1) 0.6s infinite; }
+
+/* ── 3. Distraction Dark Band Floating Chaos Pills ── */
+@keyframes lp-pill-float {
+  0%, 100% { transform: translateY(0) rotate(var(--pill-rot, 0deg)); }
+  50% { transform: translateY(-7px) rotate(calc(var(--pill-rot, 0deg) * -0.6)); }
+}
+
+.lp-chaos-pill {
+  transform: rotate(var(--pill-rot, 0deg));
+  animation: lp-pill-float var(--pill-dur, 4.4s) ease-in-out var(--pill-delay, 0s) infinite;
+  transition: transform 220ms cubic-bezier(0.22, 1.25, 0.36, 1), box-shadow 220ms ease;
+}
+
+.lp-chaos-pill:hover {
+  animation-play-state: paused;
+  transform: scale(1.06) rotate(0deg);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.42);
+}
+
+/* ── 4. App Demo Interactive Slots & Pulsing CTA Dock ── */
+@keyframes lp-slot-enter {
+  from { opacity: 0; transform: translateX(-10px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.lp-demo-slot {
+  animation: lp-slot-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--slot-i, 0) * 45ms);
+  transition: background-color 240ms ease, border-color 240ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lp-demo-slot:hover {
+  transform: translateX(3px);
+}
+
+.lp-demo-tab {
+  transition: background-color 180ms ease, color 180ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lp-demo-tab:active {
+  transform: scale(0.95);
+}
+
+@keyframes lp-dock-halo {
+  0%, 100% { box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.55), 0 12px 32px rgba(0, 0, 0, 0.12); }
+  50% { box-shadow: 0 0 0 11px rgba(196, 240, 65, 0.45), 0 16px 38px rgba(0, 0, 0, 0.16); }
+}
+
+.lp-demo-cta-dock {
+  animation: lp-dock-halo 3.2s ease-in-out infinite;
+}
+
+/* ── 5. Orbit Connected Stack (Continuous Orbit + Counter-Rotating Upright Labels) ── */
+@keyframes lp-orbit-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes lp-orbit-counter {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(-360deg); }
+}
+
+@keyframes lp-orbit-radar {
+  0% { transform: scale(1); opacity: 0.55; }
+  100% { transform: scale(1.48); opacity: 0; }
+}
+
+.lp-orbit-track {
+  position: absolute;
+  inset: 0;
+  animation: lp-orbit-spin 34s linear infinite;
+}
+
+.lp-orbit-ring:hover .lp-orbit-track,
+.lp-orbit-ring:hover .lp-orbit-node__label {
+  animation-play-state: paused;
+}
+
+.lp-orbit-node {
+  padding: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+
+.lp-orbit-node__label {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--lp-white);
+  color: var(--lp-black);
+  border: 1px solid var(--lp-hairline);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+  animation: lp-orbit-counter 34s linear infinite;
+  transition: background-color 180ms ease, color 180ms ease, transform 180ms ease;
+}
+
+.lp-orbit-node__label:hover {
+  background: var(--lp-lime);
+  color: #000000;
+  border-color: #000000;
+}
+
+.lp-orbit-hub::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--lp-lime);
+  animation: lp-orbit-radar 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  pointer-events: none;
+}
+
+/* Triage row feedback */
+.lp-triage-row {
+  transition: background-color 220ms ease;
+}
+
+.lp-triage-row:hover {
+  background: rgba(196, 240, 65, 0.08);
+}
+
+.lp-triage-row.is-decided {
+  background: rgba(196, 240, 65, 0.14);
+}
+
+/* ── 6. Bauhaus Feature Matrix Card & SVG Glyph Physics ── */
+.lp-bauhaus-card {
+  transition: transform 280ms cubic-bezier(0.22, 1.25, 0.36, 1), box-shadow 280ms ease;
+}
+
+.lp-bauhaus-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.1);
+}
+
+.lp-bauhaus-card__glyph {
+  transition: transform 420ms cubic-bezier(0.22, 1.3, 0.36, 1);
+  transform-origin: center;
+}
+
+.lp-bauhaus-card:hover .lp-bauhaus-card__glyph--pinwheel {
+  transform: rotate(90deg) scale(1.06);
+}
+
+.lp-bauhaus-card:hover .lp-bauhaus-card__glyph--ring-gap {
+  transform: rotate(135deg) scale(1.05);
+}
+
+.lp-bauhaus-card:hover .lp-bauhaus-card__glyph--rings,
+.lp-bauhaus-card:hover .lp-bauhaus-card__glyph--bars,
+.lp-bauhaus-card:hover .lp-bauhaus-card__glyph--blocks {
+  transform: translateX(6px) scale(1.05);
+}
+
+.lp-bauhaus-card:hover .lp-bauhaus-card__glyph--arch,
+.lp-bauhaus-card:hover .lp-bauhaus-card__glyph--dots {
+  transform: translateY(-5px) scale(1.06);
+}
+
+@keyframes lp-wave-bounce {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(0.55); }
+}
+
+.lp-bauhaus-card:hover .lp-bauhaus-card__glyph--wave rect,
+.lp-bauhaus-card:hover .lp-bauhaus-card__glyph--timeline rect {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: lp-wave-bounce 700ms ease-in-out infinite;
+}
+
+.lp-bauhaus-card:hover .lp-bauhaus-card__glyph--wave rect:nth-of-type(2),
+.lp-bauhaus-card:hover .lp-bauhaus-card__glyph--timeline rect:nth-of-type(2n) {
+  animation-delay: 140ms;
+}
+
+.lp-bauhaus-card:hover .lp-bauhaus-card__glyph--wave rect:nth-of-type(3),
+.lp-bauhaus-card:hover .lp-bauhaus-card__glyph--timeline rect:nth-of-type(3n) {
+  animation-delay: 260ms;
+}
+
+/* ── 7. Smooth FAQ Accordion Expand/Collapse ── */
+.lp-faq-icon {
+  flex-shrink: 0;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lp-faq-item.is-open .lp-faq-icon {
+  transform: rotate(45deg);
+}
+
+.lp-faq-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease;
+}
+
+.lp-faq-item.is-open .lp-faq-panel {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.lp-faq-panel__inner {
+  overflow: hidden;
+}
+
+/* ── 8. Signature Loopsii CTA Physics ── */
+.lp-cta__arrow,
+.lp-cta__pill {
+  transition: background-color 200ms ease, color 200ms ease, transform 200ms cubic-bezier(0.22, 1.25, 0.36, 1);
+}
+
+.lp-cta:hover .lp-cta__arrow {
+  transform: translate(2px, -2px) rotate(12deg);
+}
+
+.lp-cta:hover .lp-cta__pill {
+  transform: translateX(2px);
+}
+
+.lp-cta:active .lp-cta__pill {
+  transform: scale(0.96);
+}
+
+/* ── 9. Reduced Motion Guard ── */
+@media (prefers-reduced-motion: reduce) {
+  .lp-page *,
+  .lp-page *::before,
+  .lp-page *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}

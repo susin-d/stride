@@ -67,7 +67,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--text-primary, #ffffff);
+  background: var(--text-primary);
   animation: whatsapp-pulse 1.8s infinite;
 }
 
@@ -102,7 +102,7 @@
   align-items: flex-start;
   gap: 10px;
   font-size: 0.8125rem;
-  color: var(--text-secondary, #a3a3a3);
+  color: var(--text-secondary);
   line-height: 1.45;
 }
 
@@ -110,9 +110,9 @@
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: var(--bg-tertiary, #262626);
-  border: 1px solid var(--border-color, #3f3f3f);
-  color: var(--text-primary, #ffffff);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -143,7 +143,7 @@
 .whatsapp-phone-pairing-desc {
   margin: 0;
   font-size: 0.8125rem;
-  color: var(--text-secondary, #a3a3a3);
+  color: var(--text-secondary);
   line-height: 1.45;
 }
 
@@ -162,24 +162,24 @@
   flex: 1;
   height: 40px;
   padding: 0 12px;
-  background: var(--bg-primary, #0a0a0a);
-  border: 1px solid var(--border-color, #262626);
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-md, 8px);
-  color: var(--text-primary, #ffffff);
+  color: var(--text-primary);
   font-size: 0.875rem;
   outline: none;
 }
 
 .whatsapp-phone-input:focus {
-  border-color: var(--border-focus, var(--text-primary, #ffffff));
+  border-color: var(--border-focus);
 }
 
 .whatsapp-pairing-card {
   padding: 14px;
-  background: var(--bg-secondary, #171717);
+  background: var(--bg-secondary);
   border-radius: var(--radius-lg, 12px);
   text-align: center;
-  border: 1px solid var(--border-color, #262626);
+  border: 1px solid var(--border-color);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -190,7 +190,7 @@
   font-size: 0.7rem;
   font-weight: var(--font-weight-semibold);
   letter-spacing: 0.08em;
-  color: var(--text-muted, #737373);
+  color: var(--text-muted);
   text-transform: uppercase;
 }
 
@@ -206,13 +206,13 @@
   font-size: 1.4rem;
   font-weight: var(--font-weight-semibold);
   letter-spacing: 0.18em;
-  color: var(--text-primary, #ffffff);
+  color: var(--text-primary);
 }
 
 .whatsapp-pairing-instruction {
   margin: 4px 0 0 0;
   font-size: 0.75rem;
-  color: var(--text-muted, #737373);
+  color: var(--text-muted);
   line-height: 1.4;
 }
 

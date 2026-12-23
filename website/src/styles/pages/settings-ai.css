@@ -115,7 +115,7 @@
 }
 
 .ai-models-key-input-container input::placeholder {
-  color: var(--text-muted, #737373);
+  color: var(--text-muted);
 }
 
 .ai-models-key-toggle {
@@ -214,7 +214,7 @@
 
 .eve-voice-footer .eve-voice-reset:hover {
   background: var(--bg-hover);
-  border-color: var(--border-hover, var(--text-muted));
+  border-color: var(--border-heavy);
 }
 
 .eve-voice-capabilities {
@@ -230,11 +230,11 @@
   gap: 8px;
   font-size: var(--text-base);
   font-weight: var(--font-weight-medium);
-  color: var(--text-muted, #737373);
+  color: var(--text-muted);
 }
 
 .eve-voice-capabilities > span.supported {
-  color: var(--text-primary, #0a0a0a);
+  color: var(--text-primary);
 }
 
 .coding-settings-footer {
@@ -243,7 +243,7 @@
   justify-content: flex-end;
   gap: 16px;
   padding: 16px 22px;
-  background: var(--bg-card, #ffffff);
+  background: var(--bg-card);
   border-top: 1px solid var(--border-color);
   border-bottom-left-radius: calc(var(--radius-xl, 14px) - 1px);
   border-bottom-right-radius: calc(var(--radius-xl, 14px) - 1px);

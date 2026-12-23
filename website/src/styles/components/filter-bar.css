@@ -10,7 +10,8 @@
   padding: var(--space-2xs) var(--space-xs);
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-card);
 }
 
 .filter-bar-search {
@@ -47,11 +48,11 @@
   align-items: center;
   gap: 5px;
   min-height: 34px;
-  padding: 0 11px;
+  padding: 0 12px;
   background: transparent;
   color: var(--text-muted);
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-md, 8px);
+  border-radius: var(--radius-full);
   font: inherit;
   font-size: 11.5px;
   font-weight: var(--font-weight-medium);
@@ -66,15 +67,15 @@
 }
 
 .filter-bar-reset:focus-visible {
-  outline: 2px solid var(--text-primary);
+  outline: 2px solid var(--border-focus);
   outline-offset: 2px;
 }
 
 .filter-bar .primary-button,
 .filter-bar .secondary-button {
   min-height: 34px;
-  padding: 0 12px;
+  padding: 0 14px;
   font-size: var(--text-sm);
   gap: 6px;
-  border-radius: var(--radius-md, 8px);
+  border-radius: var(--radius-full);
 }

@@ -1,5 +1,4 @@
-/* Eve Shell — split from eve.css (Wave D) */
-/* ── Eve AI Page Layout & Subpage Styles (Strict Monochrome) ── */
+/* Eve Shell — Loopsii Tactile Editorial */
 
 .eve-inline-avatar-wrap {
   display: flex;
@@ -33,10 +32,11 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 1rem;
-  background: var(--bg-secondary, #121212);
-  border: 1px solid var(--border-color, #262626);
-  border-radius: var(--radius-lg, 12px);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
   padding: 1.1rem 1.4rem;
+  box-shadow: var(--shadow-card);
 }
 
 .eve-header-info {
@@ -46,7 +46,7 @@
 }
 
 .eve-header-info svg {
-  color: var(--text-primary, #ffffff);
+  color: var(--module-eve);
   flex-shrink: 0;
 }
 
@@ -59,13 +59,13 @@
 .eve-header-info strong {
   font-size: 1rem;
   font-weight: var(--font-weight-semibold);
-  color: var(--text-primary, #ffffff);
+  color: var(--text-primary);
   letter-spacing: -0.01em;
 }
 
 .eve-header-info small {
   font-size: 0.82rem;
-  color: var(--text-secondary, #a3a3a3);
+  color: var(--text-secondary);
 }
 
 .eve-header-actions {
@@ -78,7 +78,7 @@
 /* ── Eve App Layout with Mini-Sidebar ── */
 .eve-app-layout {
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
+  grid-template-columns: 244px minmax(0, 1fr);
   gap: 1.25rem;
   width: 100%;
   align-items: start;
@@ -95,12 +95,13 @@
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  background: var(--bg-secondary, #121212);
-  border: 1px solid var(--border-color, #262626);
-  border-radius: var(--radius-lg, 12px);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
   padding: 0.75rem;
   position: sticky;
   top: 0;
+  box-shadow: var(--shadow-card);
 }
 
 .eve-nav-list {
@@ -126,20 +127,20 @@
   gap: 0.75rem;
   width: 100%;
   padding: 0.75rem 0.85rem;
-  border-radius: var(--radius-md, 8px);
+  border-radius: var(--radius-md);
   background: transparent;
   border: 1px solid transparent;
-  color: var(--text-secondary, #a3a3a3);
+  color: var(--text-secondary);
   cursor: pointer;
   text-align: left;
-  transition: all 0.15s ease;
-  box-shadow: none !important;
+  transition: all var(--transition-fast);
+  box-shadow: none;
 }
 
 .eve-nav-btn svg {
   flex-shrink: 0;
-  color: var(--text-tertiary, #737373);
-  transition: color 0.15s ease;
+  color: var(--text-muted);
+  transition: color var(--transition-fast);
 }
 
 .eve-nav-text {
@@ -152,14 +153,14 @@
 
 .eve-nav-title {
   font-size: 0.85rem;
-  font-weight: var(--font-weight-medium);
-  color: var(--text-primary, #ffffff);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
   white-space: nowrap;
 }
 
 .eve-nav-subtitle {
   font-size: 0.72rem;
-  color: var(--text-tertiary, #737373);
+  color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -177,11 +178,11 @@
   justify-content: center;
   min-width: 20px;
   height: 20px;
-  padding: 0 5px;
+  padding: 0 6px;
   border-radius: var(--radius-full);
-  background: var(--bg-tertiary, #171717);
-  border: 1px solid var(--border-color, #262626);
-  color: var(--text-primary, #ffffff);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
   font-size: 0.7rem;
   font-weight: var(--font-weight-semibold);
 }
@@ -190,7 +191,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--color-primary, #ffffff);
+  background: var(--module-eve);
   box-shadow: 0 0 0 2px var(--bg-card);
   animation: eve-live-pulse 1.4s infinite ease-in-out;
   flex-shrink: 0;
@@ -203,28 +204,29 @@
 }
 
 .eve-nav-btn:hover {
-  background: var(--bg-tertiary, #171717);
-  border-color: var(--border-color, #262626);
-  color: var(--text-primary, #ffffff);
+  background: var(--bg-hover-subtle);
+  border-color: var(--border-color);
+  color: var(--text-primary);
 }
 
 .eve-nav-btn:hover svg {
-  color: var(--text-primary, #ffffff);
+  color: var(--text-primary);
 }
 
 .eve-nav-btn.active {
-  background: var(--bg-tertiary, #171717);
-  border-color: var(--border-color, #3f3f3f);
-  color: var(--text-primary, #ffffff);
+  background: var(--accent-sage-soft);
+  border-color: color-mix(in srgb, var(--accent-sage) 30%, var(--border-color));
+  color: var(--accent-sage-ink);
 }
 
 .eve-nav-btn.active svg {
-  color: var(--text-primary, #ffffff);
+  color: var(--accent-sage-ink);
 }
 
 .eve-nav-btn.active .eve-nav-badge {
-  background: var(--color-primary, #ffffff);
-  color: var(--text-inverse, #000000);
+  background: var(--accent-sage);
+  border-color: var(--accent-sage);
+  color: var(--on-fill);
 }
 
 /* ── Active View Container ── */
@@ -238,4 +240,3 @@
   overflow-y: auto;
   scrollbar-gutter: stable;
 }
-

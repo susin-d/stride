@@ -1,0 +1,103 @@
+/* ==========================================================================
+   STRIDE LANDING — RESPONSIVE LAYOUT RULES (1100px, 900px, 639px)
+   ========================================================================== */
+
+@media (max-width: 1100px) {
+  .lp-orbit-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 340px) minmax(0, 1fr);
+    gap: 16px;
+    padding: 40px 16px;
+  }
+  .lp-orbit-ring { width: min(300px, 34vw); }
+  .lp-orbit-hub { width: 140px; height: 140px; }
+  .lp-chapter { grid-template-columns: minmax(180px, 230px) minmax(0, 1fr); gap: 24px; }
+  .lp-bauhaus-card { padding: 18px; }
+  .lp-bauhaus-card__glyph { width: 76px; height: 76px; }
+}
+
+@media (max-width: 900px) {
+  .lp-dark-frame,
+  .lp-demo-body,
+  .lp-orbit-grid,
+  .lp-chapter,
+  .lp-faq-split { grid-template-columns: 1fr; }
+  .lp-dark-frame { text-align: center; justify-items: center; gap: 28px; }
+  .lp-dark-heading,
+  .lp-dark-heading--right { text-align: center; }
+  .lp-orbit-grid { text-align: center; justify-items: center; gap: 36px; padding: 40px 12px; }
+  .lp-orbit-side,
+  .lp-orbit-side--right { text-align: center; }
+  .lp-orbit-ring { width: min(300px, 72vw); }
+  .lp-chapter { gap: 20px; margin-bottom: 44px; }
+  .lp-chapter__aside { position: static; }
+  .lp-chapter__cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .lp-bauhaus-card { aspect-ratio: 1; padding: 16px; }
+  .lp-bauhaus-card__title { font-size: 18px; }
+  .lp-bauhaus-card__note { font-size: 16px; }
+  .lp-bauhaus-card__glyph { width: 58px; height: 58px; }
+  .lp-faq-split { gap: 28px; }
+}
+
+@media (max-width: 639px) {
+  .lp-dark-band { padding: 64px 0; }
+  .lp-dark-frame { padding: 36px 18px; gap: 24px; }
+  .lp-paren { display: none; }
+  .lp-chaos-pills { width: 100%; }
+  .lp-chaos-pill {
+    white-space: normal;
+    text-align: center;
+    max-width: 100%;
+    font-size: 13px;
+    padding: 9px 16px;
+  }
+
+  .lp-demo-section { padding: 56px 0 72px; }
+  .lp-demo-head { margin-bottom: 28px; }
+  .lp-demo-plate { border-radius: 24px; padding: 12px 12px 52px; }
+  .lp-demo-window { border-radius: 16px; }
+  .lp-demo-topbar { padding: 12px 14px; }
+  .lp-demo-body { padding: 14px; gap: 14px; }
+  .lp-demo-card { padding: 14px; }
+  .lp-demo-slot { grid-template-columns: 50px 1fr; gap: 8px; padding: 9px 10px; font-size: 12.5px; }
+  .lp-demo-tag { display: none; }
+
+  .lp-orbit-section { padding: 72px 0 56px; }
+  .lp-orbit-head { margin-bottom: 36px; }
+  .lp-orbit-ring { width: min(236px, 64vw); }
+  .lp-orbit-hub { width: 112px; height: 112px; }
+  .lp-orbit-hub__pill { font-size: 11.5px; padding: 7px 12px; }
+  .lp-orbit-node--2 { right: -14px; }
+  .lp-orbit-node--3 { right: -14px; }
+  .lp-orbit-node--5 { left: -14px; }
+  .lp-orbit-node--6 { left: -14px; }
+  .lp-orbit-node__label { font-size: 11px; padding: 5px 10px; }
+
+  .lp-triage-wrap { margin-top: 32px; border-radius: 20px; }
+  .lp-triage-head { padding: 12px 14px; font-size: 10.5px; flex-wrap: wrap; gap: 6px; }
+  .lp-triage-row { flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px; }
+
+  .lp-matrix-section { padding: 56px 0; }
+  .lp-matrix-head { margin-bottom: 36px; }
+  .lp-chapter { margin-bottom: 36px; }
+  .lp-chapter__cards { grid-template-columns: 1fr; gap: 12px; }
+  .lp-bauhaus-card {
+    aspect-ratio: auto;
+    min-height: 124px;
+    flex-direction: row;
+    align-items: center;
+    gap: 16px;
+    padding: 18px 20px;
+    border-radius: 18px;
+  }
+  .lp-bauhaus-card__title { font-size: 19px; }
+  .lp-bauhaus-card__note { font-size: 17px; margin-top: 4px; }
+  .lp-bauhaus-card__glyph { width: 64px; height: 64px; }
+
+  .lp-faq-section { padding: 56px 0; }
+  .lp-faq-trigger { padding: 16px 0; font-size: 16.5px; }
+
+  .lp-outro { padding: 48px var(--lp-gut) 24px; }
+  .lp-outro__card { padding: 44px 20px; border-radius: 24px; margin-bottom: 24px; }
+  .lp-footer-bar { grid-template-columns: 1fr; padding: 18px 20px; border-radius: 18px; }
+  .lp-footer-bar__group--right { justify-content: flex-start; }
+}

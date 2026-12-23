@@ -62,5 +62,5 @@ label {
 }
 
 .form-field .form-field-error {
-  color: var(--text-primary);
+  color: var(--color-danger);
 }

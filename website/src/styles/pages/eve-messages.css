@@ -1,22 +1,23 @@
-/* Eve Messages — split from eve.css (Wave D) */
-/* ── Chat Section ── */
+/* Eve Messages — Loopsii Tactile Chat Bubbles */
+
 .eve-chat-section {
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  background: var(--bg-secondary, #121212);
-  border: 1px solid var(--border-color, #262626);
-  border-radius: var(--radius-lg, 12px);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
   padding: 1.25rem;
   flex: 1;
   min-height: 0;
   height: 100%;
+  box-shadow: var(--shadow-card);
 }
 
 .eve-messages-feed {
   display: flex;
   flex-direction: column;
-  gap: 1.4rem;
+  gap: 1.25rem;
   flex: 1 1 0%;
   min-height: 0;
   overflow-y: auto;
@@ -28,12 +29,10 @@
 }
 
 .eve-messages-feed::-webkit-scrollbar-thumb {
-  background: var(--border-color, #262626);
+  background: var(--border-color);
   border-radius: var(--radius-xs);
 }
 
-/* Claude-style: assistant replies are flat full-width text, user replies
-   are compact right-aligned chips. No avatars or sender labels. */
 .eve-chat-bubble {
   display: flex;
   flex-direction: column;
@@ -63,19 +62,20 @@
 }
 
 .eve-chat-bubble.assistant .eve-bubble-text {
-  background: var(--bg-card, #161616);
-  border: 1px solid var(--border-color, #262626);
-  border-radius: 18px 18px 18px 4px;
-  padding: 0.85rem 1.25rem;
-  color: var(--text-primary, #ffffff);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-left: 3px solid var(--accent-sage);
+  border-radius: 18px 18px 18px 6px;
+  padding: 0.85rem 1.2rem;
+  color: var(--text-primary);
   box-shadow: var(--shadow-sm);
 }
 
 .eve-chat-bubble.user .eve-bubble-text {
-  background: var(--bg-tertiary, #171717);
-  border: 1px solid var(--border-color, #262626);
-  color: var(--text-primary, #ffffff);
-  border-radius: 18px 18px 4px 18px;
+  background: var(--accent-sage-soft);
+  border: 1px solid color-mix(in srgb, var(--accent-sage) 28%, var(--border-color));
+  color: var(--text-primary);
+  border-radius: 18px 18px 6px 18px;
   padding: 0.75rem 1.15rem;
   font-weight: var(--font-weight-normal);
   box-shadow: var(--shadow-sm);
@@ -89,12 +89,10 @@
   font-size: 0.925rem;
 }
 
-/* User message attachments sit above the chip, right-aligned */
 .eve-chat-bubble.user .eve-bubble-attachments {
   justify-content: flex-end;
 }
 
-/* Chat Bubble Attachments */
 .eve-bubble-attachments {
   display: flex;
   flex-wrap: wrap;
@@ -107,7 +105,7 @@
   align-items: center;
   gap: 0.45rem;
   padding: 0.35rem 0.6rem 0.35rem 0.45rem;
-  border-radius: var(--radius-xs, 6px);
+  border-radius: var(--radius-sm);
   background: var(--bg-secondary);
   border: 1px solid var(--border-color);
   max-width: 240px;
@@ -129,8 +127,8 @@
   width: 24px;
   height: 24px;
   border-radius: var(--radius-xs);
-  background: var(--bg-tertiary);
-  color: var(--text-primary);
+  background: var(--accent-blue-soft);
+  color: var(--accent-blue-ink);
   flex-shrink: 0;
 }
 
@@ -157,14 +155,14 @@
   line-height: 1.2;
 }
 
-/* Typing Indicator Animation */
+/* Typing Indicator */
 .eve-typing-indicator {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   padding: 0.75rem 1rem;
-  background: var(--bg-tertiary, #171717);
-  border: 1px solid var(--border-color, #262626);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   width: fit-content;
 }
@@ -172,7 +170,7 @@
 .eve-typing-indicator span {
   width: 6px;
   height: 6px;
-  background: var(--text-muted, #737373);
+  background: var(--accent-sage);
   border-radius: 50%;
   animation: eve-typing 1.4s infinite ease-in-out;
 }
@@ -196,12 +194,10 @@
   }
 }
 
-/* Streaming Response States */
 .eve-streaming-text {
   position: relative;
   animation: eve-stream-fade-in 0.22s ease;
 }
-
 
 .eve-streaming-thinking {
   display: block;
@@ -225,7 +221,7 @@
   margin-left: 2px;
   vertical-align: -0.12em;
   border-radius: 1px;
-  background: var(--text-secondary, #a3a3a3);
+  background: var(--accent-sage);
   animation: eve-caret-blink 0.95s steps(1, end) infinite;
 }
 
@@ -265,4 +261,3 @@
     animation: none;
   }
 }
-

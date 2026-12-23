@@ -117,7 +117,7 @@ export function ThemesPage() {
       <div className="themes-section">
         <SectionHeading
           title="1. Appearance Mode"
-          description="Stride ships three monochrome modes — White, Dark, and Void (framed obsidian IDE with dark neumorphism)."
+          description="Choose between Loopsii Paper Light, Drafting Dark, and Void Obsidian IDE."
         />
         <div className="modes-grid">
           {THEME_MODES.map((themeMode) => {

@@ -3,7 +3,7 @@
 .chats-main {
   display: flex;
   flex-direction: column;
-  background: var(--bg-primary, #000000);
+  background: var(--bg-primary);
   height: 100%;
 }
 
@@ -12,8 +12,8 @@
   justify-content: space-between;
   align-items: center;
   padding: 16px 24px;
-  border-bottom: 1px solid var(--border-color, #262626);
-  background: var(--bg-secondary, #0a0a0a);
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-secondary);
 }
 
 .chat-header-info {
@@ -36,7 +36,7 @@
 .chat-header-title {
   font-size: var(--text-lg);
   font-weight: var(--font-weight-medium);
-  color: var(--text-primary, #ffffff);
+  color: var(--text-primary);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -146,8 +146,8 @@
   align-items: center;
   gap: 8px;
   padding: 8px 24px;
-  background: var(--bg-secondary, #0a0a0a);
-  border-top: 1px solid var(--border-color, #262626);
+  background: var(--bg-secondary);
+  border-top: 1px solid var(--border-color);
   overflow-x: auto;
 }
 
@@ -180,15 +180,15 @@
   align-items: center;
   gap: 12px;
   padding: 16px 24px;
-  background: var(--bg-secondary, #0a0a0a);
-  border-top: 1px solid var(--border-color, #262626);
+  background: var(--bg-secondary);
+  border-top: 1px solid var(--border-color);
 }
 
 .composer-input {
   flex: 1;
   padding: 12px 16px;
-  background: var(--bg-tertiary, #171717);
-  border: 1px solid var(--border-color, #262626);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-md, 8px);
   color: var(--text-primary);
   font-size: var(--text-md);
@@ -258,10 +258,10 @@
 }
 
 .chat-send-error {
-  color: var(--text-inverse);
+  color: var(--badge-danger);
   font-size: var(--text-sm);
   padding: var(--space-2xs) var(--space-lg);
-  background: var(--border-heavy);
+  background: var(--badge-danger-bg);
   border-top: 1px solid var(--border-color);
   margin: 0;
 }

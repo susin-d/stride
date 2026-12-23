@@ -95,7 +95,7 @@
   height: 42px;
   border-radius: var(--radius-md, 8px);
   background: var(--color-primary);
-  color: var(--text-inverse, #ffffff);
+  color: var(--on-fill);
   font-size: var(--text-lg);
   font-weight: var(--font-weight-semibold);
   letter-spacing: 0.02em;
@@ -180,9 +180,9 @@
 
 .ws-card-actions button.danger:hover,
 .ws-card-actions button.danger:focus-visible {
-  background: var(--color-danger, #0a0a0a);
-  border-color: var(--color-danger, #0a0a0a);
-  color: #ffffff;
+  background: var(--color-danger);
+  border-color: var(--color-danger);
+  color: var(--on-fill);
 }
 
 .ws-card-actions button:focus-visible {
@@ -201,7 +201,7 @@
   padding: 2px 8px;
   border-radius: var(--radius-full, 999px);
   background: var(--module-workspace, var(--color-primary));
-  color: #ffffff;
+  color: var(--on-fill);
   font-size: var(--text-2xs);
   font-weight: var(--font-weight-semibold);
   letter-spacing: 0.05em;
@@ -249,7 +249,7 @@
 .ws-card-create:hover .ws-card-plus {
   background: var(--color-primary);
   border-color: var(--color-primary);
-  color: var(--text-inverse, #ffffff);
+  color: var(--on-fill);
 }
 
 .ws-card-create .ws-card-name {

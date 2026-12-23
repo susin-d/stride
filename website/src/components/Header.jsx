@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { Bell, Bot, Menu, Search } from 'lucide-react'
+import { Bell, Bot, Menu, Moon, Search, Sun } from 'lucide-react'
 import { clearAuthSession } from '../lib/authApi'
 import { getNotificationPermission, requestNotificationPermission } from '../utils/browserNotifications'
 import { navigationItems } from '../config/navigation'
@@ -11,6 +11,12 @@ import { ProfileMenu } from './header/ProfileMenu'
 // Interaction-only modals — fetched on first open so the search index,
 // Eve modal, and Markdown renderer stay out of the initial shell.
 const AdvancedSearchModal = lazy(() => import('./search/AdvancedSearchModal').then((m) => ({ default: m.AdvancedSearchModal })))
+
+function isDarkOrVoidActive() {
+  if (typeof document === 'undefined') return false
+  const root = document.documentElement
+  return root.classList.contains('dark-theme') || root.classList.contains('void-theme')
+}
 
 export function Header({
   activePage,
@@ -34,6 +40,7 @@ export function Header({
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [permissionStatus, setPermissionStatus] = useState(() => getNotificationPermission())
+  const [isDarkMode, setIsDarkMode] = useState(() => isDarkOrVoidActive())
 
   const handleSignOut = () => {
     setProfileMenuOpen(false)
@@ -64,7 +71,7 @@ export function Header({
   const unreadCount = (notifications || []).filter((n) => n.unread).length
 
   const handleToggleTheme = () => {
-    const nextMode = document.documentElement.classList.contains('dark-theme') ? 'light' : 'dark'
+    const nextMode = isDarkOrVoidActive() ? 'light' : 'dark'
     let currentConfig = {}
     try {
       const saved = localStorage.getItem(CUSTOM_THEME_KEY)
@@ -74,6 +81,7 @@ export function Header({
     }
     const nextState = { ...currentConfig, mode: nextMode }
     applyTheme(nextState)
+    setIsDarkMode(nextMode !== 'light')
     try {
       localStorage.setItem(CUSTOM_THEME_KEY, JSON.stringify(nextState))
     } catch {
@@ -81,6 +89,12 @@ export function Header({
     }
     window.dispatchEvent(new CustomEvent('stride:theme-change', { detail: nextState }))
   }
+
+  useEffect(() => {
+    const syncThemeState = () => setIsDarkMode(isDarkOrVoidActive())
+    window.addEventListener('stride:theme-change', syncThemeState)
+    return () => window.removeEventListener('stride:theme-change', syncThemeState)
+  }, [])
 
   useEffect(() => {
     const handleShortcut = (event) => {
@@ -139,6 +153,15 @@ export function Header({
               <kbd>⌘ K</kbd>
             </button>
           </div>
+          <button
+            type="button"
+            className="header-theme-btn"
+            onClick={handleToggleTheme}
+            aria-label={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+          >
+            {isDarkMode ? <Sun size={17} aria-hidden="true" /> : <Moon size={17} aria-hidden="true" />}
+          </button>
           <button
             className="eve-button"
             type="button"

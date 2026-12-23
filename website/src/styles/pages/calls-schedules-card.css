@@ -1,5 +1,5 @@
-/* Calls Schedules Card — split from calls.css (Wave D) */
-/* Eve Page Voice Call Header Banner */
+/* Calls Schedules Card — Loopsii Tactile Editorial */
+
 .eve-header-banner {
   display: flex;
   align-items: center;
@@ -7,9 +7,10 @@
   gap: 16px;
   padding: 12px 18px;
   margin-bottom: 16px;
-  background: var(--bg-card, #fafafa);
-  border: 1px solid var(--border-color, #e5e5e5);
-  border-radius: var(--radius-md, 10px);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
 }
 
 .eve-header-info {
@@ -25,12 +26,12 @@
 
 .eve-header-info strong {
   font-size: var(--text-md);
-  color: var(--text-primary, #0a0a0a);
+  color: var(--text-primary);
 }
 
 .eve-header-info small {
   font-size: var(--text-sm);
-  color: var(--text-muted, #737373);
+  color: var(--text-muted);
 }
 
 .eve-header-actions {
@@ -53,13 +54,9 @@
   gap: 10px;
   margin: 12px 0;
   padding: 12px;
-  background: var(--bg-tertiary, #f4f4f4);
-  border: 1px solid var(--border-color, #e5e5e5);
-  border-radius: var(--radius-md, 8px);
-}
-
-html.dark-theme .eve-schedule-form {
-  background: var(--bg-secondary, #171717);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
 }
 
 .eve-form-actions {
@@ -82,10 +79,10 @@ html.dark-theme .eve-schedule-form {
   justify-content: space-between;
   gap: 10px;
   padding: 10px 12px;
-  background: var(--bg-card, #ffffff);
-  border: 1px solid var(--border-color, #e5e5e5);
-  border-radius: var(--radius-sm, 6px);
-  transition: opacity 140ms ease;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  transition: opacity var(--transition-fast);
 }
 
 .eve-schedule-item.disabled {
@@ -109,7 +106,7 @@ html.dark-theme .eve-schedule-form {
 .eve-schedule-title {
   font-size: var(--text-base);
   font-weight: var(--font-weight-medium);
-  color: var(--text-primary, #0a0a0a);
+  color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -120,18 +117,18 @@ html.dark-theme .eve-schedule-form {
   align-items: center;
   gap: 4px;
   font-size: var(--text-2xs);
-  font-weight: var(--font-weight-normal);
-  padding: 2px 6px;
-  border-radius: var(--radius-full, 999px);
-  background: var(--bg-tertiary, #e5e5e5);
-  color: var(--text-muted, #737373);
+  font-weight: var(--font-weight-semibold);
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: var(--accent-sage-soft);
+  color: var(--accent-sage-ink);
   text-transform: capitalize;
 }
 
 .eve-schedule-prompt {
   margin: 0;
   font-size: var(--text-sm);
-  color: var(--text-muted, #737373);
+  color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -142,7 +139,7 @@ html.dark-theme .eve-schedule-form {
   align-items: center;
   gap: 4px;
   font-size: var(--text-xs);
-  color: var(--text-tertiary, #a3a3a3);
+  color: var(--text-muted);
 }
 
 .eve-schedule-actions {

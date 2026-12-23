@@ -81,7 +81,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 6px 8px;
-  background: var(--bg-primary, #0a0a0a);
+  background: var(--bg-primary);
   border-radius: var(--radius-sm);
   margin-bottom: 2px;
 }
@@ -98,7 +98,7 @@
 
 .whatsapp-context-react-btn:hover {
   transform: scale(1.25);
-  background: var(--bg-hover, #262626);
+  background: var(--bg-hover);
 }
 
 .whatsapp-context-item {
@@ -153,7 +153,7 @@
   gap: 8px;
   padding: 6px 8px;
   background: rgba(0, 0, 0, 0.2);
-  border-left: 3px solid var(--text-primary, #ffffff);
+  border-left: 3px solid var(--text-primary);
   border-radius: var(--radius-sm);
   margin-bottom: 6px;
   font-size: 0.78rem;
@@ -163,7 +163,7 @@
 
 .whatsapp-message-wrapper.outgoing .whatsapp-quoted-preview {
   background: rgba(0, 0, 0, 0.08);
-  border-left-color: var(--bg-primary, #000000);
+  border-left-color: var(--bg-primary);
 }
 
 .whatsapp-quoted-body {
@@ -239,9 +239,9 @@
   align-items: center;
   justify-content: space-between;
   padding: 8px 16px;
-  background: var(--bg-secondary, #171717);
-  border-top: 1px solid var(--border-color, #262626);
-  border-left: 4px solid var(--text-primary, #ffffff);
+  background: var(--bg-secondary);
+  border-top: 1px solid var(--border-color);
+  border-left: 4px solid var(--text-primary);
 }
 
 .whatsapp-replying-content {
@@ -252,13 +252,13 @@
 .whatsapp-replying-title {
   font-size: 0.75rem;
   font-weight: var(--font-weight-medium);
-  color: var(--text-primary, #ffffff);
+  color: var(--text-primary);
   display: block;
 }
 
 .whatsapp-replying-text {
   font-size: 0.8rem;
-  color: var(--text-secondary, #a3a3a3);
+  color: var(--text-secondary);
   margin: 0;
   white-space: nowrap;
   overflow: hidden;
@@ -272,7 +272,7 @@
   gap: 5px;
   font-size: 0.75rem;
   font-style: italic;
-  color: var(--text-muted, #737373);
+  color: var(--text-muted);
   margin-bottom: 5px;
   user-select: none;
 }
@@ -337,7 +337,7 @@
   background: rgba(0, 0, 0, 0.2);
   border-radius: var(--radius-md);
   font-size: 0.8125rem;
-  color: var(--text-secondary, #a3a3a3);
+  color: var(--text-secondary);
 }
 
 .whatsapp-media-preview-container.is-sticker {
@@ -361,6 +361,6 @@
 }
 
 .whatsapp-message-wrapper.incoming .whatsapp-sender-name {
-  color: var(--text-primary, #ffffff);
+  color: var(--text-primary);
 }
 

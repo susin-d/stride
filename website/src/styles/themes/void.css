@@ -59,8 +59,8 @@ html.void-theme {
   --badge-warning-bg: rgba(245, 158, 11, 0.14);
   --badge-danger: #f87171;
   --badge-danger-bg: rgba(239, 68, 68, 0.15);
-  --badge-purple: #a78bfa;
-  --badge-purple-bg: rgba(139, 92, 246, 0.15);
+  --badge-purple: #60a5fa;
+  --badge-purple-bg: rgba(96, 165, 250, 0.15);
 
   /* Module accents */
   --module-work: #e2e2e2;

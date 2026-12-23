@@ -1,0 +1,310 @@
+/* Scheduler Side Panels (Triage Inbox, Task Queue & Modals) — Loopsii Tactile Editorial */
+
+.sched-rail-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.sched-triage,
+.sched-queue {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding: var(--space-sm);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.sched-triage {
+  border-top: 3px solid var(--accent-orange);
+}
+
+.sched-queue {
+  border-top: 3px solid var(--accent-lime);
+}
+
+.sched-triage-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--space-xs);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.sched-triage-item:hover {
+  border-color: var(--border-heavy);
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-1px);
+}
+
+.sched-triage-item strong {
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+}
+
+.sched-triage-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-2xs);
+  color: var(--text-muted);
+}
+
+.sched-triage-conf {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-weight: var(--font-weight-semibold);
+  color: var(--accent-sage-ink);
+  background: var(--accent-sage-soft);
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+}
+
+.sched-triage-src {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.sched-triage-conflict {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--badge-danger-bg);
+  font-size: var(--text-xs);
+  color: var(--badge-danger);
+}
+
+.sched-triage-actions {
+  display: flex;
+  gap: 6px;
+  padding-top: 2px;
+}
+
+.sched-queue-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  padding-bottom: var(--space-2xs);
+  border-bottom: 1px solid var(--border-light);
+}
+
+.sched-queue-head h2 {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+}
+
+.sched-queue-head p {
+  margin: 2px 0 0;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.sched-quick-task {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
+
+.sched-quick-task-meta {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  gap: 6px;
+}
+
+.sched-queue-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  max-height: 520px;
+  overflow-y: auto;
+}
+
+.sched-queue-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2xs);
+  padding: var(--space-xs);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.sched-queue-item:hover {
+  border-color: var(--border-heavy);
+  background: var(--bg-card-hover);
+}
+
+.sched-queue-check {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-xs);
+  border: 1.5px solid var(--border-heavy);
+  background: var(--bg-card);
+  cursor: pointer;
+  color: var(--text-primary);
+  transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.sched-queue-check:hover {
+  border-color: var(--accent-lime);
+  background: var(--accent-lime-soft);
+}
+
+.sched-queue-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.sched-queue-copy strong {
+  display: block;
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+}
+
+.sched-queue-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: var(--text-2xs);
+  color: var(--text-muted);
+}
+
+.sched-pill {
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-weight: var(--font-weight-semibold);
+  text-transform: uppercase;
+}
+
+.sched-pill.is-slotted {
+  background: var(--accent-lime-soft);
+  color: var(--accent-lime-ink);
+  border-color: color-mix(in srgb, var(--accent-lime) 32%, transparent);
+}
+
+.sched-slot-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--accent-blue-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.sched-modal-form,
+.sched-preview-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.sched-modal-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-xs);
+}
+
+.sched-checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.sched-modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  margin-top: var(--space-2xs);
+}
+
+.sched-modal-actions-right {
+  display: flex;
+  gap: var(--space-2xs);
+  margin-left: auto;
+}
+
+.sched-preview-summary {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.sched-preview-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.sched-preview-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  padding: var(--space-xs);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.sched-preview-item strong {
+  display: block;
+  font-size: var(--text-sm);
+}
+
+.sched-preview-item small {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.sched-preview-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--accent-blue-ink);
+  white-space: nowrap;
+}
+
+@media (max-width: 1024px) {
+  .sched-layout {
+    grid-template-columns: 1fr;
+  }
+}

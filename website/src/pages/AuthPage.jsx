@@ -195,7 +195,7 @@ export function AuthPage({ mode, onNavigate, onAuthenticate, resetToken }) {
             {resetting
               ? 'Ready to log in?'
               : signup ? 'Already have an account?' : 'New to Stride?'}
-            <button onClick={() => onNavigate(resetting ? '/login' : signup ? '/login' : '/signup')}>
+            <button type="button" onClick={() => onNavigate(resetting ? '/login' : signup ? '/login' : '/signup')}>
               {resetting ? 'Log in' : signup ? 'Log in' : 'Create an account'}
             </button>
           </p>

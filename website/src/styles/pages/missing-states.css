@@ -1,4 +1,5 @@
-/* Styles for page states and controls introduced after the original page sheets. */
+/* Page States & Controls — Loopsii Tactile Editorial */
+@import './missing-integrations.css';
 
 .page-heading {
   display: flex;
@@ -56,10 +57,10 @@
 .workspace-connection-error,
 .delete-account-modal-error {
   padding: 10px 12px;
-  border: 1px solid var(--border-heavy);
+  border: 1px solid color-mix(in srgb, var(--color-danger) 32%, transparent);
   border-radius: var(--radius-md);
-  background: var(--bg-hover);
-  color: var(--text-primary);
+  background: var(--badge-danger-bg);
+  color: var(--badge-danger);
   font-size: var(--text-2xs);
   line-height: 1.45;
 }
@@ -120,7 +121,7 @@
 
 .auth-error {
   margin: 0;
-  color: var(--text-primary);
+  color: var(--badge-danger);
   font-size: var(--text-2xs);
 }
 
@@ -145,7 +146,7 @@
   place-items: center;
   border-radius: var(--radius-md);
   background: var(--color-primary);
-  color: var(--text-inverse);
+  color: var(--on-fill);
   font-weight: var(--font-weight-bold);
 }
 
@@ -183,7 +184,7 @@
   flex: 0 0 34px;
   place-items: center;
   border-radius: var(--radius-md);
-  background: var(--bg-tertiary);
+  background: var(--bg-secondary);
   color: var(--text-primary);
   font-size: var(--text-2xs);
   font-weight: var(--font-weight-bold);
@@ -218,219 +219,4 @@
 
 .stats-wide-card {
   grid-column: 1 / -1;
-}
-
-.google-calendar-settings-body,
-.github-settings-copy {
-  padding: 20px 22px;
-}
-
-.google-calendar-settings-body {
-  display: grid;
-  gap: 20px;
-}
-
-.google-calendar-account-list {
-  overflow: hidden;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  background: var(--bg-card);
-}
-
-.google-calendar-account {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-width: 0;
-  padding: 16px;
-  border-top: 1px solid var(--border-color);
-}
-
-.google-calendar-account:first-child {
-  border-top: 0;
-}
-
-.google-calendar-account > div {
-  overflow: hidden;
-}
-
-.google-calendar-account strong,
-.google-calendar-account small {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.google-calendar-account > div,
-.hackathon-source-row > div {
-  min-width: 0;
-  flex: 1;
-}
-
-.google-calendar-avatar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  flex: 0 0 auto;
-  overflow: hidden;
-  border-radius: 50%;
-  background: var(--color-primary);
-  color: var(--text-inverse);
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-semibold);
-}
-
-.google-calendar-avatar svg {
-  display: block;
-  margin: auto;
-}
-
-.google-calendar-avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.google-calendar-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin-top: 7px;
-}
-
-.google-calendar-chips span {
-  display: inline-flex;
-  align-items: center;
-  min-width: 0;
-  max-width: 220px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  padding: 4px 7px;
-  border-radius: var(--radius-full);
-  background: var(--bg-tertiary);
-  color: var(--text-secondary);
-  font-size: var(--text-2xs);
-}
-
-.google-calendar-remove,
-.google-calendar-refresh {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 8px 10px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-card);
-  color: var(--text-primary);
-  font: inherit;
-  font-size: var(--text-2xs);
-  font-weight: var(--font-weight-bold);
-}
-
-.google-calendar-empty,
-.github-settings-copy p,
-.hackathon-source-message {
-  color: var(--text-secondary);
-  font-size: var(--text-2xs);
-  line-height: 1.55;
-}
-
-.google-calendar-refresh {
-  justify-self: start;
-}
-
-@media (max-width: 560px) {
-  .google-calendar-settings-body,
-  .github-settings-copy {
-    padding: 16px;
-  }
-
-  .google-calendar-account {
-    align-items: flex-start;
-    gap: 10px;
-    padding: 14px;
-  }
-
-  .google-calendar-remove {
-    margin-left: auto;
-  }
-
-  .google-calendar-chips span {
-    max-width: 170px;
-  }
-}
-
-.delete-account-modal-icon {
-  display: grid;
-  width: 44px;
-  height: 44px;
-  margin-bottom: 14px;
-  place-items: center;
-  border-radius: var(--radius-lg);
-  background: var(--bg-tertiary);
-  color: var(--text-primary);
-}
-
-.delete-account-modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 18px;
-}
-
-.profile-page-content {
-  max-width: 760px;
-}
-
-.empty-action button,
-.empty-action a {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  padding: 9px 12px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-card);
-  color: var(--text-primary);
-  font: inherit;
-  font-size: var(--text-2xs);
-  font-weight: var(--font-weight-bold);
-  text-decoration: none;
-}
-
-.empty-action {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 18px;
-}
-
-.backdrop {
-  position: fixed;
-  z-index: 39;
-  inset: 0;
-  display: none;
-  border: 0;
-  background: var(--bg-backdrop);
-}
-
-@media (max-width: 760px) {
-  .page-heading {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .document-form-row {
-    grid-template-columns: 1fr;
-  }
-
-  .backdrop {
-    display: block;
-  }
 }

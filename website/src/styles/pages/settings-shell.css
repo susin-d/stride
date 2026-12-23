@@ -198,7 +198,7 @@
 
 .workspace-settings-header button.workspace-connected:hover {
   background: var(--bg-hover);
-  border-color: var(--border-hover, var(--text-muted));
+  border-color: var(--border-heavy);
 }
 
 .workspace-connection-error {

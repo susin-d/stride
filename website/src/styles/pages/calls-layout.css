@@ -9,8 +9,8 @@
 
 .calls-dialer-card,
 .calls-recent-card {
-  background: var(--bg-card, #fafafa);
-  border: 1px solid var(--border-color, #e5e5e5);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-lg, 12px);
   padding: var(--layout-card-padding, 20px);
   box-shadow: var(--shadow-surface);
@@ -21,13 +21,13 @@
   margin: 0;
   font-size: var(--text-lg);
   font-weight: var(--font-weight-medium);
-  color: var(--text-primary, #0a0a0a);
+  color: var(--text-primary);
 }
 
 .calls-dialer-header p {
   margin: 4px 0 0;
   font-size: var(--text-base);
-  color: var(--text-muted, #737373);
+  color: var(--text-muted);
 }
 
 .calls-mode-toggle {
@@ -36,7 +36,7 @@
   gap: 8px;
   margin: 18px 0 16px;
   padding: 4px;
-  background: var(--bg-tertiary, #e5e5e5);
+  background: var(--bg-tertiary);
   border-radius: var(--radius-md, 9px);
 }
 
@@ -46,7 +46,7 @@
   gap: 8px;
   margin-bottom: 12px;
   padding: 4px;
-  background: var(--bg-tertiary, #e5e5e5);
+  background: var(--bg-tertiary);
   border-radius: var(--radius-md, 9px);
 }
 
@@ -59,7 +59,7 @@
   border: 0;
   border-radius: var(--radius-sm, 6px);
   background: transparent;
-  color: var(--text-muted, #737373);
+  color: var(--text-muted);
   font: inherit;
   font-size: var(--text-base);
   font-weight: var(--font-weight-normal);
@@ -70,8 +70,8 @@
 }
 
 .calls-mode-option.active {
-  background: var(--color-primary, #171717);
-  color: var(--text-inverse, #f4f4f4);
+  background: var(--color-primary);
+  color: var(--text-inverse);
 }
 
 .calls-dialer-form {
@@ -85,22 +85,22 @@
   font-weight: var(--font-weight-medium);
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--text-tertiary, #737373);
+  color: var(--text-muted);
 }
 
 .calls-dialer-form input {
   width: 100%;
   padding: 11px 12px;
-  background: var(--bg-tertiary, #e5e5e5);
-  border: 1px solid var(--border-color, #e5e5e5);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-sm, 6px);
-  color: var(--text-primary, #0a0a0a);
+  color: var(--text-primary);
   font: inherit;
   font-size: var(--text-md);
 }
 
 .calls-dialer-form input:focus-visible {
-  outline: 2px solid var(--border-focus, #737373);
+  outline: 2px solid var(--border-focus);
   outline-offset: 1px;
 }
 
@@ -128,9 +128,9 @@
   padding: 10px 12px;
   margin-bottom: 12px;
   font-size: var(--text-base);
-  color: var(--text-primary, #0a0a0a);
-  background: var(--bg-tertiary, #e5e5e5);
-  border: 1px solid var(--border-color, #e5e5e5);
+  color: var(--text-primary);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-sm, 6px);
 }
 
@@ -141,7 +141,7 @@
   justify-content: center;
   gap: 10px;
   padding: 40px 16px;
-  color: var(--text-muted, #737373);
+  color: var(--text-muted);
   text-align: center;
   font-size: var(--text-md);
 }
@@ -159,7 +159,7 @@
   align-items: center;
   gap: 12px;
   padding: 12px 4px;
-  border-bottom: 1px solid var(--border-color, #e5e5e5);
+  border-bottom: 1px solid var(--border-color);
 }
 
 .calls-recent-item:last-child {
@@ -174,8 +174,8 @@
   width: 42px;
   height: 42px;
   border-radius: 50%;
-  background: var(--color-primary-light, #e5e5e5);
-  color: var(--text-primary, #0a0a0a);
+  background: var(--color-primary-light);
+  color: var(--text-primary);
   font-size: var(--text-md);
   font-weight: var(--font-weight-medium);
 }
@@ -191,7 +191,7 @@
 .calls-recent-name {
   font-size: var(--text-md);
   font-weight: var(--font-weight-normal);
-  color: var(--text-primary, #0a0a0a);
+  color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -202,16 +202,16 @@
   align-items: center;
   gap: 6px;
   font-size: var(--text-sm);
-  color: var(--text-muted, #737373);
+  color: var(--text-muted);
   white-space: nowrap;
 }
 
 .calls-recent-direction {
-  color: var(--text-muted, #737373);
+  color: var(--text-muted);
 }
 
 .calls-recent-direction.incoming {
-  color: var(--text-primary, #0a0a0a);
+  color: var(--text-primary);
   font-weight: var(--font-weight-normal);
 }
 

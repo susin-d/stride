@@ -72,6 +72,16 @@ body::before {
   background: var(--bg-primary);
 }
 
+/* Drafting grid-paper backdrop — scoped strictly away from raw body,
+   .avatar-overlay-root, and html.void-theme (ADR 0088). */
+html:not(.void-theme) .app-shell,
+html:not(.void-theme) .public-page,
+html:not(.void-theme) .auth-cinematic {
+  background-color: var(--bg-canvas, var(--bg-primary));
+  background-image: var(--canvas-grid-bg);
+  background-size: var(--grid-size) var(--grid-size);
+}
+
 .primary-button, .secondary-button, .auth-button, .danger-button,
 .card, .profile-card, .workspace-settings-card, .coding-settings-card,
 .hackathon-source-settings, .project-overview-card {
@@ -81,7 +91,7 @@ body::before {
 @media (prefers-reduced-motion: no-preference) {
   .card, .profile-card, .workspace-settings-card, .coding-settings-card,
   .hackathon-source-settings, .project-overview-card {
-    transition: box-shadow var(--transition-normal), border-color var(--transition-normal);
+    transition: box-shadow var(--transition-normal), border-color var(--transition-normal), transform var(--transition-normal);
   }
   .card:hover, .profile-card:hover, .workspace-settings-card:hover, .coding-settings-card:hover,
   .hackathon-source-settings:hover, .project-overview-card:hover {

@@ -1,92 +1,97 @@
-/* Stride White — the only light theme (monochrome, ADR 0057).
-   Every hue is retired: identity is carried by tone, weight, and iconography
-   on a neutral ladder from ink-950 (strongest) to ink-50 (surface).
-   Dark-mode counterparts live in styles/themes/dark.css. */
+/* Stride Light — Loopsii Architectural Paper (ADR 0088).
+   Warm studio grey canvas (#F0F0F0) with 34px pink-red blueprint grid,
+   pure white cards (#FFFFFF), stark black ink (#000000), and Bauhaus color plates
+   (#C4F041 lime, #FA8E66 coral, #BCE6FA sky, #AAC2AA sage, #F3BD77 apricot). */
 :root {
-  /* Colors - White Theme */
-  --bg-primary: #ffffff;
-  --bg-secondary: #f6f6f6;
-  --bg-tertiary: #ededed;
-  --bg-card: #ffffff;
-  --bg-card-hover: #f7f7f7;
-  --bg-hover: #ededed;
-  --bg-hover-subtle: #f3f3f3;
-  --bg-overlay: rgba(255, 255, 255, 0.94);
-  --bg-backdrop: rgba(0, 0, 0, 0.32);
+  /* Surfaces & Ink */
+  --bg-canvas: #F0F0F0;
+  --bg-primary: #F0F0F0;
+  --bg-secondary: #E6E6E4;
+  --bg-tertiary: #DCDCD8;
+  --bg-card: #FFFFFF;
+  --bg-card-hover: #FAFAFA;
+  --bg-hover: #E7E7E5;
+  --bg-hover-subtle: #EDEDEB;
+  --bg-overlay: rgba(255, 255, 255, 0.96);
+  --bg-backdrop: rgba(0, 0, 0, 0.36);
 
-  --text-primary: #0a0a0a;
-  --text-secondary: #525252;
-  --text-muted: #737373;
-  --text-disabled: #a3a3a3;
-  --text-inverse: #fafafa;
+  --text-primary: #000000;
+  --text-secondary: #3F3F3D;
+  --text-muted: #5C5C58;
+  --text-disabled: #8C8C87;
+  --text-inverse: #FFFFFF;
+  --on-fill: #FFFFFF;
 
-  /* Primary action fill — near-black ink on white */
-  --color-primary: #171717;
-  --color-primary-hover: #000000;
-  --color-primary-light: #f0f0f0;
+  /* Primary action fill — stark black pill, lime hover */
+  --color-primary: #000000;
+  --color-primary-hover: #222220;
+  --color-primary-light: #E8E8E6;
 
-  /* Borders carry the hierarchy that hue used to: ≥3:1 for control outlines */
-  --border-color: #dcdcdc;
-  --border-light: #ececec;
-  --border-heavy: #8f8f8f;
-  --border-focus: #171717;
+  /* Structural borders */
+  --border-color: rgba(0, 0, 0, 0.14);
+  --border-light: rgba(0, 0, 0, 0.08);
+  --border-heavy: rgba(0, 0, 0, 0.34);
+  --border-focus: #000000;
 
-  --scrollbar-track: #f5f5f5;
-  --scrollbar-thumb: #d4d4d4;
-  --scrollbar-thumb-hover: #737373;
+  --scrollbar-track: #E8E8E6;
+  --scrollbar-thumb: #C5C5C0;
+  --scrollbar-thumb-hover: #737370;
 
-  /* Status tones — one neutral ladder, strongest emphasis darkest.
-     Severity is read from fill weight + icon, never from hue. */
-  --color-accent: #404040;
-  --color-accent-light: #f2f2f2;
-  --color-success: #525252;
-  --color-success-light: #f4f4f4;
-  --color-warning: #5c5c5c;
-  --color-warning-light: #f5f5f5;
-  --color-danger: #0a0a0a;
-  --color-danger-light: #ebebeb;
-  --color-purple: #404040;
-  --color-purple-light: #f2f2f2;
+  /* Semantic & Zero-Violet Remapping */
+  --color-accent: #000000;
+  --color-accent-light: #F2FCD0;
+  --color-success: #3E5D28;
+  --color-success-light: #E8F5DF;
+  --color-warning: #B84218;
+  --color-warning-light: #FFF0E8;
+  --color-danger: #DC2626;
+  --color-danger-light: #FEF2F2;
+  --color-purple: #B84218;
+  --color-purple-light: #FFF0E8;
 
-  /* Status badge semantic colors — readable hues on light surfaces */
-  --badge-success: #15803d;
-  --badge-success-bg: #dcfce7;
-  --badge-warning: #b45309;
-  --badge-warning-bg: #fef3c7;
-  --badge-danger: #b91c1c;
-  --badge-danger-bg: #fee2e2;
-  --badge-purple: #6d28d9;
-  --badge-purple-bg: #ede9fe;
+  /* Status badge semantic colors (zero violet) */
+  --badge-success: #2C4600;
+  --badge-success-bg: #E0F661;
+  --badge-warning: #9A3412;
+  --badge-warning-bg: #FDE5D6;
+  --badge-danger: #B91C1C;
+  --badge-danger-bg: #FEE2E2;
+  --badge-purple: #154B75;
+  --badge-purple-bg: #BCE6FA;
 
-  /* Domain & Module Accents — tone-only grouping on the same neutral ladder */
-  --module-work: #262626;
-  --module-work-light: #f0f0f0;
-  --module-workspace: #3f3f3f;
-  --module-workspace-light: #f2f2f2;
-  --module-todo: #3f3f3f;
-  --module-todo-light: #f2f2f2;
-  --module-projects: #262626;
-  --module-projects-light: #f0f0f0;
-  --module-documents: #3f3f3f;
-  --module-documents-light: #f2f2f2;
-  --module-studio: #525252;
-  --module-studio-light: #f4f4f4;
-  --module-eve: #525252;
-  --module-eve-light: #f4f4f4;
-  --module-growth: #3f3f3f;
-  --module-growth-light: #f2f2f2;
-  --module-comm: #525252;
-  --module-comm-light: #f4f4f4;
-  --module-whatsapp: #3f3f3f;
-  --module-whatsapp-light: #f2f2f2;
-  --module-mail: #3f3f3f;
-  --module-mail-light: #f2f2f2;
-  --module-calendar: #525252;
-  --module-calendar-light: #f4f4f4;
-  --module-calls: #525252;
-  --module-calls-light: #f4f4f4;
-  --module-chats: #262626;
-  --module-chats-light: #f0f0f0;
-  --module-account: #737373;
-  --module-account-light: #f5f5f5;
+  /* Chromatic Module Accents (Loopsii Bauhaus family) */
+  --module-home: #FA8E66;
+  --module-home-light: #FFF0E8;
+  --module-work: #1D4ED8;
+  --module-work-light: #E3F4FD;
+  --module-workspace: #1D4ED8;
+  --module-workspace-light: #E3F4FD;
+  --module-projects: #1D4ED8;
+  --module-projects-light: #E3F4FD;
+  --module-documents: #0369A1;
+  --module-documents-light: #BCE6FA;
+  --module-todo: #3E5D28;
+  --module-todo-light: #E0F661;
+  --module-growth: #B84218;
+  --module-growth-light: #FFF0E8;
+  --module-studio: #B84218;
+  --module-studio-light: #FFF0E8;
+  --module-eve: #2B452B;
+  --module-eve-light: #E5EFE5;
+  --module-comm: #1D4ED8;
+  --module-comm-light: #E3F4FD;
+  --module-whatsapp: #15803D;
+  --module-whatsapp-light: #DCFCE7;
+  --module-mail: #C2410C;
+  --module-mail-light: #FFF0E8;
+  --module-calendar: #2B452B;
+  --module-calendar-light: #E5EFE5;
+  --module-calls: #0369A1;
+  --module-calls-light: #BCE6FA;
+  --module-chats: #1D4ED8;
+  --module-chats-light: #E3F4FD;
+  --module-contacts: #2B452B;
+  --module-contacts-light: #E5EFE5;
+  --module-account: #444440;
+  --module-account-light: #E8E8E6;
 }

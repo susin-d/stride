@@ -41,26 +41,32 @@
   font-size: var(--text-xs);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-full);
-  padding: 4px 8px;
+  padding: 5px 10px;
   background: var(--bg-card);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
 }
+.appearance-pill-btn:hover:not(:disabled) { background: var(--bg-hover); border-color: var(--border-heavy); }
 .appearance-pill-btn:disabled { opacity: 0.5; cursor: default; }
 .appearance-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .appearance-primary-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--color-primary);
   border-radius: var(--radius-full);
   padding: 8px 14px;
-  background: var(--bg-card);
-  font-weight: var(--font-weight-medium);
+  background: var(--color-primary);
+  color: var(--on-fill);
+  font-weight: var(--font-weight-semibold);
   font-size: var(--text-sm);
   cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: background var(--transition-fast), transform var(--transition-fast);
 }
+.appearance-primary-btn:hover:not(:disabled) { background: var(--color-primary-hover); border-color: var(--color-primary-hover); transform: translateY(-1px); }
 .appearance-primary-btn:disabled { opacity: 0.6; cursor: default; }
 .appearance-history { display: grid; gap: 6px; max-height: 280px; overflow: auto; margin: var(--space-sm) var(--space-md) var(--space-md); padding-right: 4px; }

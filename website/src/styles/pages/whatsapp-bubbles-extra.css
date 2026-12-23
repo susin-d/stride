@@ -25,8 +25,8 @@
   align-items: center;
   gap: 5px;
   font-size: 0.8125rem;
-  background: var(--bg-secondary, #171717);
-  border: 1px solid var(--border-color, #3f3f3f);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
   padding: 2px 8px;
   border-radius: var(--radius-lg);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
@@ -46,15 +46,15 @@
 .whatsapp-reaction-count {
   font-size: 0.75rem;
   font-weight: var(--font-weight-semibold);
-  color: var(--text-secondary, #a3a3a3);
+  color: var(--text-secondary);
 }
 
 /* WhatsApp Reaction Breakdown Popup Modal */
 .whatsapp-reaction-modal {
   width: 100%;
   max-width: 420px;
-  background: var(--bg-secondary, #121212);
-  border: 1px solid var(--border-color, #262626);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-lg, 12px);
   overflow: hidden;
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75);
@@ -66,8 +66,8 @@
   align-items: center;
   justify-content: space-between;
   padding: 10px 14px;
-  border-bottom: 1px solid var(--border-color, #262626);
-  background: var(--bg-primary, #0a0a0a);
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-primary);
 }
 
 .whatsapp-reaction-modal-tabs {
@@ -80,7 +80,7 @@
 .whatsapp-reaction-tab {
   font-size: 0.8125rem;
   font-weight: var(--font-weight-medium);
-  color: var(--text-secondary, #a3a3a3);
+  color: var(--text-secondary);
   padding: 5px 12px;
   border-radius: var(--radius-full);
   border: 1px solid transparent;
@@ -95,14 +95,14 @@
 }
 
 .whatsapp-reaction-tab:hover {
-  background: var(--bg-hover, #262626);
-  color: var(--text-primary, #ffffff);
+  background: var(--bg-hover);
+  color: var(--text-primary);
 }
 
 .whatsapp-reaction-tab.active {
-  background: var(--bg-hover, #262626);
-  border-color: var(--border-color, #3f3f3f);
-  color: var(--text-primary, #ffffff);
+  background: var(--bg-hover);
+  border-color: var(--border-color);
+  color: var(--text-primary);
 }
 
 .whatsapp-reaction-modal-list {
@@ -124,7 +124,7 @@
 }
 
 .whatsapp-reaction-user-row:hover {
-  background: var(--bg-hover, #171717);
+  background: var(--bg-hover);
 }
 
 .whatsapp-avatar.small {
@@ -139,7 +139,7 @@
   flex: 1;
   font-size: 0.875rem;
   font-weight: var(--font-weight-normal);
-  color: var(--text-primary, #ffffff);
+  color: var(--text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -149,7 +149,7 @@
 
 .whatsapp-reaction-person-title {
   font-weight: var(--font-weight-normal);
-  color: var(--text-primary, #ffffff);
+  color: var(--text-primary);
 }
 
 .whatsapp-reaction-emoji-badge {
@@ -166,15 +166,15 @@
   align-items: center;
   gap: 8px;
   padding: 8px 16px;
-  background: var(--bg-secondary, #171717);
-  border-bottom: 1px solid var(--border-color, #262626);
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-color);
 }
 
 .whatsapp-inchat-search-bar input {
   flex: 1;
   background: transparent;
   border: none;
-  color: var(--text-primary, #ffffff);
+  color: var(--text-primary);
   font-size: 0.85rem;
   outline: none;
 }
@@ -185,8 +185,8 @@
   top: 70px;
   left: 50%;
   transform: translateX(-50%);
-  background: var(--text-primary, #ffffff);
-  color: var(--bg-primary, #000000);
+  background: var(--text-primary);
+  color: var(--bg-primary);
   font-size: 0.8rem;
   font-weight: var(--font-weight-medium);
   padding: 6px 16px;
@@ -199,8 +199,8 @@
 /* Emoji Tray */
 .whatsapp-emoji-tray {
   padding: 8px 16px;
-  background: var(--bg-secondary, #121212);
-  border-top: 1px solid var(--border-color, #262626);
+  background: var(--bg-secondary);
+  border-top: 1px solid var(--border-color);
   display: flex;
   gap: 10px;
   overflow-x: auto;
@@ -216,7 +216,7 @@
 }
 
 .whatsapp-emoji-btn:hover {
-  background: var(--bg-hover, #262626);
+  background: var(--bg-hover);
 }
 
 .whatsapp-icon-btn.small {
@@ -239,8 +239,8 @@
 .whatsapp-info-modal {
   width: 400px;
   max-width: 90vw;
-  background: var(--bg-secondary, #121212);
-  border: 1px solid var(--border-color, #262626);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-lg, 12px);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.8);
   overflow: hidden;
@@ -251,14 +251,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid var(--border-color, #262626);
+  border-bottom: 1px solid var(--border-color);
 }
 
 .whatsapp-info-modal-header h3 {
   margin: 0;
   font-size: 1rem;
   font-weight: var(--font-weight-medium);
-  color: var(--text-primary, #ffffff);
+  color: var(--text-primary);
 }
 
 .whatsapp-info-modal-body {
@@ -276,12 +276,12 @@
 }
 
 .whatsapp-info-row .info-label {
-  color: var(--text-secondary, #a3a3a3);
+  color: var(--text-secondary);
   font-weight: var(--font-weight-normal);
 }
 
 .whatsapp-info-row .info-value {
-  color: var(--text-primary, #ffffff);
+  color: var(--text-primary);
   font-weight: var(--font-weight-medium);
 }
 
@@ -289,8 +289,8 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  background: var(--bg-primary, #0a0a0a);
-  border: 1px solid var(--border-color, #262626);
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   padding: 12px 14px;
   margin-top: 4px;
@@ -308,35 +308,35 @@
   align-items: center;
   gap: 8px;
   font-weight: var(--font-weight-normal);
-  color: var(--text-primary, #ffffff);
+  color: var(--text-primary);
 }
 
 .whatsapp-info-status-title .status-icon.read {
-  color: var(--text-primary, #ffffff);
+  color: var(--text-primary);
 }
 
 .whatsapp-info-status-title .status-icon.delivered {
-  color: var(--text-secondary, #a3a3a3);
+  color: var(--text-secondary);
 }
 
 .whatsapp-info-status-title .status-icon.sent {
-  color: var(--text-secondary, #a3a3a3);
+  color: var(--text-secondary);
 }
 
 .whatsapp-info-status-time {
-  color: var(--text-secondary, #a3a3a3);
+  color: var(--text-secondary);
   font-size: 0.8125rem;
 }
 
 .whatsapp-info-preview-box {
   margin-top: 8px;
   padding: 12px;
-  background: var(--bg-primary, #0a0a0a);
-  border: 1px solid var(--border-color, #262626);
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   font-size: 0.84rem;
   line-height: 1.45;
-  color: var(--text-primary, #ffffff);
+  color: var(--text-primary);
   max-height: 160px;
   overflow-y: auto;
 }

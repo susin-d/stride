@@ -6,19 +6,46 @@
 /* ── 1. Outer Shell, Flat Topbar & Sidebar ───────────────────────────────── */
 
 html.void-theme .app-shell {
+  padding-left: var(--sidebar-collapsed);
   background: var(--void-shell-bg);
+  background-image: none;
+}
+
+html.void-theme .app-shell.sidebar-expanded {
+  padding-left: var(--sidebar-expanded);
 }
 
 html.void-theme .topbar {
+  margin: 0;
+  padding: 0 var(--content-gutter);
+  border-radius: 0;
   background: var(--void-shell-bg);
+  border-color: transparent;
   border-bottom-color: transparent;
   box-shadow: none;
 }
 
 html.void-theme .sidebar {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  height: 100dvh;
+  border-radius: 0;
   background: var(--void-shell-bg);
+  border-color: transparent;
   border-right-color: transparent;
   box-shadow: none;
+}
+
+html.void-theme .sidebar-tooltip-pill {
+  left: calc(var(--sidebar-collapsed) + var(--space-2xs));
+}
+
+@media (max-width: 900px) {
+  html.void-theme .app-shell,
+  html.void-theme .app-shell.sidebar-expanded {
+    padding-left: 0;
+  }
 }
 
 html.void-theme .sidebar.expanded {
@@ -33,7 +60,7 @@ html.void-theme .sidebar.is-previewing {
 /* ── 2. Framed Rounded Main Canvas (Desktop) ─────────────────────────────── */
 
 @media (min-width: 901px) {
-  html.void-theme .app-body {
+  html.void-theme .app-main {
     margin: 0 10px 10px 0;
     background: var(--bg-primary);
     border: 1px solid var(--border-color);

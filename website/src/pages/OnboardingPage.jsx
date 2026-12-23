@@ -1,3 +1,5 @@
+import '../styles/pages/public-shell.css'
+import '../styles/pages/auth-onboarding.css'
 import { ArrowRight, UserRound } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { updateUserProfile } from '../lib/authApi'
@@ -74,6 +76,8 @@ export function OnboardingPage({ user, onComplete }) {
     return (
       <main id="main-content" className="onboarding-page" tabIndex={-1}>
         <section className="onboarding-card">
+          <div className="onboarding-brand" aria-hidden="true"><StrideLogo size={32} /></div>
+          <span className="onboarding-step-pill">Step 2 of 2</span>
           <h1 className="onboarding-title">{formatMessage(messages.taskTitle)}</h1>
           <p className="onboarding-copy">{formatMessage(messages.taskDescription)}</p>
           <form className="onboarding-form" onSubmit={submitTask} aria-busy={saving}>
@@ -95,8 +99,9 @@ export function OnboardingPage({ user, onComplete }) {
   return (
     <main id="main-content" className="onboarding-page" tabIndex={-1}>
       <section className="onboarding-card">
-        <div aria-hidden="true"><StrideLogo size={36} /></div>
-        <div className="onboarding-icon"><UserRound size={23} /></div>
+        <div className="onboarding-brand" aria-hidden="true"><StrideLogo size={32} /></div>
+        <span className="onboarding-step-pill">Step 1 of 2</span>
+        <div className="onboarding-icon"><UserRound size={22} /></div>
         <h1 className="onboarding-title">{formatMessage(messages.profileTitle)}</h1>
         <span className="onboarding-copy">
           {formatMessage(messages.profileDescription)}

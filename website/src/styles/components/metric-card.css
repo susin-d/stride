@@ -15,17 +15,16 @@
   transform: translateY(-2px);
 }
 
-/* Icon wrapper — neutral tone badge (monochrome, ADR 0057) */
+/* Icon wrapper — chromatic category accents (ADR 0088) */
 .metric-card > span {
   display: grid;
   width: 40px;
   height: 40px;
   place-items: center;
   border-radius: var(--radius-md);
-  background: var(--color-primary-light);
-  color: var(--color-primary);
-  border: 1px solid color-mix(in srgb, var(--color-primary) 24%, transparent);
-
+  background: var(--accent-orange-soft);
+  color: var(--accent-orange-ink);
+  border: 1px solid color-mix(in srgb, var(--accent-orange) 26%, transparent);
   transition: transform var(--transition-fast), background var(--transition-fast), color var(--transition-fast);
 }
 
@@ -36,33 +35,29 @@
 /* Cycling color variants for multi-metric grids */
 .metric-card:nth-child(2) > span,
 .metric-card.metric-accent > span {
-  background: var(--color-accent-light);
-  color: var(--color-accent);
-  border-color: color-mix(in srgb, var(--color-accent) 24%, transparent);
-
+  background: var(--accent-blue-soft);
+  color: var(--accent-blue-ink);
+  border-color: color-mix(in srgb, var(--accent-blue) 26%, transparent);
 }
 
 .metric-card:nth-child(3) > span,
 .metric-card.metric-success > span {
-  background: var(--color-success-light);
-  color: var(--color-success);
-  border-color: color-mix(in srgb, var(--color-success) 24%, transparent);
-
+  background: var(--accent-lime-soft);
+  color: var(--accent-lime-ink);
+  border-color: color-mix(in srgb, var(--accent-lime) 26%, transparent);
 }
 
 .metric-card:nth-child(4) > span,
 .metric-card.metric-warning > span {
-  background: var(--color-warning-light);
-  color: var(--color-warning);
-  border-color: color-mix(in srgb, var(--color-warning) 24%, transparent);
-
+  background: var(--accent-sage-soft);
+  color: var(--accent-sage-ink);
+  border-color: color-mix(in srgb, var(--accent-sage) 26%, transparent);
 }
 
 .metric-card.metric-purple > span {
   background: var(--color-purple-light);
   color: var(--color-purple);
-  border-color: color-mix(in srgb, var(--color-purple) 24%, transparent);
-
+  border-color: color-mix(in srgb, var(--color-purple) 26%, transparent);
 }
 
 /* Label */

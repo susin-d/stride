@@ -1,12 +1,12 @@
-/* Eve Schedules — split from eve.css (Wave D) */
-/* ── Automated Schedules Section ── */
+/* Eve Automated Schedules — Loopsii Tactile Editorial */
+
 .eve-schedule-composer-card {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
   padding: 1.25rem;
-  border-radius: var(--radius-md, 10px);
-  background: var(--bg-card, var(--bg-secondary));
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
   border: 1px solid var(--border-color);
 }
 
@@ -63,15 +63,18 @@
   flex-direction: column;
   gap: 0.75rem;
   padding: 1.2rem;
-  border-radius: var(--radius-md, 10px);
-  background: var(--bg-card, var(--bg-secondary));
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
   border: 1px solid var(--border-color);
-  transition: all 0.15s ease;
+  border-top: 3px solid var(--accent-blue);
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .eve-schedule-card:hover {
-  border-color: var(--border-heavy, var(--border-color));
-  transform: translateY(-1px);
+  border-color: var(--border-heavy);
+  box-shadow: var(--shadow-card);
+  transform: translateY(-2px);
 }
 
 .eve-schedule-card-header {
@@ -85,12 +88,12 @@
   align-items: center;
   gap: 0.35rem;
   font-size: 0.72rem;
-  font-weight: var(--font-weight-medium);
-  color: var(--text-primary);
-  background: var(--bg-secondary);
-  padding: 0.25rem 0.55rem;
-  border-radius: var(--radius-xs);
-  border: 1px solid var(--border-color);
+  font-weight: var(--font-weight-semibold);
+  color: var(--accent-blue-ink);
+  background: var(--accent-blue-soft);
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--radius-full);
+  border: 1px solid color-mix(in srgb, var(--accent-blue) 28%, transparent);
 }
 
 .eve-card-actions-row {
@@ -103,33 +106,34 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.3rem 0.6rem;
-  border-radius: var(--radius-sm);
-  background: var(--bg-secondary, #121212);
-  border: 1px solid var(--border-color, #262626);
-  color: var(--text-primary, #ffffff);
+  padding: 0.3rem 0.65rem;
+  border-radius: var(--radius-full);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
   font-size: 0.72rem;
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-semibold);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all var(--transition-fast);
 }
 
 .eve-card-run-btn:hover:not(:disabled) {
-  border-color: var(--border-heavy, var(--border-color));
-  background: var(--bg-hover);
+  border-color: var(--accent-lime);
+  background: var(--accent-lime-soft);
+  color: var(--accent-lime-ink);
 }
 
 .eve-schedule-card-title {
   font-size: 0.95rem;
   font-weight: var(--font-weight-semibold);
-  color: var(--text-primary, #ffffff);
+  color: var(--text-primary);
   margin: 0;
 }
 
 .eve-schedule-card-prompt {
   font-size: 0.82rem;
   line-height: 1.45;
-  color: var(--text-secondary, #a3a3a3);
+  color: var(--text-secondary);
   margin: 0;
   font-style: italic;
 }
@@ -140,7 +144,7 @@
   gap: 0.25rem;
   margin-top: auto;
   padding-top: 0.5rem;
-  border-top: 1px solid var(--border-color, #262626);
+  border-top: 1px solid var(--border-color);
 }
 
 .eve-schedule-time {
@@ -148,12 +152,12 @@
   align-items: center;
   gap: 0.35rem;
   font-size: 0.75rem;
-  color: var(--text-muted, #737373);
+  color: var(--text-muted);
 }
 
 .eve-schedule-last-run {
   font-size: 0.72rem;
-  color: var(--text-muted, #737373);
+  color: var(--text-muted);
 }
 
 /* ── Banners ── */
@@ -162,23 +166,25 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.75rem 1rem;
-  border-radius: var(--radius-md, 8px);
-  background: var(--bg-tertiary, #171717);
-  border: 1px solid var(--border-color, #3f3f3f);
-  color: var(--text-primary, #ffffff);
+  border-radius: var(--radius-md);
+  background: var(--badge-danger-bg);
+  border: 1px solid color-mix(in srgb, var(--color-danger) 32%, transparent);
+  color: var(--badge-danger);
   font-size: 0.82rem;
 }
 
 .eve-error-banner--rate {
-  border-color: var(--border-heavy, #525252);
-  border-left: 3px solid var(--text-primary, #ffffff);
-  background: var(--bg-secondary, #121212);
+  border-color: color-mix(in srgb, var(--accent-orange) 36%, transparent);
+  border-left: 3px solid var(--accent-orange);
+  background: var(--accent-orange-soft);
+  color: var(--accent-orange-ink);
 }
 
 .eve-error-banner--auth {
-  border-color: var(--border-heavy, #525252);
-  border-left: 3px solid var(--text-secondary, #a3a3a3);
-  background: var(--bg-secondary, #121212);
+  border-color: color-mix(in srgb, var(--accent-blue) 36%, transparent);
+  border-left: 3px solid var(--accent-blue);
+  background: var(--accent-blue-soft);
+  color: var(--accent-blue-ink);
 }
 
 .eve-success-banner {
@@ -186,10 +192,9 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.75rem 1rem;
-  border-radius: var(--radius-md, 8px);
-  background: var(--bg-tertiary, #171717);
-  border: 1px solid var(--border-color, #3f3f3f);
-  color: var(--text-primary, #ffffff);
+  border-radius: var(--radius-md);
+  background: var(--accent-lime-soft);
+  border: 1px solid color-mix(in srgb, var(--accent-lime) 32%, transparent);
+  color: var(--accent-lime-ink);
   font-size: 0.82rem;
 }
-

@@ -14,11 +14,11 @@
   flex: 1 1 auto;
   height: 38px;
   gap: 9px;
-  padding: 0 12px;
+  padding: 0 14px;
   color: var(--text-secondary);
   background: var(--bg-secondary);
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-full);
   transition: border-color var(--transition-fast), background var(--transition-fast), box-shadow var(--transition-fast);
 }
 

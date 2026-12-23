@@ -197,12 +197,12 @@
 
 .tree-item.active {
   background: var(--color-primary);
-  color: var(--text-on-primary, #ffffff);
+  color: var(--on-fill);
 }
 
 .tree-item.active .tree-folder-icon,
 .tree-item.active .tree-file-icon {
-  color: var(--text-on-primary, #ffffff);
+  color: var(--on-fill);
 }
 
 .tree-item-name {
@@ -213,7 +213,7 @@
 }
 
 .tree-folder-icon {
-  color: var(--color-warning, #737373);
+  color: var(--color-warning);
   flex-shrink: 0;
 }
 

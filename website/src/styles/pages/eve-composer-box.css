@@ -1,5 +1,5 @@
-/* Eve Composer Box — split from eve.css (Wave D) */
-/* ── Modern Composer Box ── */
+/* Eve Composer Box & Pill Model Selector — Loopsii Tactile Editorial */
+
 .eve-page-composer {
   display: flex;
   flex-direction: column;
@@ -12,30 +12,30 @@
   flex-direction: column;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
-  background: var(--bg-card, var(--bg-secondary));
+  background: var(--bg-card);
   padding: 12px 14px 10px;
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background var(--transition-fast);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-card);
 }
 
 .eve-composer-card.dragging {
-  border-color: var(--text-primary);
+  border-color: var(--accent-sage);
   border-style: dashed;
-  background: var(--bg-hover);
+  background: var(--accent-sage-soft);
 }
 
 .eve-composer-card:focus-within {
-  border-color: var(--border-heavy, var(--text-primary));
+  border-color: var(--accent-sage);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-sage) 16%, transparent), var(--shadow-card);
 }
 
-/* Composer Attachment Chips */
 .eve-composer-attachments-row {
   display: flex;
   flex-wrap: wrap;
   gap: 0.45rem;
   padding-bottom: 0.55rem;
   margin-bottom: 0.35rem;
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--border-light);
 }
 
 .eve-composer-attachment-chip {
@@ -43,7 +43,7 @@
   align-items: center;
   gap: 0.4rem;
   padding: 0.25rem 0.55rem 0.25rem 0.4rem;
-  border-radius: var(--radius-xs, 6px);
+  border-radius: var(--radius-sm);
   background: var(--bg-secondary);
   border: 1px solid var(--border-color);
   max-width: 220px;
@@ -59,7 +59,7 @@
 }
 
 .eve-attachment-icon {
-  color: var(--text-secondary);
+  color: var(--accent-blue-ink);
   flex-shrink: 0;
 }
 
@@ -147,8 +147,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   background: var(--bg-secondary);
   border: 1px solid var(--border-color);
@@ -171,25 +171,26 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  padding: 0.28rem 0.65rem;
+  padding: 0.3rem 0.75rem;
   border-radius: var(--radius-full);
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  color: var(--text-primary);
+  background: var(--accent-sage-soft);
+  border: 1px solid color-mix(in srgb, var(--accent-sage) 28%, var(--border-color));
+  color: var(--accent-sage-ink);
   font-size: 0.76rem;
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-semibold);
   letter-spacing: -0.01em;
   cursor: pointer;
+  box-shadow: var(--shadow-sm);
   transition: all var(--transition-fast);
 }
 
 .eve-model-tag-btn:hover {
   background: var(--bg-hover);
-  border-color: var(--border-heavy);
+  border-color: var(--accent-sage);
 }
 
 .eve-model-chevron {
-  color: var(--text-muted);
+  color: var(--accent-sage-ink);
   transition: transform var(--transition-fast);
 }
 
@@ -201,15 +202,15 @@
   position: absolute;
   bottom: calc(100% + 8px);
   left: 0;
-  min-width: 220px;
+  min-width: 230px;
   max-height: 280px;
   overflow-y: auto;
-  background: var(--bg-card, var(--bg-secondary));
+  background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-md, 8px);
-  box-shadow: var(--shadow-lg, 0 10px 25px rgba(0, 0, 0, 0.4));
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-float);
   z-index: 30;
-  padding: 0.4rem;
+  padding: 0.45rem;
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
@@ -242,8 +243,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding: 0.4rem 0.6rem;
-  border-radius: var(--radius-xs, 4px);
+  padding: 0.42rem 0.65rem;
+  border-radius: var(--radius-sm);
   background: transparent;
   border: none;
   color: var(--text-primary);
@@ -259,9 +260,9 @@
 }
 
 .eve-model-menu-item.active {
-  background: var(--color-primary);
-  color: var(--text-inverse);
-  font-weight: var(--font-weight-medium);
+  background: var(--accent-sage);
+  color: var(--on-fill);
+  font-weight: var(--font-weight-semibold);
 }
 
 .eve-composer-bottom-right {
@@ -296,8 +297,8 @@
 }
 
 .eve-bottom-icon-btn.recording {
-  background: var(--color-primary);
-  color: var(--text-inverse);
+  background: var(--accent-orange);
+  color: var(--on-fill);
   animation: eve-pulse 1.2s infinite ease-in-out;
 }
 
@@ -314,17 +315,17 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: var(--color-primary);
-  color: var(--text-inverse);
+  background: var(--accent-sage);
+  color: var(--on-fill);
   border: none;
   cursor: pointer;
   transition: all var(--transition-fast);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-pill);
 }
 
 .eve-bottom-send-btn:hover:not(:disabled) {
   transform: scale(1.05);
-  opacity: 0.95;
+  opacity: 0.94;
 }
 
 .eve-bottom-send-btn:disabled {
@@ -332,4 +333,3 @@
   cursor: not-allowed;
   transform: none;
 }
-

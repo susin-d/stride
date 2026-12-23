@@ -7,7 +7,7 @@
   height: 100%;
   display: flex;
   flex-direction: column;
-  background: var(--bg-primary, #0a0a0a);
+  background: var(--bg-primary);
   position: relative;
   overflow: hidden;
 }
@@ -117,8 +117,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid var(--border-color, #262626);
-  background: var(--bg-secondary, #121212);
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-secondary);
   flex-shrink: 0;
   box-sizing: border-box;
   gap: 16px;
@@ -159,7 +159,7 @@
   font-size: 0.9375rem;
   font-weight: var(--font-weight-medium);
   margin: 0;
-  color: var(--text-primary, #ffffff);
+  color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -168,7 +168,7 @@
 
 .whatsapp-contact-subtitle {
   font-size: 0.75rem;
-  color: var(--text-secondary, #a3a3a3);
+  color: var(--text-secondary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -192,12 +192,12 @@
   justify-content: center;
   gap: 8px;
   padding: 6px 14px;
-  background: var(--bg-secondary, #121212);
-  border: 1px solid var(--border-color, #262626);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-xl);
   align-self: center;
   font-size: 0.75rem;
-  color: var(--text-secondary, #a3a3a3);
+  color: var(--text-secondary);
   margin-bottom: 8px;
   animation: fadeIn 0.15s ease;
 }
@@ -211,9 +211,9 @@
 }
 
 .whatsapp-load-more-btn {
-  background: var(--bg-secondary, #171717);
-  border: 1px solid var(--border-color, #3f3f3f);
-  color: var(--text-secondary, #a3a3a3);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
   padding: 5px 16px;
   border-radius: var(--radius-xl);
   font-size: 0.75rem;
@@ -225,16 +225,16 @@
 }
 
 .whatsapp-load-more-btn:hover {
-  background: var(--bg-hover, #262626);
-  color: var(--text-primary, #ffffff);
-  border-color: var(--text-muted, #737373);
+  background: var(--bg-hover);
+  color: var(--text-primary);
+  border-color: var(--text-muted);
 }
 
 .whatsapp-loading-spinner {
   width: 13px;
   height: 13px;
-  border: 2px solid var(--border-color, #3f3f3f);
-  border-top-color: var(--text-primary, #ffffff);
+  border: 2px solid var(--border-color);
+  border-top-color: var(--text-primary);
   border-radius: 50%;
   animation: spin 0.6s linear infinite;
 }
@@ -267,8 +267,8 @@
   overflow: hidden;
   flex-shrink: 0;
   margin-top: 2px;
-  background: var(--bg-tertiary, #262626);
-  border: 1px solid var(--border-color, #3f3f3f);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -289,14 +289,14 @@
   justify-content: center;
   font-size: 0.8125rem;
   font-weight: var(--font-weight-semibold);
-  color: var(--text-primary, #ffffff);
-  background: var(--bg-tertiary, #262626);
+  color: var(--text-primary);
+  background: var(--bg-tertiary);
 }
 
 .whatsapp-avatar-initial {
   font-size: 0.875rem;
   font-weight: var(--font-weight-semibold);
-  color: var(--text-primary, #ffffff);
+  color: var(--text-primary);
 }
 
 .whatsapp-message-wrapper {
@@ -323,20 +323,20 @@
 }
 
 .whatsapp-message-wrapper.outgoing .whatsapp-message-bubble {
-  background: var(--text-primary, #ffffff);
-  color: var(--bg-primary, #000000);
+  background: var(--text-primary);
+  color: var(--bg-primary);
   border-bottom-right-radius: 2px;
 }
 
 .whatsapp-message-wrapper.incoming .whatsapp-message-bubble {
-  background: var(--bg-secondary, #171717);
-  color: var(--text-primary, #ffffff);
-  border: 1px solid var(--border-color, #262626);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
   border-bottom-left-radius: 2px;
 }
 
 .whatsapp-message-wrapper.is-eve .whatsapp-message-bubble {
-  border-left: 3px solid var(--text-primary, #ffffff);
-  background: var(--bg-secondary, #171717);
+  border-left: 3px solid var(--text-primary);
+  background: var(--bg-secondary);
 }
 

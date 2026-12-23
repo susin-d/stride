@@ -1,12 +1,7 @@
 import '../styles/pages/dashboard.css'
 import '../styles/pages/dashboard-customize.css'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import {
-  ChevronDown,
-  LayoutGrid,
-  Plus,
-  SlidersHorizontal,
-} from 'lucide-react'
+import { ChevronDown, LayoutGrid, Plus, SlidersHorizontal } from 'lucide-react'
 import { EmptyState } from '../components/ui'
 import { useDashboardPreferences } from './dashboard/useDashboardPreferences'
 import { calendarDateKey } from '../utils/calendarEvents'
@@ -15,11 +10,7 @@ import { TodoWidget } from './dashboard/TodoWidget'
 import { DashboardCustomizePanel } from './dashboard/DashboardCustomizePanel'
 
 const formatDate = (value, options = {}) =>
-  new Date(value).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    ...options,
-  })
+  new Date(value).toLocaleDateString(undefined, { month: 'short', day: 'numeric', ...options })
 
 const calendarEventDestinations = {
   task: 'todo',
@@ -55,14 +46,8 @@ export function DashboardPage({
 
   const todayKey = calendarDateKey(new Date())
   const todayEvents = calendarEventIndex.get(todayKey) ?? []
-  const openTasksCount = useMemo(
-    () => tasks.filter((task) => !task.completed).length,
-    [tasks],
-  )
-  const unreadCount = useMemo(
-    () => notifications.filter((notification) => notification.unread).length,
-    [notifications],
-  )
+  const openTasksCount = useMemo(() => tasks.filter((task) => !task.completed).length, [tasks])
+  const unreadCount = useMemo(() => notifications.filter((notification) => notification.unread).length, [notifications])
 
   const upcomingEvents = useMemo(
     () =>
@@ -139,15 +124,8 @@ export function DashboardPage({
           : greetingHour < 22
             ? 'Good evening'
             : 'Good night'
-  const todayLabel = now.toLocaleDateString(undefined, {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-  })
-  const timeLabel = now.toLocaleTimeString(undefined, {
-    hour: 'numeric',
-    minute: '2-digit',
-  })
+  const todayLabel = now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })
+  const timeLabel = now.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
 
   useEffect(() => {
     const closeMenu = (event) => {
@@ -181,13 +159,7 @@ export function DashboardPage({
     },
     todo: {
       total: openTasksCount,
-      body: (
-        <TodoWidget
-          tasks={tasks}
-          setTasks={setTasks}
-          formatDate={formatDate}
-        />
-      ),
+      body: <TodoWidget tasks={tasks} setTasks={setTasks} formatDate={formatDate} />,
     },
     projects: {
       total: projects.length,
@@ -281,13 +253,7 @@ export function DashboardPage({
       ),
     },
     documents: {
-      body: (
-        <RecordList
-          items={activityFeed}
-          empty="No recent activity."
-          onNavigate={onNavigate}
-        />
-      ),
+      body: <RecordList items={activityFeed} empty="No recent activity." onNavigate={onNavigate} />,
     },
     notifications: {
       total: unreadCount,
@@ -308,16 +274,12 @@ export function DashboardPage({
   }
 
   const visibleBySection = (section) =>
-    widgetLayout.filter(
-      (widget) =>
-        widget.section === section && !hiddenWidgetIds.includes(widget.id),
-    )
+    widgetLayout.filter((widget) => widget.section === section && !hiddenWidgetIds.includes(widget.id))
 
   const focusWidgets = visibleBySection('focus')
   const mainWidgets = visibleBySection('main')
   const railWidgets = visibleBySection('rail')
-  const hasVisibleWidgets =
-    focusWidgets.length > 0 || mainWidgets.length > 0 || railWidgets.length > 0
+  const hasVisibleWidgets = focusWidgets.length > 0 || mainWidgets.length > 0 || railWidgets.length > 0
 
   const renderWidget = (definition, spanClass = '') => (
     <WidgetCard
@@ -325,11 +287,7 @@ export function DashboardPage({
       definition={definition}
       className={definition.width ? `dashboard-span-${definition.width}` : spanClass}
       total={widgetContent[definition.id].total}
-      onOpen={() =>
-        definition.id === 'notifications'
-          ? onOpenNotifications()
-          : onNavigate(definition.destination)
-      }
+      onOpen={() => (definition.id === 'notifications' ? onOpenNotifications() : onNavigate(definition.destination))}
     >
       {widgetContent[definition.id].body}
     </WidgetCard>
@@ -371,12 +329,7 @@ export function DashboardPage({
 
       <section className="dashboard-pulse" aria-label="Workspace summary">
         {pulseMetrics.map((metric) => (
-          <button
-            key={metric.label}
-            type="button"
-            className="dashboard-pulse-item"
-            onClick={metric.action}
-          >
+          <button key={metric.label} type="button" className="dashboard-pulse-item" onClick={metric.action}>
             <span className="dashboard-pulse-value">{metric.value}</span>
             <span className="dashboard-pulse-label">{metric.label}</span>
           </button>
@@ -388,42 +341,20 @@ export function DashboardPage({
           icon={LayoutGrid}
           title="All dashboard cards are hidden"
           description="Restore the default cards or customize which widgets appear here."
-          action={
-            <button type="button" className="secondary-button" onClick={resetDashboard}>
-              Restore default cards
-            </button>
-          }
+          action={<button type="button" className="secondary-button" onClick={resetDashboard}>Restore default cards</button>}
         />
       ) : (
         <div className="dashboard-bento">
           {focusWidgets.length > 0 && (
-            <section
-              className={`dashboard-band dashboard-band-focus ${focusWidgets.length === 1 ? 'is-single' : ''}`}
-              aria-label="Today's focus"
-            >
-              {focusWidgets.map((definition) =>
-                renderWidget(
-                  definition,
-                  definition.id === 'todo' ? 'dashboard-span-wide' : 'dashboard-span-narrow',
-                ),
-              )}
+            <section className={`dashboard-band dashboard-band-focus ${focusWidgets.length === 1 ? 'is-single' : ''}`} aria-label="Today's focus">
+              {focusWidgets.map((definition) => renderWidget(definition, definition.id === 'todo' ? 'dashboard-span-wide' : 'dashboard-span-narrow'))}
             </section>
           )}
-
           {mainWidgets.length > 0 && (
-            <section
-              className={`dashboard-band dashboard-band-main ${mainWidgets.length === 1 ? 'is-single' : ''}`}
-              aria-label="Work and schedule"
-            >
-              {mainWidgets.map((definition) =>
-                renderWidget(
-                  definition,
-                  definition.id === 'projects' ? 'dashboard-span-wide' : 'dashboard-span-narrow',
-                ),
-              )}
+            <section className={`dashboard-band dashboard-band-main ${mainWidgets.length === 1 ? 'is-single' : ''}`} aria-label="Work and schedule">
+              {mainWidgets.map((definition) => renderWidget(definition, definition.id === 'projects' ? 'dashboard-span-wide' : 'dashboard-span-narrow'))}
             </section>
           )}
-
           {railWidgets.length > 0 && (
             <section className="dashboard-band dashboard-band-rail" aria-label="Radar and activity">
               {railWidgets.map((definition) => renderWidget(definition))}

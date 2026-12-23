@@ -1,0 +1,264 @@
+/* Stats Sections (Coding, Projects & Hackathons) — split from stats.css */
+
+.stats-rating-display {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 20px 0 16px;
+  gap: var(--space-sm);
+}
+
+.stats-rating-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stats-rating-display strong {
+  font-size: clamp(28px, 2.5vw, 36px);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+  color: var(--text-primary);
+}
+
+.stats-rating-display span {
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-secondary);
+}
+
+.stats-rating-display em {
+  font-style: normal;
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-semibold);
+  color: var(--badge-success);
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  background: var(--badge-success-bg);
+}
+
+.stats-solved-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 16px 0 12px;
+}
+
+.stats-solved-heading strong {
+  font-size: clamp(28px, 2.5vw, 36px);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+  color: var(--text-primary);
+}
+
+.stats-solved-heading span {
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-secondary);
+}
+
+.stats-progress-row {
+  display: grid;
+  gap: 6px;
+  padding: 8px 0;
+}
+
+.stats-progress-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--text-xs);
+}
+
+.stats-progress-label-row strong {
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
+}
+
+.stats-progress-label-row span {
+  font-weight: var(--font-weight-medium);
+  color: var(--text-secondary);
+}
+
+.stats-progress-track i.easy {
+  background: var(--accent-lime);
+}
+
+.stats-progress-track i.medium {
+  background: var(--accent-orange);
+}
+
+.stats-progress-track i.hard {
+  background: var(--color-danger);
+}
+
+.stats-project-rows {
+  display: grid;
+  gap: 12px;
+  padding: 14px 0 6px;
+  max-height: 380px;
+  overflow-y: auto;
+}
+
+.stats-project-item {
+  display: grid;
+  gap: 6px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.stats-project-item:last-child {
+  border-bottom: none;
+}
+
+.stats-project-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: var(--text-xs);
+}
+
+.stats-project-meta strong {
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stats-project-meta span {
+  font-weight: var(--font-weight-normal);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.stats-hackathon-list {
+  display: grid;
+  gap: 12px;
+  padding: 14px 0 6px;
+}
+
+.stats-hackathon-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.stats-hackathon-item:last-child {
+  border-bottom: none;
+}
+
+.stats-hackathon-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.stats-hackathon-meta strong {
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stats-hackathon-meta span {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.stats-hackathon-mode {
+  font-style: normal;
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-secondary);
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-secondary);
+}
+
+.stats-date-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: var(--radius-md);
+  background: var(--accent-orange-soft);
+  border: 1px solid color-mix(in srgb, var(--accent-orange) 26%, transparent);
+}
+
+.stats-date-box strong {
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+  color: var(--accent-orange-ink);
+}
+
+.stats-date-box small {
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-medium);
+  text-transform: uppercase;
+  color: var(--accent-orange-ink);
+}
+
+.stats-four-values {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.stats-leetcode-values {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.stats-progress-track {
+  height: 7px;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--bg-secondary);
+}
+
+.stats-progress-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent-blue);
+}
+
+@media (max-width: 1024px) {
+  .stats-metric-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .stats-metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stats-detail-grid,
+  .stats-github-overview,
+  .stats-language-list,
+  .stats-github-numbers {
+    grid-template-columns: 1fr;
+  }
+
+  .stats-github-numbers span {
+    border-left: 0;
+    border-top: 1px solid var(--border-color);
+  }
+}
+
+@media (max-width: 480px) {
+  .stats-metric-grid {
+    grid-template-columns: 1fr;
+  }
+}

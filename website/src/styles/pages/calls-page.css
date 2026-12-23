@@ -1,5 +1,4 @@
-/* Calls Page + Session — split from calls.css (Wave D) */
-/* Calls Page Styles - Monochrome Design System */
+/* Calls Page + Session — Loopsii Tactile Editorial */
 
 .calls-page {
   display: flex;
@@ -7,13 +6,12 @@
   gap: var(--layout-section-gap, 22px);
 }
 
-/* Call session panel (dialing / connecting / active / result) */
 .calls-session-panel {
-  background: var(--bg-card, #fafafa);
-  border: 1px solid var(--border-color, #e5e5e5);
-  border-radius: var(--radius-lg, 12px);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
   overflow: hidden;
-  box-shadow: var(--shadow-surface);
+  box-shadow: var(--shadow-card);
 }
 
 .call-screen {
@@ -28,9 +26,9 @@
   content: "";
   position: absolute;
   inset: 0 0 auto 0;
-  height: 2px;
+  height: 3px;
   background: linear-gradient(90deg, transparent, var(--module-calls), transparent);
-  opacity: 0.85;
+  opacity: 0.9;
   pointer-events: none;
 }
 
@@ -41,13 +39,8 @@
   justify-content: center;
   flex: 1;
   min-height: 280px;
-  background:
-    linear-gradient(180deg, var(--bg-tertiary, #e5e5e5), var(--bg-primary, #f4f4f4));
+  background: linear-gradient(180deg, var(--bg-secondary), var(--bg-primary));
   overflow: hidden;
-}
-
-html.dark-theme .call-screen-stage {
-  background: linear-gradient(180deg, var(--bg-card, #141414), var(--bg-primary, #080808));
 }
 
 .call-remote-video {
@@ -56,7 +49,7 @@ html.dark-theme .call-screen-stage {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  background: var(--bg-primary, #f4f4f4);
+  background: var(--bg-primary);
 }
 
 .call-local-video {
@@ -66,9 +59,9 @@ html.dark-theme .call-screen-stage {
   width: clamp(96px, 26%, 220px);
   aspect-ratio: 4 / 3;
   object-fit: cover;
-  background: var(--bg-secondary, #ececec);
-  border: 1px solid var(--border-color, #e5e5e5);
-  border-radius: var(--radius-md, 9px);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
   box-shadow: var(--shadow-md);
   z-index: 2;
 }
@@ -87,8 +80,8 @@ html.dark-theme .call-screen-stage {
   width: 88px;
   height: 88px;
   border-radius: 50%;
-  background: var(--color-primary, #171717);
-  color: var(--text-inverse, #f4f4f4);
+  background: var(--module-calls);
+  color: var(--on-fill);
   font-size: var(--text-4xl);
   font-weight: var(--font-weight-medium);
   letter-spacing: 0.02em;
@@ -107,8 +100,8 @@ html.dark-theme .call-screen-stage {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: var(--bg-tertiary, #e5e5e5);
-  color: var(--text-primary, #0a0a0a);
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
 }
 
 .call-screen-info {
@@ -118,27 +111,27 @@ html.dark-theme .call-screen-stage {
   bottom: 0;
   padding: 14px 18px;
   text-align: center;
-  background: var(--bg-overlay, rgba(245, 245, 245, 0.94));
-  border-top: 1px solid var(--border-color, #e5e5e5);
+  background: var(--bg-overlay);
+  border-top: 1px solid var(--border-color);
 }
 
 .call-screen-name {
   margin: 0;
   font-size: var(--text-xl);
-  font-weight: var(--font-weight-medium);
-  color: var(--text-primary, #0a0a0a);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
 }
 
 .call-screen-status {
   margin: 2px 0 0;
   font-size: var(--text-base);
-  color: var(--text-muted, #737373);
+  color: var(--text-muted);
 }
 
 .call-screen-error {
   margin: 6px 0 0;
   font-size: var(--text-base);
-  color: var(--text-primary, #0a0a0a);
+  color: var(--color-danger);
 }
 
 .call-screen-hint {
@@ -146,7 +139,7 @@ html.dark-theme .call-screen-stage {
   padding: 12px 18px;
   font-size: var(--text-base);
   text-align: center;
-  color: var(--text-muted, #737373);
+  color: var(--text-muted);
 }
 
 /* In-call controls */
@@ -156,7 +149,7 @@ html.dark-theme .call-screen-stage {
   justify-content: center;
   gap: 18px;
   padding: 18px;
-  border-top: 1px solid var(--border-color, #e5e5e5);
+  border-top: 1px solid var(--border-color);
 }
 
 .call-control-button {
@@ -167,40 +160,38 @@ html.dark-theme .call-screen-stage {
   width: 54px;
   height: 54px;
   border-radius: 50%;
-  border: 1px solid var(--border-heavy, #a3a3a3);
-  background: var(--bg-card, #fafafa);
-  color: var(--text-primary, #0a0a0a);
+  border: 1px solid var(--border-heavy);
+  background: var(--bg-card);
+  color: var(--text-primary);
   cursor: pointer;
   transition:
-    background var(--transition-fast, 140ms ease),
-    border-color var(--transition-fast, 140ms ease),
-    color var(--transition-fast, 140ms ease);
+    background var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
 }
 
 .call-control-button:hover {
-  background: var(--bg-hover, #e5e5e5);
+  background: var(--bg-hover);
 }
 
 .call-control-button.active {
-  background: var(--color-primary, #171717);
-  border-color: var(--color-primary, #171717);
-  color: var(--text-inverse, #f4f4f4);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--on-fill);
 }
 
 .call-control-end {
-  background: var(--color-primary, #171717);
-  border-color: var(--color-primary, #171717);
-  color: var(--text-inverse, #f4f4f4);
+  background: var(--color-danger);
+  border-color: var(--color-danger);
+  color: var(--on-fill);
 }
 
 .call-control-end:hover {
-  background: var(--color-primary-hover);
-  border-color: var(--color-primary-hover);
+  opacity: 0.9;
 }
 
 .call-control-dismiss {
   width: auto;
-  border-radius: var(--radius-full, 999px);
+  border-radius: var(--radius-full);
   padding: 0 20px;
 }
-

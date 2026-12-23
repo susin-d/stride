@@ -1,11 +1,11 @@
-/* Calls Scheduled — split from calls.css (Wave D) */
-/* ── Scheduled calls section ── */
+/* Calls Scheduled — Loopsii Tactile Editorial */
+
 .calls-scheduled-card {
-  background: var(--bg-card, #fafafa);
-  border: 1px solid var(--border-color, #e5e5e5);
-  border-radius: var(--radius-lg, 12px);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
   padding: var(--layout-card-padding, 20px);
-  box-shadow: var(--shadow-surface);
+  box-shadow: var(--shadow-card);
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -24,14 +24,14 @@
   gap: 8px;
   margin: 0;
   font-size: var(--text-lg);
-  font-weight: var(--font-weight-medium);
-  color: var(--text-primary, #0a0a0a);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
 }
 
 .calls-scheduled-header p {
   margin: 4px 0 0;
   font-size: var(--text-base);
-  color: var(--text-muted, #737373);
+  color: var(--text-muted);
   line-height: 1.4;
 }
 
@@ -40,19 +40,19 @@
   align-items: center;
   gap: 8px;
   padding: 10px 12px;
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--radius-sm);
   font-size: var(--text-base);
-  border: 1px solid var(--border-color, #e5e5e5);
+  border: 1px solid var(--border-color);
 }
 
 .calls-scheduled-banner.success {
-  background: var(--bg-tertiary, #e5e5e5);
-  color: var(--text-primary, #0a0a0a);
+  background: var(--badge-success-bg);
+  color: var(--badge-success);
 }
 
 .calls-scheduled-banner.error {
-  background: var(--bg-tertiary, #e5e5e5);
-  color: var(--text-primary, #0a0a0a);
+  background: var(--badge-danger-bg);
+  color: var(--badge-danger);
 }
 
 .calls-scheduled-form {
@@ -60,13 +60,9 @@
   flex-direction: column;
   gap: 12px;
   padding: 14px;
-  background: var(--bg-tertiary, #f4f4f4);
-  border: 1px solid var(--border-color, #e5e5e5);
-  border-radius: var(--radius-md, 8px);
-}
-
-html.dark-theme .calls-scheduled-form {
-  background: var(--bg-secondary, #171717);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
 }
 
 .calls-scheduled-form-grid {
@@ -92,7 +88,7 @@ html.dark-theme .calls-scheduled-form {
   font-weight: var(--font-weight-medium);
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--text-muted, #737373);
+  color: var(--text-muted);
 }
 
 .calls-scheduled-field textarea {
@@ -102,16 +98,16 @@ html.dark-theme .calls-scheduled-form {
 
 .calls-scheduled-help {
   font-size: var(--text-xs);
-  color: var(--text-muted, #737373);
+  color: var(--text-muted);
   line-height: 1.4;
 }
 
 .calls-scheduled-help code {
-  font-family: var(--font-mono, monospace);
+  font-family: var(--font-mono);
   font-size: var(--text-xs);
   padding: 1px 4px;
-  background: var(--bg-card, #fafafa);
-  border: 1px solid var(--border-color, #e5e5e5);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-xs);
 }
 
@@ -129,17 +125,17 @@ html.dark-theme .calls-scheduled-form {
   gap: 10px;
   padding: 28px 16px;
   text-align: center;
-  color: var(--text-muted, #737373);
-  border: 1px dashed var(--border-color, #e5e5e5);
-  border-radius: var(--radius-md, 8px);
-  background: var(--bg-secondary, transparent);
+  color: var(--text-muted);
+  border: 1px dashed var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
 }
 
 .calls-scheduled-empty h3 {
   margin: 0;
   font-size: var(--text-md);
-  font-weight: var(--font-weight-medium);
-  color: var(--text-primary, #0a0a0a);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
 }
 
 .calls-scheduled-empty p {
@@ -161,14 +157,10 @@ html.dark-theme .calls-scheduled-form {
   justify-content: space-between;
   gap: 12px;
   padding: 12px 14px;
-  background: var(--bg-card, #ffffff);
-  border: 1px solid var(--border-color, #e5e5e5);
-  border-radius: var(--radius-md, 8px);
-  transition: opacity 140ms ease;
-}
-
-html.dark-theme .calls-scheduled-item {
-  background: var(--bg-secondary, #171717);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  transition: opacity var(--transition-fast);
 }
 
 .calls-scheduled-item.disabled {
@@ -192,8 +184,8 @@ html.dark-theme .calls-scheduled-item {
 
 .calls-scheduled-item-title {
   font-size: var(--text-base);
-  font-weight: var(--font-weight-medium);
-  color: var(--text-primary, #0a0a0a);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -202,24 +194,26 @@ html.dark-theme .calls-scheduled-item {
 .calls-scheduled-badge {
   display: inline-flex;
   align-items: center;
-  padding: 2px 6px;
-  border-radius: var(--radius-full, 999px);
-  background: var(--bg-tertiary, #e5e5e5);
-  border: 1px solid var(--border-color, #e5e5e5);
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: var(--accent-blue-soft);
+  border: 1px solid color-mix(in srgb, var(--accent-blue) 26%, transparent);
   font-size: var(--text-2xs);
-  font-weight: var(--font-weight-normal);
-  color: var(--text-muted, #737373);
+  font-weight: var(--font-weight-semibold);
+  color: var(--accent-blue-ink);
   text-transform: capitalize;
 }
 
 .calls-scheduled-badge.muted {
   background: transparent;
+  border-color: var(--border-color);
+  color: var(--text-muted);
 }
 
 .calls-scheduled-item-prompt {
   margin: 0;
   font-size: var(--text-sm);
-  color: var(--text-muted, #737373);
+  color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -231,7 +225,7 @@ html.dark-theme .calls-scheduled-item {
   flex-wrap: wrap;
   gap: 10px;
   font-size: var(--text-xs);
-  color: var(--text-muted, #737373);
+  color: var(--text-muted);
 }
 
 .calls-scheduled-item-meta span {
@@ -251,20 +245,15 @@ html.dark-theme .calls-scheduled-item {
   display: flex;
   gap: 8px;
   padding: 10px 12px;
-  background: var(--bg-tertiary, #f4f4f4);
-  border: 1px solid var(--border-color, #e5e5e5);
-  border-radius: var(--radius-sm, 6px);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
   font-size: var(--text-sm);
-  color: var(--text-muted, #737373);
+  color: var(--text-muted);
   line-height: 1.4;
-}
-
-html.dark-theme .calls-scheduled-footer {
-  background: var(--bg-secondary, #171717);
 }
 
 .calls-scheduled-footer svg {
   flex-shrink: 0;
   margin-top: 1px;
 }
-

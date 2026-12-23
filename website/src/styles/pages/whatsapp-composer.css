@@ -41,7 +41,7 @@
 
 .whatsapp-message-bubble .markdown-renderer .md-code-block {
   background: rgba(0, 0, 0, 0.4);
-  border: 1px solid var(--border-color, #3f3f3f);
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-sm);
   padding: 8px 10px;
   margin: 6px 0;
@@ -85,7 +85,7 @@
 }
 
 .whatsapp-message-wrapper.incoming .whatsapp-message-meta {
-  color: var(--text-muted, #737373);
+  color: var(--text-muted);
 }
 
 /* Audio Player */
@@ -130,28 +130,28 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  border-top: 1px solid var(--border-color, #262626);
-  background: var(--bg-secondary, #121212);
+  border-top: 1px solid var(--border-color);
+  background: var(--bg-secondary);
 }
 
 .whatsapp-composer-input {
   flex: 1;
   padding: 10px 14px;
-  background: var(--bg-primary, #0a0a0a);
-  border: 1px solid var(--border-color, #262626);
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-lg, 12px);
-  color: var(--text-primary, #ffffff);
+  color: var(--text-primary);
   font-size: 0.9rem;
   outline: none;
 }
 
 .whatsapp-composer-input:focus {
-  border-color: var(--text-primary, #ffffff);
+  border-color: var(--text-primary);
 }
 
 .whatsapp-send-btn {
-  background: var(--text-primary, #ffffff);
-  color: var(--bg-primary, #000000);
+  background: var(--text-primary);
+  color: var(--bg-primary);
   border: none;
   width: 40px;
   height: 40px;
@@ -170,8 +170,8 @@
 /* Eve Suggestion Bar */
 .whatsapp-eve-prompt-bar {
   padding: 8px 16px;
-  background: var(--bg-secondary, #121212);
-  border-top: 1px solid var(--border-color, #262626);
+  background: var(--bg-secondary);
+  border-top: 1px solid var(--border-color);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -180,9 +180,9 @@
 }
 
 .whatsapp-eve-btn {
-  background: var(--bg-secondary, #171717);
-  color: var(--text-primary, #ffffff);
-  border: 1px solid var(--border-color, #262626);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
   padding: 4px 10px;
   border-radius: var(--radius-md, 6px);
   font-size: 0.75rem;
@@ -193,7 +193,7 @@
 }
 
 .whatsapp-eve-btn:hover {
-  background: var(--bg-tertiary, #262626);
-  border-color: var(--border-hover, #3f3f3f);
+  background: var(--bg-tertiary);
+  border-color: var(--border-heavy);
 }
 

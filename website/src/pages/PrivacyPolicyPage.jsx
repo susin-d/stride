@@ -1,3 +1,4 @@
+import '../styles/pages/public-shell.css'
 import { ArrowLeft } from 'lucide-react'
 import { StrideLogo } from '../components/StrideLogo'
 

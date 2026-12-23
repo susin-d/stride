@@ -69,7 +69,7 @@
 | [0054](0054-dashboard-github-payload-limit.md) | Limit GitHub repository payload on the dashboard | Accepted | 2026-09-11 |
 | [0055](0055-cache-first-read-api-snapshots.md) | Cache-first read API snapshots with stale-while-revalidate refresh | Accepted | 2026-09-11 |
 | [0056](0056-rebrand-starwaves-to-stride.md) | Rebrand Starwaves to Stride across code, storage keys, native IDs and domains | Accepted | 2026-11-24 |
-| [0057](0057-monochrome-white-and-dark-modes.md) | Monochrome design system: only White and Dark modes, every theme preset and color editor removed | Accepted | 2026-11-24 |
+| [0057](0057-monochrome-white-and-dark-modes.md) | Monochrome design system: only White and Dark modes, every theme preset and color editor removed | Superseded by 0088 | 2026-11-24 |
 | [0059](0059-remove-avatar-studio.md) | Remove the Avatar Studio modeling workspace — page, /modeling/projects API, avatar_editor_action tool and editor_context channel | Accepted | 2026-11-24 |
 | [0060](0060-remove-neon-glow-layer.md) | Remove the neon glow layer — glow tokens, halo shadows and ambient bloom elements; elevation + solid rings instead | Accepted | 2026-11-24 |
 | [0061](0061-brushstroke-brand-mark-mask.md) | Brushstroke "S" brand mark — one transparent master masked in `currentColor`, white-tile app icons | Accepted | 2026-11-24 |
@@ -98,6 +98,8 @@
 | [0084](0084-ui-hierarchy-audit-and-design-system-enforcement.md) | UI hierarchy audit & design system enforcement | Accepted | 2026-11-30 |
 | [0085](0085-workspace-feedback-and-reversible-actions.md) | Workspace feedback and reversible actions | Accepted | 2026-12-03 |
 | [0086](0086-backend-vm-cicd-pipeline.md) | Unified CI/CD pipeline for backend and VM services | Accepted | 2026-12-05 |
+| [0087](0087-linear-style-landing-redesign.md) | Linear-style dark-first monochrome landing page redesign (`linear-*.css`, interactive App Frame, Triage, Timetable Bento, Sources Hub) | Superseded by 0088 | 2026-12-07 |
+| [0088](0088-loopsii-tactile-editorial-redesign.md) | Loopsii tactile editorial redesign — Light-first Paper Grid + Drafting Dark + Void preservation, zero violet, floating shell, landing-scoped Lenis+GSAP | Accepted | 2026-12-23 |
 | [0058](0058-dashboard-overview-aggregate.md) | Dashboard overview aggregate endpoint | Accepted (renumbered from 0053 — duplicate number) | 2026-09-11 |
 
 ## How to add a new ADR

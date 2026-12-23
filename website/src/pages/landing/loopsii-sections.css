@@ -1,0 +1,548 @@
+/* ==========================================================================
+   STRIDE LANDING — LOOPSII SECTIONS:
+   Distraction Dark Band · 4-Quadrant App Stage · Orbit Stack ·
+   Bauhaus Feature Matrix · Pink-Grid FAQ · Sky-Blue Outro & Footer
+   ========================================================================== */
+
+/* ── 1. Distraction Dark Band (#1C1C1A with giant parentheses & floating pills) ── */
+.lp-dark-band {
+  position: relative;
+  background: var(--lp-dark);
+  color: #FFFFFF;
+  padding: clamp(84px, 10vw, 140px) 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.lp-dark-frame {
+  position: relative;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  padding: clamp(40px, 6vw, 84px) clamp(20px, 4vw, 56px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(20px, 3vw, 48px);
+}
+
+.lp-dark-frame .lp-dot { background: #FFFFFF; }
+
+.lp-dark-heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(24px, 2.8vw, 40px);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  color: #FFFFFF;
+}
+
+.lp-dark-heading--right { text-align: right; }
+
+.lp-paren-group {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.lp-paren {
+  font-family: var(--font-display);
+  font-size: clamp(96px, 11vw, 160px);
+  font-weight: 300;
+  line-height: 0.78;
+  color: rgba(255, 255, 255, 0.32);
+  user-select: none;
+}
+
+.lp-chaos-pills {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.lp-chaos-pill {
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: #FFFFFF;
+  color: #000000;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+.lp-chaos-pill--lime { background: var(--lp-lime); }
+.lp-chaos-pill--coral { background: var(--lp-coral); }
+
+/* ── 2. Interactive App Demo over 4-Quadrant Pastel Color Plate ── */
+.lp-demo-section {
+  padding: clamp(72px, 8vw, 120px) 0;
+  background: var(--lp-grey);
+}
+
+.lp-demo-head {
+  text-align: center;
+  max-width: 720px;
+  margin: 0 auto 44px;
+}
+
+.lp-demo-plate {
+  position: relative;
+  border-radius: 36px;
+  padding: clamp(18px, 3vw, 42px) clamp(18px, 3vw, 42px) 62px;
+  background:
+    conic-gradient(
+      from 0deg at 50% 50%,
+      var(--lp-coral) 0deg 90deg,
+      var(--lp-apricot) 90deg 180deg,
+      var(--lp-sage) 180deg 270deg,
+      var(--lp-sky) 270deg 360deg
+    );
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.08);
+}
+
+.lp-demo-window {
+  border-radius: 22px;
+  background: #FFFFFF;
+  color: #000000;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.14);
+  overflow: hidden;
+}
+
+.lp-demo-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  background: #FAFAFA;
+  flex-wrap: wrap;
+}
+
+.lp-demo-tabs { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+.lp-demo-tab {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  background: #FFFFFF;
+  color: #3F3F3D;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lp-demo-tab.is-active {
+  background: #000000;
+  color: #FFFFFF;
+  border-color: #000000;
+}
+
+.lp-demo-body {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 20px;
+  padding: 20px;
+}
+
+.lp-demo-card {
+  border-radius: 16px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  padding: 16px;
+  background: #FAFAFA;
+}
+
+.lp-demo-card--lime {
+  background: linear-gradient(135deg, #F6FFE0 0%, #FFFFFF 65%);
+}
+
+.lp-demo-slots { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+
+.lp-demo-slot {
+  display: grid;
+  grid-template-columns: 60px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #FFFFFF;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  font-size: 13px;
+}
+
+.lp-demo-slot--slotted {
+  background: var(--lp-lime-light);
+  border-color: #000000;
+}
+
+.lp-demo-tag {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #F0F0F0;
+}
+
+.lp-demo-tag--lime { background: var(--lp-lime); }
+.lp-demo-tag--coral { background: var(--lp-coral); }
+.lp-demo-tag--sky { background: var(--lp-sky); }
+
+/* Multi-ring floating CTA anchored at bottom edge of the color plate */
+.lp-demo-cta-dock {
+  position: absolute;
+  left: 50%;
+  bottom: -24px;
+  transform: translateX(-50%);
+  padding: 8px;
+  border-radius: 999px;
+  background: rgba(240, 240, 240, 0.92);
+  border: 1px solid rgba(0, 0, 0, 0.16);
+  box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.55), 0 12px 32px rgba(0, 0, 0, 0.12);
+}
+
+/* ── 3. Orbit Connected Stack & Interactive Triage (#intake) ── */
+.lp-orbit-section {
+  padding: clamp(96px, 10vw, 140px) 0 clamp(72px, 8vw, 110px);
+}
+
+.lp-orbit-head {
+  text-align: center;
+  max-width: 780px;
+  margin: 0 auto 56px;
+}
+
+.lp-orbit-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 420px) minmax(0, 1fr);
+  align-items: center;
+  gap: 24px;
+  padding: 48px 24px;
+  border-top: 1px solid var(--lp-hairline);
+  border-bottom: 1px solid var(--lp-hairline);
+}
+
+.lp-orbit-side {
+  font-family: var(--font-display);
+  font-size: clamp(22px, 2.2vw, 32px);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  color: var(--lp-black);
+}
+
+.lp-orbit-side--right { text-align: right; }
+
+.lp-orbit-ring {
+  position: relative;
+  width: min(360px, 78vw);
+  aspect-ratio: 1;
+  margin-inline: auto;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(0, 0, 0, 0.35);
+  display: grid;
+  place-items: center;
+}
+
+html.dark-theme .lp-orbit-ring { border-color: rgba(255, 255, 255, 0.35); }
+
+.lp-orbit-hub {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  background: var(--lp-lime);
+  color: #000000;
+  box-shadow: 0 12px 32px rgba(196, 240, 65, 0.35);
+}
+
+.lp-orbit-hub__pill {
+  padding: 9px 18px;
+  border-radius: 999px;
+  background: #000000;
+  color: #FFFFFF;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.lp-orbit-node {
+  position: absolute;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--lp-white);
+  color: var(--lp-black);
+  border: 1px solid var(--lp-hairline);
+  font-size: 12.5px;
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+}
+
+.lp-orbit-node--1 { top: -16px; left: 50%; transform: translateX(-50%); }
+.lp-orbit-node--2 { top: 22%; right: -22px; }
+.lp-orbit-node--3 { bottom: 22%; right: -22px; }
+.lp-orbit-node--4 { bottom: -16px; left: 50%; transform: translateX(-50%); }
+.lp-orbit-node--5 { bottom: 22%; left: -24px; }
+.lp-orbit-node--6 { top: 22%; left: -22px; }
+
+/* Interactive Triage Card below Orbit */
+.lp-triage-wrap {
+  max-width: 820px;
+  margin: 48px auto 0;
+  border-radius: 26px;
+  background: var(--lp-white);
+  border: 1px solid var(--lp-hairline);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.06);
+  overflow: hidden;
+}
+
+.lp-triage-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--lp-hairline);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.lp-triage-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 15px 20px;
+  border-bottom: 1px solid var(--lp-hairline);
+}
+
+.lp-triage-row:last-child { border-bottom: none; }
+
+.lp-triage-btn {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--lp-black);
+  background: transparent;
+  color: var(--lp-black);
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+
+.lp-triage-btn:hover { background: var(--lp-lime); color: #000000; border-color: #000000; }
+
+/* ── 4. Bauhaus Color-Blocked Feature Matrix (#features) ── */
+.lp-matrix-section {
+  padding: clamp(72px, 8vw, 120px) 0;
+  background: var(--lp-grey);
+}
+
+.lp-matrix-head {
+  text-align: center;
+  max-width: 720px;
+  margin: 0 auto 64px;
+}
+
+.lp-chapter {
+  display: grid;
+  grid-template-columns: minmax(200px, 280px) minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+  margin-bottom: 56px;
+}
+
+.lp-chapter:last-child { margin-bottom: 0; }
+
+.lp-chapter__aside {
+  position: sticky;
+  top: 96px;
+}
+
+.lp-chapter__pill {
+  display: inline-flex;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--lp-black);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+
+.lp-chapter__cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.lp-bauhaus-card {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 20px;
+  padding: 22px;
+  color: #000000;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lp-bauhaus-card:hover { transform: translateY(-4px); }
+
+.lp-bauhaus-card--lime { background: var(--lp-lime); }
+.lp-bauhaus-card--sky { background: var(--lp-sky); }
+.lp-bauhaus-card--sage { background: var(--lp-sage); }
+.lp-bauhaus-card--coral { background: var(--lp-coral); }
+.lp-bauhaus-card--apricot { background: var(--lp-apricot); }
+.lp-bauhaus-card--steel { background: var(--lp-steel); }
+
+.lp-bauhaus-card__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(20px, 1.8vw, 26px);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  color: #000000;
+}
+
+.lp-bauhaus-card__note {
+  display: block;
+  margin-top: 6px;
+  font-family: var(--font-hand);
+  font-size: 20px;
+  color: rgba(0, 0, 0, 0.72);
+}
+
+.lp-bauhaus-card__glyph {
+  width: 96px;
+  height: 96px;
+  color: #000000;
+  flex-shrink: 0;
+}
+
+/* ── 5. FAQ Accordion on Pink Graph Paper (#faq) ── */
+.lp-faq-section {
+  padding: clamp(72px, 8vw, 120px) 0;
+}
+
+.lp-faq-split {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 48px;
+  align-items: start;
+}
+
+.lp-faq-list { border-top: 1px solid var(--lp-hairline); }
+
+.lp-faq-item { border-bottom: 1px solid var(--lp-hairline); }
+
+.lp-faq-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 0;
+  background: transparent;
+  border: none;
+  color: var(--lp-black);
+  font-family: var(--font-display);
+  font-size: clamp(17px, 1.4vw, 21px);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lp-faq-answer {
+  margin: 0 0 20px;
+  font-size: 15.5px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+  max-width: 60ch;
+}
+
+/* ── 6. Sky-Blue Halftone Outro & Compact White Footer Bar ── */
+.lp-outro {
+  position: relative;
+  padding: clamp(64px, 8vw, 110px) var(--lp-gut) 28px;
+  background-color: var(--lp-sky);
+  background-image: radial-gradient(rgba(255, 255, 255, 0.55) 1.5px, transparent 1.5px);
+  background-size: 14px 14px;
+  color: #000000;
+}
+
+.lp-outro__card {
+  position: relative;
+  max-width: 680px;
+  margin: 0 auto 36px;
+  padding: clamp(56px, 8vw, 110px) clamp(24px, 4vw, 56px);
+  border-radius: 32px;
+  border: 1px solid rgba(0, 0, 0, 0.28);
+  background: rgba(188, 230, 250, 0.72);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.lp-outro__card .lp-dot { background: #000000; }
+
+.lp-outro__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(32px, 4vw, 54px);
+  font-weight: 600;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  color: #000000;
+}
+
+.lp-outro__sub {
+  margin: 0 0 12px;
+  font-family: var(--font-hand);
+  font-size: clamp(22px, 2.2vw, 30px);
+  color: #000000;
+}
+
+.lp-footer-bar {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 20px 26px;
+  border-radius: 22px;
+  background: #FFFFFF;
+  color: #000000;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 24px;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.lp-footer-bar__group { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.lp-footer-bar__group--right { justify-content: flex-end; }
+
+.lp-footer-bar__link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #000000;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.lp-footer-bar__link:hover { text-decoration: underline; }

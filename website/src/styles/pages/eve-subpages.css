@@ -1,14 +1,15 @@
-/* Eve Subpages (sessions/memory) — split from eve.css (Wave D) */
-/* ── Shared Subpage Section Styles ── */
+/* Eve Subpages (sessions & memory) — Loopsii Tactile Editorial */
+
 .eve-subpage-section {
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
-  background: var(--bg-card, var(--bg-secondary));
+  background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg, 12px);
+  border-radius: var(--radius-lg);
   padding: 1.5rem;
   min-height: 480px;
+  box-shadow: var(--shadow-card);
 }
 
 .eve-subpage-header {
@@ -59,7 +60,7 @@
   justify-content: center;
   text-align: center;
   padding: 3.5rem 1.5rem;
-  border-radius: var(--radius-md, 10px);
+  border-radius: var(--radius-md);
   background: var(--bg-secondary);
   border: 1px dashed var(--border-color);
   gap: 0.75rem;
@@ -96,21 +97,23 @@
   flex-direction: column;
   gap: 0.75rem;
   padding: 1.2rem;
-  border-radius: var(--radius-md, 10px);
-  background: var(--bg-card, var(--bg-secondary));
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
   border: 1px solid var(--border-color);
-  transition: all 0.15s ease;
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .eve-session-card:hover {
-  border-color: var(--border-heavy, var(--border-color));
-  transform: translateY(-1px);
+  border-color: var(--border-heavy);
+  box-shadow: var(--shadow-card);
+  transform: translateY(-2px);
 }
 
 .eve-session-card.active {
-  border-color: var(--border-heavy, var(--text-primary));
-  box-shadow: 0 0 0 1px var(--border-heavy, var(--text-primary)), var(--shadow-sm);
-  background: var(--bg-card, var(--bg-secondary));
+  border-color: var(--accent-sage);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-sage) 45%, transparent), var(--shadow-card);
+  background: var(--accent-sage-soft);
 }
 
 .eve-session-card-header {
@@ -124,15 +127,14 @@
   align-items: center;
   gap: 0.35rem;
   font-size: 0.72rem;
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-semibold);
   color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
 
 .eve-session-card.active .eve-session-badge {
-  color: var(--text-primary);
-  font-weight: var(--font-weight-semibold);
+  color: var(--accent-sage-ink);
 }
 
 .eve-card-delete-btn {
@@ -146,12 +148,12 @@
   border: none;
   color: var(--text-muted);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all var(--transition-fast);
 }
 
 .eve-card-delete-btn:hover:not(:disabled) {
-  color: var(--text-primary);
-  background: var(--bg-secondary);
+  color: var(--color-danger);
+  background: var(--badge-danger-bg);
 }
 
 .eve-session-card-title {
@@ -199,8 +201,8 @@
   flex-direction: column;
   gap: 0.75rem;
   padding: 1.1rem 1.25rem;
-  border-radius: var(--radius-md, 10px);
-  background: var(--bg-card, var(--bg-secondary));
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
   border: 1px solid var(--border-color);
 }
 
@@ -222,8 +224,8 @@
 .eve-memory-create-form textarea {
   width: 100%;
   padding: 0.7rem 0.9rem;
-  border-radius: var(--radius-xs, 6px);
-  background: var(--bg-primary, var(--bg-card));
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
   border: 1px solid var(--border-color);
   color: var(--text-primary);
   font-family: inherit;
@@ -231,12 +233,13 @@
   line-height: 1.5;
   resize: vertical;
   outline: none;
-  box-shadow: none !important;
+  box-shadow: none;
   box-sizing: border-box;
 }
 
 .eve-memory-create-form textarea:focus {
-  border-color: var(--border-heavy, var(--text-primary));
+  border-color: var(--accent-sage);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-sage) 16%, transparent);
 }
 
 .eve-memory-form-footer {
@@ -254,7 +257,7 @@
 .eve-memory-grid {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 6px;
 }
 
 .eve-memory-row {
@@ -262,30 +265,30 @@
   grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.65rem 0.9rem;
-  border-radius: var(--radius-sm, 6px);
-  background: var(--bg-card, var(--bg-secondary));
+  padding: 0.7rem 0.95rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
   border: 1px solid var(--border-color);
-  transition: background 0.12s ease, border-color 0.12s ease;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
 }
 
 .eve-memory-row:hover {
-  background: var(--bg-secondary);
-  border-color: var(--border-heavy, var(--border-color));
+  background: var(--bg-card-hover);
+  border-color: var(--border-heavy);
 }
 
 .eve-memory-tag {
-  font-size: 0.63rem;
+  font-size: 0.65rem;
   font-weight: var(--font-weight-semibold);
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--text-muted);
-  background: var(--bg-secondary);
-  padding: 0.12rem 0.4rem;
-  border-radius: var(--radius-xs);
-  border: 1px solid var(--border-color);
+  color: var(--accent-sage-ink);
+  background: var(--accent-sage-soft);
+  padding: 0.16rem 0.5rem;
+  border-radius: var(--radius-full);
+  border: 1px solid color-mix(in srgb, var(--accent-sage) 28%, transparent);
   flex-shrink: 0;
-  line-height: 1.6;
+  line-height: 1.5;
 }
 
 .eve-memory-row-text {
@@ -308,4 +311,3 @@
   color: var(--text-muted);
   white-space: nowrap;
 }
-

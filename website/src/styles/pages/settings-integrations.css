@@ -1,4 +1,6 @@
-/* Settings Integrations — split from settings.css (Wave F) */
+/* Settings Integrations — Loopsii Tactile Editorial */
+@import './settings-coding.css';
+
 /* Google Workspace Apps Grid */
 .workspace-app-list {
   display: grid;
@@ -19,16 +21,18 @@
   gap: 12px;
   padding: 14px 16px;
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-md, 10px);
-  background: var(--bg-card, #ffffff);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
   color: var(--text-primary);
   text-decoration: none;
+  box-shadow: var(--shadow-sm);
   transition: all 0.18s ease;
 }
 
 .workspace-app-list a:hover {
-  border-color: var(--color-primary);
-  background: var(--bg-hover, #f4f4f4);
+  border-color: var(--border-heavy);
+  background: var(--bg-hover-subtle);
+  box-shadow: var(--shadow-card);
   transform: translateY(-1px);
 }
 
@@ -39,8 +43,8 @@
   height: 34px;
   flex: 0 0 auto;
   border-radius: var(--radius-md);
-  background: var(--color-primary);
-  color: var(--text-inverse);
+  background: var(--accent-blue-soft);
+  color: var(--accent-blue-ink);
 }
 
 .workspace-app-list a div {
@@ -68,7 +72,7 @@
 }
 
 .workspace-app-list a:hover svg:last-child {
-  color: var(--color-primary);
+  color: var(--accent-blue);
 }
 
 /* Google Calendar Body & Accounts */
@@ -95,8 +99,8 @@
   gap: 14px;
   padding: 14px 16px;
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-md, 10px);
-  background: var(--bg-card, #ffffff);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
 }
 
 .google-calendar-avatar {
@@ -107,8 +111,8 @@
   height: 36px;
   flex: 0 0 auto;
   border-radius: 50%;
-  background: var(--color-primary);
-  color: var(--text-inverse);
+  background: var(--module-calendar);
+  color: var(--on-fill);
   font-size: var(--text-md);
   font-weight: var(--font-weight-semibold);
   overflow: hidden;
@@ -151,7 +155,7 @@
   gap: 5px;
   padding: 3px 8px;
   border-radius: var(--radius-lg);
-  background: var(--bg-card);
+  background: var(--bg-secondary);
   border: 1px solid var(--border-color);
   font-size: var(--text-xs);
   color: var(--text-secondary);
@@ -174,9 +178,9 @@
 }
 
 .google-calendar-remove:hover {
-  border-color: var(--color-primary);
-  background: var(--bg-hover);
-  color: var(--text-primary);
+  border-color: var(--color-danger);
+  background: var(--badge-danger-bg);
+  color: var(--badge-danger);
 }
 
 .google-calendar-actions {
@@ -203,7 +207,7 @@
 
 .google-calendar-refresh:hover,
 .google-calendar-add-account:hover {
-  border-color: var(--color-primary);
+  border-color: var(--border-heavy);
   color: var(--text-primary);
 }
 
@@ -246,7 +250,7 @@
 }
 
 .ics-upload-button:hover {
-  background: var(--bg-tertiary);
+  background: var(--bg-secondary);
   color: var(--text-primary);
 }
 
@@ -277,157 +281,4 @@
   font-size: var(--text-sm);
   font-weight: var(--font-weight-medium);
   cursor: pointer;
-}
-
-/* Competitive Coding Form */
-.coding-profile-fields {
-  display: grid;
-  gap: 0;
-}
-
-.coding-profile-fields label {
-  display: grid;
-  grid-template-columns: 200px 1fr;
-  align-items: center;
-  gap: 20px;
-  padding: 18px 22px;
-  border-bottom: 1px solid var(--border-color);
-}
-
-@media (max-width: 640px) {
-  .coding-profile-fields label {
-    grid-template-columns: 1fr;
-    gap: 8px;
-  }
-}
-
-.coding-profile-fields label span {
-  display: flex;
-  flex-direction: column;
-}
-
-.coding-profile-fields strong {
-  font-size: var(--text-base);
-  font-weight: var(--font-weight-semibold);
-  color: var(--text-primary);
-}
-
-.coding-profile-fields small {
-  margin-top: 2px;
-  color: var(--text-secondary);
-  font-size: var(--text-xs);
-}
-
-.coding-profile-fields input {
-  width: 100%;
-  padding: 10px 14px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md, 8px);
-  background: var(--bg-card, #ffffff);
-  color: var(--text-primary);
-  font: inherit;
-  font-size: var(--text-base);
-  transition: border-color 0.18s ease, box-shadow 0.18s ease;
-}
-
-.coding-profile-fields input:focus {
-  outline: none;
-  border-color: var(--color-primary);
-  box-shadow: var(--shadow-focus);
-  background: var(--bg-card);
-}
-
-.coding-profile-fields select {
-  width: 100%;
-  padding: 10px 14px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md, 8px);
-  background: var(--bg-card, #ffffff);
-  color: var(--text-primary);
-  font: inherit;
-  font-size: var(--text-base);
-  transition: border-color 0.18s ease, box-shadow 0.18s ease;
-}
-
-.coding-profile-fields select:focus {
-  outline: none;
-  border-color: var(--color-primary);
-  box-shadow: var(--shadow-focus);
-  background: var(--bg-card);
-}
-
-.coding-profile-fields select:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-/* Gmail Integration Settings */
-.settings-loading-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--text-secondary);
-  font-size: var(--text-base);
-}
-
-.gmail-accounts-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.gmail-account-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md, 10px);
-  background: var(--bg-card);
-}
-
-.gmail-account-avatar {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  object-fit: cover;
-  flex: 0 0 auto;
-}
-
-.gmail-account-avatar--placeholder {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--color-primary);
-  color: var(--text-inverse);
-  font-weight: var(--font-weight-semibold);
-  font-size: var(--text-md);
-}
-
-.gmail-account-info {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.gmail-account-name {
-  font-size: var(--text-base);
-  font-weight: var(--font-weight-medium);
-  color: var(--text-primary);
-}
-
-.gmail-account-email {
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-
-.setting-page .gmail-accounts-list[hidden],
-.setting-page .google-calendar-settings-body[hidden] {
-  display: none;
 }

@@ -1,4 +1,6 @@
-/* Mail Shell — split from mails.css (Wave E) */
+/* Mail Shell — Loopsii Tactile Editorial */
+@import './mail-workspace.css';
+
 .mail-page {
   margin-left: 96px;
   transition: margin-left 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -83,7 +85,6 @@
   border-color: var(--color-primary);
 }
 
-/* Position the shared TabNav in the mail context */
 .mail-inbox-tabs {
   margin-top: 16px;
   width: fit-content;
@@ -94,7 +95,7 @@
   background: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-card);
   display: flex;
   flex-direction: column;
   min-height: 480px;
@@ -137,7 +138,7 @@
   padding: 10px 18px;
   border-radius: var(--radius-md);
   background: var(--color-primary);
-  color: var(--text-inverse);
+  color: var(--on-fill);
   font-size: var(--text-base);
   font-weight: var(--font-weight-medium);
 }
@@ -151,7 +152,6 @@
   align-items: center;
 }
 
-/* Mobile & Tablet Web Responsiveness */
 @media (max-width: 900px) {
   .mail-page-heading {
     flex-direction: column;
@@ -211,271 +211,3 @@
     font-size: var(--text-xs);
   }
 }
-
-.mail-retry-btn {
-  margin-top: 8px;
-}
-
-.mail-workspace-grid {
-  display: grid;
-  grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
-  gap: var(--space-4, 16px);
-  margin-top: var(--space-4, 16px);
-}
-
-.mail-list-pane {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2, 8px);
-}
-
-.mail-list-row {
-  text-align: left;
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md, 12px);
-  padding: 12px 14px;
-  cursor: pointer;
-  transition: border-color var(--transition-fast);
-}
-
-.mail-list-row.is-selected,
-.mail-list-row:hover {
-  border-color: var(--color-primary);
-}
-
-.mail-list-row-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 4px;
-}
-
-.mail-list-sender {
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.mail-list-subject {
-  font-size: var(--text-md);
-  font-weight: var(--font-weight-medium);
-  color: var(--text-primary);
-  margin-bottom: 4px;
-}
-
-.mail-list-date {
-  font-size: var(--text-xs);
-  color: var(--text-muted);
-}
-
-.mail-reader-pane {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg, 16px);
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.mail-reader-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.mail-reader-header h2 {
-  margin: 0 0 4px;
-  font-size: var(--text-xl);
-}
-
-.mail-reader-meta {
-  margin: 0;
-  font-size: var(--text-base);
-  color: var(--text-secondary);
-}
-
-.mail-reader-status-actions {
-  display: flex;
-  gap: 8px;
-}
-
-.mail-scheduler-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.mail-scheduler-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
-}
-
-.mail-scheduler-field input {
-  background: var(--bg-primary);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm, 8px);
-  color: var(--text-primary);
-  padding: 8px 10px;
-}
-
-.mail-scheduler-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.mail-reader-plaintext {
-  white-space: pre-wrap;
-  word-break: break-word;
-  font-family: inherit;
-  font-size: var(--text-md);
-  line-height: 1.6;
-  margin: 0;
-}
-
-@media (max-width: 900px) {
-  .mail-workspace-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-.mail-spin {
-  animation: mail-spin 1s linear infinite;
-}
-
-@keyframes mail-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.mail-account-chip {
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
-  padding: 4px 10px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-full);
-  background: var(--bg-card);
-}
-
-.mail-search-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 10px;
-  margin-top: 12px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md, 12px);
-  background: var(--bg-card);
-}
-
-.mail-search-bar input {
-  flex: 1;
-  min-width: 0;
-  background: transparent;
-  border: 0;
-  outline: none;
-  color: var(--text-primary);
-  font-size: var(--text-base);
-}
-
-.mail-list-row.is-unread .mail-list-subject {
-  font-weight: var(--font-weight-semibold);
-}
-
-.mail-list-snippet {
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  margin-bottom: 4px;
-}
-
-.mail-list-badges {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.mail-load-more {
-  width: 100%;
-  justify-content: center;
-  margin-top: 4px;
-}
-
-.mail-reader-iframe {
-  width: 100%;
-  min-height: 320px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm, 8px);
-  background: #ffffff;
-}
-
-.mail-compose-panel {
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md, 12px);
-  padding: 14px;
-  background: var(--bg-primary);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.mail-compose-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.mail-compose-title {
-  font-size: var(--text-base);
-  font-weight: var(--font-weight-medium);
-}
-
-.mail-compose-fields {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.mail-compose-field {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
-}
-
-.mail-compose-field span {
-  width: 52px;
-  flex: 0 0 auto;
-}
-
-.mail-compose-field input,
-.mail-compose-body {
-  flex: 1;
-  width: 100%;
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm, 8px);
-  color: var(--text-primary);
-  padding: 8px 10px;
-  font-size: var(--text-base);
-  font-family: inherit;
-}
-
-.mail-compose-actions {
-  display: flex;
-  gap: 8px;
-}
-

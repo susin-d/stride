@@ -36,7 +36,7 @@ export function MobileTabBar({ activePage, onNavigate }) {
             onClick={() => onNavigate(id)}
             aria-current={active ? 'page' : undefined}
             className={active ? 'is-active' : undefined}
-            data-module={id === 'eve' ? 'eve' : undefined}
+            data-module={id === 'eve' ? 'eve' : id === 'scheduler' ? 'home' : undefined}
           >
             <Icon size={20} aria-hidden="true" />
             <span>{label}</span>

@@ -1,13 +1,11 @@
-/* Eve Call Stage — split from eve.css (Wave D) */
-/* ═══════════════════════════════════════════════════════════════════
-   ── Eve AI Voice Call Section & Circular Sound Waves Animation ──
-   ═══════════════════════════════════════════════════════════════════ */
+/* Eve Call Stage — Loopsii Tactile Editorial */
+
 .eve-call-section {
   display: flex;
   flex-direction: column;
-  background: var(--bg-secondary, #121212);
-  border: 1px solid var(--border-color, #262626);
-  border-radius: var(--radius-lg, 12px);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
   padding: 1.25rem 1.4rem;
   min-height: 520px;
   width: 100%;
@@ -15,6 +13,7 @@
   overflow: hidden;
   justify-content: space-between;
   gap: 0.85rem;
+  box-shadow: var(--shadow-card);
 }
 
 .eve-call-header {
@@ -53,12 +52,12 @@
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  padding: 0.25rem 0.65rem;
+  padding: 0.28rem 0.7rem;
   border-radius: var(--radius-full);
-  background: var(--bg-tertiary);
+  background: var(--bg-secondary);
   border: 1px solid var(--border-color);
   font-size: 0.72rem;
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-semibold);
   color: var(--text-primary);
 }
 
@@ -70,8 +69,8 @@
 }
 
 .eve-call-status-dot.active {
-  background: var(--color-primary);
-  box-shadow: 0 0 0 2px var(--bg-secondary);
+  background: var(--accent-lime);
+  box-shadow: 0 0 0 2px var(--bg-card);
   animation: eve-live-pulse 1.2s infinite ease-in-out;
 }
 
@@ -80,12 +79,12 @@
   align-items: center;
   gap: 0.35rem;
   font-size: 0.72rem;
-  color: var(--text-muted);
-  font-weight: var(--font-weight-normal);
-  padding: 0.25rem 0.55rem;
-  border-radius: var(--radius-xs, 4px);
-  background: var(--bg-tertiary);
-  border: 1px solid var(--border-color);
+  color: var(--accent-sage-ink);
+  font-weight: var(--font-weight-medium);
+  padding: 0.28rem 0.65rem;
+  border-radius: var(--radius-full);
+  background: var(--accent-sage-soft);
+  border: 1px solid color-mix(in srgb, var(--accent-sage) 28%, transparent);
 }
 
 /* ── Central Visualizer & Orb Area ── */
@@ -119,12 +118,12 @@
   width: 74px;
   height: 74px;
   border-radius: 50%;
-  background: var(--color-primary, #171717);
+  background: var(--accent-sage);
   color: var(--on-fill);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--shadow-float);
   transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease;
 }
 
@@ -135,26 +134,22 @@
 @keyframes eve-orb-idle-breathe {
   0%, 100% {
     transform: scale(1);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+    box-shadow: var(--shadow-card);
   }
   50% {
     transform: scale(1.06);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    box-shadow: var(--shadow-float);
   }
 }
 
 .eve-call-circle-stage.speaking .eve-call-orb-core {
   animation: eve-orb-speaking-pulse 0.85s ease-in-out infinite alternate;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--shadow-float);
 }
 
 @keyframes eve-orb-speaking-pulse {
   0% { transform: scale(1); }
   100% { transform: scale(1.09); }
-}
-
-.eve-call-circle-stage.thinking .eve-call-orb-core {
-
 }
 
 .eve-call-spin-icon {
@@ -173,14 +168,13 @@
   width: 74px;
   height: 74px;
   border-radius: 50%;
-  border: 1.5px solid var(--border-heavy, #737373);
+  border: 1.5px solid var(--accent-sage);
   opacity: 0;
   pointer-events: none;
   z-index: 2;
   box-sizing: border-box;
 }
 
-/* ── Active Speaking Wave Ripples Animation ── */
 .eve-call-circle-stage.speaking .wave-1 {
   animation: eve-circular-soundwave 2s cubic-bezier(0.12, 0.7, 0.25, 1) infinite 0s;
 }
@@ -205,22 +199,21 @@
   0% {
     transform: scale(0.95);
     opacity: 0.9;
-    border-color: var(--text-primary, #ffffff);
+    border-color: var(--accent-sage);
     border-width: 2px;
   }
   40% {
-    opacity: 0.6;
-    border-color: var(--border-heavy, #737373);
+    opacity: 0.55;
+    border-color: var(--accent-sage);
   }
   100% {
     transform: scale(2.2);
     opacity: 0;
-    border-color: var(--border-color, #262626);
+    border-color: var(--border-color);
     border-width: 1px;
   }
 }
 
-/* ── Listening Wave Ripples ── */
 .eve-call-circle-stage.listening .wave-1 {
   animation: eve-listening-wave 2.5s ease-out infinite 0s;
 }
@@ -237,7 +230,7 @@
   0% {
     transform: scale(1);
     opacity: 0.5;
-    border-color: var(--border-color);
+    border-color: var(--accent-sage);
   }
   100% {
     transform: scale(1.5);
@@ -269,7 +262,7 @@
 
 .eve-call-error-text {
   font-size: 0.78rem;
-  color: var(--text-muted);
+  color: var(--color-danger);
   margin: 0.2rem 0 0;
 }
 
@@ -280,4 +273,3 @@
   gap: 0.65rem;
   margin-top: 0.75rem;
 }
-

@@ -11,17 +11,18 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 32px;
-  padding: 4px 12px;
+  min-height: 34px;
+  padding: 4px 13px;
   background: var(--bg-card);
   color: var(--text-secondary);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-full);
   font-family: inherit;
   font-size: var(--text-sm);
-  font-weight: var(--font-weight-normal);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   white-space: nowrap;
+  box-shadow: var(--shadow-sm);
   transition: all var(--transition-fast, 0.18s ease);
 }
 
@@ -29,17 +30,19 @@
   color: var(--text-primary);
   background: var(--bg-hover);
   border-color: var(--border-heavy, var(--text-muted));
+  transform: translateY(-1px);
 }
 
 .filter-pill-btn.active {
-  background: var(--text-primary);
-  color: var(--bg-primary);
-  border-color: var(--text-primary);
-  font-weight: var(--font-weight-medium);
+  background: var(--color-primary);
+  color: var(--on-fill);
+  border-color: var(--color-primary);
+  font-weight: var(--font-weight-semibold);
+  box-shadow: var(--shadow-pill);
 }
 
 .filter-pill-btn:focus-visible {
-  outline: 2px solid var(--text-primary);
+  outline: 2px solid var(--border-focus);
   outline-offset: 2px;
 }
 
@@ -62,6 +65,6 @@
 }
 
 .filter-pill-btn.active .filter-pill-count {
-  background: var(--bg-primary);
-  color: var(--text-primary);
+  background: color-mix(in srgb, var(--on-fill) 18%, transparent);
+  color: var(--on-fill);
 }

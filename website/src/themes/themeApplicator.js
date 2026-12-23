@@ -1,28 +1,26 @@
 import { THEME_MODE_KEY } from '../lib/storageKeys'
 
-// Appearance engine — Stride ships exactly two modes, white and dark, and a
-// strictly monochrome palette (ADR 0057). There is no preset catalog and no
-// color customization: the palettes live in styles/themes/index.css and
-// styles/themes/dark.css, and this module only toggles them by class and
-// applies the user's geometry/motion choices.
+// Appearance engine — Stride ships Light (Paper Grid), Dark (Drafting Grid),
+// and Void (Obsidian IDE) modes (ADR 0088). Palettes live in styles/themes/*.css
+// and this module toggles mode classes and applies geometry/motion choices.
 
 export const THEME_MODES = [
   {
     id: 'light',
     mode: 'light',
-    name: 'White',
-    description: 'Pure white canvas with a neutral ink ramp — the light half of the monochrome system.',
+    name: 'Light — Paper Grid',
+    description: 'Drafting paper canvas (#F4F7FB) with 28px grid lines, elevated white cards, and chromatic accents.',
   },
   {
     id: 'dark',
     mode: 'dark',
-    name: 'Dark',
-    description: 'Neutral obsidian ramp with light ink emphasis — the dark half of the monochrome system.',
+    name: 'Dark — Drafting Grid',
+    description: 'Deep blueprint slate canvas (#0F131A) with subtle grid lines and luminous chromatic accents.',
   },
   {
     id: 'void',
     mode: 'void',
-    name: 'Void',
+    name: 'Void — Obsidian IDE',
     description: 'Framed obsidian IDE shell with dark monochrome neumorphism and pure neutral ink.',
   },
 ]
@@ -30,10 +28,10 @@ export const THEME_MODES = [
 export const MODE_IDS = THEME_MODES.map((mode) => mode.id)
 
 export const FONT_OPTIONS = [
-  { id: 'inter', name: 'Inter (Default)', value: "'Inter', sans-serif" },
+  { id: 'jakarta', name: 'Plus Jakarta Sans (Default)', value: "'Plus Jakarta Sans', system-ui, sans-serif" },
+  { id: 'inter', name: 'Inter', value: "'Inter', sans-serif" },
   { id: 'roboto', name: 'Roboto', value: "'Roboto', sans-serif" },
   { id: 'outfit', name: 'Outfit', value: "'Outfit', sans-serif" },
-  { id: 'jakarta', name: 'Plus Jakarta Sans', value: "'Plus Jakarta Sans', sans-serif" },
   { id: 'fira', name: 'Fira Code (Monospace)', value: "'Fira Code', monospace" },
   { id: 'system', name: 'System Default UI', value: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" },
 ]
@@ -201,8 +199,8 @@ export const MOTION_OPTIONS = [
 // Geometry/motion defaults — one source for the hook, the reset action, and
 // resetThemeVariables() so the three can never drift apart.
 export const DEFAULT_APPEARANCE = {
-  fontFamily: 'inter',
-  radius: 'modern',
+  fontFamily: 'jakarta',
+  radius: 'rounded',
   density: 'default',
   elevation: 'subtle',
   motion: 'normal',
@@ -219,14 +217,14 @@ const OPTION_SOURCES = {
 const VALID_MODES = ['light', 'dark', 'void']
 
 export function resolveMode(modeId) {
-  return VALID_MODES.includes(modeId) ? modeId : 'dark'
+  return VALID_MODES.includes(modeId) ? modeId : 'light'
 }
 
 export function readStoredMode(storage) {
   const store = storage ?? (typeof localStorage !== 'undefined' ? localStorage : null)
   const stored = store?.getItem(THEME_MODE_KEY)
-  // Fresh visitors land on dark (ADR 0028 behaviour kept under ADR 0057).
-  return VALID_MODES.includes(stored) ? stored : 'dark'
+  // Fresh visitors land on Light — Paper Grid (ADR 0088).
+  return VALID_MODES.includes(stored) ? stored : 'light'
 }
 
 function syncThemeColorMeta(resolvedMode) {
@@ -235,7 +233,7 @@ function syncThemeColorMeta(resolvedMode) {
   const resolved = getComputedStyle(document.documentElement)
     .getPropertyValue('--bg-primary')
     .trim()
-  const fallback = resolvedMode === 'light' ? '#ffffff' : (resolvedMode === 'void' ? '#161616' : '#0a0a0a')
+  const fallback = resolvedMode === 'light' ? '#F4F7FB' : (resolvedMode === 'void' ? '#161616' : '#0F131A')
   metaThemeColor.setAttribute('content', resolved || fallback)
 }
 

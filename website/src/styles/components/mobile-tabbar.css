@@ -1,4 +1,4 @@
-/* Mobile bottom tab bar (≤900px) — Home · Search · Eve · Studio · You */
+/* Mobile bottom tab bar (<=900px) — Home · Search · Eve · You (ADR 0088) */
 
 .mobile-tabbar {
   display: none;
@@ -7,25 +7,30 @@
 @media (max-width: 900px) {
   .mobile-tabbar {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     position: fixed;
     right: 0;
     bottom: 0;
     left: 0;
     z-index: 60;
-    padding: var(--space-2xs) var(--space-2xs) calc(var(--space-2xs) + env(safe-area-inset-bottom));
+    margin: 0 12px calc(10px + env(safe-area-inset-bottom));
+    padding: 6px;
+    gap: 4px;
     background: var(--bg-card);
-    border-top: 1px solid var(--border-color);
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+    box-shadow: var(--shadow-float);
   }
 
   .mobile-tabbar button {
     display: grid;
     justify-items: center;
+    align-content: center;
     gap: 2px;
-    min-height: 52px;
-    padding: 6px 2px;
+    min-height: 48px;
+    padding: 6px 4px;
     border: 0;
-    border-radius: var(--radius-md);
+    border-radius: 14px;
     background: transparent;
     color: var(--text-muted);
     font-size: var(--text-2xs);
@@ -41,25 +46,28 @@
   }
 
   .mobile-tabbar button:focus-visible {
-    outline: 2px solid var(--color-primary);
+    outline: 2px solid var(--border-focus);
     outline-offset: -2px;
   }
 
   .mobile-tabbar button.is-active {
-    color: var(--color-primary);
+    color: var(--text-primary);
+    background: var(--bg-secondary);
+  }
+
+  .mobile-tabbar button[data-module="home"].is-active {
+    color: var(--module-home);
+    background: var(--module-home-light);
   }
 
   .mobile-tabbar button[data-module="eve"].is-active {
     color: var(--module-eve);
+    background: var(--module-eve-light);
   }
 
-  .mobile-tabbar button[data-module="studio"].is-active {
-    color: var(--module-studio);
-  }
-
-  /* Keep scrolled content clear of the fixed bar */
+  /* Keep scrolled content clear of the floating bottom dock */
   .content {
-    padding-bottom: 84px;
+    padding-bottom: 92px;
   }
 }
 
