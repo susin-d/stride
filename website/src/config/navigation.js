@@ -1,4 +1,5 @@
 import {
+  Bot,
   BriefcaseBusiness,
   CalendarClock,
   CalendarDays,
@@ -25,6 +26,7 @@ import {
 export const navigationItems = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, group: 'Home', module: 'home' },
   { id: 'scheduler', label: 'Scheduler', icon: CalendarClock, group: 'Home', module: 'home' },
+  { id: 'eve', label: 'AI', icon: Bot, group: 'Home', module: 'eve' },
   { id: 'workspace', label: 'Workspace', icon: SquareTerminal, group: 'Work', module: 'workspace' },
   { id: 'projects', label: 'Projects', icon: FolderKanban, group: 'Work', module: 'projects' },
   { id: 'documents', label: 'Documents', icon: Files, group: 'Work', module: 'documents' },
@@ -57,6 +59,11 @@ export const HUB_TABS = {
 export const NAV_PARENT_MAP = {
   calendar: 'scheduler',
   sources: 'scheduler',
+  'eve-chat': 'eve',
+  'eve-sessions': 'eve',
+  'eve-memory': 'eve',
+  'eve-call': 'eve',
+  'eve-schedules': 'eve',
   'project-detail': 'projects',
   'document-opener': 'documents',
   mails: 'inbox',
