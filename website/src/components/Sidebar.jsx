@@ -166,7 +166,6 @@ export function Sidebar({
                     >
                       <Icon size={18} aria-hidden="true" />
                       <span className="nav-item-label">{label}</span>
-                      {isActive && <span className="nav-item-active-dot" aria-hidden="true" />}
                     </button>
                   )
                 })}
