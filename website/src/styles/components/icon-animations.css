@@ -1,0 +1,275 @@
+/* ── Global Site-Wide Icon Animations (Lucide SVG micro-interactions) ────────
+   Applies tactile spring hover, active press, and semantic per-icon keyframes
+   to all Lucide icons across the site while respecting prefers-reduced-motion. */
+
+@keyframes icon-pop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.16) translateY(-1px);
+  }
+  75% {
+    transform: scale(0.96);
+  }
+  100% {
+    transform: scale(1.08);
+  }
+}
+
+@keyframes icon-bell-ring {
+  0% {
+    transform: rotate(0deg);
+  }
+  18% {
+    transform: rotate(14deg);
+  }
+  36% {
+    transform: rotate(-12deg);
+  }
+  54% {
+    transform: rotate(9deg);
+  }
+  72% {
+    transform: rotate(-5deg);
+  }
+  88% {
+    transform: rotate(2deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes icon-wiggle {
+  0%,
+  100% {
+    transform: rotate(0deg) scale(1.05);
+  }
+  20% {
+    transform: rotate(-11deg) scale(1.08);
+  }
+  45% {
+    transform: rotate(10deg) scale(1.08);
+  }
+  70% {
+    transform: rotate(-6deg) scale(1.06);
+  }
+  85% {
+    transform: rotate(4deg) scale(1.05);
+  }
+}
+
+@keyframes icon-bob {
+  0%,
+  100% {
+    transform: translateY(0) scale(1.05);
+  }
+  40% {
+    transform: translateY(-2.5px) scale(1.1);
+  }
+  70% {
+    transform: translateY(0.5px) scale(1.04);
+  }
+}
+
+@keyframes icon-twinkle {
+  0% {
+    transform: scale(1) rotate(0deg);
+  }
+  35% {
+    transform: scale(1.18) rotate(12deg);
+  }
+  65% {
+    transform: scale(0.95) rotate(-8deg);
+  }
+  100% {
+    transform: scale(1.08) rotate(0deg);
+  }
+}
+
+@keyframes icon-tilt-pop {
+  0% {
+    transform: scale(1) rotate(0deg);
+  }
+  45% {
+    transform: scale(1.14) rotate(-8deg);
+  }
+  100% {
+    transform: scale(1.06) rotate(0deg);
+  }
+}
+
+@keyframes icon-spin-once {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Base smooth spring physics for all Lucide icons */
+svg.lucide {
+  transform-origin: center;
+  transform-box: fill-box;
+  transition:
+    transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    color var(--transition-fast),
+    opacity var(--transition-fast);
+}
+
+/* Default tactile pop on interactive hover/focus-visible */
+:where(
+  button:not(:disabled),
+  a,
+  [role="button"],
+  .nav-item,
+  .tab-nav-btn,
+  .filter-pill,
+  .metric-card,
+  .settings-card
+):is(:hover, :focus-visible) svg.lucide:not(.animate-spin):not(.spin):not(.mail-spin):not(.lucide-loader):not(.lucide-loader-2) {
+  transform: scale(1.1);
+}
+
+/* Tactile press squish */
+:where(button:not(:disabled), a, [role="button"], .nav-item, .tab-nav-btn, .filter-pill):active
+  svg.lucide:not(.animate-spin):not(.spin):not(.mail-spin):not(.lucide-loader):not(.lucide-loader-2) {
+  transform: scale(0.9);
+  transition-duration: 90ms;
+}
+
+/* Active sidebar icon entrance */
+.nav-item.active svg.lucide {
+  animation: icon-pop 380ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* ── Semantic per-icon animations on interactive hover/focus ── */
+
+/* Bell & alerts: pendulum ring */
+:where(button:not(:disabled), a, [role="button"], .nav-item):is(:hover, :focus-visible)
+  :where(svg.lucide-bell, svg.lucide-bell-ring, svg.lucide-bell-dot) {
+  transform-origin: 50% 15%;
+  animation: icon-bell-ring 560ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+/* Refresh / sync / rotate: crisp full spin */
+:where(button:not(:disabled), a, [role="button"]):is(:hover, :focus-visible)
+  :where(svg.lucide-refresh-cw, svg.lucide-rotate-cw) {
+  animation: icon-spin-once 520ms cubic-bezier(0.34, 1.3, 0.64, 1);
+}
+
+:where(button:not(:disabled), a, [role="button"]):is(:hover, :focus-visible)
+  :where(svg.lucide-refresh-ccw, svg.lucide-rotate-ccw) {
+  transform: rotate(-180deg) scale(1.06);
+}
+
+/* Settings / Sun / Moon */
+:where(button:not(:disabled), a, [role="button"], .nav-item):is(:hover, :focus-visible)
+  :where(svg.lucide-settings, svg.lucide-cog, svg.lucide-sun) {
+  transform: rotate(60deg) scale(1.1);
+}
+
+:where(button:not(:disabled), a, [role="button"], .nav-item):is(:hover, :focus-visible) svg.lucide-moon {
+  transform: rotate(-18deg) scale(1.1);
+}
+
+/* Sparkles / AI / Zap / Star / Flame */
+:where(button:not(:disabled), a, [role="button"], .nav-item):is(:hover, :focus-visible)
+  :where(svg.lucide-sparkles, svg.lucide-wand-sparkles, svg.lucide-wand-2, svg.lucide-star, svg.lucide-zap, svg.lucide-flame) {
+  animation: icon-twinkle 480ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Plus & Close X */
+:where(button:not(:disabled), a, [role="button"]):is(:hover, :focus-visible)
+  :where(svg.lucide-plus, svg.lucide-plus-circle, svg.lucide-x) {
+  transform: rotate(90deg) scale(1.1);
+}
+
+/* Directional arrows & chevrons */
+:where(button:not(:disabled), a, [role="button"], .nav-item):is(:hover, :focus-visible)
+  :where(svg.lucide-arrow-right, svg.lucide-chevron-right, svg.lucide-move-right, svg.lucide-log-out) {
+  transform: translateX(3px);
+}
+
+:where(button:not(:disabled), a, [role="button"], .nav-item):is(:hover, :focus-visible)
+  :where(svg.lucide-arrow-left, svg.lucide-chevron-left, svg.lucide-move-left, svg.lucide-log-in) {
+  transform: translateX(-3px);
+}
+
+:where(button:not(:disabled), a, [role="button"]):is(:hover, :focus-visible)
+  :where(svg.lucide-arrow-up, svg.lucide-chevron-up, svg.lucide-upload) {
+  transform: translateY(-2.5px);
+}
+
+:where(button:not(:disabled), a, [role="button"]):is(:hover, :focus-visible)
+  :where(svg.lucide-arrow-down, svg.lucide-chevron-down, svg.lucide-download) {
+  transform: translateY(2.5px);
+}
+
+:where(button:not(:disabled), a, [role="button"]):is(:hover, :focus-visible)
+  :where(svg.lucide-arrow-up-right, svg.lucide-external-link, svg.lucide-send) {
+  transform: translate(2.5px, -2.5px) scale(1.06);
+}
+
+/* Search */
+:where(button:not(:disabled), a, [role="button"], .search):is(:hover, :focus-visible) svg.lucide-search {
+  transform: scale(1.12) rotate(-10deg);
+}
+
+/* Trash & Phone: attention wiggle */
+:where(button:not(:disabled), a, [role="button"], .nav-item):is(:hover, :focus-visible)
+  :where(svg.lucide-trash, svg.lucide-trash-2, svg.lucide-phone, svg.lucide-phone-call, svg.lucide-phone-incoming) {
+  animation: icon-wiggle 440ms ease-in-out;
+}
+
+/* Bot / Messages / Mail / Inbox: playful bob */
+:where(button:not(:disabled), a, [role="button"], .nav-item):is(:hover, :focus-visible)
+  :where(svg.lucide-bot, svg.lucide-message-square, svg.lucide-message-circle, svg.lucide-mail, svg.lucide-inbox) {
+  animation: icon-bob 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Calendar / Clock / Edit / Pencil: crisp tilt-pop */
+:where(button:not(:disabled), a, [role="button"], .nav-item):is(:hover, :focus-visible)
+  :where(svg.lucide-calendar, svg.lucide-calendar-clock, svg.lucide-calendar-days, svg.lucide-clock, svg.lucide-pencil, svg.lucide-pen-line, svg.lucide-square-pen) {
+  animation: icon-tilt-pop 400ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Check / Folder / File / Trophy / Briefcase / Terminal / Code */
+:where(button:not(:disabled), a, [role="button"], .nav-item):is(:hover, :focus-visible)
+  :where(
+    svg.lucide-check,
+    svg.lucide-check-circle,
+    svg.lucide-check-circle-2,
+    svg.lucide-folder,
+    svg.lucide-folder-open,
+    svg.lucide-file-text,
+    svg.lucide-trophy,
+    svg.lucide-briefcase,
+    svg.lucide-terminal,
+    svg.lucide-code,
+    svg.lucide-code-2
+  ) {
+  animation: icon-pop 380ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Sidebar collapse/expand toggle icons */
+:where(button:not(:disabled)):is(:hover, :focus-visible) svg.lucide-panel-left-close {
+  transform: translateX(-2.5px);
+}
+
+:where(button:not(:disabled)):is(:hover, :focus-visible) svg.lucide-panel-left-open {
+  transform: translateX(2.5px);
+}
+
+/* Reduced motion: disable all icon transforms and keyframes */
+@media (prefers-reduced-motion: reduce) {
+  svg.lucide,
+  .nav-item.active svg.lucide,
+  :where(button, a, [role="button"], .nav-item, .tab-nav-btn, .filter-pill, .metric-card, .settings-card, .search):is(:hover, :focus-visible, :active) svg.lucide {
+    animation: none;
+    transform: none;
+    transition: color var(--transition-fast), opacity var(--transition-fast);
+  }
+}
