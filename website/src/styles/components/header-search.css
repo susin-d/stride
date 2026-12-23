@@ -50,8 +50,8 @@
 
 .search.open {
   background: var(--bg-card);
-  border-color: var(--border-focus);
-  box-shadow: var(--shadow-focus);
+  border-color: var(--border-heavy);
+  box-shadow: none;
 }
 
 .search input {

@@ -16,8 +16,8 @@
 }
 
 .search-bar:focus-within {
-  border-color: var(--border-focus, var(--text-primary));
-  box-shadow: var(--shadow-focus);
+  border-color: var(--border-heavy);
+  box-shadow: none;
 }
 
 .search-bar.disabled {

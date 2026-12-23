@@ -147,9 +147,7 @@ html.void-theme select:focus,
 html.void-theme .search-bar:focus-within {
   background: #080808;
   border-color: rgba(255, 255, 255, 0.16);
-  box-shadow:
-    var(--neu-shadow-inset),
-    var(--shadow-focus);
+  box-shadow: var(--neu-shadow-inset);
 }
 
 /* ── 6. Tactile Neumorphic Buttons & Filter Pills ────────────────────────── */
