@@ -74,24 +74,25 @@
   overflow: hidden;
 }
 
-.topbar-hub-tabs {
-  padding: 3px;
-  width: fit-content;
-  max-width: 100%;
+.topbar-center:empty {
+  display: none;
 }
 
-.topbar-hub-tabs .tab-nav-item {
-  padding: 5px 12px;
-  min-height: 30px;
-  font-size: var(--text-xs);
+/* Seven or more tabs only fit beside the actions without their icons */
+@media (min-width: 1251px) and (max-width: 1519px) {
+  .topbar-center .tab-nav-item:nth-last-of-type(n + 7),
+  .topbar-center .tab-nav-item:nth-last-of-type(n + 7) ~ .tab-nav-item {
+    padding-inline: 9px;
+  }
+
+  .topbar-center .tab-nav-item:nth-last-of-type(n + 7) svg,
+  .topbar-center .tab-nav-item:nth-last-of-type(n + 7) ~ .tab-nav-item svg {
+    display: none;
+  }
 }
 
-.topbar:not(.has-center-tabs) .header-actions {
-  margin-left: auto;
-}
-
-@media (max-width: 1024px) {
-  .topbar.has-center-tabs {
+@media (max-width: 1250px) {
+  .topbar:has(.topbar-center:not(:empty)) {
     flex-wrap: wrap;
     height: auto;
     padding-top: 6px;
@@ -99,14 +100,10 @@
     row-gap: 6px;
   }
 
-  .topbar.has-center-tabs .topbar-center {
+  .topbar:has(.topbar-center:not(:empty)) .topbar-center {
     order: 3;
     flex: 1 0 100%;
     justify-content: center;
-  }
-
-  .topbar.has-center-tabs .header-actions {
-    margin-left: auto;
   }
 }
 
@@ -251,6 +248,7 @@
   flex: 0 1 auto;
   flex-wrap: nowrap;
   justify-content: flex-end;
+  margin-left: auto;
 }
 
 /* ── Eve Assistant Button ── */

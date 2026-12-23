@@ -30,6 +30,9 @@ export function TabNav({
     const activeItem = itemRefs.current.get(activeTab)
     if (!nav || !activeItem) return
 
+    // Keep the active tab in view when the bar scrolls sideways
+    nav.scrollLeft = activeItem.offsetLeft - (nav.clientWidth - activeItem.offsetWidth) / 2
+
     const updateIndicator = () => {
       setIndicatorStyle({
         width: `${activeItem.offsetWidth}px`,

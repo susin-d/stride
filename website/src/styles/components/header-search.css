@@ -9,7 +9,7 @@
   display: flex;
 }
 
-.topbar.has-center-tabs .search-container {
+.topbar:has(.topbar-center:not(:empty)) .search-container {
   flex: 0 1 clamp(110px, 14vw, 210px);
   width: clamp(110px, 14vw, 210px);
   min-width: 96px;

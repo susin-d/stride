@@ -7,6 +7,7 @@ import "../styles/pages/settings-account-profile.css"
 import "../styles/pages/settings-whatsapp.css"
 import "../styles/pages/settings-whatsapp-eve.css"
 import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react'
+import { ChartNoAxesColumn, Palette, Plug, Shield, SlidersHorizontal, UserRound, Workflow } from 'lucide-react'
 import { LoadingState, TabNav, PageTemplate } from '../components/ui'
 import { formatMessage } from '../lib/messages'
 import { settingsMessages as messages } from './settings/settingsMessages'
@@ -31,13 +32,13 @@ const ThemesPage = lazy(() => import('./ThemesPage').then((m) => ({ default: m.T
 const UsagePage = lazy(() => import('./UsagePage').then((m) => ({ default: m.UsagePage })))
 
 const SETTINGS_CATEGORIES = [
-  { id: 'settings-category-profile', label: formatMessage(messages.profile), sections: ['settings-profile'] },
-  { id: 'settings-category-themes', label: 'Themes', sections: ['settings-themes-gallery'] },
-  { id: 'settings-category-usage', label: 'Usage', sections: ['settings-usage'] },
-  { id: 'settings-category-integrations', label: formatMessage(messages.integrations), sections: ['settings-apps', 'settings-whatsapp', 'settings-ai-models'] },
-  { id: 'settings-category-sources', label: formatMessage(messages.sources), sections: ['settings-coding', 'settings-hackathons'] },
-  { id: 'settings-category-appearance', label: formatMessage(messages.appearance), sections: ['settings-themes', 'settings-appearance', 'settings-eve-voice', 'settings-eve-avatar'] },
-  { id: 'settings-category-account', label: formatMessage(messages.account), sections: ['settings-eve-memory', 'settings-devices', 'settings-updates', 'settings-account'] },
+  { id: 'settings-category-profile', icon: UserRound, label: formatMessage(messages.profile), sections: ['settings-profile'] },
+  { id: 'settings-category-themes', icon: Palette, label: 'Themes', sections: ['settings-themes-gallery'] },
+  { id: 'settings-category-usage', icon: ChartNoAxesColumn, label: 'Usage', sections: ['settings-usage'] },
+  { id: 'settings-category-integrations', icon: Plug, label: formatMessage(messages.integrations), sections: ['settings-apps', 'settings-whatsapp', 'settings-ai-models'] },
+  { id: 'settings-category-sources', icon: Workflow, label: formatMessage(messages.sources), sections: ['settings-coding', 'settings-hackathons'] },
+  { id: 'settings-category-appearance', icon: SlidersHorizontal, label: formatMessage(messages.appearance), sections: ['settings-themes', 'settings-appearance', 'settings-eve-voice', 'settings-eve-avatar'] },
+  { id: 'settings-category-account', icon: Shield, label: formatMessage(messages.account), sections: ['settings-eve-memory', 'settings-devices', 'settings-updates', 'settings-account'] },
 ].map((category) => ({ ...category, panelId: `${category.id}-panel` }))
 
 function getSettingsCategory(target) {
@@ -127,7 +128,6 @@ export function SettingPage({
           tabs={SETTINGS_CATEGORIES}
           activeTab={category.id}
           onChange={selectCategory}
-          className="sticky-nav"
           ariaLabel={formatMessage(messages.navigation)}
         />
       }

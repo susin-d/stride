@@ -1,4 +1,7 @@
+import { useContext } from 'react'
+import { createPortal } from 'react-dom'
 import { ArrowLeft } from 'lucide-react'
+import { HeaderTabsContext } from './headerTabsContext'
 import { PageHeader } from './PageHeader'
 
 /**
@@ -11,7 +14,7 @@ import { PageHeader } from './PageHeader'
  *   title       - page name; screen-reader heading, or visible on detail pages (onBack)
  *   variant     - 'flow' (page scrolls) | 'fill' (fills the viewport, panes scroll)
  *   nested      - true when rendered inside another PageTemplate (no page heading)
- *   tabs        - <TabNav />
+ *   tabs        - <TabNav />, shown in the topbar (inline when hub tabs already fill it)
  *   onBack      - detail pages: back handler, paired with backLabel
  *   description, meta, actions - PageHeader content
  *   header      - replaces the PageHeader row when a page needs a custom one
@@ -41,6 +44,7 @@ export function PageTemplate({
   children,
   ...rest
 }) {
+  const headerTabsSlot = useContext(HeaderTabsContext)
   const hasHeader = Boolean(onBack || description || meta || actions)
   const backAction = onBack && (
     <button type="button" className="page-back-button" onClick={onBack}>
@@ -51,7 +55,7 @@ export function PageTemplate({
   return (
     <section className={`page-template page-template--${variant} ${className}`.trim()} {...rest}>
       {!nested && !onBack && <h1 className="visually-hidden">{title}</h1>}
-      {tabs}
+      {tabs && headerTabsSlot ? createPortal(tabs, headerTabsSlot) : tabs}
       {header ?? (hasHeader && (
         <PageHeader
           backAction={backAction}

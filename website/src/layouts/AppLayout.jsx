@@ -3,6 +3,7 @@ import { Header } from '../components/Header'
 import { Sidebar } from '../components/Sidebar'
 import { MobileTabBar } from '../components/MobileTabBar'
 import { NetworkStatus } from '../components/NetworkStatus'
+import { HeaderTabsContext } from '../components/ui'
 import '../App.css'
 import { EVE_PANEL_WIDTH_KEY, SIDEBAR_EXPANDED_KEY, SIDEBAR_WIDTH_KEY } from '../lib/storageKeys'
 
@@ -64,6 +65,7 @@ export function AppLayout({
     const saved = parseInt(localStorage.getItem(EVE_PANEL_WIDTH_KEY), 10)
     return saved >= EVE_PANEL_MIN_WIDTH && saved <= EVE_PANEL_MAX_WIDTH ? saved : EVE_PANEL_DEFAULT_WIDTH
   })
+  const [headerTabsSlot, setHeaderTabsSlot] = useState(null)
   const contentRef = useRef(null)
   const isSidebarExpanded = sidebarExpanded
 
@@ -149,6 +151,7 @@ export function AppLayout({
           onEveNewChat={onEveNewChat}
           onSignOut={onSignOut}
           workspaceData={workspaceData}
+          onTabsSlotChange={setHeaderTabsSlot}
         />
         <main
           ref={contentRef}
@@ -156,7 +159,7 @@ export function AppLayout({
           className={`app-main content ${LAYOUT_MODES[activePage] || 'layout-flow'}`}
           tabIndex={-1}
         >
-          {children}
+          <HeaderTabsContext value={headerTabsSlot}>{children}</HeaderTabsContext>
         </main>
         <MobileTabBar activePage={activePage} onNavigate={onNavigate} />
       </div>

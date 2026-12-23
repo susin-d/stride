@@ -37,6 +37,7 @@ export function Header({
   onEveNewChat,
   onSignOut,
   workspaceData,
+  onTabsSlotChange,
 }) {
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
@@ -128,7 +129,7 @@ export function Header({
 
   return (
     <>
-      <header className={`topbar ${hubTabs ? 'has-center-tabs' : ''}`}>
+      <header className="topbar">
         {onOpenSidebar && (
           <div className="topbar-left">
             <button
@@ -142,16 +143,17 @@ export function Header({
           </div>
         )}
 
-        {hubTabs && (
-          <div className="topbar-center">
+        {hubTabs ? (
+          <div key="hub-tabs" className="topbar-center">
             <TabNav
               tabs={hubTabs}
               activeTab={resolveHubTab(activePage)}
               onChange={(tabId) => onNavigate(tabId)}
-              className="topbar-hub-tabs"
               ariaLabel={`${currentNav.label} sections`}
             />
           </div>
+        ) : (
+          <div key="page-tabs" ref={onTabsSlotChange} className="topbar-center" />
         )}
 
         <div className="header-actions">

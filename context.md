@@ -1,7 +1,7 @@
 # Stride Context & Project Map
 
 Living snapshot + file index for AI agents. Permanent rules live in `AGENTS.md`; build/deploy/security live in `docs/OPERATIONS.md`.
-Last updated: 2026-12-23 — Every `/app` page now renders through the shared `PageTemplate` (slots: tabs, header, notices, toolbar, metrics, body, footer, overlays).
+Last updated: 2026-12-23 — Page tabs (Eve, Settings) now render in the topbar: `PageTemplate` portals its `tabs` slot there via `HeaderTabsContext`, staying inline only when hub tabs already fill it.
 
 ---
 
