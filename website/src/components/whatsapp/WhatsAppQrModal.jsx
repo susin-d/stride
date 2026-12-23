@@ -1,5 +1,6 @@
 import '../../styles/pages/whatsapp-qr.css'
 import { useState } from 'react'
+import { Alert } from '../ui/Alert'
 import { Modal } from '../ui/Modal'
 import { RefreshCw, Smartphone, Copy, Check, Radio } from 'lucide-react'
 
@@ -8,6 +9,7 @@ export function WhatsAppQrModal({
   onClose,
   qrCode,
   pairingCode,
+  errorText = '',
   onRefresh,
   onRequestPairingCode,
   onCheckStatus,
@@ -45,6 +47,7 @@ export function WhatsAppQrModal({
       className="whatsapp-qr-modal-dialog"
     >
       <div className="whatsapp-qr-container">
+        {errorText && <Alert variant="error">{errorText}</Alert>}
         {!useCode ? (
           <>
             <div className="whatsapp-qr-box">

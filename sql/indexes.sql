@@ -32,7 +32,6 @@ CREATE INDEX IF NOT EXISTS ix_calls_receiver_id ON calls (receiver_id);
 
 CREATE INDEX IF NOT EXISTS ix_whatsapp_messages_chat_id ON whatsapp_messages (chat_id);
 CREATE INDEX IF NOT EXISTS ix_whatsapp_messages_timestamp ON whatsapp_messages (timestamp);
-CREATE INDEX IF NOT EXISTS ix_whatsapp_messages_chat_ts ON whatsapp_messages (chat_id, timestamp);
 
 CREATE UNIQUE INDEX IF NOT EXISTS ix_user_settings_user_cat ON user_settings (user_id, category);
 CREATE UNIQUE INDEX IF NOT EXISTS ix_workspace_files_user_path ON workspace_files (user_id, path);
@@ -57,6 +56,7 @@ CREATE INDEX IF NOT EXISTS ix_notifications_user_read_created ON notifications(u
 CREATE INDEX IF NOT EXISTS ix_device_tokens_user ON device_tokens(user_id);
 CREATE INDEX IF NOT EXISTS ix_calls_status_updated ON calls(status, updated_at) WHERE status='ringing';
 CREATE INDEX IF NOT EXISTS ix_whatsapp_messages_user_chat_ts ON whatsapp_messages(user_id, chat_id, timestamp DESC);
+CREATE INDEX IF NOT EXISTS ix_whatsapp_chats_user_order ON whatsapp_chats(user_id, is_pinned DESC, updated_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS ix_calls_participants_created ON calls(caller_id, receiver_id, created_at DESC);
 
 CREATE INDEX IF NOT EXISTS ix_user_sessions_user_created ON user_sessions(user_id, created_at DESC, id DESC);

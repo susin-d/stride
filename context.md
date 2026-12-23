@@ -1,7 +1,7 @@
 # Stride Context & Project Map
 
 Living snapshot + file index for AI agents. Permanent rules live in `AGENTS.md`; build/deploy/security live in `docs/OPERATIONS.md`.
-Last updated: 2026-12-24 — Dashboard widgets are compact animated charts in their section's color, packed into full-width rows with empty ones last (`pages/dashboard/cards/`, `dashboard/{cardData,packTiles}.js`); Eve chats live at `/app/eve/chat/<id>` and a running reply survives reloads and dropped connections (`services/eve/live_runs.py`, `lib/eveStream.js`); the Calls page is split into dialer, Eve, recent and scheduled cards.
+Last updated: 2026-12-24 — WhatsApp rebuilt for speed and reliability: chats and messages are keyed per user, reads come from Postgres, attachments load on demand, the worker queues and retries webhooks and restores sessions at start.
 
 ---
 
@@ -40,11 +40,11 @@ stride/
 | `components/ui/` | Shared primitives (`PageTemplate` = layout of every `/app` page, `variant="flow"` scrolls the page, `variant="fill"` is viewport-height with scrolling panes, `nested` for pages embedded in another; `Modal`, `MailModal`, `ConfirmDialog`, `PageHeader`, `EmptyState`, `FormField`, `CustomDropdown`, `CalendarPicker`, `TabNav`, `SectionHeading`, `SettingsCard`, `MetricCard`, `SearchBar`, `Pagination`, `FilterBar`, `Alert`, `LoadingState`, `Avatar`, `Badge`, `Markdown`, `EveUiBanner`) |
 | `components/eve/avatar/` | Dual VRM + Live2D avatar (`EveAvatar`, `EveGlobalCompanion`, `EveInlineAvatar`, `VrmModel`, `Live2DModel`, `EveAvatarProvider`, lip-sync/eye-tracking hooks) |
 | `components/calls/` | `CallScreen`, `IncomingCallOverlay`, `CallDialer`, `EveCallCard`, `RecentCallsCard`, `ScheduledCallsSection` |
-| `components/whatsapp/` | `WhatsAppChatList`, `conversation/` package (`normalizeChatId` in `utils.js`), `WhatsAppQrModal`, `WhatsAppInfoDrawer` |
+| `components/whatsapp/` | `WhatsAppChatList` (`WhatsAppChatRow`, `chatFilters.js`), `WhatsAppAvatar`, `conversation/` package (memoised bubbles, `useWhatsAppMedia`, `normalizeChatId` in `utils.js`), `WhatsAppQrModal`, `WhatsAppInfoDrawer` |
 | `components/Sidebar.jsx` & `Header.jsx` | Standard docked full-height sidebar (`72px` collapsed, customizable `180px`–`420px` via drag handle, persisted in `SIDEBAR_WIDTH_KEY`) that pushes page content, full-width docked `.topbar` with Light↔Dark toggle + `⌘K` search, mobile drawer + `MobileTabBar` |
 | `components/StrideLogo.jsx` | Brushstroke "S" mask (`styles/components/brand-mark.css`, `public/logo-mark.png`) |
 | `hooks/` | `useAuth`, `useRouter`, `useThemeCustomizer`, `useWorkspaceData`, `useCustomUI`, `useDevices`, `useSyncEvents`, `useAutoUpdater`, `usePersistentState`, `call/` (`useWebRTC`, `useEveVoice`, `useCallCenter`) |
-| `lib/` | API clients via `request.js` (`apiRequest`: dedup, 30s/15s cache, concurrency 6, retries, `X-Device-Id`, 401 logout): `authApi`, `eveApi`, `eveAvatarApi`, `eveSpeechApi`, `schedulerApi`, `sourcesApi`, `callsApi`, `callsSocket`, `whatsappApi`, `whatsappSocket`, `workspaceFilesApi`, `workspaceApi/`, `todosApi`, `milestonesApi`, `documentsApi`, `contactsApi`, `gmailApi`, `googleCalendar`, `googleContacts`, `googleDriveApi`, `githubApi`, `aiModelsApi`, `uiPreferencesApi`, `updatesApi`, `firebase` |
+| `lib/` | API clients via `request.js` (`apiRequest`: dedup, 30s/15s cache, concurrency 6, retries, `X-Device-Id`, 401 logout): `authApi`, `eveApi`, `eveAvatarApi`, `eveSpeechApi`, `schedulerApi`, `sourcesApi`, `callsApi`, `callsSocket`, `whatsappApi`, `whatsappMedia` (attachment files), `whatsappSocket` (emits `reconnected`), `workspaceFilesApi`, `workspaceApi/`, `todosApi`, `milestonesApi`, `documentsApi`, `contactsApi`, `gmailApi`, `googleCalendar`, `googleContacts`, `googleDriveApi`, `githubApi`, `aiModelsApi`, `uiPreferencesApi`, `updatesApi`, `firebase` |
 | `pages/` | Route pages (below) + `settings/`, `workspace/`, `projects/`, `contacts/`, `whatsapp/`, `landing/` (`loopsii-*`, `useLoopsiiScroll.js`) |
 | `styles/` & `themes/` | `tokens.css`, `base.css`, `utilities.css`, `responsive.css`, `layout-symmetry.css`, `components/`, `pages/`, `themes/{index,dark,void}.css`; `themes/themeApplicator.js` (`THEME_MODES`, `DEFAULT_APPEARANCE`, `applyTheme()`) |
 | `config/` & `utils/` | `config/navigation.js`, `config/search/`, `dashboard/dashboardConfig.js`, pure transformers in `utils/` |
@@ -65,7 +65,7 @@ stride/
 | `/app/eve` (+ `/chat/<id>`, `/sessions`, `/memory`, `/call`, `/schedules`) | `EvePage` | Chat, sessions, memory, voice, schedules; global `EveGlobalCompanion` dock |
 | `/app/compete`, `/app/stats` | `CompetitiveCodingPage`, `StatsPage` | Contests list; coding stats (each its own Opportunities tab) |
 | `/app/calls` | `CallsPage` | WebRTC in-app + Twilio PSTN |
-| `/app/whatsapp` | `WhatsAppPage` | Chat list + conversation (`useWhatsAppSocket.js`) |
+| `/app/whatsapp` | `WhatsAppPage` | Chat list + conversation; hooks in `pages/whatsapp/`, pure list updates in `whatsappState.js` |
 | `/app/mails` | `MailsPage` | Gmail OAuth inbox + Calendar/Todo/Eve scheduling |
 | `/app/chats`, `/app/contacts`, `/app/calendar` | Team/Comms | Team chats, `contacts/` package, Google Calendar + ICS |
 | `/app/usage`, `/app/setting`, `/app/themes`, `/app/profile` | Account | AI usage, `settings/` (Profile, Integrations, Sources, Appearance, Account), Themes, Profile |
@@ -100,6 +100,7 @@ stride/
 
 - **EVE latency & streaming**: Memory extraction runs post-`done` on a daemon thread; 30s RAG cache, `MAX_INJECTED_MEMORIES=15`, 5-min session cache, `asyncio.Queue` SSE bridge. `openai_compat` caps `max_tokens` per provider, retries halved on quota, then falls back. Default provider is `openrouter/free`. Voice fast-path (`voice_fast.py`) uses Groq 8b-instant + `POST /eve/voice/stream` + Twilio `ConversationRelay`.
 - **Eve live replies**: `POST /eve/chat/stream` saves the user's message, sends `{type: session}` first, and runs in a background thread (`live_runs.py`, in-process: one server worker). `GET /eve/chat/stream/{id}?after=N` rejoins it, `POST …/{id}/stop` ends it; closing the connection does not.
+- **WhatsApp data flow**: `whatsapp_chats`/`whatsapp_messages` use `(user_id, id)` keys. `services/whatsapp/`: `incoming.py` (webhook events), `outbound.py` (`store_and_send`; status `sent`/`failed`, retry route), `worker_client.py`, `mapping.py`. Message lists carry only thumbnails; files come from `GET …/messages/{id}/media`. Worker: `internal/webhook/queue.go` sends events in order per user, with retries.
 - **WhatsApp Eve reply gate**: `services/whatsapp_trigger.py:should_eve_reply` is the sole authority — real chats are answered only on a bounded `@eve` token; in-app `eve` chat answers incoming only; Eve never replies to herself. `should_deliver_to_whatsapp` gates the agent send tool.
 - **Caching & Health**: Hot reads use `async` + `to_thread`, DB pools `5/5 recycle 300`. SWR snapshot reads (`core/cache.py`) refresh stale data in background, while cold misses block on the loader (never return false empty lists). `/health` runs bounded probes (DB, cache, WhatsApp, workspace); `/health/ready` is zero-I/O liveness. Dashboard GitHub `/data` caches 60s and requests 3 newest repos without contribution history.
 - **Workspace UX**: First-load skeletons, retry controls, stale records preserved on refresh failure, reconnect refresh, and soft-delete Undo (Gmail undo uses account-scoped untrash/label changes).

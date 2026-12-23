@@ -1,5 +1,5 @@
 /** Participant info hook — single responsibility: resolve participant names/avatars. */
-import { useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 import { getSenderInitial } from './utils'
 
 export function useParticipantInfo({ chat, allChats, messages }) {
@@ -77,9 +77,9 @@ export function useParticipantInfo({ chat, allChats, messages }) {
     return { nameMap, avatarMap }
   }, [chat, allChats, messages])
 
-  const participantNameMap = useMemo(() => participantInfoMap.nameMap, [participantInfoMap])
+  const participantNameMap = participantInfoMap.nameMap
 
-  const resolveReactionSender = (rx) => {
+  const resolveReactionSender = useCallback((rx) => {
     if (!rx) return { name: 'Contact', avatar: null, initial: '?' }
 
     const isMe =
@@ -194,7 +194,7 @@ export function useParticipantInfo({ chat, allChats, messages }) {
     }
 
     return { name: '', isMe: false, avatar: null, initial: '?' }
-  }
+  }, [allChats, chat, messages, participantInfoMap])
 
   const formatParticipantsSubtitle = (participants) => {
     if (!participants || participants.length === 0) return 'Group conversation'
@@ -220,5 +220,5 @@ export function useParticipantInfo({ chat, allChats, messages }) {
     return formatted.slice(0, 4).join(', ') + (formatted.length > 4 ? ` and ${formatted.length - 4} more...` : '')
   }
 
-  return { participantInfoMap, participantNameMap, resolveReactionSender, formatParticipantsSubtitle }
+  return { resolveReactionSender, formatParticipantsSubtitle }
 }

@@ -25,6 +25,7 @@ _QUERY_INDEXES = {
     "ix_notifications_user_read_created": "notifications(user_id, read, created_at DESC)",
     "ix_calls_status_updated": "calls(status, updated_at) WHERE status='ringing'",
     "ix_whatsapp_messages_user_chat_ts": "whatsapp_messages(user_id, chat_id, timestamp DESC)",
+    "ix_whatsapp_chats_user_order": "whatsapp_chats(user_id, is_pinned DESC, updated_at DESC, id DESC)",
     "ix_calls_participants_created": "calls(caller_id, receiver_id, created_at DESC)",
     "ix_user_sessions_user_created": "user_sessions(user_id, created_at DESC, id DESC)",
     "ix_user_sessions_user_last_seen": "user_sessions(user_id, last_seen_at DESC)",

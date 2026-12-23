@@ -50,7 +50,7 @@ from app.db.sql.users import delete_user_doc, get_user_doc, query_users, set_use
 
 # Keyed by path pattern -> handler dict
 # For top-level: (1, "users") ; for user-scoped: (3, "users", "<coll>")
-# WhatsApp handlers are handled separately due to extra chat_id param, but still listed for completeness
+# WhatsApp data is reached through its own repository, never through document paths
 
 REGISTRY: dict[tuple, dict] = {
     (1, "users"): {"get": get_user_doc, "set": set_user_doc, "delete": delete_user_doc, "query": query_users},
@@ -80,7 +80,7 @@ def _key_for_path(path_parts: list[str]) -> tuple | None:
         return (1, path_parts[0])
     if len(path_parts) == 3 and path_parts[0] == "users":
         return (3, "users", path_parts[2])
-    # WhatsApp and settings handled outside registry
+    # settings handled outside registry
     return None
 
 

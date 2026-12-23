@@ -2,13 +2,14 @@
 
 The SQL compat layer exposes no dynamic ``.collections()`` enumerator (a
 Firestore-only API), so deletion walks the fixed set of user-scoped
-subcollections defined by ``db/sql/registry.py`` plus the special-cased
-WhatsApp/settings paths handled inside ``SqlClient``.
+subcollections defined by ``db/sql/registry.py`` plus the settings paths handled
+inside ``SqlClient``. WhatsApp data has its own repository.
 """
 
 from app.db import SqlClient
 
 from app.repositories.users import get_users_collection
+from app.repositories.whatsapp import delete_all_whatsapp_data
 
 # Every subcollection the app ever creates under users/{uid}.
 USER_SUBCOLLECTIONS = [
@@ -24,22 +25,12 @@ USER_SUBCOLLECTIONS = [
     "eve_memories",
     "settings",
     "integrations",
-    "whatsapp_chats",
 ]
 
-# Subcollections nested one level deeper that must be cleared before their parent.
-_NESTED_CHILDREN = {"whatsapp_chats": "messages"}
 
-
-def _delete_collection_recursively(database: SqlClient, collection_ref) -> None:
-    """Delete every document in a collection, clearing known nested children first."""
-    parts = list(collection_ref.path_parts)
-    nested_child = _NESTED_CHILDREN.get(parts[-1]) if len(parts) >= 3 else None
+def _delete_collection(collection_ref) -> None:
     for snapshot in list(collection_ref.stream()):
-        doc_ref = collection_ref.document(snapshot.id)
-        if nested_child:
-            _delete_collection_recursively(database, doc_ref.collection(nested_child))
-        doc_ref.delete()
+        collection_ref.document(snapshot.id).delete()
 
 
 def delete_user_account(database: SqlClient, uid: str) -> bool:
@@ -47,6 +38,7 @@ def delete_user_account(database: SqlClient, uid: str) -> bool:
     if not document_ref.get().exists:
         return False
     for subcollection in USER_SUBCOLLECTIONS:
-        _delete_collection_recursively(database, document_ref.collection(subcollection))
+        _delete_collection(document_ref.collection(subcollection))
+    delete_all_whatsapp_data(database, uid)
     document_ref.delete()
     return True

@@ -2,11 +2,14 @@ package session
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
+	"time"
 
 	"stride-whatsapp-worker/internal/events"
 	"stride-whatsapp-worker/internal/models"
@@ -14,6 +17,12 @@ import (
 	"go.mau.fi/whatsmeow"
 	"go.mau.fi/whatsmeow/store/sqlstore"
 	waLog "go.mau.fi/whatsmeow/util/log"
+)
+
+const (
+	databasePrefix = "wa_"
+	databaseSuffix = ".db"
+	logoutTimeout  = 8 * time.Second
 )
 
 // SessionManager manages WhatsApp client sessions across multiple users.
@@ -60,12 +69,53 @@ func (sm *SessionManager) Delete(userID string) {
 	sm.lock.Unlock()
 
 	if ok && sess != nil {
+		sess.RLock()
+		pairing := sess.Pairing
+		sess.RUnlock()
+		if pairing != nil {
+			pairing.Cancel()
+		}
 		if sess.Client != nil {
-			_ = sess.Client.Logout(context.Background())
+			ctx, cancel := context.WithTimeout(context.Background(), logoutTimeout)
+			defer cancel()
+			if err := sess.Client.Logout(ctx); err != nil && !errors.Is(err, whatsmeow.ErrNotLoggedIn) {
+				log.Printf("[User %s] Phone may still list this device, logout failed: %v", userID, err)
+			}
 			sess.Client.Disconnect()
 		}
-		userDbPath := filepath.Join(sm.dataDir, fmt.Sprintf("wa_%s.db", userID))
-		_ = os.Remove(userDbPath)
+		if sess.Container != nil {
+			// An open database file cannot be removed on Windows.
+			if err := sess.Container.Close(); err != nil {
+				log.Printf("[User %s] Could not close the session database: %v", userID, err)
+			}
+		}
+		if err := os.Remove(sm.databasePath(userID)); err != nil && !os.IsNotExist(err) {
+			log.Printf("[User %s] Could not remove the session database: %v", userID, err)
+		}
+	}
+}
+
+func (sm *SessionManager) databasePath(userID string) string {
+	return filepath.Join(sm.dataDir, databasePrefix+userID+databaseSuffix)
+}
+
+// savedUserIDs lists the users that have a session on disk.
+func (sm *SessionManager) savedUserIDs() []string {
+	paths, _ := filepath.Glob(sm.databasePath("*"))
+	userIDs := make([]string, 0, len(paths))
+	for _, path := range paths {
+		name := strings.TrimSuffix(filepath.Base(path), databaseSuffix)
+		userIDs = append(userIDs, strings.TrimPrefix(name, databasePrefix))
+	}
+	return userIDs
+}
+
+// Restore reconnects every saved session, so messages arrive after a restart even before a user opens Stride.
+func (sm *SessionManager) Restore() {
+	for _, userID := range sm.savedUserIDs() {
+		if _, err := sm.GetOrCreate(userID); err != nil {
+			log.Printf("[User %s] Could not restore the session: %v", userID, err)
+		}
 	}
 }
 
@@ -78,7 +128,7 @@ func (sm *SessionManager) GetOrCreate(userID string) (*models.SessionState, erro
 		return sess, nil
 	}
 
-	userDbPath := filepath.Join(sm.dataDir, fmt.Sprintf("wa_%s.db", userID))
+	userDbPath := sm.databasePath(userID)
 	dbLog := waLog.Stdout("Database", "WARN", true)
 	container, err := sqlstore.New(context.Background(), "sqlite3", fmt.Sprintf("file:%s?_foreign_keys=on", userDbPath), dbLog)
 	if err != nil {

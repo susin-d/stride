@@ -4,216 +4,187 @@ import '../../../styles/pages/whatsapp-composer.css'
 import '../../../styles/pages/whatsapp-bubbles.css'
 import '../../../styles/pages/whatsapp-bubbles-extra.css'
 import '../../../styles/pages/whatsapp-media.css'
-import { useRef, useState, useMemo } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Search, X } from 'lucide-react'
+import { sortByTime } from '../../../pages/whatsapp/whatsappState'
 import { WhatsAppConversationHeader } from './WhatsAppConversationHeader'
 import { WhatsAppMessagesFeed } from './WhatsAppMessagesFeed'
 import { WhatsAppComposer } from './WhatsAppComposer'
 import { WhatsAppModals } from './WhatsAppModals'
 import { useParticipantInfo } from './useParticipantInfo'
 import { useConversationScroll } from './useConversationScroll'
+import { saveWhatsAppMedia } from './useWhatsAppMedia'
+import { attachmentType } from './utils'
 
-export function WhatsAppConversation({
+// The server takes requests up to 20 MB, and encoding a file makes it a third larger.
+const MAX_FILE_MB = 14
+
+function readAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result)
+    reader.onerror = () => reject(new Error('Could not read the file.'))
+    reader.readAsDataURL(file)
+  })
+}
+
+export const WhatsAppConversation = memo(function WhatsAppConversation({
   chat,
-  allChats = [],
-  messages = [],
+  allChats,
+  messages,
+  isLoading = false,
+  loadFailed = false,
+  onReload,
   hasMoreMessages = false,
   isLoadingMore = false,
   onLoadMoreMessages,
   onSendMessage,
+  onRetryMessage,
   onOpenInfoDrawer,
+  onBack,
   onGenerateEveDraft,
   onSummarizeChat,
   onReactToMessage,
   onStarMessage,
+  onPinMessage,
   onDeleteMessage,
+  onNotify,
   isDrafting = false,
   isSummarizing = false,
-  isTyping = false,
   typingText = '',
 }) {
   const [inputText, setInputText] = useState('')
-  const [isRecording, setIsRecording] = useState(false)
-  const [playingAudioId, setPlayingAudioId] = useState(null)
   const [showEmojiPicker, setShowEmojiPicker] = useState(false)
   const [replyingTo, setReplyingTo] = useState(null)
-  const [hoveredMessageId, setHoveredMessageId] = useState(null)
-  const [activeMenuMessageId, setActiveMenuMessageId] = useState(null)
-  const [menuPlacement, setMenuPlacement] = useState('bottom')
+  const [openMenu, setOpenMenu] = useState(null)
   const [isSearchOpen, setIsSearchOpen] = useState(false)
-  const [inChatSearchQuery, setInChatSearchQuery] = useState('')
-  const [copiedToast, setCopiedToast] = useState(false)
-  const [infoModalMessage, setInfoModalMessage] = useState(null)
-  const [activeLightboxMedia, setActiveLightboxMedia] = useState(null)
-  const [reactionModalData, setReactionModalData] = useState(null)
-  const [selectedReactionTab, setSelectedReactionTab] = useState('all')
+  const [searchQuery, setSearchQuery] = useState('')
+  const [infoMessage, setInfoMessage] = useState(null)
+  const [mediaMessage, setMediaMessage] = useState(null)
+  const [reactionMessage, setReactionMessage] = useState(null)
 
   const messagesEndRef = useRef(null)
   const messagesFeedRef = useRef(null)
-  const isFetchingMoreRef = useRef(false)
-  const previousScrollHeightRef = useRef(null)
-  const initialScrollDoneRef = useRef(false)
-  const fileInputRef = useRef(null)
   const menuRef = useRef(null)
 
-  const isEve = chat?.is_eve || chat?.id === 'eve'
+  const isEve = chat.is_eve || chat.id === 'eve'
+  const isTyping = Boolean(typingText)
 
   const { resolveReactionSender, formatParticipantsSubtitle } = useParticipantInfo({ chat, allChats, messages })
 
-  const { handleFeedScroll } = useConversationScroll({
-    chatId: chat?.id,
-    messages,
+  const displayedMessages = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase()
+    const matches = query
+      ? messages.filter(
+          (message) => message.content?.toLowerCase().includes(query) || message.sender_name?.toLowerCase().includes(query),
+        )
+      : messages
+    return sortByTime(matches)
+  }, [messages, searchQuery])
+
+  const { handleFeedScroll, handleContentLoad, loadOlder } = useConversationScroll({
+    displayedMessages,
     isSearchOpen,
     isLoadingMore,
     hasMoreMessages,
     onLoadMoreMessages,
     messagesEndRef,
     messagesFeedRef,
-    isFetchingMoreRef,
-    previousScrollHeightRef,
-    initialScrollDoneRef,
-    menuRef,
-    setActiveMenuMessageId,
   })
 
-  const displayedMessages = useMemo(() => {
-    const cleanCurrentChat = chat?.id?.replace(/@s\.whatsapp\.net|@g\.us|@lid/g, '')
-    const chatMsgs = (messages || []).filter((m) => {
-      if (!m.chat_id || !cleanCurrentChat) return true
-      const cleanMsg = m.chat_id.replace(/@s\.whatsapp\.net|@g\.us|@lid/g, '')
-      return cleanMsg === cleanCurrentChat || m.chat_id === chat?.id
-    })
-    const filtered = !inChatSearchQuery.trim()
-      ? chatMsgs
-      : chatMsgs.filter(
-          (m) => m.content?.toLowerCase().includes(inChatSearchQuery.toLowerCase()) || m.sender_name?.toLowerCase().includes(inChatSearchQuery.toLowerCase()),
-        )
-    return [...filtered].sort((a, b) => new Date(a.timestamp || 0).getTime() - new Date(b.timestamp || 0).getTime())
-  }, [messages, inChatSearchQuery, chat?.id])
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (menuRef.current && !menuRef.current.contains(event.target)) setOpenMenu(null)
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [])
 
-  const handleSend = (e) => {
-    e?.preventDefault()
-    if (!inputText.trim()) return
-    onSendMessage({
-      chatId: chat.id,
-      content: inputText.trim(),
-      replyToMessageId: replyingTo?.id || null,
-    })
-    setInputText('')
+  const download = useCallback(
+    (message) =>
+      saveWhatsAppMedia(message, 'whatsapp-file').catch((error) => {
+        console.error('Could not download the WhatsApp attachment:', error)
+        onNotify('This attachment is not available.')
+      }),
+    [onNotify],
+  )
+
+  const messageActions = useMemo(
+    () => ({
+      openMenu: (messageId, placement) => setOpenMenu({ messageId, placement }),
+      closeMenu: () => setOpenMenu(null),
+      showInfo: setInfoMessage,
+      showReactions: setReactionMessage,
+      openMedia: setMediaMessage,
+      reply: setReplyingTo,
+      copy: (message) =>
+        navigator.clipboard.writeText(message.content).then(
+          () => onNotify('Copied to clipboard'),
+          () => onNotify('Could not copy the message'),
+        ),
+      forward: (message) => {
+        setInputText(`Forwarded: ${message.content}`)
+        onNotify('Message copied to composer for forwarding')
+      },
+      askEve: (message) => setInputText(`@eve What does this mean or what actions are needed? "${message.content}"`),
+      togglePin: (message) => onPinMessage(message.chat_id, message.id, !message.is_pinned),
+      toggleStar: (message) => onStarMessage(message.chat_id, message.id, !message.is_starred),
+      react: (message, emoji) => onReactToMessage(message.chat_id, message.id, emoji),
+      remove: (message) => onDeleteMessage(message.chat_id, message.id),
+      retry: onRetryMessage,
+      download,
+    }),
+    [download, onDeleteMessage, onNotify, onPinMessage, onReactToMessage, onRetryMessage, onStarMessage],
+  )
+
+  const send = (content, media = null) => {
+    onSendMessage({ chatId: chat.id, content, media, replyToMessageId: replyingTo?.id || null })
     setReplyingTo(null)
     setShowEmojiPicker(false)
   }
 
-  const handleKeyDown = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault()
-      handleSend()
-    }
+  const handleSend = (event) => {
+    event.preventDefault()
+    if (!inputText.trim()) return
+    send(inputText.trim())
+    setInputText('')
   }
 
-  const handleSimulateVoiceNote = () => {
-    if (isRecording) {
-      setIsRecording(false)
-      onSendMessage({
-        chatId: chat.id,
-        content: 'Voice note (0:08)',
-        replyToMessageId: replyingTo?.id || null,
-        media: { type: 'audio', url: '', duration_seconds: 8.0, filename: 'voice_note.ogg' },
+  const handleSendFile = async (file) => {
+    if (file.size > MAX_FILE_MB * 1024 * 1024) {
+      onNotify(`Files can be up to ${MAX_FILE_MB} MB.`)
+      return
+    }
+    try {
+      const url = await readAsDataUrl(file)
+      send(file.name, {
+        type: attachmentType(file.type),
+        url,
+        filename: file.name,
+        file_size_bytes: file.size,
+        mimetype: file.type,
       })
-      setReplyingTo(null)
-    } else {
-      setIsRecording(true)
+    } catch (error) {
+      onNotify(error.message)
     }
   }
 
-  const handleFileUpload = (e) => {
-    const file = e.target.files?.[0]
-    if (!file) return
-    const isImg = file.type.startsWith('image/')
-    const reader = new FileReader()
-    reader.onload = (uploadEvent) => {
-      onSendMessage({
-        chatId: chat.id,
-        content: file.name,
-        replyToMessageId: replyingTo?.id || null,
-        media: {
-          type: isImg ? 'image' : 'document',
-          url: uploadEvent.target.result,
-          filename: file.name,
-          file_size_bytes: file.size,
-          mimetype: file.type,
-        },
-      })
-      setReplyingTo(null)
-    }
-    reader.readAsDataURL(file)
-    e.target.value = ''
-  }
-
-  const handleCopyMessage = (content) => {
-    navigator.clipboard.writeText(content)
-    setCopiedToast(true)
-    setTimeout(() => setCopiedToast(false), 2000)
-    setActiveMenuMessageId(null)
-  }
-
-  const handleAskEveAboutMessage = (msg) => {
-    setInputText(`@eve What does this mean or what actions are needed? "${msg.content}"`)
-    setActiveMenuMessageId(null)
-  }
-
-  const handleForwardMessage = (msg) => {
-    setInputText(`Forwarded: ${msg.content}`)
-    setCopiedToast('Message copied to composer for forwarding')
-    setTimeout(() => setCopiedToast(false), 2000)
-    setActiveMenuMessageId(null)
-  }
-
-  const handlePinToggle = (msg) => {
-    setCopiedToast(msg.is_pinned ? 'Message unpinned' : 'Message pinned')
-    setTimeout(() => setCopiedToast(false), 2000)
-    setActiveMenuMessageId(null)
-  }
-
-  const handleDownloadMedia = (media, defaultName = 'download') => {
-    if (!media) return
-    const rawUrl = media.url || media.thumbnail_base64
-    if (!rawUrl) return
-    let rawFilename = media.filename || defaultName
-    rawFilename = rawFilename.replace(/\.enc$/i, '')
-    if (!rawFilename.includes('.')) {
-      if (media.type === 'image') rawFilename += '.jpg'
-      else if (media.type === 'video') rawFilename += '.mp4'
-      else if (media.type === 'audio') rawFilename += '.ogg'
-      else if (media.mimetype?.includes('pdf')) rawFilename += '.pdf'
-      else if (media.mimetype?.includes('png')) rawFilename += '.png'
-      else if (media.mimetype?.includes('jpeg') || media.mimetype?.includes('jpg')) rawFilename += '.jpg'
-    }
-    if (rawUrl.startsWith('data:')) {
-      const link = document.createElement('a')
-      link.href = rawUrl
-      link.download = rawFilename
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
-    } else {
-      window.open(rawUrl, '_blank', 'noopener,noreferrer')
-    }
+  const closeSearch = () => {
+    setIsSearchOpen(false)
+    setSearchQuery('')
   }
 
   return (
     <div className="whatsapp-main">
-      {copiedToast && <div className="whatsapp-toast">{typeof copiedToast === 'string' ? copiedToast : 'Copied to clipboard'}</div>}
-
       <WhatsAppConversationHeader
         chat={chat}
         isEve={isEve}
         isTyping={isTyping}
         typingText={typingText}
         isSearchOpen={isSearchOpen}
-        setIsSearchOpen={setIsSearchOpen}
-        setInChatSearchQuery={setInChatSearchQuery}
+        onToggleSearch={() => (isSearchOpen ? closeSearch() : setIsSearchOpen(true))}
         isSummarizing={isSummarizing}
+        onBack={onBack}
         onOpenInfoDrawer={onOpenInfoDrawer}
         onSummarizeChat={onSummarizeChat}
         formatParticipantsSubtitle={formatParticipantsSubtitle}
@@ -221,21 +192,21 @@ export function WhatsAppConversation({
 
       {isSearchOpen && (
         <div className="whatsapp-inchat-search-bar">
-          <Search size={16} style={{ color: 'var(--text-muted)' }} />
-          <input type="text" placeholder="Search in this conversation..." value={inChatSearchQuery} onChange={(e) => setInChatSearchQuery(e.target.value)} autoFocus />
-          {inChatSearchQuery && (
-            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+          <Search size={16} className="whatsapp-inchat-search-icon" />
+          <input
+            type="text"
+            placeholder="Search in this conversation..."
+            aria-label="Search in this conversation"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            autoFocus
+          />
+          {searchQuery && (
+            <span className="whatsapp-inchat-search-count">
               {displayedMessages.length} match{displayedMessages.length !== 1 ? 'es' : ''}
             </span>
           )}
-          <button
-            type="button"
-            className="whatsapp-icon-btn small"
-            onClick={() => {
-              setIsSearchOpen(false)
-              setInChatSearchQuery('')
-            }}
-          >
+          <button type="button" className="whatsapp-icon-btn small" onClick={closeSearch} aria-label="Close search">
             <X size={14} />
           </button>
         </div>
@@ -245,72 +216,49 @@ export function WhatsAppConversation({
         chat={chat}
         isEve={isEve}
         isTyping={isTyping}
+        isLoading={isLoading}
+        loadFailed={loadFailed}
+        onReload={onReload}
         hasMoreMessages={hasMoreMessages}
         isLoadingMore={isLoadingMore}
         displayedMessages={displayedMessages}
         messages={messages}
-        hoveredMessageId={hoveredMessageId}
-        setHoveredMessageId={setHoveredMessageId}
-        activeMenuMessageId={activeMenuMessageId}
-        setActiveMenuMessageId={setActiveMenuMessageId}
-        menuPlacement={menuPlacement}
-        setMenuPlacement={setMenuPlacement}
+        openMenu={openMenu}
         menuRef={menuRef}
-        playingAudioId={playingAudioId}
-        setPlayingAudioId={setPlayingAudioId}
         messagesFeedRef={messagesFeedRef}
         messagesEndRef={messagesEndRef}
-        handleFeedScroll={handleFeedScroll}
-        onLoadMoreMessages={onLoadMoreMessages}
-        onReactToMessage={onReactToMessage}
-        onStarMessage={onStarMessage}
-        onDeleteMessage={onDeleteMessage}
-        onSetReplyingTo={setReplyingTo}
-        onCopyMessage={handleCopyMessage}
-        onAskEveAboutMessage={handleAskEveAboutMessage}
-        onForwardMessage={handleForwardMessage}
-        onPinToggle={handlePinToggle}
-        onSetInfoModalMessage={setInfoModalMessage}
-        onSetActiveLightboxMedia={setActiveLightboxMedia}
-        onSetReactionModalData={setReactionModalData}
-        onSetSelectedReactionTab={setSelectedReactionTab}
+        onScroll={handleFeedScroll}
+        onContentLoad={handleContentLoad}
+        onLoadOlder={loadOlder}
         resolveReactionSender={resolveReactionSender}
-        onDownloadMedia={handleDownloadMedia}
-        previousScrollHeightRef={previousScrollHeightRef}
+        actions={messageActions}
       />
 
       <WhatsAppComposer
-        chat={chat}
         isEve={isEve}
-        isRecording={isRecording}
         inputText={inputText}
         setInputText={setInputText}
         replyingTo={replyingTo}
-        setReplyingTo={setReplyingTo}
+        onCancelReply={() => setReplyingTo(null)}
         showEmojiPicker={showEmojiPicker}
         setShowEmojiPicker={setShowEmojiPicker}
         isDrafting={isDrafting}
-        fileInputRef={fileInputRef}
-        onSendMessage={onSendMessage}
-        onGenerateEveDraft={onGenerateEveDraft}
-        handleSend={handleSend}
-        handleKeyDown={handleKeyDown}
-        handleFileUpload={handleFileUpload}
-        handleSimulateVoiceNote={handleSimulateVoiceNote}
+        onGenerateDraft={() => onGenerateEveDraft(chat.id)}
+        onSubmit={handleSend}
+        onSendExpression={send}
+        onSendFile={handleSendFile}
       />
 
       <WhatsAppModals
-        infoModalMessage={infoModalMessage}
-        setInfoModalMessage={setInfoModalMessage}
-        activeLightboxMedia={activeLightboxMedia}
-        setActiveLightboxMedia={setActiveLightboxMedia}
-        reactionModalData={reactionModalData}
-        setReactionModalData={setReactionModalData}
-        selectedReactionTab={selectedReactionTab}
-        setSelectedReactionTab={setSelectedReactionTab}
+        infoMessage={infoMessage}
+        onCloseInfo={() => setInfoMessage(null)}
+        mediaMessage={mediaMessage}
+        onCloseMedia={() => setMediaMessage(null)}
+        reactionMessage={reactionMessage}
+        onCloseReactions={() => setReactionMessage(null)}
         resolveReactionSender={resolveReactionSender}
-        handleDownloadMedia={handleDownloadMedia}
+        onDownload={download}
       />
     </div>
   )
-}
+})

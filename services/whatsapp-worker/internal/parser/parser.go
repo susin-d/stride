@@ -72,6 +72,13 @@ func ExtractDownloadableMessage(rawMsg *waE2E.Message) (interface{}, string) {
 	return nil, ""
 }
 
+func documentName(doc *waE2E.DocumentMessage) string {
+	if name := doc.GetFileName(); name != "" {
+		return name
+	}
+	return doc.GetTitle()
+}
+
 // ExtractMessageInfo extracts content text, forward status, media metadata, and reply ID from a raw message.
 func ExtractMessageInfo(rawMsg *waE2E.Message) (content string, isForwarded bool, media *models.SessionMedia, replyToID string) {
 	if rawMsg == nil {
@@ -159,7 +166,7 @@ func ExtractMessageInfo(rawMsg *waE2E.Message) (content string, isForwarded bool
 		}
 		media = &models.SessionMedia{
 			Type:            "document",
-			Filename:        doc.GetTitle(),
+			Filename:        documentName(doc),
 			URL:             doc.GetURL(),
 			MimeType:        doc.GetMimetype(),
 			ThumbnailBase64: thumb,

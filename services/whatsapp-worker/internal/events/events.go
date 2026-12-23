@@ -23,6 +23,8 @@ func HandleEvent(s *models.SessionState, userID string, evt interface{}) {
 		handleConnected(s, userID, v)
 	case *waEvents.LoggedOut:
 		handleLoggedOut(s, userID)
+	case *waEvents.Receipt:
+		handleReceipt(userID, v)
 	case *waEvents.Message:
 		handleMessage(s, userID, v)
 	}

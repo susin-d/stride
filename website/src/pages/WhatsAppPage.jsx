@@ -1,19 +1,16 @@
-import { useEffect, useRef, useState } from 'react'
-import {
-  fetchWhatsAppStatus,
-  fetchWhatsAppChats,
-  fetchWhatsAppMessages,
-  markWhatsAppChatRead,
-} from '../lib'
-import { applyChatPage, useWhatsAppSocket } from './whatsapp/useWhatsAppSocket'
-import { normalizeChatId } from '../components/whatsapp/conversation/utils'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { fetchWhatsAppStatus } from '../lib'
 import { WhatsAppChatList } from '../components/whatsapp/WhatsAppChatList'
 import { WhatsAppConversation } from '../components/whatsapp/WhatsAppConversation'
 import { WhatsAppQrModal } from '../components/whatsapp/WhatsAppQrModal'
 import { WhatsAppInfoDrawer } from '../components/whatsapp/WhatsAppInfoDrawer'
 import { WhatsAppSummaryModal } from '../components/whatsapp/WhatsAppSummaryModal'
+import { useWhatsAppChatActions } from './whatsapp/useWhatsAppChatActions'
+import { useWhatsAppChats } from './whatsapp/useWhatsAppChats'
 import { useWhatsAppMessageActions } from './whatsapp/useWhatsAppMessageActions'
+import { useWhatsAppMessages } from './whatsapp/useWhatsAppMessages'
 import { useWhatsAppPairing } from './whatsapp/useWhatsAppPairing'
+import { useWhatsAppSocket } from './whatsapp/useWhatsAppSocket'
 import { WhatsAppEmptyPane } from './whatsapp/WhatsAppEmptyPane'
 import { getNotificationPermission, requestNotificationPermission } from '../utils/browserNotifications'
 import { PageTemplate } from '../components/ui'
@@ -22,286 +19,122 @@ import '../styles/pages/whatsapp-sync.css'
 import '../styles/pages/whatsapp-polish.css'
 
 const TYPING_TIMEOUT_MS = 5000
-const MESSAGE_PAGE_SIZE = 50
+const TOAST_DURATION_MS = 3000
 
-/** Filter a message page to the selected chat, tolerating JID suffix variants. */
-function messagesForChat(messages, chatId) {
-  const cleanSelected = normalizeChatId(chatId)
-  return (messages || []).filter((message) => {
-    if (!message.chat_id) return true
-    return normalizeChatId(message.chat_id) === cleanSelected || message.chat_id === chatId
-  })
+/** A short text that clears itself. */
+function useTemporaryText(durationMs) {
+  const [text, setText] = useState('')
+  const timerRef = useRef(null)
+  const show = useCallback(
+    (next) => {
+      clearTimeout(timerRef.current)
+      setText(next)
+      if (next) timerRef.current = setTimeout(() => setText(''), durationMs)
+    },
+    [durationMs],
+  )
+  useEffect(() => () => clearTimeout(timerRef.current), [])
+  return [text, show]
 }
 
 export function WhatsAppPage() {
   const [status, setStatus] = useState({ connected: false })
-  const [chats, setChats] = useState([])
-  const [nextChatsCursor, setNextChatsCursor] = useState(null)
-  const [hasMoreChats, setHasMoreChats] = useState(false)
-  const [isLoadingMoreChats, setIsLoadingMoreChats] = useState(false)
-  const [selectedChatId, setSelectedChatId] = useState(null)
-  const selectedChatIdRef = useRef(null)
-  selectedChatIdRef.current = selectedChatId
-
-  const [messages, setMessages] = useState([])
   const [searchQuery, setSearchQuery] = useState('')
-  const [isQrModalOpen, setIsQrModalOpen] = useState(false)
   const [isInfoDrawerOpen, setIsInfoDrawerOpen] = useState(false)
-  const [isDrafting, setIsDrafting] = useState(false)
-  const [isSummarizing, setIsSummarizing] = useState(false)
-  const [summaryModalText, setSummaryModalText] = useState(null)
-  const [isTyping, setIsTyping] = useState(false)
-  const [typingText, setTypingText] = useState('')
-
-  const [hasMoreMessages, setHasMoreMessages] = useState(true)
-  const [isLoadingMore, setIsLoadingMore] = useState(false)
-  const typingTimerRef = useRef(null)
+  const [summary, setSummary] = useState(null)
+  const [typingText, showTyping] = useTemporaryText(TYPING_TIMEOUT_MS)
+  const [toast, showToast] = useTemporaryText(TOAST_DURATION_MS)
 
   const {
-    handleSendMessage,
-    handleGenerateEveDraft,
-    handleSummarizeChat,
-    handleReactToMessage,
-    handleStarMessage,
-    handleDeleteMessage,
-    handleTogglePinChat,
-    handleToggleMuteChat,
-    handleToggleArchiveChat,
-    handleDeleteChat,
-    handleMarkChatRead,
-  } = useWhatsAppMessageActions({
+    chats,
+    chatsRef,
+    setChats,
+    isLoaded,
+    loadChats,
+    loadMoreChats,
+    hasMoreChats,
+    isLoadingMoreChats,
+    selectedChatId,
+    selectedChatIdRef,
+    setSelectedChatId,
+  } = useWhatsAppChats()
+
+  const {
+    messages,
+    setMessages,
+    isLoadingMessages,
+    messagesFailed,
+    hasMoreMessages,
+    isLoadingMore,
+    loadMoreMessages,
+    refreshMessages,
+    markRead,
+  } = useWhatsAppMessages({ selectedChatId, selectedChatIdRef, setChats })
+
+  const messageActions = useWhatsAppMessageActions({
     setMessages,
     setChats,
-    setSelectedChatId,
-    selectedChatId,
-    setSummaryModalText,
-    setIsDrafting,
-    setIsSummarizing,
+    refreshMessages,
+    setSummary,
+    onNotify: showToast,
   })
+  const chatActions = useWhatsAppChatActions({ setChats, setSelectedChatId, loadChats, onNotify: showToast })
 
-  const {
-    pairingData,
-    isQrLoading,
-    handleQrUpdate,
-    handleOpenQrModal,
-    handleRequestPairingCode,
-    handleCheckStatus,
-  } = useWhatsAppPairing({
-    status,
-    setStatus,
-    setChats,
-    setSelectedChatId,
-    isQrModalOpen,
-    setIsQrModalOpen,
-  })
-
-  // Request browser notifications permission on mount
-  useEffect(() => {
-    if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'default') {
-      Notification.requestPermission().catch(() => {})
+  const loadStatus = useCallback(async () => {
+    try {
+      setStatus(await fetchWhatsAppStatus())
+    } catch (error) {
+      console.error('Could not load the WhatsApp status:', error)
     }
   }, [])
 
-  const loadInitialData = async () => {
-    try {
-      const stat = await fetchWhatsAppStatus().catch(() => ({ connected: false }))
-      setStatus(stat)
+  const handleLinked = useCallback(
+    (linked) => {
+      setStatus(linked)
+      loadChats()
+    },
+    [loadChats],
+  )
+  const pairing = useWhatsAppPairing({ isConnected: status.connected, onLinked: handleLinked })
 
-      const chatRes = await fetchWhatsAppChats({ limit: 30 }).catch(() => ({ items: [], next_cursor: null, has_more: false }))
-      const chatList = Array.isArray(chatRes) ? chatRes : (chatRes?.items || [])
-      setChats(chatList)
-      setNextChatsCursor(chatRes?.next_cursor || null)
-      setHasMoreChats(Boolean(chatRes?.has_more))
-      const initialChatId = chatList.length > 0 ? chatList[0].id : null
-      setSelectedChatId((current) => current || initialChatId)
-
-      if (initialChatId) {
-        try {
-          const initialMsgs = await fetchWhatsAppMessages(initialChatId, MESSAGE_PAGE_SIZE)
-          const validMsgs = messagesForChat(initialMsgs, initialChatId)
-          setMessages(validMsgs)
-          setHasMoreMessages(validMsgs.length >= MESSAGE_PAGE_SIZE)
-          markWhatsAppChatRead(initialChatId).catch(() => {})
-        } catch {
-          // Non-fatal: messages will be loaded by effect
-        }
-      }
-    } catch (err) {
-      console.error('WhatsApp initial load error:', err)
-    }
-  }
-
-  const handleLoadMoreChats = async () => {
-    if (isLoadingMoreChats || !hasMoreChats || !nextChatsCursor) return
-    setIsLoadingMoreChats(true)
-    try {
-      const res = await fetchWhatsAppChats({ limit: 30, cursor: nextChatsCursor })
-      const newItems = Array.isArray(res) ? res : (res?.items || [])
-      setChats((prev) => {
-        const existingIds = new Set(prev.map((c) => c.id))
-        const filtered = newItems.filter((c) => !existingIds.has(c.id))
-        return [...prev, ...filtered]
-      })
-      setNextChatsCursor(res?.next_cursor || null)
-      setHasMoreChats(Boolean(res?.has_more))
-    } catch (err) {
-      console.error('Failed to load more WhatsApp chats:', err)
-      setHasMoreChats(false)
-    } finally {
-      setIsLoadingMoreChats(false)
-    }
-  }
-
-  const loadChats = () => {
-    fetchWhatsAppChats({ limit: 30 })
-      .then((res) =>
-        applyChatPage(res, {
-          setChats,
-          setNextChatsCursor,
-          setHasMoreChats,
-          setSelectedChatId,
-        }),
-      )
-      .catch(() => {})
-  }
-
-  const setTypingState = (isComposing, text) => {
-    setIsTyping(isComposing)
-    setTypingText(text)
-    if (!isComposing) return
-    // Clear the indicator if the worker stops sending composing events.
-    clearTimeout(typingTimerRef.current)
-    typingTimerRef.current = setTimeout(() => setIsTyping(false), TYPING_TIMEOUT_MS)
-  }
+  const setTypingState = useCallback((isComposing, text) => showTyping(isComposing ? text : ''), [showTyping])
 
   useWhatsAppSocket({
+    chatsRef,
     selectedChatIdRef,
     setStatus,
     setChats,
-    setNextChatsCursor,
-    setHasMoreChats,
-    setSelectedChatId,
     setMessages,
     setTypingState,
-    setIsQrModalOpen,
-    handleQrUpdate,
+    loadStatus,
     loadChats,
+    refreshMessages,
+    markRead,
+    onConnected: pairing.closePairing,
+    onQrUpdate: pairing.updateCodes,
   })
 
   useEffect(() => {
-    if (getNotificationPermission() === 'default') {
-      requestNotificationPermission().catch(() => {})
-    }
-    loadInitialData()
-    // Initial load and the notification permission prompt run once per mount.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    loadStatus()
+    loadChats()
+  }, [loadChats, loadStatus])
+
+  useEffect(() => {
+    if (getNotificationPermission() !== 'default') return
+    requestNotificationPermission().catch((error) => console.error('Notifications are not available:', error))
   }, [])
 
-  useEffect(() => {
-    if (!chats.length) {
-      if (selectedChatId !== null) {
-        setSelectedChatId(null)
-      }
-      return
-    }
+  // Someone typing in the previous chat says nothing about this one.
+  useEffect(() => showTyping(''), [selectedChatId, showTyping])
 
-    const hasSelectedChat = chats.some((chat) => chat.id === selectedChatId)
-    if (!selectedChatId || !hasSelectedChat) {
-      setSelectedChatId(chats[0].id)
-    }
-  }, [chats, selectedChatId])
+  const toggleInfoDrawer = useCallback(() => setIsInfoDrawerOpen((open) => !open), [])
+  const closeInfoDrawer = useCallback(() => setIsInfoDrawerOpen(false), [])
+  const showChatList = useCallback(() => {
+    setIsInfoDrawerOpen(false)
+    setSelectedChatId(null)
+  }, [setSelectedChatId])
 
-  // Load messages when selectedChatId changes — pages only after all new messages synced
-  useEffect(() => {
-    if (!selectedChatId) {
-      setMessages([])
-      setHasMoreMessages(false)
-      return
-    }
-
-    const hasMessagesForChat =
-      messages.length > 0 && messagesForChat(messages, selectedChatId).length > 0
-    if (hasMessagesForChat && selectedChatIdRef.current === selectedChatId) {
-      // Messages already synced for this chat — keep them, just ensure pagination reflects limit
-      if (messages.length >= MESSAGE_PAGE_SIZE) setHasMoreMessages(true)
-      return
-    }
-
-    // Immediately clear previous chat messages so they do not leak into newly selected chat
-    setMessages([])
-    setHasMoreMessages(true)
-
-    let isCurrent = true
-    fetchWhatsAppMessages(selectedChatId, MESSAGE_PAGE_SIZE)
-      .then((msgs) => {
-        if (isCurrent && selectedChatIdRef.current === selectedChatId) {
-          const validMsgs = messagesForChat(msgs, selectedChatId)
-          setMessages(validMsgs)
-          setHasMoreMessages(validMsgs.length >= MESSAGE_PAGE_SIZE)
-          markWhatsAppChatRead(selectedChatId).catch(() => {})
-          setChats((prev) =>
-            prev.map((c) => (c.id === selectedChatId ? { ...c, unread_count: 0 } : c)),
-          )
-        }
-      })
-      .catch((err) => {
-        if (isCurrent) {
-          console.error('Could not load messages:', err)
-          setMessages([])
-          setHasMoreMessages(false)
-        }
-      })
-
-    return () => {
-      isCurrent = false
-    }
-    // Messages are intentionally excluded: this effect owns the initial load
-    // for each selected chat and also updates the messages state.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedChatId])
-
-  const handleLoadMoreMessages = async () => {
-    if (isLoadingMore || !hasMoreMessages || messages.length === 0 || !selectedChatId) return
-    setIsLoadingMore(true)
-    try {
-      const sorted = [...messages].sort((a, b) => new Date(a.timestamp || 0) - new Date(b.timestamp || 0))
-      const earliestMsg = sorted[0]
-      const beforeTimestamp = earliestMsg?.timestamp
-      // Server now syncs all new messages BEFORE paging, so beforeTimestamp pagination is correct
-      const olderMsgs = await fetchWhatsAppMessages(selectedChatId, MESSAGE_PAGE_SIZE, beforeTimestamp)
-      const validOlder = messagesForChat(olderMsgs, selectedChatId)
-      if (validOlder.length === 0) {
-        setHasMoreMessages(false)
-      } else {
-        // If server returned less than full page, no more older messages after this
-        const hasMore = validOlder.length >= MESSAGE_PAGE_SIZE
-        setMessages((prev) => {
-          const prevIds = new Set(prev.map((m) => m.id))
-          const fresh = validOlder.filter((m) => !prevIds.has(m.id))
-          if (fresh.length === 0) {
-            setHasMoreMessages(false)
-            return prev
-          }
-          if (!hasMore) setHasMoreMessages(false)
-          else if (fresh.length < validOlder.length) {
-            // Some duplicates — still keep hasMore based on server response
-            setHasMoreMessages(hasMore)
-          } else {
-            setHasMoreMessages(hasMore)
-          }
-          return [...fresh, ...prev]
-        })
-        if (!hasMore) setHasMoreMessages(false)
-      }
-    } catch (err) {
-      console.error('Failed to load older WhatsApp messages:', err)
-      setHasMoreMessages(false)
-    } finally {
-      setIsLoadingMore(false)
-    }
-  }
-
-  const selectedChat = chats.find((c) => c.id === selectedChatId)
+  const selectedChat = chats.find((chat) => chat.id === selectedChatId)
 
   return (
     <PageTemplate
@@ -310,42 +143,49 @@ export function WhatsAppPage() {
       overlays={
         <>
           <WhatsAppQrModal
-            isOpen={isQrModalOpen}
-            onClose={() => setIsQrModalOpen(false)}
-            qrCode={pairingData.qr_code}
-            pairingCode={pairingData.pairing_code}
-            onRefresh={handleOpenQrModal}
-            onRequestPairingCode={handleRequestPairingCode}
-            onCheckStatus={handleCheckStatus}
-            loading={isQrLoading}
+            isOpen={pairing.isOpen}
+            onClose={pairing.closePairing}
+            qrCode={pairing.codes.qr_code}
+            pairingCode={pairing.codes.pairing_code}
+            errorText={pairing.errorText}
+            onRefresh={pairing.openPairing}
+            onRequestPairingCode={pairing.requestPairingCode}
+            onCheckStatus={pairing.recheck}
+            loading={pairing.isLoading}
           />
           <WhatsAppSummaryModal
-            isOpen={Boolean(summaryModalText)}
-            onClose={() => setSummaryModalText(null)}
-            summary={summaryModalText}
+            isOpen={Boolean(summary)}
+            onClose={() => setSummary(null)}
+            summary={summary}
             chatId={selectedChatId}
             chatName={selectedChat?.name || 'this conversation'}
           />
         </>
       }
     >
-      <div className="whatsapp-layout">
+      <div className={`whatsapp-layout ${selectedChat ? 'has-open-chat' : ''}`}>
+        {toast && (
+          <div className="whatsapp-toast" role="status">
+            {toast}
+          </div>
+        )}
         <WhatsAppChatList
           chats={chats}
+          isLoading={!isLoaded}
           selectedChatId={selectedChatId}
           onSelectChat={setSelectedChatId}
-          onOpenQrModal={handleOpenQrModal}
-          onTogglePinChat={handleTogglePinChat}
-          onToggleMuteChat={handleToggleMuteChat}
-          onToggleArchiveChat={handleToggleArchiveChat}
-          onDeleteChat={handleDeleteChat}
-          onMarkChatRead={handleMarkChatRead}
+          onOpenQrModal={pairing.openPairing}
+          onTogglePinChat={chatActions.togglePin}
+          onToggleMuteChat={chatActions.toggleMute}
+          onToggleArchiveChat={chatActions.toggleArchive}
+          onDeleteChat={chatActions.deleteChat}
+          onMarkChatRead={markRead}
           isConnected={status.connected}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           hasMoreChats={hasMoreChats}
           isLoadingMoreChats={isLoadingMoreChats}
-          onLoadMoreChats={handleLoadMoreChats}
+          onLoadMoreChats={loadMoreChats}
         />
 
         {selectedChat ? (
@@ -354,37 +194,39 @@ export function WhatsAppPage() {
             chat={selectedChat}
             allChats={chats}
             messages={messages}
+            isLoading={isLoadingMessages}
+            loadFailed={messagesFailed}
+            onReload={refreshMessages}
             hasMoreMessages={hasMoreMessages}
             isLoadingMore={isLoadingMore}
-            onLoadMoreMessages={handleLoadMoreMessages}
-            onSendMessage={handleSendMessage}
-            onOpenInfoDrawer={() => setIsInfoDrawerOpen(true)}
-            onToggleInfoDrawer={() => setIsInfoDrawerOpen((prev) => !prev)}
-            onGenerateEveDraft={handleGenerateEveDraft}
-            onSummarizeChat={handleSummarizeChat}
-            onReactToMessage={handleReactToMessage}
-            onStarMessage={handleStarMessage}
-            onDeleteMessage={handleDeleteMessage}
-            isDrafting={isDrafting}
-            isSummarizing={isSummarizing}
-            isTyping={isTyping}
+            onLoadMoreMessages={loadMoreMessages}
+            onSendMessage={messageActions.sendMessage}
+            onRetryMessage={messageActions.retryMessage}
+            onReactToMessage={messageActions.reactToMessage}
+            onStarMessage={messageActions.starMessage}
+            onPinMessage={messageActions.pinMessage}
+            onDeleteMessage={messageActions.deleteMessage}
+            onGenerateEveDraft={messageActions.generateDraft}
+            onSummarizeChat={messageActions.summarizeChat}
+            isDrafting={messageActions.isDrafting}
+            isSummarizing={messageActions.isSummarizing}
+            onOpenInfoDrawer={toggleInfoDrawer}
+            onBack={showChatList}
+            onNotify={showToast}
             typingText={typingText}
           />
         ) : (
-          <WhatsAppEmptyPane connected={status.connected} onLink={handleOpenQrModal} />
+          <WhatsAppEmptyPane connected={status.connected} onLink={pairing.openPairing} />
         )}
 
         {isInfoDrawerOpen && selectedChat && (
           <WhatsAppInfoDrawer
             chat={selectedChat}
             messages={messages}
-            onClose={() => setIsInfoDrawerOpen(false)}
-            onSummarizeChat={handleSummarizeChat}
-            onToggleEveAutoReply={(chatId, enabled) => {
-              setChats((prev) =>
-                prev.map((c) => (c.id === chatId ? { ...c, eve_auto_reply: enabled } : c)),
-              )
-            }}
+            onClose={closeInfoDrawer}
+            onNotify={showToast}
+            onSummarizeChat={messageActions.summarizeChat}
+            onToggleEveAutoReply={chatActions.toggleEveAutoReply}
           />
         )}
       </div>

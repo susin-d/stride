@@ -1,32 +1,27 @@
 """Eve AI integration for WhatsApp: auto-replies, drafts, and summaries."""
 
+import asyncio
 import logging
 from datetime import datetime, timezone
 from typing import List, Optional
-from uuid import uuid4
 
-from app.core.config import settings
-from app.core.http import create_async_client
-from app.core.whatsapp_ws_manager import whatsapp_ws_manager
 from app.db import SqlClient
 from app.repositories import whatsapp as whatsapp_repo
 from app.schemas.whatsapp import WhatsAppMessageResponse
 from app.services.prompts import whatsapp_draft_prompt, whatsapp_summary_prompt
+from app.services.whatsapp.outbound import new_message_id, store_and_send
 
 logger = logging.getLogger(__name__)
 
 
-async def forward_to_worker(user_id: str, chat_id: str, content: str) -> None:
-    """Forward an outbound message to the Go WhatsMeow worker (best effort)."""
-    try:
-        worker_url = settings.whatsapp_gateway_url
-        async with create_async_client(timeout=5.0) as client:
-            await client.post(
-                f"{worker_url}/session/send",
-                json={"userId": user_id, "chatId": chat_id, "content": content},
-            )
-    except Exception as exc:
-        logger.warning("Could not forward message to whatsmeow worker: %s", exc)
+async def _ask_eve(database: SqlClient, user_id: str, messages: List[dict], **options) -> str:
+    """Eve's answer. She can take many seconds, so she never runs on the event loop."""
+    from app.services.eve import chat_with_eve
+
+    text, _, _ = await asyncio.to_thread(
+        chat_with_eve, database=database, user={"uid": user_id}, messages=messages, **options
+    )
+    return (text or "").strip()
 
 
 def _format_history(database: SqlClient, user_id: str, chat_id: str, limit: int) -> str:
@@ -39,28 +34,19 @@ def _format_history(database: SqlClient, user_id: str, chat_id: str, limit: int)
 async def handle_eve_response(
     database: SqlClient, user_id: str, chat_id: str, user_prompt: str
 ) -> None:
-    from app.services.eve import chat_with_eve
-
-    recent_messages = whatsapp_repo.list_whatsapp_messages(database, user_id, chat_id, limit=10)
+    recent_messages = await asyncio.to_thread(
+        whatsapp_repo.list_whatsapp_messages, database, user_id, chat_id, limit=10
+    )
+    # Only Eve's own replies are hers; what a contact wrote is something she is asked about.
     eve_conversation = [
-        {
-            "role": "assistant" if (m.is_eve or not m.is_from_me) else "user",
-            "content": m.content,
-        }
-        for m in recent_messages
+        {"role": "assistant" if m.is_eve else "user", "content": m.content} for m in recent_messages if m.content
     ]
     if not eve_conversation or eve_conversation[-1]["content"] != user_prompt:
         eve_conversation.append({"role": "user", "content": user_prompt})
 
     is_error = False
     try:
-        eve_reply_text, _, _ = chat_with_eve(
-            database=database,
-            user={"uid": user_id},
-            messages=eve_conversation,
-            session_id=None,
-        )
-        eve_reply_text = (eve_reply_text or "").strip()
+        eve_reply_text = await _ask_eve(database, user_id, eve_conversation, session_id=None)
         if (
             not eve_reply_text
             or "could not generate a response" in eve_reply_text.lower()
@@ -94,7 +80,7 @@ async def handle_eve_response(
         eve_reply_text = "I could not generate a response. Please check the server logs for details."
 
     eve_msg = WhatsAppMessageResponse(
-        id=f"msg-{uuid4().hex[:12]}",
+        id=new_message_id(),
         chat_id=chat_id,
         sender_id="eve",
         sender_name="Eve AI",
@@ -104,30 +90,16 @@ async def handle_eve_response(
         timestamp=datetime.now(timezone.utc),
         status="delivered",
     )
-    whatsapp_repo.save_whatsapp_message(database, user_id, chat_id, eve_msg)
-
-    if chat_id != "eve" and eve_reply_text:
-        await forward_to_worker(user_id, chat_id, eve_reply_text)
-
-    await whatsapp_ws_manager.broadcast_to_user(
-        user_id,
-        {"type": "new_message", "message": eve_msg.model_dump(mode="json")},
-    )
+    await store_and_send(database, user_id, eve_msg)
 
 
 async def generate_draft(
     database: SqlClient, user_id: str, chat_id: str, instruction: str
 ) -> str:
-    from app.services.eve import chat_with_eve
-
-    prompt = whatsapp_draft_prompt(_format_history(database, user_id, chat_id, limit=10), instruction)
+    history = await asyncio.to_thread(_format_history, database, user_id, chat_id, limit=10)
+    prompt = whatsapp_draft_prompt(history, instruction)
     try:
-        draft, _, _ = chat_with_eve(
-            database=database,
-            user={"uid": user_id},
-            messages=[{"role": "user", "content": prompt}],
-        )
-        draft = (draft or "").strip()
+        draft = await _ask_eve(database, user_id, [{"role": "user", "content": prompt}])
         if not draft or "could not generate a response" in draft.lower():
             logger.error("[Eve Draft Error] Could not generate draft reply for user %s in chat %s: %s", user_id, chat_id, draft)
             return ""
@@ -138,16 +110,10 @@ async def generate_draft(
 
 
 async def summarize_chat(database: SqlClient, user_id: str, chat_id: str) -> str:
-    from app.services.eve import chat_with_eve
-
-    prompt = whatsapp_summary_prompt(_format_history(database, user_id, chat_id, limit=30))
+    history = await asyncio.to_thread(_format_history, database, user_id, chat_id, limit=30)
+    prompt = whatsapp_summary_prompt(history)
     try:
-        summary, _, _ = chat_with_eve(
-            database=database,
-            user={"uid": user_id},
-            messages=[{"role": "user", "content": prompt}],
-        )
-        summary = (summary or "").strip()
+        summary = await _ask_eve(database, user_id, [{"role": "user", "content": prompt}])
         if not summary or "could not generate a response" in summary.lower():
             logger.error("[Eve Summary Error] Could not generate summary for user %s in chat %s: %s", user_id, chat_id, summary)
             return ""
@@ -164,10 +130,8 @@ async def chat_about_summary(
     summary: Optional[str],
     messages: List[dict],
 ) -> str:
-    from app.services.eve import chat_with_eve
-
-    history_text = _format_history(database, user_id, chat_id, limit=35)
-    chat_obj = whatsapp_repo.get_whatsapp_chat(database, user_id, chat_id)
+    history_text = await asyncio.to_thread(_format_history, database, user_id, chat_id, limit=35)
+    chat_obj = await asyncio.to_thread(whatsapp_repo.get_whatsapp_chat, database, user_id, chat_id)
     chat_name = chat_obj.name if chat_obj else chat_id
 
     system_context = (
@@ -194,12 +158,7 @@ async def chat_about_summary(
         return "How can I help you with this conversation?"
 
     try:
-        reply, _, _ = chat_with_eve(
-            database=database,
-            user={"uid": user_id},
-            messages=eve_messages,
-        )
-        return (reply or "").strip()
+        return await _ask_eve(database, user_id, eve_messages)
     except Exception as err:
         logger.exception("[Eve Summary Chat Error] Failed for user %s on chat %s: %s", user_id, chat_id, err)
         return f"I ran into an issue answering your question: {err}"

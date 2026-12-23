@@ -277,9 +277,10 @@ CREATE TABLE IF NOT EXISTS whatsapp_chats (
 	is_muted BOOLEAN NOT NULL,
 	is_archived BOOLEAN NOT NULL,
 	eve_auto_reply BOOLEAN NOT NULL,
+	cleared_at TIMESTAMP WITH TIME ZONE,
 	created_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	updated_at TIMESTAMP WITH TIME ZONE NOT NULL,
-	PRIMARY KEY (id),
+	PRIMARY KEY (user_id, id),
 	FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE
 );
 
@@ -295,15 +296,17 @@ CREATE TABLE IF NOT EXISTS whatsapp_messages (
 	timestamp TIMESTAMP WITH TIME ZONE NOT NULL,
 	status VARCHAR(64) NOT NULL,
 	media JSON,
+	media_data TEXT,
 	reply_to_message_id VARCHAR(128),
 	reactions JSON,
 	is_forwarded BOOLEAN NOT NULL,
 	is_starred BOOLEAN NOT NULL,
 	is_pinned BOOLEAN NOT NULL,
+	deleted BOOLEAN NOT NULL,
 	sender_avatar_url TEXT,
 	created_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	updated_at TIMESTAMP WITH TIME ZONE NOT NULL,
-	PRIMARY KEY (id),
+	PRIMARY KEY (user_id, id),
 	FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE
 );
 

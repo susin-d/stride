@@ -1,3 +1,4 @@
+// Package webhook reports events to the Stride backend.
 package webhook
 
 import (
@@ -6,10 +7,33 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"log"
 	"net/http"
 	"os"
 	"time"
 )
+
+const (
+	requestTimeout = 30 * time.Second
+	// A backend that is restarting is waited for; an event it keeps refusing is not.
+	maxOutage   = 5 * time.Minute
+	maxRefusals = 3
+)
+
+var (
+	client     = &http.Client{Timeout: requestTimeout}
+	firstDelay = time.Second
+	maxDelay   = 30 * time.Second
+)
+
+// errRejected means that sending the same event again cannot help.
+var errRejected = errors.New("rejected")
+
+// errRefused means that the backend is up, but failed to handle the event.
+var errRefused = errors.New("refused")
 
 // GetBackendWebhookURL returns the configured backend webhook URL.
 func GetBackendWebhookURL() string {
@@ -20,30 +44,77 @@ func GetBackendWebhookURL() string {
 	return url
 }
 
-// SendWebhook asynchronously sends a JSON webhook payload to the backend with default timeout.
-func SendWebhook(payload interface{}) {
-	SendWebhookWithTimeout(payload, 5*time.Second)
+// Send queues an event for the backend. Events of one user arrive in the order they were sent.
+// The payload is encoded before Send returns, so the caller may change it afterwards.
+func Send(userID string, payload map[string]interface{}) {
+	send(userID, payload)
 }
 
-// SendWebhookWithTimeout asynchronously sends a JSON webhook payload with custom timeout.
-func SendWebhookWithTimeout(payload interface{}, timeout time.Duration) {
-	go func() {
-		jsonBytes, err := json.Marshal(payload)
-		if err != nil {
+// SendAndWait is Send for large events: it returns once the event is out of memory.
+func SendAndWait(userID string, payload map[string]interface{}) {
+	if done := send(userID, payload); done != nil {
+		<-done
+	}
+}
+
+func send(userID string, payload map[string]interface{}) <-chan struct{} {
+	payload["userId"] = userID
+	body, err := json.Marshal(payload)
+	if err != nil {
+		log.Printf("[User %s] Could not encode webhook event: %v", userID, err)
+		return nil
+	}
+	return events.add(userID, body)
+}
+
+// deliver sends one event, trying again while that can help.
+func deliver(userID string, body []byte) {
+	started := time.Now()
+	refusals := 0
+	for delay := firstDelay; ; delay = min(delay*2, maxDelay) {
+		err := post(body)
+		if err == nil {
 			return
 		}
-		url := GetBackendWebhookURL()
-		req, err := http.NewRequest("POST", url, bytes.NewBuffer(jsonBytes))
-		if err != nil {
+		if errors.Is(err, errRefused) {
+			refusals++
+		}
+		if errors.Is(err, errRejected) || refusals >= maxRefusals || time.Since(started)+delay > maxOutage {
+			log.Printf("[User %s] Webhook event lost: %v", userID, err)
 			return
 		}
-		req.Header.Set("Content-Type", "application/json")
-		if secret := os.Getenv("WHATSAPP_WORKER_SECRET"); secret != "" {
-			mac := hmac.New(sha256.New, []byte(secret))
-			mac.Write(jsonBytes)
-			req.Header.Set("X-Worker-Signature", hex.EncodeToString(mac.Sum(nil)))
-		}
-		client := &http.Client{Timeout: timeout}
-		_, _ = client.Do(req)
-	}()
+		time.Sleep(delay)
+	}
+}
+
+func post(body []byte) error {
+	req, err := http.NewRequest(http.MethodPost, GetBackendWebhookURL(), bytes.NewReader(body))
+	if err != nil {
+		return fmt.Errorf("%w: %v", errRejected, err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	if secret := os.Getenv("WHATSAPP_WORKER_SECRET"); secret != "" {
+		mac := hmac.New(sha256.New, []byte(secret))
+		mac.Write(body)
+		req.Header.Set("X-Worker-Signature", hex.EncodeToString(mac.Sum(nil)))
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	// Reading the whole answer lets the connection be used again.
+	_, _ = io.Copy(io.Discard, resp.Body)
+
+	switch {
+	case resp.StatusCode < 300:
+		return nil
+	case resp.StatusCode == http.StatusBadGateway, resp.StatusCode == http.StatusServiceUnavailable,
+		resp.StatusCode == http.StatusGatewayTimeout, resp.StatusCode == http.StatusTooManyRequests:
+		return fmt.Errorf("backend is unavailable: %s", resp.Status)
+	case resp.StatusCode >= 500:
+		return fmt.Errorf("%w: %s", errRefused, resp.Status)
+	default:
+		return fmt.Errorf("%w: %s", errRejected, resp.Status)
+	}
 }

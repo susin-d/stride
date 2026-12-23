@@ -2,18 +2,21 @@ package api
 
 import (
 	"context"
-	"encoding/base64"
 	"fmt"
 	"log"
 	"net/http"
-	"strings"
 	"time"
 
-	"stride-whatsapp-worker/internal/webhook"
+	"stride-whatsapp-worker/internal/models"
 
 	"github.com/gin-gonic/gin"
-	qrcode "github.com/skip2/go-qrcode"
 	"go.mau.fi/whatsmeow"
+)
+
+// Together these stay below the backend's 12 second limit.
+const (
+	firstCodeTimeout = 5 * time.Second
+	pairPhoneTimeout = 6 * time.Second
 )
 
 // Pair initiates WhatsApp QR code or phone number pairing code flow.
@@ -35,120 +38,48 @@ func (h *Handler) Pair(c *gin.Context) {
 	}
 
 	sess.RLock()
-	isConnected := sess.Connected || (sess.Client != nil && sess.Client.IsConnected())
-	isLoggedIn := sess.Client != nil && sess.Client.IsLoggedIn()
-	hasDeviceID := sess.Device != nil && sess.Device.ID != nil
-	phoneNum := sess.PhoneNumber
-	pushName := sess.PushName
-	existingQR := sess.QRCode
+	linked := sess.Linked() || (sess.Device != nil && sess.Device.ID != nil)
+	phoneNumber, pushName := sess.PhoneNumber, sess.PushName
 	sess.RUnlock()
-
-	if isConnected || isLoggedIn || hasDeviceID {
-		log.Printf("[Pair] user %s already has device %v (connected=%v loggedIn=%v) — returning 200", req.UserID, hasDeviceID, isConnected, isLoggedIn)
-		c.JSON(http.StatusOK, gin.H{
-			"connected":   true,
-			"phoneNumber": phoneNum,
-			"pushName":    pushName,
-			"qrCode":      existingQR,
-		})
+	if linked {
+		c.JSON(http.StatusOK, gin.H{"connected": true, "phoneNumber": phoneNumber, "pushName": pushName})
 		return
+	}
+
+	pairing, err := startPairing(sess, req.UserID)
+	if err != nil {
+		log.Printf("[Pair] failed for %s: %v", req.UserID, err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	select {
+	case <-pairing.Ready:
+	case <-time.After(firstCodeTimeout):
 	}
 
 	if req.PhoneNumber != "" {
-		cleanPhone := digitsOnly(req.PhoneNumber)
-		if !sess.Client.IsConnected() {
-			_ = sess.Client.Connect()
-		}
-		code, err := sess.Client.PairPhone(context.Background(), cleanPhone, true, whatsmeow.PairClientChrome, "Chrome (Linux)")
-		if err != nil {
-			log.Printf("[PairPhone] failed for %s (%s): %v", req.UserID, cleanPhone, err)
-			c.JSON(http.StatusInternalServerError, gin.H{"error": fmt.Sprintf("pairing code failed: %v", err)})
-			return
-		}
-		sess.Lock()
-		sess.PairingCode = code
-		sess.Unlock()
-
-		c.JSON(http.StatusOK, gin.H{
-			"connected":   false,
-			"pairingCode": code,
-			"qrCode":      "",
-		})
+		h.pairPhone(c, sess, req.UserID, digitsOnly(req.PhoneNumber))
 		return
-	}
-
-	if existingQR != "" {
-		c.JSON(http.StatusOK, gin.H{"connected": false, "qrCode": existingQR})
-		return
-	}
-
-	if sess.Client.IsConnected() {
-		sess.Client.Disconnect()
-	}
-
-	qrChan, err := sess.Client.GetQRChannel(context.Background())
-	if err != nil {
-		log.Printf("[Pair] GetQRChannel failed for %s: %v", req.UserID, err)
-		if existingQR != "" {
-			c.JSON(http.StatusOK, gin.H{"connected": false, "qrCode": existingQR})
-			return
-		}
-		c.JSON(http.StatusOK, gin.H{"connected": false, "qrCode": "", "error": fmt.Sprintf("GetQRChannel error: %v", err)})
-		return
-	}
-
-	if err := sess.Client.Connect(); err != nil {
-		log.Printf("[Pair] Connect failed for %s: %v", req.UserID, err)
-		if strings.Contains(err.Error(), "already connected") || strings.Contains(err.Error(), "already logged in") {
-			c.JSON(http.StatusOK, gin.H{"connected": false, "qrCode": existingQR, "error": err.Error()})
-			return
-		}
-		c.JSON(http.StatusInternalServerError, gin.H{"error": fmt.Sprintf("connect error: %v", err)})
-		return
-	}
-
-	var returnQR string
-	qrReceived := make(chan struct{}, 1)
-
-	go func() {
-		for evt := range qrChan {
-			if evt.Event == "code" {
-				pngBytes, err := qrcode.Encode(evt.Code, qrcode.Medium, 256)
-				if err == nil {
-					qrData := "data:image/png;base64," + base64.StdEncoding.EncodeToString(pngBytes)
-					sess.Lock()
-					sess.QRCode = qrData
-					sess.Unlock()
-					log.Printf("[User %s] Real WhatsApp QR code generated successfully (len: %d)", req.UserID, len(qrData))
-
-					webhook.SendWebhookWithTimeout(map[string]interface{}{
-						"type":   "qr_update",
-						"userId": req.UserID,
-						"qrCode": qrData,
-					}, 4*time.Second)
-				}
-				select {
-				case qrReceived <- struct{}{}:
-				default:
-				}
-			} else if evt.Event == "success" {
-				log.Printf("[User %s] WhatsApp QR scan confirmed successfully", req.UserID)
-			}
-		}
-	}()
-
-	select {
-	case <-qrReceived:
-	case <-time.After(5 * time.Second):
 	}
 	sess.RLock()
-	returnQR = sess.QRCode
-	sess.RUnlock()
+	defer sess.RUnlock()
+	c.JSON(http.StatusOK, gin.H{"connected": sess.Connected, "qrCode": sess.QRCode})
+}
 
-	c.JSON(http.StatusOK, gin.H{
-		"connected": sess.Connected,
-		"qrCode":    returnQR,
-	})
+// pairPhone answers with a code to type on the phone. It needs the connection that the QR codes opened.
+func (h *Handler) pairPhone(c *gin.Context, sess *models.SessionState, userID, phone string) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), pairPhoneTimeout)
+	defer cancel()
+	code, err := sess.Client.PairPhone(ctx, phone, true, whatsmeow.PairClientChrome, "Chrome (Linux)")
+	if err != nil {
+		log.Printf("[Pair] pairing code failed for %s: %v", userID, err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": fmt.Sprintf("pairing code failed: %v", err)})
+		return
+	}
+	sess.Lock()
+	sess.PairingCode = code
+	sess.Unlock()
+	c.JSON(http.StatusOK, gin.H{"connected": false, "pairingCode": code})
 }
 
 // Status returns connection status and session information for a given user.
@@ -163,7 +94,6 @@ func (h *Handler) Status(c *gin.Context) {
 	sess.RLock()
 	defer sess.RUnlock()
 
-	isConnected := sess.Connected || (sess.Client != nil && (sess.Client.IsConnected() || sess.Client.IsLoggedIn()))
 	phoneNumber := sess.PhoneNumber
 	pushName := sess.PushName
 	if phoneNumber == "" && sess.Device != nil && sess.Device.ID != nil {
@@ -172,7 +102,7 @@ func (h *Handler) Status(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"connected":   isConnected,
+		"connected":   sess.Linked(),
 		"qrCode":      sess.QRCode,
 		"pairingCode": sess.PairingCode,
 		"phoneNumber": phoneNumber,

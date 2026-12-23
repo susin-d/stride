@@ -65,6 +65,13 @@
   right: 0;
 }
 
+.whatsapp-context-menu.whatsapp-chat-menu {
+  position: fixed;
+  top: var(--menu-y);
+  left: var(--menu-x);
+  z-index: 1000;
+}
+
 .whatsapp-context-menu.placement-bottom {
   top: 100%;
   margin-top: 4px;
@@ -363,4 +370,3 @@
 .whatsapp-message-wrapper.incoming .whatsapp-sender-name {
   color: var(--text-primary);
 }
-

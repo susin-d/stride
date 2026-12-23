@@ -2,7 +2,9 @@ package events
 
 import (
 	"log"
+	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"stride-whatsapp-worker/internal/contacts"
@@ -10,15 +12,24 @@ import (
 	"stride-whatsapp-worker/internal/parser"
 	"stride-whatsapp-worker/internal/webhook"
 
+	"go.mau.fi/whatsmeow"
+	"go.mau.fi/whatsmeow/proto/waE2E"
 	"go.mau.fi/whatsmeow/types"
 	waEvents "go.mau.fi/whatsmeow/types/events"
+)
+
+const (
+	historyBatch       = 20
+	parallelDownloads  = 4
+	historyFileTimeout = 10 * time.Second
 )
 
 func handleHistorySync(s *models.SessionState, userID string, v *waEvents.HistorySync) {
 	log.Printf("[User %s] Received HistorySync chunk (%s): %d conversations", userID, v.Data.GetSyncType().String(), len(v.Data.GetConversations()))
 
-	var syncedChats []*models.SessionChat
+	var syncedChats []models.SessionChat
 	var syncedMessages []*models.SessionMessage
+	files := make(map[*models.SessionMessage]*waE2E.Message)
 
 	s.Lock()
 	for _, conv := range v.Data.GetConversations() {
@@ -109,12 +120,6 @@ func handleHistorySync(s *models.SessionState, userID string, v *waEvents.Histor
 				}
 			}
 
-			if media != nil {
-				if dataURI, _, err := downloadMediaDataURI(s.Client, rawM, 3*time.Second); err == nil && dataURI != "" {
-					media.URL = dataURI
-				}
-			}
-
 			m := &models.SessionMessage{
 				ID:               msgID,
 				ChatID:           chatJIDStr,
@@ -128,7 +133,9 @@ func handleHistorySync(s *models.SessionState, userID string, v *waEvents.Histor
 				Timestamp:        ts,
 				Status:           "delivered",
 			}
-			s.Messages[chatJIDStr] = append(s.Messages[chatJIDStr], m)
+			if media != nil {
+				files[m] = rawM
+			}
 			syncedMessages = append(syncedMessages, m)
 		}
 
@@ -142,14 +149,54 @@ func handleHistorySync(s *models.SessionState, userID string, v *waEvents.Histor
 			UpdatedAt:   lastTime,
 		}
 		s.Chats[chatJIDStr] = chat
-		syncedChats = append(syncedChats, chat)
+		syncedChats = append(syncedChats, *chat)
+	}
+	for _, m := range syncedMessages {
+		s.Remember(m)
 	}
 	s.Unlock()
 
-	webhook.SendWebhookWithTimeout(map[string]interface{}{
-		"type":     "history_sync",
-		"userId":   userID,
-		"chats":    syncedChats,
-		"messages": syncedMessages,
-	}, 10*time.Second)
+	webhook.Send(userID, map[string]interface{}{"type": "history_sync", "chats": syncedChats})
+	// Downloading can take minutes, and other events must not wait for it.
+	go sendHistory(userID, syncedMessages, func(m *models.SessionMessage) {
+		if raw := files[m]; raw != nil {
+			downloadHistoryFile(s.Client, m, raw)
+		}
+	})
+}
+
+func downloadHistoryFile(client *whatsmeow.Client, m *models.SessionMessage, raw *waE2E.Message) {
+	dataURI, _, err := downloadMediaDataURI(client, raw, historyFileTimeout)
+	if err != nil {
+		log.Printf("Could not download the file of history message %s: %v", m.ID, err)
+	}
+	if dataURI != "" {
+		m.Media.URL = dataURI
+	}
+}
+
+// sendHistory reports messages in batches, so no request becomes too large or slow. load fetches a
+// message's file; only the files of one batch are in memory at a time.
+func sendHistory(userID string, messages []*models.SessionMessage, load func(*models.SessionMessage)) {
+	for batch := range slices.Chunk(messages, historyBatch) {
+		var downloads sync.WaitGroup
+		slots := make(chan struct{}, parallelDownloads)
+		for _, m := range batch {
+			if m.Media == nil {
+				continue
+			}
+			downloads.Add(1)
+			slots <- struct{}{}
+			go func() {
+				defer func() { <-slots; downloads.Done() }()
+				load(m)
+			}()
+		}
+		downloads.Wait()
+		// These chats were reported before, together with their unread counts.
+		webhook.SendAndWait(userID, map[string]interface{}{"type": "history_sync", "detailsOnly": true, "messages": batch})
+		for _, m := range batch {
+			m.Media = nil
+		}
+	}
 }

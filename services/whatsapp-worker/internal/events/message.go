@@ -57,9 +57,9 @@ func handleMessage(s *models.SessionState, userID string, v *waEvents.Message) {
 		}
 		s.Unlock()
 
-		webhook.SendWebhook(map[string]interface{}{
+		webhook.Send(userID, map[string]interface{}{
 			"type":       "message_reaction",
-			"userId":     userID,
+			"isFromMe":   isFromMe,
 			"chatId":     chatJID,
 			"messageId":  rxTarget,
 			"senderId":   senderJID,
@@ -98,7 +98,7 @@ func handleMessage(s *models.SessionState, userID string, v *waEvents.Message) {
 		Timestamp:        v.Info.Timestamp,
 		Status:           "delivered",
 	}
-	s.Messages[chatJID] = append(s.Messages[chatJID], msg)
+	s.Remember(msg)
 
 	chatName := ""
 	if chat, ok := s.Chats[chatJID]; ok {
@@ -117,12 +117,16 @@ func handleMessage(s *models.SessionState, userID string, v *waEvents.Message) {
 			resolvedName = senderName
 		}
 		chatName = resolvedName
+		unread := 1
+		if isFromMe {
+			unread = 0
+		}
 		newChat := &models.SessionChat{
 			ID:          chatJID,
 			Name:        resolvedName,
 			PhoneNumber: parsedChatJID.User,
 			IsGroup:     isGroup,
-			UnreadCount: 1,
+			UnreadCount: unread,
 			LastMessage: text,
 			UpdatedAt:   v.Info.Timestamp,
 		}
@@ -136,24 +140,19 @@ func handleMessage(s *models.SessionState, userID string, v *waEvents.Message) {
 				if err == nil && info != nil && info.GroupName.Name != "" {
 					s.Lock()
 					c.Name = info.GroupName.Name
+					named := *c
 					s.Unlock()
-					webhook.SendWebhook(map[string]interface{}{
-						"type":     "history_sync",
-						"userId":   userID,
-						"chats":    []*models.SessionChat{c},
-						"messages": []*models.SessionMessage{},
-					})
+					SendChatDetails(userID, []models.SessionChat{named})
 				}
 			}(v.Info.Chat, newChat)
 		}
 	}
 	s.Unlock()
 
-	log.Printf("[User %s] New message from %s in %s (%s): %s", userID, senderName, chatJID, chatName, text)
+	log.Printf("[User %s] New message %s", userID, v.Info.ID)
 
-	webhook.SendWebhook(map[string]interface{}{
+	webhook.Send(userID, map[string]interface{}{
 		"type":             "new_message",
-		"userId":           userID,
 		"chatId":           chatJID,
 		"chatName":         chatName,
 		"isGroup":          isGroup,

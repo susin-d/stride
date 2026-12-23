@@ -1,32 +1,34 @@
-/** Composer — single responsibility: message input, attachments and voice. */
-import { Mic, Paperclip, Send, Smile, Square, X } from 'lucide-react'
-import { Bot } from 'lucide-react'
-import { Sparkles } from 'lucide-react'
+/** Composer — single responsibility: message input and attachments. */
+import { useRef } from 'react'
+import { Bot, Paperclip, Send, Smile, Sparkles, X } from 'lucide-react'
+import { WhatsAppQuotedText } from './WhatsAppQuotedText'
 
 export function WhatsAppComposer({
-  chat,
   isEve,
-  isRecording,
   inputText,
   setInputText,
   replyingTo,
-  setReplyingTo,
+  onCancelReply,
   showEmojiPicker,
   setShowEmojiPicker,
   isDrafting,
-  fileInputRef,
-  onSendMessage,
-  onGenerateEveDraft,
-  handleSend,
-  handleKeyDown,
-  handleFileUpload,
-  handleSimulateVoiceNote,
+  onGenerateDraft,
+  onSubmit,
+  onSendExpression,
+  onSendFile,
 }) {
+  const fileInputRef = useRef(null)
+
   const handleApplyEveDraft = async () => {
-    if (onGenerateEveDraft) {
-      const draft = await onGenerateEveDraft(chat.id)
-      if (draft) setInputText(draft)
-    }
+    const draft = await onGenerateDraft()
+    if (draft) setInputText(draft)
+  }
+
+  const handleFileChange = (event) => {
+    const [file] = event.target.files
+    // Lets the same file be picked again.
+    event.target.value = ''
+    if (file) onSendFile(file)
   }
 
   return (
@@ -49,34 +51,15 @@ export function WhatsAppComposer({
           <div className="whatsapp-replying-content">
             <span className="whatsapp-replying-title">Replying to {replyingTo.is_from_me ? 'yourself' : replyingTo.sender_name || 'Contact'}</span>
             <p className="whatsapp-replying-text">
-              {replyingTo.media && !replyingTo.content ? (
-                <span className="whatsapp-quoted-media-tag">
-                  {replyingTo.media.type === 'video'
-                    ? '🎥 Video'
-                    : replyingTo.media.type === 'audio'
-                      ? '🎵 Audio'
-                      : replyingTo.media.type === 'document'
-                        ? `📄 ${replyingTo.media.filename || 'Document'}`
-                        : '📷 Photo'}
-                </span>
-              ) : replyingTo.media && replyingTo.content ? (
-                <span>
-                  <span className="whatsapp-quoted-media-tag">
-                    {replyingTo.media.type === 'video' ? '🎥 ' : replyingTo.media.type === 'audio' ? '🎵 ' : replyingTo.media.type === 'document' ? '📄 ' : '📷 '}
-                  </span>
-                  {replyingTo.content}
-                </span>
-              ) : (
-                replyingTo.content || 'Message'
-              )}
+              <WhatsAppQuotedText message={replyingTo} />
             </p>
           </div>
-          {replyingTo.media && (replyingTo.media.url || replyingTo.media.thumbnail_base64) && (
+          {replyingTo.media?.thumbnail_base64 && (
             <div className="whatsapp-quoted-thumb-wrapper whatsapp-quoted-thumb-wrapper--spaced">
-              <img src={replyingTo.media.url || replyingTo.media.thumbnail_base64} alt="Attachment preview" className="whatsapp-quoted-thumb" />
+              <img src={replyingTo.media.thumbnail_base64} alt="Attachment preview" className="whatsapp-quoted-thumb" />
             </div>
           )}
-          <button type="button" className="whatsapp-icon-btn small" onClick={() => setReplyingTo(null)} title="Cancel reply">
+          <button type="button" className="whatsapp-icon-btn small" onClick={onCancelReply} title="Cancel reply" aria-label="Cancel reply">
             <X size={14} />
           </button>
         </div>
@@ -118,16 +101,8 @@ export function WhatsAppComposer({
                   key={stk}
                   type="button"
                   className="whatsapp-sticker-btn"
-                  onClick={() => {
-                    onSendMessage({
-                      chatId: chat.id,
-                      content: stk,
-                      replyToMessageId: replyingTo?.id || null,
-                      media: { type: 'sticker', filename: `sticker_${stk}.png` },
-                    })
-                    setShowEmojiPicker(false)
-                  }}
-                  title="Send as sticker"
+                  onClick={() => onSendExpression(stk)}
+                  title={`Send ${stk}`}
                 >
                   {stk}
                 </button>
@@ -137,8 +112,8 @@ export function WhatsAppComposer({
         </div>
       )}
 
-      <form className="whatsapp-composer" onSubmit={handleSend}>
-        <input type="file" ref={fileInputRef} onChange={handleFileUpload} className="whatsapp-composer-file-input" />
+      <form className="whatsapp-composer" onSubmit={onSubmit}>
+        <input type="file" ref={fileInputRef} onChange={handleFileChange} className="whatsapp-composer-file-input" aria-label="Attach a file" />
         <button type="button" className="whatsapp-icon-btn" onClick={() => setShowEmojiPicker((prev) => !prev)} title="Emojis" aria-label="Toggle emoji picker">
           <Smile size={18} />
         </button>
@@ -148,22 +123,12 @@ export function WhatsAppComposer({
         <input
           type="text"
           className="whatsapp-composer-input"
-          placeholder={isRecording ? 'Recording voice note...' : isEve ? 'Message Eve or request workspace actions...' : 'Type a message...'}
+          aria-label="Message"
+          placeholder={isEve ? 'Message Eve or request workspace actions...' : 'Type a message...'}
           value={inputText}
           onChange={(e) => setInputText(e.target.value)}
-          onKeyDown={handleKeyDown}
-          disabled={isRecording}
         />
-        <button
-          type="button"
-          className={`whatsapp-icon-btn ${isRecording ? 'recording whatsapp-icon-btn--recording' : ''}`}
-          onClick={handleSimulateVoiceNote}
-          title={isRecording ? 'Stop & send voice note' : 'Record voice note'}
-          aria-label={isRecording ? 'Stop recording' : 'Record voice note'}
-        >
-          {isRecording ? <Square size={16} /> : <Mic size={18} />}
-        </button>
-        <button type="submit" className="whatsapp-send-btn" disabled={!inputText.trim()} title="Send message">
+        <button type="submit" className="whatsapp-send-btn" disabled={!inputText.trim()} title="Send message" aria-label="Send message">
           <Send size={16} />
         </button>
       </form>

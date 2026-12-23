@@ -281,3 +281,44 @@
   line-height: 1.2;
 }
 
+
+/* Without room for three columns, the details lie over the chat */
+@media (max-width: 1400px) {
+  .whatsapp-layout {
+    position: relative;
+  }
+
+  .whatsapp-layout .whatsapp-info-drawer {
+    position: absolute;
+    inset: 0 0 0 auto;
+    z-index: 60;
+    box-shadow: var(--shadow-lg);
+  }
+}
+
+@media (max-width: 1100px) {
+  .whatsapp-sidebar {
+    width: 300px;
+    min-width: 260px;
+  }
+}
+
+/* On a phone the list and the open chat take turns. Same breakpoint as in useWhatsAppChats.js */
+@media (max-width: 768px) {
+  .whatsapp-sidebar {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    border-right: 0;
+  }
+
+  .whatsapp-layout.has-open-chat .whatsapp-sidebar,
+  .whatsapp-layout:not(.has-open-chat) .whatsapp-main-empty {
+    display: none;
+  }
+
+  .whatsapp-layout .whatsapp-info-drawer {
+    width: 100%;
+    border-left: 0;
+  }
+}

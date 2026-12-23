@@ -22,16 +22,6 @@ from app.db.sql.settings import (
     get_setting_doc,
     set_setting_doc,
 )
-from app.db.sql.whatsapp import (
-    delete_whatsapp_chat_doc,
-    delete_whatsapp_message_doc,
-    get_whatsapp_chat_doc,
-    get_whatsapp_message_doc,
-    query_whatsapp_chats,
-    query_whatsapp_messages,
-    set_whatsapp_chat_doc,
-    set_whatsapp_message_doc,
-)
 
 
 class SqlClient:
@@ -67,10 +57,6 @@ class SqlClient:
             # settings have extra category dimension not in registry
             if len(path_parts) == 3 and path_parts[0] == "users" and path_parts[2] in ("settings", "integrations"):
                 return get_setting_doc(session, path_parts[1], path_parts[2], doc_id)
-            if len(path_parts) == 3 and path_parts[0] == "users" and path_parts[2] == "whatsapp_chats":
-                return get_whatsapp_chat_doc(session, path_parts[1], doc_id)
-            if len(path_parts) == 5 and path_parts[0] == "users" and path_parts[2] == "whatsapp_chats" and path_parts[4] == "messages":
-                return get_whatsapp_message_doc(session, path_parts[1], path_parts[3], doc_id)
 
         return get_in_memory_doc(self._in_memory_docs, path_parts, doc_id)
 
@@ -94,12 +80,6 @@ class SqlClient:
             if len(path_parts) == 3 and path_parts[0] == "users" and path_parts[2] in ("settings", "integrations"):
                 set_setting_doc(session, path_parts[1], path_parts[2], doc_id, data, merge=merge)
                 return
-            if len(path_parts) == 3 and path_parts[0] == "users" and path_parts[2] == "whatsapp_chats":
-                set_whatsapp_chat_doc(session, path_parts[1], doc_id, data, merge=merge)
-                return
-            if len(path_parts) == 5 and path_parts[0] == "users" and path_parts[2] == "whatsapp_chats" and path_parts[4] == "messages":
-                set_whatsapp_message_doc(session, path_parts[1], path_parts[3], doc_id, data, merge=merge)
-                return
 
         set_in_memory_doc(self._in_memory_docs, path_parts, doc_id, data, merge=merge)
 
@@ -121,10 +101,6 @@ class SqlClient:
                 return
             if len(path_parts) == 3 and path_parts[0] == "users" and path_parts[2] in ("settings", "integrations"):
                 delete_setting_doc(session, path_parts[1], path_parts[2], doc_id)
-            elif len(path_parts) == 3 and path_parts[0] == "users" and path_parts[2] == "whatsapp_chats":
-                delete_whatsapp_chat_doc(session, doc_id)
-            elif len(path_parts) == 5 and path_parts[0] == "users" and path_parts[2] == "whatsapp_chats" and path_parts[4] == "messages":
-                delete_whatsapp_message_doc(session, doc_id)
 
     def _query_coll(self, path_parts: list[str], query: SqlQuery) -> list[SqlSnapshot]:
         """Route collection queries to the matching entity handler (registry-driven)."""
@@ -156,10 +132,6 @@ class SqlClient:
                 if len(path_parts) == 1:
                     return handler(session, query)
                 return handler(session, path_parts[1], query)
-            if len(path_parts) == 3 and path_parts[0] == "users" and path_parts[2] == "whatsapp_chats":
-                return query_whatsapp_chats(session, path_parts[1], query)
-            if len(path_parts) == 5 and path_parts[0] == "users" and path_parts[2] == "whatsapp_chats" and path_parts[4] == "messages":
-                return query_whatsapp_messages(session, path_parts[1], path_parts[3], query)
         return query_in_memory(self._in_memory_docs, path_parts, query)
 
 

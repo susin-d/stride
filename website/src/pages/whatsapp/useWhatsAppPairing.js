@@ -1,113 +1,90 @@
+/** Pairing hook — single responsibility: the QR code and phone number linking flow. */
 import { useCallback, useEffect, useState } from 'react'
-import {
-  fetchWhatsAppChats,
-  fetchWhatsAppStatus,
-  initiateWhatsAppPairing,
-} from '../../lib'
+import { fetchWhatsAppStatus, initiateWhatsAppPairing } from '../../lib'
 
-export function useWhatsAppPairing({
-  status,
-  setStatus,
-  setChats,
-  setSelectedChatId,
-  isQrModalOpen,
-  setIsQrModalOpen,
-}) {
-  const [pairingData, setPairingData] = useState({ qr_code: null, pairing_code: null })
-  const [isQrLoading, setIsQrLoading] = useState(false)
+// New codes and a finished link arrive through the socket; asking is only the fallback.
+const POLL_INTERVAL_MS = 5000
+const NO_CODES = { qr_code: null, pairing_code: null }
 
-  useEffect(() => {
-    if (!isQrModalOpen || status.connected) return
+/** `onLinked` receives the status once the account is linked. */
+export function useWhatsAppPairing({ isConnected, onLinked }) {
+  const [isOpen, setIsOpen] = useState(false)
+  const [codes, setCodes] = useState(NO_CODES)
+  const [isLoading, setIsLoading] = useState(false)
+  const [errorText, setErrorText] = useState('')
 
-    const timer = setInterval(async () => {
-      try {
-        const stat = await fetchWhatsAppStatus()
-        if (stat.connected) {
-          setStatus(stat)
-          setIsQrModalOpen(false)
-          const res = await fetchWhatsAppChats().catch(() => [])
-          const chatList = Array.isArray(res) ? res : (res?.items || [])
-          setChats(chatList)
-          if (chatList.length > 0) setSelectedChatId((curr) => curr || chatList[0].id)
+  const closePairing = useCallback(() => setIsOpen(false), [])
 
-        } else if (!pairingData.qr_code && !pairingData.pairing_code) {
-          const pair = await initiateWhatsAppPairing().catch(() => null)
-          if (pair?.qr_code || pair?.pairing_code) {
-            setPairingData(pair)
-          }
-        }
-      } catch {
-        // ignore polling errors
-      }
-    }, 2000)
-
-    return () => clearInterval(timer)
-  }, [isQrModalOpen, status.connected, pairingData.qr_code, pairingData.pairing_code, setChats, setIsQrModalOpen, setSelectedChatId, setStatus])
-
-  const handleQrUpdate = useCallback((qr_code, pairing_code) => {
-    setPairingData({
-      qr_code,
-      pairing_code,
-    })
+  const updateCodes = useCallback((qrCode, pairingCode) => {
+    setCodes((prev) => ({ qr_code: qrCode || prev.qr_code, pairing_code: pairingCode || prev.pairing_code }))
   }, [])
 
-  const handleOpenQrModal = async () => {
-    setIsQrModalOpen(true)
-    setIsQrLoading(true)
-    try {
-      const pair = await initiateWhatsAppPairing()
-      setPairingData(pair)
-    } catch (err) {
-      console.error('Pairing error:', err)
-    } finally {
-      setIsQrLoading(false)
-    }
-  }
+  /** Returns whether the account turned out to be linked. */
+  const checkStatus = useCallback(async () => {
+    const status = await fetchWhatsAppStatus()
+    if (!status.connected) return false
+    setIsOpen(false)
+    onLinked(status)
+    return true
+  }, [onLinked])
 
-  const handleRequestPairingCode = async (phoneNumber) => {
-    try {
+  const requestCodes = useCallback(
+    async (phoneNumber = null) => {
+      setErrorText('')
       const pair = await initiateWhatsAppPairing(phoneNumber)
-      setPairingData((prev) => ({
-        ...prev,
-        pairing_code: pair.pairing_code,
-        qr_code: pair.qr_code || prev.qr_code,
-      }))
-      return pair
-    } catch (err) {
-      console.error('Request pairing code error:', err)
-      throw err
-    }
-  }
-
-  const handleCheckStatus = async () => {
-    setIsQrLoading(true)
-    try {
-      const stat = await fetchWhatsAppStatus()
-      setStatus(stat)
-      if (stat.connected) {
-        setIsQrModalOpen(false)
-        const res = await fetchWhatsAppChats().catch(() => [])
-        const chatList = Array.isArray(res) ? res : (res?.items || [])
-        setChats(chatList)
-        if (chatList.length > 0) setSelectedChatId((curr) => curr || chatList[0].id)
-
-      } else {
-        const pair = await initiateWhatsAppPairing()
-        setPairingData(pair)
+      if (pair.status === 'connected') {
+        await checkStatus()
+        return
       }
-    } catch (err) {
-      console.error('Check status error:', err)
-    } finally {
-      setIsQrLoading(false)
-    }
-  }
+      updateCodes(pair.qr_code, pair.pairing_code)
+      if (phoneNumber && !pair.pairing_code) setErrorText(pair.message)
+    },
+    [checkStatus, updateCodes],
+  )
 
-  return {
-    pairingData,
-    isQrLoading,
-    handleQrUpdate,
-    handleOpenQrModal,
-    handleRequestPairingCode,
-    handleCheckStatus,
-  }
+  const runWithSpinner = useCallback(async (task) => {
+    setIsLoading(true)
+    try {
+      await task()
+    } catch (error) {
+      console.error('WhatsApp pairing failed:', error)
+      setErrorText(error.message)
+    } finally {
+      setIsLoading(false)
+    }
+  }, [])
+
+  const openPairing = useCallback(() => {
+    setIsOpen(true)
+    setCodes(NO_CODES)
+    return runWithSpinner(() => requestCodes())
+  }, [requestCodes, runWithSpinner])
+
+  const requestPairingCode = useCallback(
+    (phoneNumber) => runWithSpinner(() => requestCodes(phoneNumber)),
+    [requestCodes, runWithSpinner],
+  )
+
+  const recheck = useCallback(
+    () =>
+      runWithSpinner(async () => {
+        if (!(await checkStatus())) await requestCodes()
+      }),
+    [checkStatus, requestCodes, runWithSpinner],
+  )
+
+  const hasCodes = Boolean(codes.qr_code || codes.pairing_code)
+  useEffect(() => {
+    if (!isOpen || isConnected) return undefined
+    const timer = setInterval(async () => {
+      try {
+        if (!(await checkStatus()) && !hasCodes) await requestCodes()
+      } catch (error) {
+        console.error('Could not check the WhatsApp link:', error)
+      }
+    }, POLL_INTERVAL_MS)
+    return () => clearInterval(timer)
+  }, [checkStatus, hasCodes, isConnected, isOpen, requestCodes])
+
+  return { isOpen, codes, isLoading, errorText, openPairing, closePairing, updateCodes, requestPairingCode, recheck }
 }

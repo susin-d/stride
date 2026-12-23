@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { MessageSquare, QrCode, Trash2, Bot, Bell, Key, X, Sparkles, Check, CalendarClock, Users } from 'lucide-react'
 import { Alert, ConfirmDialog, SectionHeading, SettingsCard } from '../../components/ui'
 import {
@@ -6,11 +6,10 @@ import {
   disconnectWhatsApp,
   fetchWhatsAppSettings,
   updateWhatsAppSettings,
-  initiateWhatsAppPairing,
-  confirmWhatsAppPairing,
 } from '../../lib/whatsappApi'
 import { whatsappSocket } from '../../lib/whatsappSocket'
 import { WhatsAppQrModal } from '../../components/whatsapp/WhatsAppQrModal'
+import { useWhatsAppPairing } from '../whatsapp/useWhatsAppPairing'
 
 export function WhatsAppSection() {
   const [status, setStatus] = useState({ connected: false })
@@ -27,8 +26,13 @@ export function WhatsAppSection() {
   const [disconnectRequested, setDisconnectRequested] = useState(false)
   const [manage, setManage] = useState(false)
   const [loadError, setLoadError] = useState('')
-  const [isQrModalOpen, setIsQrModalOpen] = useState(false)
-  const [pairingData, setPairingData] = useState({ qr_code: null, pairing_code: null })
+
+  const handleLinked = useCallback((linked) => {
+    setStatus(linked)
+    setMessage('WhatsApp connected successfully.')
+  }, [])
+  const pairing = useWhatsAppPairing({ isConnected: status.connected, onLinked: handleLinked })
+  const { closePairing, updateCodes } = pairing
 
   const loadData = async () => {
     setLoadError('')
@@ -54,10 +58,7 @@ export function WhatsAppSection() {
       if (!event || !event.type) return
 
       if (event.type === 'qr_update') {
-        setPairingData((prev) => ({
-          qr_code: event.qr_code || prev.qr_code,
-          pairing_code: event.pairing_code || prev.pairing_code,
-        }))
+        updateCodes(event.qr_code, event.pairing_code)
       } else if (event.type === 'status_update' || event.type === 'connection_state') {
         setStatus((prev) => ({
           ...prev,
@@ -66,7 +67,7 @@ export function WhatsAppSection() {
           push_name: event.push_name || prev.push_name,
         }))
         if (event.connected) {
-          setIsQrModalOpen(false)
+          closePairing()
           setMessage('WhatsApp connected successfully.')
         }
       }
@@ -75,27 +76,7 @@ export function WhatsAppSection() {
     return () => {
       unsubscribe()
     }
-  }, [])
-
-  const handleOpenQr = async () => {
-    setIsQrModalOpen(true)
-    try {
-      const pair = await initiateWhatsAppPairing()
-      setPairingData(pair)
-    } catch {
-      // ignore
-    }
-  }
-
-  const handleConfirmPair = async (phone, name) => {
-    try {
-      const updated = await confirmWhatsAppPairing(phone, name)
-      setStatus(updated)
-      setMessage('WhatsApp connected successfully.')
-    } catch {
-      setMessage('Failed to connect WhatsApp.')
-    }
-  }
+  }, [closePairing, updateCodes])
 
   const handleDisconnect = async () => {
     setBusy(true)
@@ -104,8 +85,10 @@ export function WhatsAppSection() {
       setStatus({ connected: false })
       setManage(false)
       setMessage('WhatsApp disconnected.')
-      setDisconnectRequested(false)
+    } catch (error) {
+      setMessage(error.message)
     } finally {
+      setDisconnectRequested(false)
       setBusy(false)
     }
   }
@@ -148,7 +131,7 @@ export function WhatsAppSection() {
           ) : (
             <button
               type="button"
-              onClick={handleOpenQr}
+              onClick={pairing.openPairing}
               disabled={busy || Boolean(loadError)}
             >
               <QrCode size={14} />
@@ -351,12 +334,15 @@ export function WhatsAppSection() {
       </div>
 
       <WhatsAppQrModal
-        isOpen={isQrModalOpen}
-        onClose={() => setIsQrModalOpen(false)}
-        qrCode={pairingData.qr_code}
-        pairingCode={pairingData.pairing_code}
-        onRefresh={handleOpenQr}
-        onConfirmPairing={handleConfirmPair}
+        isOpen={pairing.isOpen}
+        onClose={closePairing}
+        qrCode={pairing.codes.qr_code}
+        pairingCode={pairing.codes.pairing_code}
+        errorText={pairing.errorText}
+        onRefresh={pairing.openPairing}
+        onRequestPairingCode={pairing.requestPairingCode}
+        onCheckStatus={pairing.recheck}
+        loading={pairing.isLoading}
       />
 
       <ConfirmDialog

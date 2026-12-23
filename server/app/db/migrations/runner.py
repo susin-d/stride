@@ -39,6 +39,8 @@ def _apply_steps(conn: Connection, steps: tuple[Step, ...]) -> list[str]:
     applied = set(conn.scalars(text(f"SELECT version FROM {LEDGER_TABLE}")))
     pending = [step for step in steps if step.version not in applied]
     for step in pending:
+        if step.action:
+            step.action(conn)
         for statement in step.statements:
             conn.execute(text(statement))
         conn.execute(text(f"INSERT INTO {LEDGER_TABLE} (version) VALUES (:version)"), {"version": step.version})

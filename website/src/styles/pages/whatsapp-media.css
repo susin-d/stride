@@ -134,14 +134,6 @@
 }
 
 /* Typing Indicator in Header and Bubble */
-.whatsapp-online-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--color-success);
-  display: inline-block;
-}
-
 .whatsapp-contact-subtitle.is-typing {
   color: var(--text-primary);
   font-weight: var(--font-weight-medium);
@@ -245,3 +237,82 @@
   border-color: var(--text-primary);
 }
 
+
+.whatsapp-lightbox-note {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+/* Attachments and quotes are buttons; take off the button look */
+.whatsapp-doc-card,
+.whatsapp-quoted-preview,
+.whatsapp-media-preview-container.is-clickable,
+.whatsapp-contact-header {
+  color: inherit;
+  text-align: left;
+}
+
+.whatsapp-doc-card {
+  width: 100%;
+  border: 0;
+}
+
+.whatsapp-quoted-preview {
+  border-width: 0 0 0 3px;
+}
+
+.whatsapp-media-preview-container.is-clickable {
+  padding: 0;
+  border: 0;
+}
+
+.whatsapp-media-preview-container.is-clickable:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+/* Small previews are stretched until the full photo is there */
+.whatsapp-media-preview-img.is-thumbnail {
+  width: min(280px, 60vw);
+}
+
+.whatsapp-retry-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 4px 0 0 auto;
+  padding: 2px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--color-danger);
+  font-size: var(--text-xs);
+}
+
+.whatsapp-feed-empty {
+  margin: auto;
+  padding: var(--space-md);
+  max-width: 320px;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.whatsapp-feed-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  background: var(--bg-tertiary);
+}
+
+.whatsapp-feed-empty-title {
+  margin: 0 0 6px;
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
+}
+
+.whatsapp-feed-empty-text {
+  margin: 0;
+  font-size: var(--text-sm);
+}

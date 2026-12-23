@@ -1,8 +1,16 @@
 import { apiRequest } from './request'
 
+// The server gives WhatsApp up to 70 seconds, because attachments are uploaded before it answers.
+const SEND_TIMEOUT_MS = 75_000
+
+function messagePath(chatId, messageId) {
+  return `/whatsapp/chats/${encodeURIComponent(chatId)}/messages/${encodeURIComponent(messageId)}`
+}
+
 export async function fetchWhatsAppStatus() {
   return apiRequest('/whatsapp/status', {
     method: 'GET',
+    useCache: false,
     errorMessage: 'Could not fetch WhatsApp connection status.',
   })
 }
@@ -13,16 +21,6 @@ export async function initiateWhatsAppPairing(phoneNumber = null) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ phone_number: phoneNumber }),
     errorMessage: 'Could not initiate WhatsApp pairing.',
-  })
-}
-
-export async function confirmWhatsAppPairing(phoneNumber, pushName) {
-  const query = new URLSearchParams()
-  if (phoneNumber) query.set('phone_number', phoneNumber)
-  if (pushName) query.set('push_name', pushName)
-  return apiRequest(`/whatsapp/confirm-pairing?${query.toString()}`, {
-    method: 'POST',
-    errorMessage: 'Could not confirm WhatsApp pairing.',
   })
 }
 
@@ -38,17 +36,20 @@ export async function fetchWhatsAppChats({ limit = 30, cursor = null } = {}) {
   if (cursor) url += `&cursor=${encodeURIComponent(cursor)}`
   return apiRequest(url, {
     method: 'GET',
+    useCache: false,
     errorMessage: 'Could not load WhatsApp conversations.',
   })
 }
 
+/** One page of messages, oldest first. `before` is the oldest message already loaded. */
 export async function fetchWhatsAppMessages(chatId, limit = 50, before = null) {
   let url = `/whatsapp/chats/${encodeURIComponent(chatId)}/messages?limit=${limit}`
   if (before) {
-    url += `&before=${encodeURIComponent(before)}`
+    url += `&before=${encodeURIComponent(before.timestamp)}&before_id=${encodeURIComponent(before.id)}`
   }
   return apiRequest(url, {
     method: 'GET',
+    useCache: false,
     errorMessage: 'Could not load WhatsApp messages.',
   })
 }
@@ -63,7 +64,32 @@ export async function sendWhatsAppMessage({ chatId, content, media = null, reply
       media,
       reply_to_message_id: replyToMessageId,
     }),
+    timeoutMs: SEND_TIMEOUT_MS,
     errorMessage: 'Could not send WhatsApp message.',
+  })
+}
+
+export async function retryWhatsAppMessage(chatId, messageId) {
+  return apiRequest(`${messagePath(chatId, messageId)}/retry`, {
+    method: 'POST',
+    timeoutMs: SEND_TIMEOUT_MS,
+    errorMessage: 'Could not send WhatsApp message.',
+  })
+}
+
+/** Save `pinned`, `is_muted`, `is_archived` or `eve_auto_reply`. */
+export async function updateWhatsAppChat(chatId, changes) {
+  return apiRequest(`/whatsapp/chats/${encodeURIComponent(chatId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(changes),
+    errorMessage: 'Could not update the chat.',
+  })
+}
+
+export async function deleteWhatsAppChat(chatId) {
+  return apiRequest(`/whatsapp/chats/${encodeURIComponent(chatId)}`, {
+    method: 'DELETE',
+    errorMessage: 'Could not delete the chat.',
   })
 }
 
@@ -120,7 +146,7 @@ export async function chatAboutWhatsAppSummary({ chatId, summary, messages }) {
 }
 
 export async function reactToWhatsAppMessage(chatId, messageId, emoji) {
-  return apiRequest(`/whatsapp/chats/${encodeURIComponent(chatId)}/messages/${encodeURIComponent(messageId)}/react`, {
+  return apiRequest(`${messagePath(chatId, messageId)}/react`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ emoji }),
@@ -129,7 +155,7 @@ export async function reactToWhatsAppMessage(chatId, messageId, emoji) {
 }
 
 export async function starWhatsAppMessage(chatId, messageId, isStarred = true) {
-  return apiRequest(`/whatsapp/chats/${encodeURIComponent(chatId)}/messages/${encodeURIComponent(messageId)}/star`, {
+  return apiRequest(`${messagePath(chatId, messageId)}/star`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ is_starred: isStarred }),
@@ -137,8 +163,16 @@ export async function starWhatsAppMessage(chatId, messageId, isStarred = true) {
   })
 }
 
+export async function pinWhatsAppMessage(chatId, messageId, isPinned) {
+  return apiRequest(`${messagePath(chatId, messageId)}/pin`, {
+    method: 'POST',
+    body: JSON.stringify({ is_pinned: isPinned }),
+    errorMessage: 'Could not pin message.',
+  })
+}
+
 export async function deleteWhatsAppMessage(chatId, messageId) {
-  return apiRequest(`/whatsapp/chats/${encodeURIComponent(chatId)}/messages/${encodeURIComponent(messageId)}`, {
+  return apiRequest(messagePath(chatId, messageId), {
     method: 'DELETE',
     errorMessage: 'Could not delete message.',
   })

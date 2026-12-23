@@ -15,6 +15,7 @@ func handleConnected(s *models.SessionState, userID string, _ *waEvents.Connecte
 	s.Lock()
 	s.Connected = true
 	s.QRCode = ""
+	s.PairingCode = ""
 	if s.Client != nil && s.Client.Store != nil && s.Client.Store.ID != nil {
 		s.PhoneNumber = s.Client.Store.ID.User
 		s.PushName = s.Client.Store.PushName
@@ -32,7 +33,7 @@ func handleConnected(s *models.SessionState, userID string, _ *waEvents.Connecte
 		defer cancel()
 		groups, err := s.Client.GetJoinedGroups(ctx)
 		if err == nil && len(groups) > 0 {
-			var syncedGroups []*models.SessionChat
+			var syncedGroups []models.SessionChat
 			s.Lock()
 			for _, g := range groups {
 				jidStr := g.JID.String()
@@ -48,7 +49,7 @@ func handleConnected(s *models.SessionState, userID string, _ *waEvents.Connecte
 					existing.Name = groupName
 					existing.IsGroup = true
 					existing.Participants = pList
-					syncedGroups = append(syncedGroups, existing)
+					syncedGroups = append(syncedGroups, *existing)
 				} else {
 					newGroup := &models.SessionChat{
 						ID:           jidStr,
@@ -59,37 +60,34 @@ func handleConnected(s *models.SessionState, userID string, _ *waEvents.Connecte
 						UpdatedAt:    time.Time{},
 					}
 					s.Chats[jidStr] = newGroup
-					syncedGroups = append(syncedGroups, newGroup)
+					syncedGroups = append(syncedGroups, *newGroup)
 				}
 			}
 			s.Unlock()
 
 			if len(syncedGroups) > 0 {
-				webhook.SendWebhook(map[string]interface{}{
-					"type":     "history_sync",
-					"userId":   userID,
-					"chats":    syncedGroups,
-					"messages": []*models.SessionMessage{},
-				})
+				SendChatDetails(userID, syncedGroups)
 			}
 		}
 	}()
 
-	webhook.SendWebhook(map[string]interface{}{
+	webhook.Send(userID, map[string]interface{}{
 		"type":        "status_update",
-		"userId":      userID,
 		"connected":   true,
 		"phoneNumber": phone,
 		"pushName":    push,
 	})
 }
 
+// SendChatDetails reports names, members and pictures. Unlike a history sync, it says nothing about unread messages.
+func SendChatDetails(userID string, chats []models.SessionChat) {
+	webhook.Send(userID, map[string]interface{}{"type": "history_sync", "detailsOnly": true, "chats": chats})
+}
+
 func handleLoggedOut(s *models.SessionState, userID string) {
 	s.Lock()
-	s.Connected = false
-	s.QRCode = ""
-	s.PhoneNumber = ""
-	s.PushName = ""
+	s.Forget()
 	s.Unlock()
 	log.Printf("[User %s] WhatsApp Logged Out", userID)
+	webhook.Send(userID, map[string]interface{}{"type": "status_update", "connected": false})
 }

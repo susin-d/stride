@@ -2,6 +2,7 @@ package contacts
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"time"
 
@@ -79,6 +80,11 @@ func ResolveChatName(s *models.SessionState, chatJID types.JID, isGroup bool, ra
 	return "Contact"
 }
 
+// hasNoPicture tells a final answer apart from a failed request.
+func hasNoPicture(err error) bool {
+	return errors.Is(err, whatsmeow.ErrProfilePictureNotSet) || errors.Is(err, whatsmeow.ErrProfilePictureUnauthorized)
+}
+
 // ResolveAvatarURL fetches and caches a preview avatar URL for a given contact JID.
 func ResolveAvatarURL(s *models.SessionState, jid types.JID) string {
 	if s == nil || s.Client == nil || !s.Client.IsConnected() {
@@ -98,14 +104,18 @@ func ResolveAvatarURL(s *models.SessionState, jid types.JID) string {
 	picInfo, err := s.Client.GetProfilePictureInfo(ctx, jid, &whatsmeow.GetProfilePictureParams{
 		Preview: true,
 	})
-	if err == nil && picInfo != nil && picInfo.URL != "" {
-		s.Lock()
-		if s.AvatarCache == nil {
-			s.AvatarCache = make(map[string]string)
-		}
-		s.AvatarCache[jid.String()] = picInfo.URL
-		s.Unlock()
-		return picInfo.URL
+	url := ""
+	if err == nil && picInfo != nil {
+		url = picInfo.URL
+	} else if !hasNoPicture(err) {
+		return ""
 	}
-	return ""
+	// Remember that there is no picture too, or every message would ask for it again.
+	s.Lock()
+	if s.AvatarCache == nil {
+		s.AvatarCache = make(map[string]string)
+	}
+	s.AvatarCache[jid.String()] = url
+	s.Unlock()
+	return url
 }

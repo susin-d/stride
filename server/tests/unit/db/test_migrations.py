@@ -6,16 +6,19 @@ disposable database (its ``public`` schema is wiped). CI provides one.
 
 import os
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
 
 import pytest
-from sqlalchemy import Boolean, Column, Integer, MetaData, String, Table, create_engine, inspect, text
+from sqlalchemy import Boolean, Column, Integer, MetaData, String, Table, create_engine, insert, inspect, select, text
 from sqlalchemy.exc import DBAPIError
+from sqlalchemy.schema import CreateTable
 
 import app.models  # noqa: F401  (registers every table)
 from app.db.migrations import run_migrations
 from app.db.migrations.schema_sync import MigrationError
 from app.db.migrations.steps import Step
 from app.db.session import Base
+from app.models import WhatsAppChat, WhatsAppMessage
 
 POSTGRES_URL = os.getenv("TEST_POSTGRES_URL")
 
@@ -151,3 +154,53 @@ class TestPostgresOnly:
             assert run_migrations(restricted, Base.metadata) == []
         finally:
             restricted.dispose()
+
+
+def _rewind_to_shared_whatsapp_ids(engine):
+    """Undo the release that gave every user their own WhatsApp ids, and leave some old rows behind."""
+    with engine.begin() as conn:
+        conn.execute(text("DELETE FROM schema_migrations WHERE version >= '0003'"))
+        for user_id in ("a", "b"):
+            conn.execute(text(
+                "INSERT INTO users (id, email, combined_accounts, created_at, updated_at)"
+                f" VALUES ('{user_id}', '{user_id}@example.com', '[]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+            ))
+        for model, new_columns in ((WhatsAppChat, ["cleared_at"]), (WhatsAppMessage, ["media_data", "deleted"])):
+            table = model.__table__
+            table.drop(conn)
+            definition = str(CreateTable(table).compile(conn)).replace("PRIMARY KEY (user_id, id)", "PRIMARY KEY (id)")
+            conn.execute(text(definition))
+            conn.execute(insert(table), _old_whatsapp_rows(table.name))
+            for column in new_columns:
+                conn.execute(text(f"ALTER TABLE {table.name} DROP COLUMN {column}"))
+
+
+def _old_whatsapp_rows(table):
+    if table == "whatsapp_chats":
+        synced = datetime(2026, 9, 1, tzinfo=timezone.utc)
+        return [{"id": chat_id, "user_id": "a", "name": chat_id, "updated_at": synced} for chat_id in ("eve", "g@g.us")]
+    return [_old_message(message_id, "a", day) for message_id, day in (("m1", 1), ("m2", 2))]
+
+
+def _old_message(message_id, user_id, day):
+    timestamp = datetime(2026, 8, day, 10, tzinfo=timezone.utc)
+    return {"id": message_id, "user_id": user_id, "chat_id": "g@g.us", "sender_id": "x", "content": "", "timestamp": timestamp}
+
+
+def test_whatsapp_ids_become_unique_per_user(engine):
+    run_migrations(engine, Base.metadata)
+    _rewind_to_shared_whatsapp_ids(engine)
+
+    run_migrations(engine, Base.metadata)
+
+    for table in ("whatsapp_chats", "whatsapp_messages"):
+        assert inspect(engine).get_pk_constraint(table)["constrained_columns"] == ["user_id", "id"]
+    assert "ix_whatsapp_chats_user_order" in {index["name"] for index in inspect(engine).get_indexes("whatsapp_chats")}
+    with engine.begin() as conn:
+        # The list is ordered by the last message, not by the last sync.
+        updated_at = conn.scalar(select(WhatsAppChat.updated_at).where(WhatsAppChat.id == "g@g.us"))
+        assert (updated_at.month, updated_at.day) == (8, 2)
+        assert conn.scalar(text("SELECT COUNT(*) FROM whatsapp_messages")) == 2
+        assert conn.scalar(text("SELECT is_pinned FROM whatsapp_chats WHERE id = 'eve'"))
+        conn.execute(insert(WhatsAppMessage.__table__), [_old_message("m1", "b", 1)])
+    assert run_migrations(engine, Base.metadata) == []

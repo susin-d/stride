@@ -19,6 +19,7 @@ class WhatsAppSocket {
     this._reconnectTimer = null
     this._subscribers = 0
     this._active = false
+    this._wasOpen = false
 
     this._handleVisibility = () => {
       if (document.visibilityState === 'visible' && this._active && !this._isOpen()) {
@@ -51,6 +52,7 @@ class WhatsAppSocket {
 
   disconnect() {
     this._active = false
+    this._wasOpen = false
     this._clearReconnectTimer()
     document.removeEventListener('visibilitychange', this._handleVisibility)
     if (this._ws) {
@@ -82,8 +84,12 @@ class WhatsAppSocket {
     return this._ws !== null && this._ws.readyState === WebSocket.OPEN
   }
 
+  _isConnecting() {
+    return this._ws !== null && this._ws.readyState === WebSocket.CONNECTING
+  }
+
   _connect() {
-    if (this._isOpen() || !this._active) return
+    if (this._isOpen() || this._isConnecting() || !this._active) return
 
     const token = getStoredAuthToken()
     if (!token) {
@@ -98,6 +104,9 @@ class WhatsAppSocket {
 
       ws.onopen = () => {
         this._backoffMs = BACKOFF_INITIAL_MS
+        // Events sent while the connection was down are gone, so listeners have to load again.
+        if (this._wasOpen) this._dispatch({ type: 'reconnected' })
+        this._wasOpen = true
       }
 
       ws.onmessage = (event) => {
@@ -118,6 +127,8 @@ class WhatsAppSocket {
       }
 
       ws.onclose = () => {
+        // A replaced socket can close late; it must not take the new one with it.
+        if (this._ws !== ws) return
         this._ws = null
         if (this._active) {
           this._scheduleReconnect()

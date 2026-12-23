@@ -1,76 +1,63 @@
-/** Scroll hook — single responsibility: feed scroll, pagination and outside-click handling. */
-import { useEffect } from 'react'
+/** Scroll hook — single responsibility: feed scroll position and loading older messages. */
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 
+const LOAD_OLDER_WITHIN_PX = 150
+const NEAR_END_PX = 120
+
+/** The conversation is mounted anew for every chat, so the refs start fresh each time. */
 export function useConversationScroll({
-  chatId,
-  messages,
+  displayedMessages,
   isSearchOpen,
   isLoadingMore,
   hasMoreMessages,
   onLoadMoreMessages,
   messagesEndRef,
   messagesFeedRef,
-  isFetchingMoreRef,
-  previousScrollHeightRef,
-  initialScrollDoneRef,
-  menuRef,
-  setActiveMenuMessageId,
 }) {
+  const isNearEndRef = useRef(true)
+  const lastMessageIdRef = useRef(null)
+  const heightBeforeOlderRef = useRef(null)
+
+  const newest = displayedMessages[displayedMessages.length - 1]
+
+  // Follow new messages, but leave the user alone while they read older ones.
   useEffect(() => {
-    initialScrollDoneRef.current = false
-    previousScrollHeightRef.current = null
-    isFetchingMoreRef.current = false
-  }, [chatId, initialScrollDoneRef, isFetchingMoreRef, previousScrollHeightRef])
+    if (!newest || isSearchOpen || newest.id === lastMessageIdRef.current) return
+    const isFirstLoad = lastMessageIdRef.current === null
+    lastMessageIdRef.current = newest.id
+    if (!isFirstLoad && !isNearEndRef.current && !newest.is_from_me) return
+    isNearEndRef.current = true
+    messagesEndRef.current?.scrollIntoView({ behavior: isFirstLoad ? 'auto' : 'smooth', block: 'nearest' })
+  }, [newest, isSearchOpen, messagesEndRef])
 
-  useEffect(() => {
-    if (!isLoadingMore) {
-      isFetchingMoreRef.current = false
-    }
-  }, [isLoadingMore, isFetchingMoreRef])
+  // Keep the same message in view when older ones are added above it.
+  useLayoutEffect(() => {
+    if (isLoadingMore || heightBeforeOlderRef.current === null) return
+    const feed = messagesFeedRef.current
+    feed.scrollTop += feed.scrollHeight - heightBeforeOlderRef.current
+    heightBeforeOlderRef.current = null
+  }, [isLoadingMore, messagesFeedRef])
 
-  useEffect(() => {
-    if (previousScrollHeightRef.current === null && !isSearchOpen) {
-      messagesEndRef.current?.scrollIntoView({ behavior: initialScrollDoneRef.current ? 'smooth' : 'auto' })
-      initialScrollDoneRef.current = true
-    }
-  }, [messages, isSearchOpen, initialScrollDoneRef, messagesEndRef, previousScrollHeightRef])
+  const loadOlder = useCallback(() => {
+    if (!hasMoreMessages || isLoadingMore || heightBeforeOlderRef.current !== null) return
+    heightBeforeOlderRef.current = messagesFeedRef.current.scrollHeight
+    onLoadMoreMessages()
+  }, [hasMoreMessages, isLoadingMore, messagesFeedRef, onLoadMoreMessages])
 
-  useEffect(() => {
-    if (previousScrollHeightRef.current !== null && messagesFeedRef.current) {
-      const newScrollHeight = messagesFeedRef.current.scrollHeight
-      const diff = newScrollHeight - previousScrollHeightRef.current
-      if (diff > 0) {
-        messagesFeedRef.current.scrollTop += diff
-      }
-      previousScrollHeightRef.current = null
-      isFetchingMoreRef.current = false
-    }
-  }, [messages, isFetchingMoreRef, messagesFeedRef, previousScrollHeightRef])
+  const handleFeedScroll = useCallback(
+    (event) => {
+      const { scrollTop, scrollHeight, clientHeight } = event.currentTarget
+      isNearEndRef.current = scrollHeight - scrollTop - clientHeight < NEAR_END_PX
+      if (scrollTop < LOAD_OLDER_WITHIN_PX) loadOlder()
+    },
+    [loadOlder],
+  )
 
-  useEffect(() => {
-    function handleClickOutside(event) {
-      if (menuRef.current && !menuRef.current.contains(event.target)) {
-        setActiveMenuMessageId(null)
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [menuRef, setActiveMenuMessageId])
+  // Photos get their height when they load, which would push the newest message out of view.
+  const handleContentLoad = useCallback(() => {
+    const feed = messagesFeedRef.current
+    if (isNearEndRef.current && feed) feed.scrollTop = feed.scrollHeight
+  }, [messagesFeedRef])
 
-  const handleFeedScroll = (e) => {
-    const { scrollTop, scrollHeight } = e.currentTarget
-    if (
-      scrollTop < 150 &&
-      hasMoreMessages &&
-      !isLoadingMore &&
-      !isFetchingMoreRef.current &&
-      messages.length > 0
-    ) {
-      isFetchingMoreRef.current = true
-      previousScrollHeightRef.current = scrollHeight
-      onLoadMoreMessages?.()
-    }
-  }
-
-  return { handleFeedScroll }
+  return { handleFeedScroll, handleContentLoad, loadOlder }
 }

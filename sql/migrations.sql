@@ -24,6 +24,8 @@ ALTER TABLE whatsapp_messages ADD COLUMN IF NOT EXISTS reactions JSON DEFAULT '[
 ALTER TABLE whatsapp_messages ADD COLUMN IF NOT EXISTS is_forwarded BOOLEAN DEFAULT FALSE;
 ALTER TABLE whatsapp_messages ADD COLUMN IF NOT EXISTS is_starred BOOLEAN DEFAULT FALSE;
 ALTER TABLE whatsapp_messages ADD COLUMN IF NOT EXISTS is_pinned BOOLEAN DEFAULT FALSE;
+ALTER TABLE whatsapp_messages ADD COLUMN IF NOT EXISTS media_data TEXT;
+ALTER TABLE whatsapp_messages ADD COLUMN IF NOT EXISTS deleted BOOLEAN NOT NULL DEFAULT FALSE;
 
 -- ---------------------------------------------------------------------------
 -- whatsapp_chats backfills
@@ -37,6 +39,21 @@ ALTER TABLE whatsapp_chats ADD COLUMN IF NOT EXISTS is_pinned BOOLEAN DEFAULT FA
 ALTER TABLE whatsapp_chats ADD COLUMN IF NOT EXISTS is_muted BOOLEAN DEFAULT FALSE;
 ALTER TABLE whatsapp_chats ADD COLUMN IF NOT EXISTS is_archived BOOLEAN DEFAULT FALSE;
 ALTER TABLE whatsapp_chats ADD COLUMN IF NOT EXISTS eve_auto_reply BOOLEAN DEFAULT FALSE;
+ALTER TABLE whatsapp_chats ADD COLUMN IF NOT EXISTS cleared_at TIMESTAMP WITH TIME ZONE;
+
+-- Two users can share a group, and with it the ids of its chat and messages.
+DO $$ DECLARE
+  target TEXT;
+  current_key RECORD;
+BEGIN
+  FOREACH target IN ARRAY ARRAY['whatsapp_chats', 'whatsapp_messages'] LOOP
+    SELECT conname, array_length(conkey, 1) AS columns INTO current_key
+      FROM pg_constraint WHERE conrelid = target::regclass AND contype = 'p';
+    IF current_key.columns = 1 THEN
+      EXECUTE format('ALTER TABLE %I DROP CONSTRAINT %I, ADD PRIMARY KEY (user_id, id)', target, current_key.conname);
+    END IF;
+  END LOOP;
+END $$;
 
 -- ---------------------------------------------------------------------------
 -- eve_memories embedding column (pgvector 1536-dim, text-embedding-3-small)

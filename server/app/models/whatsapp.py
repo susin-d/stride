@@ -1,6 +1,11 @@
-"""WhatsApp bridge models — chats and messages."""
+"""WhatsApp bridge models — chats and messages.
 
-from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Index, Integer, JSON, String, Text
+WhatsApp ids are only unique within one linked account (two people in the same
+group see the same chat and message ids), so every key includes the user.
+"""
+
+from sqlalchemy import JSON, Boolean, Column, DateTime, ForeignKey, Integer, PrimaryKeyConstraint, String, Text
+from sqlalchemy.orm import deferred
 
 from app.db.session import Base
 from app.models._shared import utc_now
@@ -9,7 +14,7 @@ from app.models._shared import utc_now
 class WhatsAppChat(Base):
     __tablename__ = "whatsapp_chats"
 
-    id = Column(String(128), primary_key=True)
+    id = Column(String(128), nullable=False)
     user_id = Column(String(64), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
     name = Column(String(255), nullable=False)
     phone_number = Column(String(64), nullable=True)
@@ -23,14 +28,19 @@ class WhatsAppChat(Base):
     is_muted = Column(Boolean, default=False, nullable=False)
     is_archived = Column(Boolean, default=False, nullable=False)
     eve_auto_reply = Column(Boolean, default=False, nullable=False)
+    # Set when the user deletes the chat; anything older stays hidden and is not synced again.
+    cleared_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
-    updated_at = Column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
+    # Time of the last message, not of the last edit: the chat list is sorted and paged by it.
+    updated_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+    __table_args__ = (PrimaryKeyConstraint("user_id", "id"),)
 
 
 class WhatsAppMessage(Base):
     __tablename__ = "whatsapp_messages"
 
-    id = Column(String(128), primary_key=True)
+    id = Column(String(128), nullable=False)
     user_id = Column(String(64), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
     chat_id = Column(String(128), index=True, nullable=False)
     sender_id = Column(String(128), nullable=False)
@@ -41,15 +51,17 @@ class WhatsAppMessage(Base):
     timestamp = Column(DateTime(timezone=True), index=True, nullable=False)
     status = Column(String(64), default="delivered", nullable=False)
     media = Column(JSON, nullable=True)
+    # The file itself as a data URI, kept apart so that listing messages never reads it.
+    media_data = deferred(Column(Text, nullable=True))
     reply_to_message_id = Column(String(128), nullable=True)
     reactions = Column(JSON, default=list, nullable=True)
     is_forwarded = Column(Boolean, default=False, nullable=False)
     is_starred = Column(Boolean, default=False, nullable=False)
     is_pinned = Column(Boolean, default=False, nullable=False)
+    # Deleted messages keep their row so the next sync does not bring them back.
+    deleted = Column(Boolean, default=False, nullable=False)
     sender_avatar_url = Column(Text, nullable=True)
     created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
     updated_at = Column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
 
-    __table_args__ = (
-        Index("ix_whatsapp_messages_chat_ts", "chat_id", "timestamp"),
-    )
+    __table_args__ = (PrimaryKeyConstraint("user_id", "id"),)

@@ -1,6 +1,7 @@
 package models
 
 import (
+	"context"
 	"sync"
 	"time"
 
@@ -58,6 +59,13 @@ type SessionMessage struct {
 	Status           string             `json:"status"`
 }
 
+// Pairing is one attempt to link an account.
+type Pairing struct {
+	// Ready is closed when the first QR code is available, or when there will be none.
+	Ready  chan struct{}
+	Cancel context.CancelFunc
+}
+
 // SessionState encapsulates live whatsmeow client state, device data, and chat caches for a user.
 type SessionState struct {
 	Client      *whatsmeow.Client
@@ -71,5 +79,10 @@ type SessionState struct {
 	Chats       map[string]*SessionChat
 	Messages    map[string][]*SessionMessage
 	AvatarCache map[string]string
+	// Pairing is set while a QR code or pairing code is on offer.
+	Pairing *Pairing
+	// Enriching is true while group members and pictures are being looked up.
+	Enriching  bool
+	EnrichedAt map[string]time.Time
 	sync.RWMutex
 }

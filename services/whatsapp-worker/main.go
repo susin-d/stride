@@ -35,6 +35,7 @@ func main() {
 	}
 
 	sessionManager := session.NewSessionManager(dataDir)
+	go sessionManager.Restore()
 	apiHandler := api.NewHandler(sessionManager)
 
 	gin.SetMode(gin.ReleaseMode)

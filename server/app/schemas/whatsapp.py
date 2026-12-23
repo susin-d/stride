@@ -28,6 +28,7 @@ class WhatsAppStatusResponse(BaseModel):
 class WhatsAppMediaAttachment(BaseModel):
     type: str = Field(default="image", description="Media type: 'image', 'audio', 'document', 'video'")
     url: Optional[str] = ""
+    has_data: bool = Field(default=False, description="The file is stored; fetch it from the message's /media route")
     thumbnail_base64: Optional[str] = None
     mimetype: Optional[str] = None
     filename: Optional[str] = None
@@ -51,7 +52,7 @@ class WhatsAppMessageResponse(BaseModel):
     is_eve: bool = False
     content: str
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-    status: str = Field(default="sent", description="'pending', 'sent', 'delivered', 'read'")
+    status: str = Field(default="sent", description="'pending', 'failed', 'sent', 'delivered', 'read'")
     media: Optional[WhatsAppMediaAttachment] = None
     reply_to_message_id: Optional[str] = None
     reactions: Optional[List[dict]] = Field(default_factory=list, description="List of emoji reactions [{emoji, sender}]")
@@ -72,6 +73,8 @@ class WhatsAppChatResponse(BaseModel):
     description: Optional[str] = None
     unread_count: int = 0
     pinned: bool = False
+    is_muted: bool = False
+    is_archived: bool = False
     last_message: Optional[WhatsAppMessageResponse] = None
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     eve_auto_reply: bool = False
@@ -82,6 +85,12 @@ class WhatsAppChatListResponse(BaseModel):
     next_cursor: Optional[str] = None
     has_more: bool = False
 
+
+class WhatsAppChatUpdate(BaseModel):
+    pinned: Optional[bool] = None
+    is_muted: Optional[bool] = None
+    is_archived: Optional[bool] = None
+    eve_auto_reply: Optional[bool] = None
 
 
 class WhatsAppSettings(BaseModel):

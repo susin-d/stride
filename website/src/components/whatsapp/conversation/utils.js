@@ -9,6 +9,17 @@ export function normalizeChatId(raw) {
   return String(raw).replace(JID_SUFFIX_PATTERN, '').trim()
 }
 
+/** Whether a name is only a placeholder or a phone number, which is not shown as a name. */
+export function isPlaceholderName(name) {
+  return !name || name === 'Contact' || /^\+?\d{6,}$/.test(normalizeChatId(name))
+}
+
+/** A chat's name, or an empty string when only its number is known. */
+export function chatDisplayName(chat) {
+  if (!isPlaceholderName(chat.name) && chat.name !== chat.id) return chat.name
+  return chat.is_group ? 'Group conversation' : ''
+}
+
 export function extractFirstUrl(text) {
   if (!text) return null
   const urlRegex = /(https?:\/\/[^\s]+)/g
@@ -44,7 +55,7 @@ export function formatSenderName(name, senderId) {
 export function formatMessageContent(text) {
   if (!text) return ''
   // Hide raw numeric JID mentions — they are shown as names via participant map; if no name, show nothing
-  const stripped = text.replace(/@\+?\d{7,15}\b/g, '').replace(/\s{2,}/g, ' ').trim()
+  const stripped = text.replace(/@\+?\d{7,15}\b/g, '').replace(/[^\S\n]{2,}/g, ' ').trim()
   // If stripping leaves empty but original was only a mention, return empty to avoid showing bare JID
   if (!stripped && /@\+?\d/.test(text)) return ''
   return stripped || text.replace(/@(\d{7,15})/g, '').trim()
@@ -82,4 +93,47 @@ export function formatMessageTime(isoString) {
   } catch {
     return ''
   }
+}
+
+const MEDIA_KINDS = {
+  video: { icon: '🎥', label: 'Video' },
+  gif: { icon: '🎥', label: 'GIF' },
+  audio: { icon: '🎵', label: 'Audio' },
+  sticker: { icon: '💟', label: 'Sticker' },
+}
+
+/** Icon and name of an attachment, for places that only mention it. */
+export function describeMedia(media) {
+  if (media.type === 'document') return { icon: '📄', label: media.filename || 'Document' }
+  return MEDIA_KINDS[media.type] || { icon: '📷', label: 'Photo' }
+}
+
+/** WhatsApp shows only these types itself; anything else has to go as a document. */
+export function attachmentType(mimetype) {
+  if (mimetype === 'image/jpeg' || mimetype === 'image/png') return 'image'
+  if (mimetype === 'video/mp4') return 'video'
+  return 'document'
+}
+
+const MIME_EXTENSIONS = [
+  ['pdf', '.pdf'],
+  ['png', '.png'],
+  ['webp', '.webp'],
+  ['jpeg', '.jpg'],
+  ['jpg', '.jpg'],
+]
+const TYPE_EXTENSIONS = { image: '.jpg', video: '.mp4', gif: '.mp4', audio: '.ogg' }
+
+/** A name with an extension for saving an attachment. */
+export function mediaFilename(media, fallback = 'download') {
+  const name = (media.filename || fallback).replace(/\.enc$/i, '')
+  if (name.includes('.')) return name
+  const byMime = MIME_EXTENSIONS.find(([part]) => media.mimetype?.includes(part))
+  return name + (byMime?.[1] || TYPE_EXTENSIONS[media.type] || '')
+}
+
+export function formatDuration(seconds) {
+  if (!Number.isFinite(seconds) || seconds < 0) return ''
+  const whole = Math.round(seconds)
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`
 }

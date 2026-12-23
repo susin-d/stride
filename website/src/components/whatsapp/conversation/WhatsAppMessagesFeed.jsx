@@ -1,156 +1,101 @@
 /** Messages feed — single responsibility: render scrollable message list. */
+import { memo, useMemo } from 'react'
 import { Bot, User, Users } from 'lucide-react'
 import { WhatsAppMessageBubble } from './WhatsAppMessageBubble'
 
-export function WhatsAppMessagesFeed({
+function EmptyFeed({ chat, isEve, isLoading, loadFailed, onReload }) {
+  if (isLoading) {
+    return (
+      <div className="whatsapp-loading-older" role="status">
+        <div className="whatsapp-loading-spinner" />
+        <span>Loading messages...</span>
+      </div>
+    )
+  }
+  if (loadFailed) {
+    return (
+      <div className="whatsapp-feed-empty" role="alert">
+        <p className="whatsapp-feed-empty-title">Could not load the messages</p>
+        <button type="button" className="secondary-button" onClick={onReload}>
+          Try again
+        </button>
+      </div>
+    )
+  }
+  const Icon = isEve ? Bot : chat.is_group ? Users : User
+  return (
+    <div className="whatsapp-feed-empty">
+      <div className="whatsapp-feed-empty-icon">
+        <Icon size={20} />
+      </div>
+      <p className="whatsapp-feed-empty-title">No messages in this conversation yet</p>
+      <p className="whatsapp-feed-empty-text">
+        {isEve ? 'Ask Eve anything to get started.' : `Send a message below to start chatting with ${chat.name || 'this contact'}.`}
+      </p>
+    </div>
+  )
+}
+
+/** Memoised, so typing in the composer does not touch the messages. */
+export const WhatsAppMessagesFeed = memo(function WhatsAppMessagesFeed({
   chat,
   isEve,
   isTyping,
+  isLoading,
+  loadFailed,
+  onReload,
   hasMoreMessages,
   isLoadingMore,
   displayedMessages,
   messages,
-  hoveredMessageId,
-  setHoveredMessageId,
-  activeMenuMessageId,
-  setActiveMenuMessageId,
-  menuPlacement,
-  setMenuPlacement,
+  openMenu,
   menuRef,
-  playingAudioId,
-  setPlayingAudioId,
   messagesFeedRef,
   messagesEndRef,
-  handleFeedScroll,
-  onLoadMoreMessages,
-  onReactToMessage,
-  onStarMessage,
-  onDeleteMessage,
-  onSetReplyingTo,
-  onCopyMessage,
-  onAskEveAboutMessage,
-  onForwardMessage,
-  onPinToggle,
-  onSetInfoModalMessage,
-  onSetActiveLightboxMedia,
-  onSetReactionModalData,
-  onSetSelectedReactionTab,
+  onScroll,
+  onContentLoad,
+  onLoadOlder,
   resolveReactionSender,
-  onDownloadMedia,
-  previousScrollHeightRef,
+  actions,
 }) {
-  const getQuotedMessage = (replyId) => {
-    if (!replyId) return null
-    return messages.find((m) => m.id === replyId)
-  }
-
-  const handleToggleAudio = (msgId) => {
-    setPlayingAudioId((prev) => (prev === msgId ? null : msgId))
-  }
-
-  if (displayedMessages.length === 0) {
-    return (
-      <div className="whatsapp-messages-feed" ref={messagesFeedRef} onScroll={handleFeedScroll}>
-        <div
-          style={{
-            flex: 1,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: 'var(--text-muted)',
-            textAlign: 'center',
-            padding: '40px 20px',
-            minHeight: '260px',
-          }}
-        >
-          <div
-            style={{
-              width: 44,
-              height: 44,
-              borderRadius: '50%',
-              background: 'var(--bg-secondary)',
-              border: '1px solid var(--border-color)',
-              display: 'grid',
-              placeItems: 'center',
-              marginBottom: 12,
-            }}
-          >
-            {isEve ? <Bot size={20} /> : chat?.is_group ? <Users size={20} /> : <User size={20} />}
-          </div>
-          <p style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 4px 0' }}>No messages in this conversation yet</p>
-          <p style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', margin: 0, maxWidth: 320 }}>
-            {isEve ? 'Ask Eve anything to get started.' : `Send a message below to start chatting with ${chat?.name || 'this contact'}.`}
-          </p>
-        </div>
-        <div ref={messagesEndRef} />
-      </div>
-    )
-  }
+  const messagesById = useMemo(() => new Map(messages.map((message) => [message.id, message])), [messages])
 
   return (
-    <div className="whatsapp-messages-feed" ref={messagesFeedRef} onScroll={handleFeedScroll}>
-      {isLoadingMore ? (
-        <div className="whatsapp-loading-older">
+    // Load events do not bubble; the capture handler sees every photo that finishes loading.
+    <div className="whatsapp-messages-feed" ref={messagesFeedRef} onScroll={onScroll} onLoadCapture={onContentLoad}>
+      {displayedMessages.length === 0 && (
+        <EmptyFeed chat={chat} isEve={isEve} isLoading={isLoading} loadFailed={loadFailed} onReload={onReload} />
+      )}
+      {isLoadingMore && (
+        <div className="whatsapp-loading-older" role="status">
           <div className="whatsapp-loading-spinner" />
           <span>Loading earlier messages...</span>
         </div>
-      ) : hasMoreMessages && displayedMessages.length > 0 ? (
+      )}
+      {!isLoadingMore && hasMoreMessages && displayedMessages.length > 0 && (
         <div className="whatsapp-loading-older-wrapper">
-          <button
-            type="button"
-            className="whatsapp-load-more-btn"
-            onClick={() => {
-              if (messagesFeedRef.current) {
-                previousScrollHeightRef.current = messagesFeedRef.current.scrollHeight
-              }
-              onLoadMoreMessages?.()
-            }}
-          >
+          <button type="button" className="whatsapp-load-more-btn" onClick={onLoadOlder}>
             Load earlier messages
           </button>
         </div>
-      ) : null}
+      )}
 
       {displayedMessages.map((msg) => {
-        const isOutgoing = msg.is_from_me
-        const isMsgEve = msg.is_eve || msg.sender_id === 'eve'
-        const isHovered = hoveredMessageId === msg.id
-        const isMenuOpen = activeMenuMessageId === msg.id
-        const quotedMsg = getQuotedMessage(msg.reply_to_message_id)
-
+        const isMenuOpen = openMenu?.messageId === msg.id
+        const reactionTitle = (msg.reactions || [])
+          .map((reaction) => `${resolveReactionSender(reaction).name}: ${reaction.emoji}`)
+          .join('\n')
         return (
           <WhatsAppMessageBubble
             key={msg.id}
             msg={msg}
-            chat={chat}
-            isOutgoing={isOutgoing}
-            isMsgEve={isMsgEve}
-            isHovered={isHovered}
+            isGroup={chat.is_group}
+            quotedMsg={messagesById.get(msg.reply_to_message_id)}
             isMenuOpen={isMenuOpen}
-            menuPlacement={menuPlacement}
+            menuPlacement={isMenuOpen ? openMenu.placement : undefined}
             menuRef={menuRef}
-            quotedMsg={quotedMsg}
-            playingAudioId={playingAudioId}
-            onToggleAudio={handleToggleAudio}
-            onSetActiveMenuMessageId={setActiveMenuMessageId}
-            onSetMenuPlacement={setMenuPlacement}
-            onSetReplyingTo={onSetReplyingTo}
-            onCopyMessage={onCopyMessage}
-            onAskEveAboutMessage={onAskEveAboutMessage}
-            onSetInfoModalMessage={onSetInfoModalMessage}
-            onSetActiveLightboxMedia={onSetActiveLightboxMedia}
-            onSetReactionModalData={onSetReactionModalData}
-            onSetSelectedReactionTab={onSetSelectedReactionTab}
-            onReactToMessage={onReactToMessage}
-            onStarMessage={onStarMessage}
-            onDeleteMessage={onDeleteMessage}
-            setActiveMenuMessageId={setActiveMenuMessageId}
-            resolveReactionSender={resolveReactionSender}
-            onDownloadMedia={onDownloadMedia}
-            onForwardMessage={onForwardMessage}
-            onPinToggle={onPinToggle}
-            setHoveredMessageId={setHoveredMessageId}
+            reactionTitle={reactionTitle}
+            actions={actions}
           />
         )
       })}
@@ -169,4 +114,4 @@ export function WhatsAppMessagesFeed({
       <div ref={messagesEndRef} />
     </div>
   )
-}
+})
