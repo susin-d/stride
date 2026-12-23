@@ -8,7 +8,16 @@
 }
 
 .setting-page .tab-nav.sticky-nav {
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
   justify-content: safe center;
+  padding: 3px;
+}
+
+.setting-page .tab-nav.sticky-nav .tab-nav-item {
+  padding: 6px 13px;
+  min-height: 32px;
 }
 
 .settings-source-summary {
