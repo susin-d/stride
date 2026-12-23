@@ -54,9 +54,9 @@ Two supported topologies:
 | `nginx` | `stride-nginx` | 80, 443 | Edge proxy, 10r/s burst 60, Gzip, 20MB cap |
 | `website` | `stride-website` | 80 / 3000 | Vite SPA (usually Vercel on VM deploys) |
 | `server` | `stride-server` | 8000 / 127.0.0.1:8000 | FastAPI/Uvicorn, 512M limit, DB pool 5/5 |
-| `postgres` | `stride-postgres` | 5432 / 5432 | `pgvector/pgvector:0.8.0-pg16` |
+| `postgres` | `stride-postgres` | 5432 / 127.0.0.1:5432 | `pgvector/pgvector:0.8.0-pg16` |
 | `redis` | `stride-redis` | 6379 / — | 96M, `allkeys-lru` |
-| `whatsapp-worker` | `stride-whatsapp-worker` | 3001 / 3001 | Go WhatsMeow bridge |
+| `whatsapp-worker` | `stride-whatsapp-worker` | 3001 / 127.0.0.1:3001 | Go WhatsMeow bridge; `/session/*` needs `WHATSAPP_WORKER_SECRET` |
 
 > **Warning**: `docker compose down -v` wipes persistent volumes (`postgres-data`, `workspace-data`, `whatsapp-data`, `redis-data`). Always omit `-v`.
 
@@ -103,6 +103,7 @@ cd ~/stride && TAG=latest bash scripts/vm-deploy.sh
 | `AUTH_SECRET_KEY must be strong` | Generate with `openssl rand -base64 48` into `server/.env` |
 | CORS 403 from preview | Add preview origin to `CORS_ORIGINS` |
 | `502` on `/api` | Check `docker logs stride-server` (often `DATABASE_URL` typo) |
+| `WHATSAPP_WORKER_SECRET is not set` in the logs, or `401` between server and worker | Set it once in `server/.env` (both containers read that file), then recreate both |
 | OOM on e2-micro | Check `docker stats --no-stream` + `free -h`, run `docker system prune` |
 | Gradle `java.home` / `local.properties` | Set `JAVA_HOME` (JDK 21) and `sdk.dir=$env:ANDROID_HOME` in `website/android/local.properties` |
 

@@ -34,6 +34,8 @@ async def lifespan(app: FastAPI):
             raise RuntimeError("AUTH_SECRET_KEY must be set to a strong random value in production")
         if not settings.cron_secret:
             raise RuntimeError("CRON_SECRET must be set in production")
+        if not settings.whatsapp_worker_secret:
+            logger.error("WHATSAPP_WORKER_SECRET is not set: anyone can post fake WhatsApp messages to the webhook")
     logger.info("Initializing %s (env=%s)...", settings.app_name, settings.app_env)
     logger.info(
         "AI runtime config: provider=openai model=%s base_url=%s",

@@ -19,9 +19,11 @@ class WorkerError(RuntimeError):
 
 
 async def _call(method: str, path: str, timeout: httpx.Timeout, json: Optional[dict] = None) -> dict[str, Any]:
+    secret = settings.whatsapp_worker_secret
+    headers = {"Authorization": f"Bearer {secret}"} if secret else None
     try:
         response = await get_shared_async_client().request(
-            method, f"{settings.whatsapp_gateway_url}/session/{path}", json=json, timeout=timeout
+            method, f"{settings.whatsapp_gateway_url}/session/{path}", json=json, headers=headers, timeout=timeout
         )
         response.raise_for_status()
         return response.json()

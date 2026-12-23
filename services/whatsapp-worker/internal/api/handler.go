@@ -22,13 +22,14 @@ func NewHandler(sm *session.SessionManager) *Handler {
 // RegisterRoutes attaches all HTTP endpoints to the Gin router.
 func (h *Handler) RegisterRoutes(r *gin.Engine) {
 	r.GET("/health", h.Health)
-	r.POST("/session/pair", h.Pair)
-	r.GET("/session/status/:userId", h.Status)
-	r.GET("/session/chats/:userId", h.Chats)
-	r.GET("/session/messages/:userId/:chatId", h.Messages)
-	r.POST("/session/react", h.React)
-	r.POST("/session/send", h.Send)
-	r.POST("/session/disconnect", h.Disconnect)
+	s := r.Group("/session", requireSecret())
+	s.POST("/pair", h.Pair)
+	s.GET("/status/:userId", h.Status)
+	s.GET("/chats/:userId", h.Chats)
+	s.GET("/messages/:userId/:chatId", h.Messages)
+	s.POST("/react", h.React)
+	s.POST("/send", h.Send)
+	s.POST("/disconnect", h.Disconnect)
 }
 
 // Health returns worker health status and active session count.
