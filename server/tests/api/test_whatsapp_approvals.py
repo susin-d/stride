@@ -53,7 +53,7 @@ def _waiting(api):
 
 def test_eves_tool_only_asks(api, sent):
     result, changed = _ask("@eve See you at 5")
-    assert (result["sent"], result["status"], changed) == (False, "waiting_for_approval", "whatsapp-approvals")
+    assert (result["sent"], result["status"], changed) == (False, "waiting_for_approval", "approvals")
     assert sent == []
     assert api.get(f"{BASE}/chats/{FRIEND}/messages").json() == []
     assert _waiting(api)[0]["content"] == "@eve See you at 5"

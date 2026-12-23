@@ -32,7 +32,7 @@ import { WorkspaceLoadState } from './app/WorkspaceLoadState'
 import { useDialogAccessibility } from './hooks/useDialogAccessibility'
 import { CustomUIProvider } from './hooks/useCustomUI'
 import { EveUiBanner } from './components/ui/EveUiBanner'
-import { WhatsAppApprovals } from './components/whatsapp/WhatsAppApprovals'
+import { ApprovalsCard } from './components/approvals/ApprovalsCard'
 import { UpdateBanner } from './components/ui/UpdateBanner'
 import { useAutoUpdater } from './hooks/useAutoUpdater'
 import { EveAvatarProvider } from './components/eve/avatar/EveAvatarProvider'
@@ -332,7 +332,7 @@ function App() {
           <IncomingCallOverlay callCenter={callCenter} myUid={userProfile?.uid} />
           <UpdateBanner update={appUpdate} onDismiss={dismissAppUpdate} />
           <EveUiBanner />
-          <WhatsAppApprovals />
+          <ApprovalsCard />
           <Suspense fallback={null}>
             <EveGlobalCompanionHost />
           </Suspense>

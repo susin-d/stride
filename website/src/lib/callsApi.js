@@ -69,3 +69,16 @@ export function createTwilioCall(phoneNumber, message, mode = 'audio') {
 export function getTwilioConfig() {
   return request('/twilio/config')
 }
+
+/** Phone calls Eve wants to place; none is dialled before the user approves it. */
+export function fetchCallApprovals() {
+  return request('/approvals', { useCache: false })
+}
+
+export function approveCall(approvalId) {
+  return request(`/approvals/${encodeURIComponent(approvalId)}/approve`, { method: 'POST' })
+}
+
+export function discardCallApproval(approvalId) {
+  return request(`/approvals/${encodeURIComponent(approvalId)}`, { method: 'DELETE' })
+}

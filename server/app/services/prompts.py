@@ -218,8 +218,8 @@ NAVIGATION_DESCRIPTIONS = {
 
 # --- SCHEDULE (services/eve/tools/schedule.py) ---
 SCHEDULE_DESCRIPTIONS = {
-    "trigger_eve_call": "Trigger an immediate incoming voice call from Eve AI Assistant to the user. Use provider in_app for browser/WebRTC, or twilio for real phone PSTN.",
-    "make_twilio_call": "Make a real phone PSTN call via Twilio to any number, with an optional spoken message. Requires Twilio to be configured.",
+    "trigger_eve_call": "Trigger an immediate incoming voice call from Eve AI Assistant to the user. Use provider in_app for browser/WebRTC, or twilio for real phone PSTN. A real phone call is not placed right away: the user has to approve it in Stride first, so never say it was placed.",
+    "make_twilio_call": "Make a real phone PSTN call via Twilio to any number, with an optional spoken message. Requires Twilio to be configured. The call is not placed right away: the user sees the number and the message in Stride and has to approve them first. Never say the call was made; say it is waiting for their approval.",
     "create_eve_schedule": "Create an automated scheduled task or reminder that auto-prompts Eve or triggers an incoming voice call from Eve at a specified time or interval.",
     "list_eve_schedules": "List the user's active automated Eve schedules and reminders.",
     "delete_eve_schedule": "Delete or cancel an automated Eve schedule/reminder by its id.",

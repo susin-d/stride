@@ -14,6 +14,7 @@ from app.models.sessions import UserSession
 from app.models.settings import UserSetting
 from app.models.usage import AiUsage
 from app.models.user import User
+from app.models.call_approval import CallApproval
 from app.models.whatsapp import WhatsAppApproval, WhatsAppChat, WhatsAppMessage
 from app.models.workspace import Contact, DeviceToken, Document, Hackathon, Job, Milestone, Notification, Project, Todo
 from app.models.workspace_files import WorkspaceFile
@@ -39,6 +40,7 @@ __all__ = [
     "User",
     "UserSession",
     "UserSetting",
+    "CallApproval",
     "WhatsAppApproval",
     "WhatsAppChat",
     "WhatsAppMessage",

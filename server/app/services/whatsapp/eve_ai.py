@@ -8,8 +8,9 @@ from typing import List, Optional
 from app.db import SqlClient
 from app.repositories import whatsapp as whatsapp_repo
 from app.schemas.whatsapp import WhatsAppMessageResponse
+from app.services.approval_events import announce
 from app.services.prompts import whatsapp_draft_prompt, whatsapp_summary_prompt
-from app.services.whatsapp.approvals import announce, request_message
+from app.services.whatsapp.approvals import request_message
 from app.services.whatsapp.outbound import new_message_id, store_and_send
 
 logger = logging.getLogger(__name__)

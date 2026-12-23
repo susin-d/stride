@@ -22,6 +22,7 @@ def handle_read_whatsapp_messages(database: SqlClient, user_id: str, arguments: 
 
 def handle_send_whatsapp_message(database: SqlClient, user_id: str, arguments: dict) -> tuple[dict, str | None, None]:
     """Only asks the user; the message is sent when they approve it (see services/whatsapp/approvals.py)."""
+    from app.services.approval_events import APPROVALS_RESOURCE
     from app.services.whatsapp.approvals import InvalidRequestError, request_message
 
     try:
@@ -35,7 +36,7 @@ def handle_send_whatsapp_message(database: SqlClient, user_id: str, arguments: d
         "content": approval.content,
         "note": "Not sent yet. Tell the user to approve or discard it on the card shown in Stride.",
     }
-    return result, "whatsapp-approvals", None
+    return result, APPROVALS_RESOURCE, None
 
 
 def handle_summarize_whatsapp_chat(database: SqlClient, user_id: str, arguments: dict) -> tuple[dict, None, None]:

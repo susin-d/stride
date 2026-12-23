@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class CallUser(BaseModel):
@@ -36,6 +36,18 @@ class EveTwilioCallRequest(BaseModel):
     phone_number: str = Field(min_length=8, max_length=20)
     prompt: str | None = Field(default=None, max_length=1600)
     mode: str = Field(default="audio", pattern="^(audio|video)$")
+
+
+class CallApprovalResponse(BaseModel):
+    """A phone call Eve wants to place, waiting for the user."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    phone_number: str
+    message: str
+    from_eve: bool
+    created_at: datetime
 
 
 class CallStatusUpdate(BaseModel):

@@ -8,6 +8,7 @@ inside ``SqlClient``. WhatsApp data has its own repository.
 
 from app.db import SqlClient
 
+from app.repositories.call_approvals import delete_call_approvals
 from app.repositories.users import get_users_collection
 from app.repositories.whatsapp import delete_all_whatsapp_data
 
@@ -40,5 +41,6 @@ def delete_user_account(database: SqlClient, uid: str) -> bool:
     for subcollection in USER_SUBCOLLECTIONS:
         _delete_collection(document_ref.collection(subcollection))
     delete_all_whatsapp_data(database, uid)
+    delete_call_approvals(database, uid)
     document_ref.delete()
     return True

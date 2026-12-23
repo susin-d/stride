@@ -9,10 +9,10 @@ import re
 from datetime import datetime, timezone
 from typing import List, Optional
 
-from app.core.whatsapp_ws_manager import whatsapp_ws_manager
 from app.db import SqlClient
 from app.repositories import whatsapp as whatsapp_repo
 from app.schemas.whatsapp import WhatsAppApprovalResponse, WhatsAppMessageResponse
+from app.services.approval_events import announce
 from app.services.whatsapp.mapping import PHONE_SUFFIX
 from app.services.whatsapp.outbound import new_message_id, store_and_send
 
@@ -42,11 +42,6 @@ def request_message(
     if not content.strip():
         raise InvalidRequestError("The message is empty.")
     return whatsapp_repo.add_whatsapp_approval(database, user_id, _recipient(chat_id), content.strip(), as_eve)
-
-
-async def announce(user_id: str) -> None:
-    """Tell the user's open tabs that the waiting messages changed."""
-    await whatsapp_ws_manager.broadcast_to_user(user_id, {"type": "approvals_changed"})
 
 
 async def list_waiting(database: SqlClient, user_id: str) -> List[WhatsAppApprovalResponse]:

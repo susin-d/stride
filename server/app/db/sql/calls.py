@@ -81,6 +81,8 @@ def set_call_doc(
             call_type=data.get("mode") or data.get("call_type", "voice"),
             duration=data.get("duration", 0),
             messages=data.get("messages") or [],
+            provider=data.get("provider") or "in_app",
+            phone_number=data.get("phone_number"),
         )
         session.add(c)
     else:

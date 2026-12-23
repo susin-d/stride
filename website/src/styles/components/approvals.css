@@ -1,5 +1,5 @@
-/* Messages Eve may only send once the user approves them; shown above every page */
-.whatsapp-approvals {
+/* What Eve may only send or dial once the user approves it; shown above every page */
+.approvals {
   position: fixed;
   top: 72px;
   left: 50%;
@@ -19,35 +19,35 @@
   box-shadow: var(--shadow-lg);
 }
 
-.whatsapp-approvals-title {
+.approvals-title {
   margin: 0;
   font-size: var(--text-md);
   font-weight: var(--font-weight-semibold);
 }
 
-.whatsapp-approval {
+.approval {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.whatsapp-approval + .whatsapp-approval {
+.approval + .approval {
   padding-top: 12px;
   border-top: 1px solid var(--border-color);
 }
 
-.whatsapp-approval-recipient {
+.approval-recipient {
   margin: 0;
   font-size: var(--text-sm);
   color: var(--text-secondary);
   overflow-wrap: anywhere;
 }
 
-.whatsapp-approval-recipient strong {
+.approval-recipient strong {
   color: var(--text-primary);
 }
 
-.whatsapp-approval-text {
+.approval-text {
   margin: 0;
   padding: 10px 12px;
   background: var(--bg-secondary);
@@ -56,9 +56,15 @@
   overflow-wrap: anywhere;
 }
 
-.whatsapp-approval-actions {
+.approval-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
+}
+
+.approval-note {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
 }

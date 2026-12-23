@@ -3,6 +3,7 @@ from fastapi import APIRouter
 from app.api.routes import (
     ai_models,
     auth,
+    call_approvals,
     calls,
     calls_twilio,
     coding_stats,
@@ -44,6 +45,8 @@ api_router = APIRouter()
 api_router.include_router(whatsapp.router, tags=["WhatsApp integration"])
 api_router.include_router(ai_models.router, tags=["AI models settings"])
 api_router.include_router(auth.router, tags=["auth"])
+# Before calls: its /calls/{call_id} would also match /calls/approvals.
+api_router.include_router(call_approvals.router, tags=["calls"])
 api_router.include_router(calls.router, tags=["calls"])
 api_router.include_router(calls_twilio.router, tags=["calls"])
 api_router.include_router(contacts.router, tags=["contacts"])

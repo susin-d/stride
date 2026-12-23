@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 from typing import Any
-from uuid import uuid4
 
-from sqlalchemy import and_, delete, select
+from sqlalchemy import and_, select
 from sqlalchemy.orm import Session
 
+from app.db.sql.approvals import add_request, delete_requests, take_request
 from app.db.sql.whatsapp._shared import as_utc
 from app.models import WhatsAppApproval, WhatsAppChat
 
@@ -23,21 +23,7 @@ def _to_dict(approval: WhatsAppApproval) -> dict[str, Any]:
 
 
 def add_approval(session: Session, user_id: str, chat_id: str, content: str, as_eve: bool) -> dict[str, Any]:
-    """Store a request; asking for the same message again returns the request that already waits."""
-    waiting = session.scalar(
-        select(WhatsAppApproval).where(
-            WhatsAppApproval.user_id == user_id,
-            WhatsAppApproval.chat_id == chat_id,
-            WhatsAppApproval.content == content,
-            WhatsAppApproval.as_eve == as_eve,
-        )
-    )
-    if waiting:
-        return _to_dict(waiting)
-    approval = WhatsAppApproval(id=uuid4().hex, user_id=user_id, chat_id=chat_id, content=content, as_eve=as_eve)
-    session.add(approval)
-    session.flush()
-    return _to_dict(approval)
+    return _to_dict(add_request(session, WhatsAppApproval, user_id, chat_id=chat_id, content=content, as_eve=as_eve))
 
 
 def list_approvals(session: Session, user_id: str) -> list[dict[str, Any]]:
@@ -54,15 +40,9 @@ def list_approvals(session: Session, user_id: str) -> list[dict[str, Any]]:
 
 
 def take_approval(session: Session, user_id: str, approval_id: str) -> dict[str, Any] | None:
-    """Remove and return a request. Only one caller can get it, so it can never be used twice."""
-    owned = WhatsAppApproval.user_id == user_id, WhatsAppApproval.id == approval_id
-    approval = session.scalar(select(WhatsAppApproval).where(*owned))
-    if not approval:
-        return None
-    found = _to_dict(approval)
-    removed = session.execute(delete(WhatsAppApproval).where(*owned).execution_options(synchronize_session=False))
-    return found if removed.rowcount else None
+    approval = take_request(session, WhatsAppApproval, user_id, approval_id)
+    return _to_dict(approval) if approval else None
 
 
 def delete_user_approvals(session: Session, user_id: str) -> None:
-    session.execute(delete(WhatsAppApproval).where(WhatsAppApproval.user_id == user_id))
+    delete_requests(session, WhatsAppApproval, user_id)
