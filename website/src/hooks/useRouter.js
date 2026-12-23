@@ -4,6 +4,8 @@ const workspacePages = new Set([
   'scheduler',
   'sources',
   'dashboard',
+  'inbox',
+  'opportunities',
   'eve',
   'eve-chat',
   'eve-sessions',

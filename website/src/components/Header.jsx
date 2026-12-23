@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { Bell, Bot, Menu, Moon, Search, Sun } from 'lucide-react'
 import { clearAuthSession } from '../lib/authApi'
 import { getNotificationPermission, requestNotificationPermission } from '../utils/browserNotifications'
-import { navigationItems } from '../config/navigation'
+import { navigationItems, resolveNavId } from '../config/navigation'
 import { applyTheme } from '../themes/themeApplicator'
 import { CUSTOM_THEME_KEY } from '../lib/storageKeys'
 import { NotificationsPopover } from './header/NotificationsPopover'
@@ -119,7 +119,8 @@ export function Header({
     setProfileMenuOpen(false)
   }
 
-  const currentNav = navigationItems.find((item) => item.id === activePage) || {
+  const resolvedPage = resolveNavId(activePage)
+  const currentNav = navigationItems.find((item) => item.id === resolvedPage) || {
     label: activePage ? activePage.charAt(0).toUpperCase() + activePage.slice(1) : 'Dashboard',
   }
 

@@ -1,7 +1,7 @@
 # Stride Context & Project Map
 
 Living snapshot + file index for AI agents. Permanent rules live in `AGENTS.md`; build/deploy/security live in `docs/OPERATIONS.md`.
-Last updated: 2026-12-23 — Switched app shell to solid background + standard docked navbar and push-content resizable sidebar (`stride.sidebar-width`).
+Last updated: 2026-12-23 — Consolidated 21 sidebar items into 9 tabbed hubs (Scheduler, Inbox, Opportunities, Settings) while preserving all legacy URLs.
 
 ---
 

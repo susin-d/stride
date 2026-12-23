@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { PanelLeftClose, PanelLeftOpen, X } from 'lucide-react'
-import { getGroupModuleKey, navigationItems } from '../config/navigation'
+import { getGroupModuleKey, navigationItems, resolveNavId } from '../config/navigation'
 import { StrideLogo } from './StrideLogo'
 import { RAIL_MEDIA_QUERY } from './sidebarHoverIntent'
 
@@ -45,6 +45,7 @@ export function Sidebar({
 
   const navigationGroups = Array.from(new Set(navigationItems.map(({ group }) => group)))
   const expanded = Boolean(isOpen) || !railCapable || Boolean(isExpanded)
+  const resolvedActivePage = resolveNavId(activePage)
 
   const handleNavigate = (page) => {
     onNavigate(page)
@@ -150,7 +151,7 @@ export function Sidebar({
               {navigationItems
                 .filter((item) => item.group === group)
                 .map(({ id, label, icon: Icon, module: itemModule }) => {
-                  const isActive = activePage === id
+                  const isActive = resolvedActivePage === id
                   return (
                     <button
                       key={id}

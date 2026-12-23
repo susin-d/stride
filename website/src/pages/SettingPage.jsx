@@ -6,8 +6,8 @@ import "../styles/pages/settings-account-danger.css"
 import "../styles/pages/settings-account-profile.css"
 import "../styles/pages/settings-whatsapp.css"
 import "../styles/pages/settings-whatsapp-eve.css"
-import { useEffect, useLayoutEffect, useState } from 'react'
-import { TabNav } from '../components/ui'
+import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react'
+import { LoadingState, TabNav } from '../components/ui'
 import { formatMessage } from '../lib/messages'
 import { settingsMessages as messages } from './settings/settingsMessages'
 import { isTauri } from '../lib/desktopUpdater'
@@ -27,8 +27,13 @@ import { ThemeSection } from './settings/ThemeSection'
 import { UpdateSection } from './settings/UpdateSection'
 import { WhatsAppSection } from './settings/WhatsAppSection'
 
+const ThemesPage = lazy(() => import('./ThemesPage').then((m) => ({ default: m.ThemesPage })))
+const UsagePage = lazy(() => import('./UsagePage').then((m) => ({ default: m.UsagePage })))
+
 const SETTINGS_CATEGORIES = [
   { id: 'settings-category-profile', label: formatMessage(messages.profile), sections: ['settings-profile'] },
+  { id: 'settings-category-themes', label: 'Themes', sections: ['settings-themes-gallery'] },
+  { id: 'settings-category-usage', label: 'Usage', sections: ['settings-usage'] },
   { id: 'settings-category-integrations', label: formatMessage(messages.integrations), sections: ['settings-apps', 'settings-whatsapp', 'settings-ai-models'] },
   { id: 'settings-category-sources', label: formatMessage(messages.sources), sections: ['settings-coding', 'settings-hackathons'] },
   { id: 'settings-category-appearance', label: formatMessage(messages.appearance), sections: ['settings-themes', 'settings-appearance', 'settings-eve-voice', 'settings-eve-avatar'] },
@@ -40,6 +45,7 @@ function getSettingsCategory(target) {
 }
 
 export function SettingPage({
+  initialCategory = '',
   user,
   onNavigate,
   onGoogleCalendarsChange,
@@ -50,8 +56,12 @@ export function SettingPage({
   setImportedIcsEvents,
   onSignOut,
 }) {
-  const [target, setTarget] = useState(() => window.location.hash.slice(1))
+  const [target, setTarget] = useState(() => window.location.hash.slice(1) || initialCategory)
   const category = getSettingsCategory(target)
+
+  useEffect(() => {
+    if (initialCategory) setTarget(initialCategory)
+  }, [initialCategory])
 
   useEffect(() => {
     const handleHash = () => setTarget(window.location.hash.slice(1))
@@ -70,6 +80,16 @@ export function SettingPage({
 
   const panels = {
     'settings-category-profile': <ProfileSection user={user} />,
+    'settings-category-themes': (
+      <Suspense fallback={<LoadingState message="Loading themes…" />}>
+        {category.id === 'settings-category-themes' && <ThemesPage />}
+      </Suspense>
+    ),
+    'settings-category-usage': (
+      <Suspense fallback={<LoadingState message="Loading usage…" />}>
+        {category.id === 'settings-category-usage' && <UsagePage />}
+      </Suspense>
+    ),
     'settings-category-integrations': <>
       <AppsSection
         user={user}

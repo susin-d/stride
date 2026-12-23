@@ -1,0 +1,38 @@
+/* Tabbed Hub Page Wrapper (Scheduler, Inbox, Opportunities) */
+
+.hub-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.hub-page--fill {
+  flex: 1 1 auto;
+  height: 100%;
+}
+
+.hub-page-tabs {
+  flex: 0 0 auto;
+}
+
+.hub-page-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+.hub-page-panel > * {
+  width: 100%;
+  min-width: 0;
+}
+
+.hub-page--fill .hub-page-panel > * {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+}
