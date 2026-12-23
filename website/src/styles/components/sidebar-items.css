@@ -166,20 +166,21 @@ nav {
 }
 
 .nav-item.active {
-  color: var(--text-primary);
-  background: var(--nav-accent-light);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nav-accent) 28%, transparent);
+  color: var(--on-fill);
+  background: var(--nav-accent);
+  box-shadow: var(--shadow-sm);
   font-weight: var(--font-weight-semibold);
 }
 
 .nav-item.active:hover {
-  color: var(--text-primary);
-  background: var(--nav-accent-light);
+  color: var(--on-fill);
+  background: var(--nav-accent);
+  filter: brightness(0.95);
   transform: none;
 }
 
 .nav-item.active svg {
-  color: var(--nav-accent);
+  color: var(--on-fill);
   transform: scale(1.05);
 }
 
