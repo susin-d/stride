@@ -177,3 +177,27 @@ export async function deleteWhatsAppMessage(chatId, messageId) {
     errorMessage: 'Could not delete message.',
   })
 }
+
+/** Messages Eve wants to send; none goes out before the user approves it. */
+export async function fetchWhatsAppApprovals() {
+  return apiRequest('/whatsapp/approvals', {
+    method: 'GET',
+    useCache: false,
+    errorMessage: 'Could not load the messages waiting for approval.',
+  })
+}
+
+export async function approveWhatsAppMessage(approvalId) {
+  return apiRequest(`/whatsapp/approvals/${encodeURIComponent(approvalId)}/approve`, {
+    method: 'POST',
+    timeoutMs: SEND_TIMEOUT_MS,
+    errorMessage: 'Could not send WhatsApp message.',
+  })
+}
+
+export async function discardWhatsAppApproval(approvalId) {
+  return apiRequest(`/whatsapp/approvals/${encodeURIComponent(approvalId)}`, {
+    method: 'DELETE',
+    errorMessage: 'Could not discard the message.',
+  })
+}

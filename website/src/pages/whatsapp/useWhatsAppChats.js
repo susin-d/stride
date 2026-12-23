@@ -1,6 +1,7 @@
 /** Chat list hook — single responsibility: load, page and select WhatsApp chats. */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { fetchWhatsAppChats } from '../../lib'
+import { coalesce } from '../../utils/coalesce'
 import { addChatPage, mergeFirstChatPage } from './whatsappState'
 
 // Matches the breakpoint in whatsapp-shell.css where the list and the chat take turns.
@@ -13,32 +14,27 @@ export function useWhatsAppChats() {
   const [isLoadingMore, setIsLoadingMore] = useState(false)
   const [selectedChatId, setSelectedChatId] = useState(null)
   const hasExtraPagesRef = useRef(false)
-  const loadRef = useRef({ running: false, again: false })
   const selectedChatIdRef = useRef(null)
   selectedChatIdRef.current = selectedChatId
   const chatsRef = useRef(chats)
   chatsRef.current = chats
 
-  /** Refresh the first page. A burst of calls becomes one request now and one after it. */
-  const loadChats = useCallback(async () => {
-    const load = loadRef.current
-    load.again = true
-    if (load.running) return
-    load.running = true
-    try {
-      while (load.again) {
-        load.again = false
-        const page = await fetchWhatsAppChats()
-        setChats((prev) => mergeFirstChatPage(prev, page))
-        if (!hasExtraPagesRef.current) setNextCursor(page.next_cursor || null)
-      }
-    } catch (error) {
-      console.error('Could not load WhatsApp chats:', error)
-    } finally {
-      load.running = false
-      setIsLoaded(true)
-    }
-  }, [])
+  /** Refresh the first page. */
+  const loadChats = useMemo(
+    () =>
+      coalesce(async () => {
+        try {
+          const page = await fetchWhatsAppChats()
+          setChats((prev) => mergeFirstChatPage(prev, page))
+          if (!hasExtraPagesRef.current) setNextCursor(page.next_cursor || null)
+        } catch (error) {
+          console.error('Could not load WhatsApp chats:', error)
+        } finally {
+          setIsLoaded(true)
+        }
+      }),
+    [],
+  )
 
   const loadMoreChats = useCallback(async () => {
     if (!nextCursor || isLoadingMore) return

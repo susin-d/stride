@@ -196,5 +196,5 @@ def test_eve_thinks_without_blocking_other_requests(api, worker, monkeypatch):
         return ticks
 
     assert asyncio.run(run()) > 5
-    assert worker.sent()[0]["content"] == "Here you go"
-    assert _messages(api)[-1]["is_eve"]
+    waiting = api.get(f"{BASE}/approvals").json()
+    assert [(item["content"], item["as_eve"]) for item in waiting] == [("Here you go", True)]

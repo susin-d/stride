@@ -4,6 +4,8 @@
  */
 
 const WORKSPACE_FILES_RESOURCE = 'workspace-files'
+const WHATSAPP_APPROVALS_RESOURCE = 'whatsapp-approvals'
+export const WHATSAPP_APPROVALS_EVENT = 'stride:whatsapp-approvals-changed'
 let pendingWorkspaceAction = null
 
 export function consumePendingWorkspaceAction() {
@@ -20,6 +22,9 @@ export async function dispatchEveActions(
   const resources = Array.isArray(changedResources) ? changedResources : []
   if (resources.includes(WORKSPACE_FILES_RESOURCE)) {
     window.dispatchEvent(new CustomEvent('stride:workspace-files-changed'))
+  }
+  if (resources.includes(WHATSAPP_APPROVALS_RESOURCE)) {
+    window.dispatchEvent(new CustomEvent(WHATSAPP_APPROVALS_EVENT))
   }
   if (resources.length) {
     onWorkspaceChanged?.()

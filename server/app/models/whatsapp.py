@@ -1,4 +1,4 @@
-"""WhatsApp bridge models — chats and messages.
+"""WhatsApp bridge models — chats, messages and messages waiting for approval.
 
 WhatsApp ids are only unique within one linked account (two people in the same
 group see the same chat and message ids), so every key includes the user.
@@ -65,3 +65,17 @@ class WhatsAppMessage(Base):
     updated_at = Column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
 
     __table_args__ = (PrimaryKeyConstraint("user_id", "id"),)
+
+
+class WhatsAppApproval(Base):
+    """A message Eve wants to send. It is sent and removed when the user approves it."""
+
+    __tablename__ = "whatsapp_approvals"
+
+    id = Column(String(64), primary_key=True)
+    user_id = Column(String(64), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    chat_id = Column(String(128), nullable=False)
+    content = Column(Text, nullable=False)
+    # Whether it goes out as Eve's own answer instead of as the user's message.
+    as_eve = Column(Boolean, default=False, nullable=False)
+    created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)

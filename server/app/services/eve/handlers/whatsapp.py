@@ -1,8 +1,5 @@
 """WhatsApp handlers — single responsibility: WhatsApp chat and message tools."""
 
-from datetime import datetime, timezone
-from uuid import uuid4
-
 from app.db import SqlClient
 
 
@@ -23,44 +20,22 @@ def handle_read_whatsapp_messages(database: SqlClient, user_id: str, arguments: 
     return {"chat_id": chat_id, "messages": [m.model_dump(mode="json") for m in messages]}, None, None
 
 
-def handle_send_whatsapp_message(database: SqlClient, user_id: str, arguments: dict) -> tuple[dict, None, None]:
-    from app.repositories import whatsapp as wa_repo
-    from app.schemas.whatsapp import WhatsAppMessageResponse
-    from app.services.whatsapp_trigger import should_deliver_to_whatsapp
+def handle_send_whatsapp_message(database: SqlClient, user_id: str, arguments: dict) -> tuple[dict, str | None, None]:
+    """Only asks the user; the message is sent when they approve it (see services/whatsapp/approvals.py)."""
+    from app.services.whatsapp.approvals import InvalidRequestError, request_message
 
-    chat_id = arguments["chat_id"]
-    content = arguments["content"]
-
-    # Hard limit (ADR 0064): Eve may only deliver a message to a real WhatsApp
-    # chat when the user's request explicitly mentions her with @eve. Without
-    # this the agent could message an arbitrary contact unprompted.
-    if not should_deliver_to_whatsapp(chat_id, content):
-        return (
-            {
-                "sent": False,
-                "chat_id": chat_id,
-                "error": (
-                    "Blocked: sending to a WhatsApp chat requires an explicit @eve mention "
-                    "in the message. Ask the user to confirm with @eve."
-                ),
-            },
-            None,
-            None,
-        )
-
-    msg = WhatsAppMessageResponse(
-        id=f"msg-{uuid4().hex[:12]}",
-        chat_id=chat_id,
-        sender_id="me",
-        sender_name="Me",
-        is_from_me=True,
-        is_eve=False,
-        content=content,
-        timestamp=datetime.now(timezone.utc),
-        status="sent",
-    )
-    wa_repo.save_whatsapp_message(database, user_id, chat_id, msg)
-    return {"sent": True, "message_id": msg.id, "chat_id": chat_id, "content": content}, None, None
+    try:
+        approval = request_message(database, user_id, arguments["chat_id"], arguments["content"])
+    except InvalidRequestError as error:
+        return {"sent": False, "error": str(error)}, None, None
+    result = {
+        "sent": False,
+        "status": "waiting_for_approval",
+        "chat_id": approval.chat_id,
+        "content": approval.content,
+        "note": "Not sent yet. Tell the user to approve or discard it on the card shown in Stride.",
+    }
+    return result, "whatsapp-approvals", None
 
 
 def handle_summarize_whatsapp_chat(database: SqlClient, user_id: str, arguments: dict) -> tuple[dict, None, None]:

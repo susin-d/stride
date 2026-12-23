@@ -183,6 +183,10 @@ def test_saving_many_messages_takes_few_queries(database):
 def test_deleting_an_account_removes_only_its_messages(database):
     _save(database, "a", _message("m1"))
     _save(database, "b", _message("m1"))
+    repo.add_whatsapp_approval(database, "a", FRIEND, "hi")
+    repo.add_whatsapp_approval(database, "b", FRIEND, "hi")
     assert delete_user_account(database, "a")
+    assert repo.list_whatsapp_approvals(database, "a") == []
+    assert len(repo.list_whatsapp_approvals(database, "b")) == 1
     assert repo.list_whatsapp_messages(database, "a", FRIEND) == []
     assert _ids(repo.list_whatsapp_messages(database, "b", FRIEND)) == ["m1"]

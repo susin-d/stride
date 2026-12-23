@@ -26,6 +26,7 @@ CREATE INDEX IF NOT EXISTS ix_user_settings_user_id ON user_settings (user_id);
 CREATE INDEX IF NOT EXISTS ix_workspace_files_user_id ON workspace_files (user_id);
 CREATE INDEX IF NOT EXISTS ix_whatsapp_chats_user_id ON whatsapp_chats (user_id);
 CREATE INDEX IF NOT EXISTS ix_whatsapp_messages_user_id ON whatsapp_messages (user_id);
+CREATE INDEX IF NOT EXISTS ix_whatsapp_approvals_user_id ON whatsapp_approvals (user_id);
 
 CREATE INDEX IF NOT EXISTS ix_calls_caller_id ON calls (caller_id);
 CREATE INDEX IF NOT EXISTS ix_calls_receiver_id ON calls (receiver_id);

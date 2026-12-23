@@ -9,6 +9,7 @@ from app.db import SqlClient
 from app.repositories import whatsapp as whatsapp_repo
 from app.schemas.whatsapp import WhatsAppMessageResponse
 from app.services.prompts import whatsapp_draft_prompt, whatsapp_summary_prompt
+from app.services.whatsapp.approvals import announce, request_message
 from app.services.whatsapp.outbound import new_message_id, store_and_send
 
 logger = logging.getLogger(__name__)
@@ -69,6 +70,9 @@ async def handle_eve_response(
         )
         eve_reply_text = ""
 
+    # She may have used her send tool while thinking, which leaves a request without telling open tabs.
+    await announce(user_id)
+
     if is_error:
         logger.warning(
             "[Eve WhatsApp Blocked] Suppressing error message from being sent to external WhatsApp chat %s (user %s)",
@@ -78,6 +82,12 @@ async def handle_eve_response(
         if chat_id != "eve":
             return
         eve_reply_text = "I could not generate a response. Please check the server logs for details."
+
+    if chat_id != "eve":
+        # Her answer would go to a contact, so the user has to approve it first.
+        await asyncio.to_thread(request_message, database, user_id, chat_id, eve_reply_text, as_eve=True)
+        await announce(user_id)
+        return
 
     eve_msg = WhatsAppMessageResponse(
         id=new_message_id(),

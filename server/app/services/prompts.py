@@ -323,12 +323,12 @@ WEB_DESCRIPTIONS = {
 WHATSAPP_DESCRIPTIONS = {
     "list_whatsapp_chats": "List the user's recent WhatsApp conversations, active contacts, unread counts, and last messages.",
     "read_whatsapp_messages": "Read recent WhatsApp message history for a specific chat or contact.",
-    "send_whatsapp_message": "Send a WhatsApp message to a specific contact or phone number on behalf of the user. Requires an explicit @eve mention: if the user has not asked with @eve, do not call this tool — ask them to confirm with @eve first.",
+    "send_whatsapp_message": "Send a WhatsApp message to a specific contact or phone number on behalf of the user. The message is not sent right away: the user sees it in Stride and has to approve it first. Never say it was sent; say it is waiting for their approval.",
     "summarize_whatsapp_chat": "Generate a concise summary and action points for a WhatsApp chat.",
     "read_whatsapp_messages.chat_id": "The chat ID, phone number, or 'eve' to read messages from",
     "read_whatsapp_messages.limit": "Number of recent messages to fetch (default 20, max 50)",
     "send_whatsapp_message.chat_id": "The contact JID or phone number (e.g. +1234567890 or 1234567890@s.whatsapp.net)",
-    "send_whatsapp_message.content": "The message text to send",
+    "send_whatsapp_message.content": "The exact message text the contact should receive",
     "summarize_whatsapp_chat.chat_id": "The chat ID to summarize",
 }
 

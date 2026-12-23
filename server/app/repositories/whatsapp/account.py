@@ -73,3 +73,4 @@ def delete_all_whatsapp_data(database: SqlClient, user_id: str) -> None:
     """Erase every chat and message; settings are removed with the user's other settings."""
     with transaction(database) as session:
         whatsapp_sql.delete_user_data(session, user_id)
+        whatsapp_sql.delete_user_approvals(session, user_id)

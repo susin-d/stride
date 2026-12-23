@@ -8,6 +8,11 @@ from app.repositories.whatsapp.account import (
     save_whatsapp_session,
     save_whatsapp_settings,
 )
+from app.repositories.whatsapp.approvals import (
+    add_whatsapp_approval,
+    list_whatsapp_approvals,
+    take_whatsapp_approval,
+)
 from app.repositories.whatsapp.chats import (
     InvalidCursorError,
     create_whatsapp_chat,
@@ -35,6 +40,7 @@ from app.repositories.whatsapp.messages import (
 __all__ = [
     "InvalidCursorError",
     "add_message_reaction",
+    "add_whatsapp_approval",
     "clear_whatsapp_session",
     "create_whatsapp_chat",
     "delete_all_whatsapp_data",
@@ -46,6 +52,7 @@ __all__ = [
     "get_whatsapp_message",
     "get_whatsapp_settings",
     "get_whatsapp_status",
+    "list_whatsapp_approvals",
     "list_whatsapp_chats",
     "list_whatsapp_messages",
     "mark_chat_as_read",
@@ -54,6 +61,7 @@ __all__ = [
     "save_whatsapp_session",
     "save_whatsapp_settings",
     "sync_whatsapp_chats",
+    "take_whatsapp_approval",
     "update_message_status",
     "update_whatsapp_chat",
     "update_whatsapp_message",

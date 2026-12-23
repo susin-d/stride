@@ -86,6 +86,17 @@ class WhatsAppChatListResponse(BaseModel):
     has_more: bool = False
 
 
+class WhatsAppApprovalResponse(BaseModel):
+    """A message Eve wants to send, waiting for the user."""
+
+    id: str
+    chat_id: str
+    chat_name: Optional[str] = None
+    content: str
+    as_eve: bool = False
+    created_at: datetime
+
+
 class WhatsAppChatUpdate(BaseModel):
     pinned: Optional[bool] = None
     is_muted: Optional[bool] = None
