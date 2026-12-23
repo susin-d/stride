@@ -1,5 +1,5 @@
 import { Plus, Upload } from 'lucide-react'
-import { Alert, FilterBar, FilterPills, SearchBar } from '../../components/ui'
+import { Alert, FilterBar, FilterPills, SearchBar, PageTemplate } from '../../components/ui'
 import { CATEGORIES } from './constants'
 import { useContacts } from './useContacts'
 import { useContactForm } from './useContactForm'
@@ -41,55 +41,82 @@ export function ContactsPage({ callCenter, onNavigate }) {
   }
 
   return (
-    <section className="contacts-page">
-      {error && (
-        <Alert variant="error" onDismiss={() => setError(null)}>
-          {error}
-        </Alert>
-      )}
-      {successMessage && (
-        <Alert variant="success" onDismiss={() => setSuccessMessage(null)}>
-          {successMessage}
-        </Alert>
-      )}
-
-      <FilterBar
-        className="contacts-toolbar"
-        search={
-          <SearchBar
-            placeholder="Search contacts by name, email, phone, or company…"
-            ariaLabel="Search contacts"
-            value={searchQuery}
-            onChange={setSearchQuery}
+    <PageTemplate
+      title="Contacts"
+      notices={
+        <>
+          {error && (
+            <Alert variant="error" onDismiss={() => setError(null)}>
+              {error}
+            </Alert>
+          )}
+          {successMessage && (
+            <Alert variant="success" onDismiss={() => setSuccessMessage(null)}>
+              {successMessage}
+            </Alert>
+          )}
+        </>
+      }
+      toolbar={
+        <FilterBar
+          search={
+            <SearchBar
+              placeholder="Search contacts by name, email, phone, or company…"
+              ariaLabel="Search contacts"
+              value={searchQuery}
+              onChange={setSearchQuery}
+            />
+          }
+          filters={
+            <FilterPills
+              items={CATEGORIES}
+              activeId={activeCategory}
+              onChange={setActiveCategory}
+              ariaLabel="Contact categories"
+            />
+          }
+          actions={
+            <>
+              <button type="button" className="secondary-button" onClick={() => setIsImportModalOpen(true)} title="Import contacts from Google" aria-label="Import contacts">
+                <Upload size={14} />
+                <span>Import Contacts</span>
+              </button>
+              <button type="button" className="primary-button" onClick={handleOpenAddModal}>
+                <Plus size={14} />
+                <span>New Contact</span>
+              </button>
+            </>
+          }
+          isFiltered={Boolean(searchQuery || activeCategory !== 'all')}
+          onReset={() => {
+            setSearchQuery('')
+            setActiveCategory('all')
+          }}
+        />
+      }
+      overlays={
+        <>
+          <ContactImportModal
+            isOpen={isImportModalOpen}
+            onClose={() => setIsImportModalOpen(false)}
+            isImporting={isImporting}
+            importProgressText={importProgressText}
+            fileInputRef={fileInputRef}
+            onGoogleSync={handleGoogleOAuthSync}
+            onFileUpload={handleFileUpload}
           />
-        }
-        filters={
-          <FilterPills
-            items={CATEGORIES}
-            activeId={activeCategory}
-            onChange={setActiveCategory}
-            ariaLabel="Contact categories"
+          <ContactFormModal
+            isOpen={isModalOpen}
+            onClose={handleCloseModal}
+            editingContact={editingContact}
+            isSaving={isSaving}
+            formValues={formValues}
+            setFormValues={setFormValues}
+            onSubmit={handleFormSubmit}
           />
-        }
-        actions={
-          <>
-            <button type="button" className="secondary-button" onClick={() => setIsImportModalOpen(true)} title="Import contacts from Google" aria-label="Import contacts">
-              <Upload size={14} />
-              <span>Import Contacts</span>
-            </button>
-            <button type="button" className="primary-button" onClick={handleOpenAddModal}>
-              <Plus size={14} />
-              <span>New Contact</span>
-            </button>
-          </>
-        }
-        isFiltered={Boolean(searchQuery || activeCategory !== 'all')}
-        onReset={() => {
-          setSearchQuery('')
-          setActiveCategory('all')
-        }}
-      />
-
+        </>
+      }
+    >
       <ContactGrid
         loading={loading}
         filteredContacts={filteredContacts}
@@ -102,26 +129,6 @@ export function ContactsPage({ callCenter, onNavigate }) {
         onOpenAddModal={handleOpenAddModal}
         onOpenImportModal={() => setIsImportModalOpen(true)}
       />
-
-      <ContactImportModal
-        isOpen={isImportModalOpen}
-        onClose={() => setIsImportModalOpen(false)}
-        isImporting={isImporting}
-        importProgressText={importProgressText}
-        fileInputRef={fileInputRef}
-        onGoogleSync={handleGoogleOAuthSync}
-        onFileUpload={handleFileUpload}
-      />
-
-      <ContactFormModal
-        isOpen={isModalOpen}
-        onClose={handleCloseModal}
-        editingContact={editingContact}
-        isSaving={isSaving}
-        formValues={formValues}
-        setFormValues={setFormValues}
-        onSubmit={handleFormSubmit}
-      />
-    </section>
+    </PageTemplate>
   )
 }

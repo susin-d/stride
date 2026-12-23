@@ -302,9 +302,3 @@
   color: var(--accent-blue-ink);
   white-space: nowrap;
 }
-
-@media (max-width: 1024px) {
-  .sched-layout {
-    grid-template-columns: 1fr;
-  }
-}

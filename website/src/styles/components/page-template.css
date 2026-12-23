@@ -1,0 +1,118 @@
+/* PageTemplate — shared layout for every /app page.
+   Spacing between slots comes only from --page-gap: slot content must not add
+   its own outer margins. The outer gutter belongs to <main> (layout-symmetry.css). */
+
+/* <main> is a grid: let the page wrapper shrink below its content width so
+   wide toolbars wrap and tabs scroll instead of widening the page. */
+.app-main > .app-page-enter {
+  min-width: 0;
+}
+
+.page-template {
+  --page-gap: var(--section-gap);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--page-gap);
+  width: 100%;
+  min-width: 0;
+}
+
+.page-template > * {
+  flex: 0 0 auto;
+}
+
+.page-template > .page-template-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--page-gap);
+  min-width: 0;
+}
+
+.page-template-body > * {
+  min-width: 0;
+}
+
+.page-template-notices {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.page-template-notices:empty,
+.page-template-body:empty {
+  display: none;
+}
+
+.page-template-footer {
+  display: flex;
+  justify-content: center;
+}
+
+/* Page tabs: compact centered pill, scrolls sideways when it cannot fit */
+.page-template > .tab-nav {
+  align-self: center;
+  justify-content: safe center;
+  width: fit-content;
+  max-width: 100%;
+  padding: 3px;
+}
+
+.page-template > .tab-nav .tab-nav-item {
+  min-height: 32px;
+  padding: 6px 13px;
+}
+
+.page-back-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 0;
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
+
+.page-back-button:hover {
+  color: var(--text-primary);
+}
+
+/* ── Fill variant — viewport-height pages whose panes scroll themselves ── */
+.page-template--fill {
+  --page-gap: var(--space-sm);
+
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+}
+
+.page-template--fill > .page-template-body {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.page-template--fill > .page-template-footer {
+  display: block;
+}
+
+@media (max-width: 720px) {
+  .page-template > .filter-bar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .page-template > .filter-bar > .filter-bar-search {
+    flex: 0 0 auto;
+    max-width: none;
+  }
+
+  .page-template > .filter-bar > .filter-bar-actions {
+    flex-wrap: wrap;
+    margin-left: 0;
+  }
+}

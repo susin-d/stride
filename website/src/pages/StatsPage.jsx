@@ -9,7 +9,7 @@ import {
   Rocket,
   Trophy,
 } from 'lucide-react'
-import { MetricCard } from '../components/ui'
+import { MetricCard, PageTemplate } from '../components/ui'
 
 
 function stat(value) {
@@ -69,15 +69,18 @@ export function StatsPage({
   const githubLanguages = github.languages ?? []
 
   return (
-    <section className="stats-page">
-      <div className="stats-metric-grid">
-        <MetricCard icon={Trophy} label="Codeforces rating" value={stat(codeforces.rating)} detail={`${stat(codeforces.rank)} · Max ${stat(codeforces.maxRating)}`} />
-        <MetricCard icon={Code2} label="CodeChef rating" value={stat(codechef.rating)} detail={`${stat(codechef.stars)} star · Max ${stat(codechef.maxRating)}`} />
-        <MetricCard icon={CircleCheckBig} label="LeetCode solved" value={stat(leetcode.solved)} detail={`Contest rating ${stat(leetcode.contestRating)}`} />
-        <MetricCard icon={FolderKanban} label="Project progress" value={`${averageProgress}%`} detail={`${activeProjects} active · ${completedProjects} completed`} />
-        <MetricCard icon={Rocket} label="Hackathons" value={hackathons.length} detail={`${onlineHackathons} online · ${hackathons.length - onlineHackathons} onsite/hybrid`} />
-      </div>
-
+    <PageTemplate
+      nested
+      metrics={
+        <div className="stats-metric-grid">
+          <MetricCard icon={Trophy} label="Codeforces rating" value={stat(codeforces.rating)} detail={`${stat(codeforces.rank)} · Max ${stat(codeforces.maxRating)}`} />
+          <MetricCard icon={Code2} label="CodeChef rating" value={stat(codechef.rating)} detail={`${stat(codechef.stars)} star · Max ${stat(codechef.maxRating)}`} />
+          <MetricCard icon={CircleCheckBig} label="LeetCode solved" value={stat(leetcode.solved)} detail={`Contest rating ${stat(leetcode.contestRating)}`} />
+          <MetricCard icon={FolderKanban} label="Project progress" value={`${averageProgress}%`} detail={`${activeProjects} active · ${completedProjects} completed`} />
+          <MetricCard icon={Rocket} label="Hackathons" value={hackathons.length} detail={`${onlineHackathons} online · ${hackathons.length - onlineHackathons} onsite/hybrid`} />
+        </div>
+      }
+    >
       <div className="stats-detail-grid">
         <article className="stats-detail-card stats-github-card">
           <header>
@@ -229,6 +232,6 @@ export function StatsPage({
           </div>
         </article>
       </div>
-    </section>
+    </PageTemplate>
   )
 }

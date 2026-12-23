@@ -1,7 +1,7 @@
 import "../styles/pages/coding.css"
 import { useMemo, useState } from 'react'
 import { CalendarDays, ChevronDown, Clock3, Filter, Search, SlidersHorizontal, Trophy } from 'lucide-react'
-import { CustomDropdown, EmptyState, FilterBar, MetricCard, MetricGrid, SearchBar } from '../components/ui'
+import { CustomDropdown, EmptyState, FilterBar, MetricCard, MetricGrid, SearchBar, PageTemplate } from '../components/ui'
 import { usePersistentState } from '../hooks/usePersistentState'
 import { CONTESTS_PLATFORM_KEY, CONTESTS_SORT_KEY, CONTESTS_TIMEFRAME_KEY } from '../lib/storageKeys'
 
@@ -33,63 +33,67 @@ export function CompetitiveCodingPage({ contestSites }) {
   }
 
   return (
-    <section className="competitive-coding-page">
-      <MetricGrid className="workspace-insight-grid" ariaLabel="Competitive coding overview">
-        <MetricCard className="compact" label="Platforms" value={contestSites.length} detail="connected sources" />
-        <MetricCard className="compact" label="Upcoming" value={allContests.length} detail="contests to explore" />
-        <MetricCard
-          className="compact"
-          label="Next move"
-          value={contestSites.some((site) => (site.contests || []).length > 0) ? 'Pick one' : 'Connect'}
-          detail={contestSites.some((site) => (site.contests || []).length > 0) ? 'and reserve your slot' : 'a contest source in Settings'}
+    <PageTemplate
+      nested
+      toolbar={
+        <FilterBar
+          search={
+            <SearchBar
+              value={query}
+              onChange={setQuery}
+              placeholder="Search contests or platforms"
+              ariaLabel="Search contests or platforms"
+            />
+          }
+          filters={
+            <>
+              <Filter size={14} className="text-muted" aria-hidden="true" />
+              <CustomDropdown
+                value={platform}
+                onChange={setPlatform}
+                ariaLabel="Platform"
+                options={[{ value: 'all', label: 'All platforms' }, ...contestSites.map((site) => ({ value: site.id, label: site.name }))]}
+              />
+              <CustomDropdown
+                value={timeframe}
+                onChange={setTimeframe}
+                ariaLabel="Timeframe"
+                options={[
+                  { value: 'all', label: 'Any time' },
+                  { value: 'today', label: 'Next 24 hours' },
+                  { value: 'week', label: 'Next 7 days' },
+                  { value: 'month', label: 'Next 30 days' },
+                ]}
+              />
+              <SlidersHorizontal size={14} className="text-muted" aria-hidden="true" />
+              <CustomDropdown
+                value={sortOrder}
+                onChange={setSortOrder}
+                ariaLabel="Sort contests"
+                options={[
+                  { value: 'soonest', label: 'Soonest first' },
+                  { value: 'latest', label: 'Latest first' },
+                ]}
+              />
+            </>
+          }
+          isFiltered={Boolean(hasFilters)}
+          onReset={resetFilters}
         />
-      </MetricGrid>
-
-      <FilterBar
-        className="contest-controls"
-        search={
-          <SearchBar
-            value={query}
-            onChange={setQuery}
-            placeholder="Search contests or platforms"
-            ariaLabel="Search contests or platforms"
+      }
+      metrics={
+        <MetricGrid className="workspace-insight-grid" ariaLabel="Competitive coding overview">
+          <MetricCard className="compact" label="Platforms" value={contestSites.length} detail="connected sources" />
+          <MetricCard className="compact" label="Upcoming" value={allContests.length} detail="contests to explore" />
+          <MetricCard
+            className="compact"
+            label="Next move"
+            value={contestSites.some((site) => (site.contests || []).length > 0) ? 'Pick one' : 'Connect'}
+            detail={contestSites.some((site) => (site.contests || []).length > 0) ? 'and reserve your slot' : 'a contest source in Settings'}
           />
-        }
-        filters={
-          <>
-            <Filter size={14} className="text-muted" aria-hidden="true" />
-            <CustomDropdown
-              value={platform}
-              onChange={setPlatform}
-              ariaLabel="Platform"
-              options={[{ value: 'all', label: 'All platforms' }, ...contestSites.map((site) => ({ value: site.id, label: site.name }))]}
-            />
-            <CustomDropdown
-              value={timeframe}
-              onChange={setTimeframe}
-              ariaLabel="Timeframe"
-              options={[
-                { value: 'all', label: 'Any time' },
-                { value: 'today', label: 'Next 24 hours' },
-                { value: 'week', label: 'Next 7 days' },
-                { value: 'month', label: 'Next 30 days' },
-              ]}
-            />
-            <SlidersHorizontal size={14} className="text-muted" aria-hidden="true" />
-            <CustomDropdown
-              value={sortOrder}
-              onChange={setSortOrder}
-              ariaLabel="Sort contests"
-              options={[
-                { value: 'soonest', label: 'Soonest first' },
-                { value: 'latest', label: 'Latest first' },
-              ]}
-            />
-          </>
-        }
-        isFiltered={Boolean(hasFilters)}
-        onReset={resetFilters}
-      />
+        </MetricGrid>
+      }
+    >
       <div className="contest-results-meta"><span><strong>{filteredContests.length}</strong> {filteredContests.length === 1 ? 'contest' : 'contests'} shown</span>{hasFilters && <span>Filters are active</span>}</div>
       <div className="contest-site-list">
         {contestSites.length === 0 ? (
@@ -210,6 +214,6 @@ export function CompetitiveCodingPage({ contestSites }) {
         })
         )}
       </div>
-    </section>
+    </PageTemplate>
   )
 }

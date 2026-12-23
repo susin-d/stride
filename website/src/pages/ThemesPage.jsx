@@ -19,7 +19,7 @@ import {
   Layers,
   Zap,
 } from 'lucide-react'
-import { PageHeader, SectionHeading } from '../components/ui'
+import { SectionHeading, PageTemplate } from '../components/ui'
 import { StrideLogo } from '../components/StrideLogo'
 import {
   useThemeCustomizer,
@@ -71,48 +71,47 @@ export function ThemesPage() {
   }
 
   return (
-    <section className="themes-page">
-      <PageHeader
-        actions={
-          <>
-            <button
-              type="button"
-              className="secondary-button"
-              onClick={resetToDefault}
-              title="Reset appearance settings to system defaults"
-            >
-              <RotateCcw size={15} />
-              Reset Defaults
-            </button>
-            <button
-              type="button"
-              className="secondary-button"
-              onClick={exportAppearance}
-              title="Export UI/UX configuration JSON"
-            >
-              <Download size={15} />
-              Export JSON
-            </button>
-            <button
-              type="button"
-              className="secondary-button"
-              onClick={triggerImport}
-              title="Import UI/UX configuration JSON"
-            >
-              <Upload size={15} />
-              Import JSON
-            </button>
-            <input
-              type="file"
-              ref={fileInputRef}
-              onChange={handleFileUpload}
-              accept=".json"
-              className="visually-hidden"
-            />
-          </>
-        }
-      />
-
+    <PageTemplate
+      nested
+      actions={
+        <>
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={resetToDefault}
+            title="Reset appearance settings to system defaults"
+          >
+            <RotateCcw size={15} />
+            Reset Defaults
+          </button>
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={exportAppearance}
+            title="Export UI/UX configuration JSON"
+          >
+            <Download size={15} />
+            Export JSON
+          </button>
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={triggerImport}
+            title="Import UI/UX configuration JSON"
+          >
+            <Upload size={15} />
+            Import JSON
+          </button>
+          <input
+            type="file"
+            ref={fileInputRef}
+            onChange={handleFileUpload}
+            accept=".json"
+            className="visually-hidden"
+          />
+        </>
+      }
+    >
       {/* 1. Appearance mode */}
       <div className="themes-section">
         <SectionHeading
@@ -153,7 +152,6 @@ export function ThemesPage() {
           })}
         </div>
       </div>
-
       {/* 2. Interface Geometry & UX Controls */}
       <div className="themes-section">
         <SectionHeading
@@ -277,7 +275,6 @@ export function ThemesPage() {
           </div>
         </div>
       </div>
-
       {/* 3. Live Preview */}
       <div className="themes-section">
         <SectionHeading
@@ -343,6 +340,6 @@ export function ThemesPage() {
           </div>
         </div>
       </div>
-    </section>
+    </PageTemplate>
   )
 }

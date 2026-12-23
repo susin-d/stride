@@ -11,6 +11,7 @@ import {
   MetricCard,
   MetricGrid,
   SearchBar,
+  PageTemplate,
 } from '../components/ui'
 import {
   HACKATHONS_MODE_KEY,
@@ -173,88 +174,132 @@ export function HackathonsPage({
   }
 
   return (
-    <section className="hackathons-page">
-      <FilterBar
-        className="hackathon-toolbar"
-        search={
-          <SearchBar
-            value={searchQuery}
-            onChange={setSearchQuery}
-            placeholder="Search by name, organizer, or skill"
-            ariaLabel="Search hackathons"
+    <PageTemplate
+      title="Hackathons"
+      className="hackathons-page"
+      toolbar={
+        <FilterBar
+          search={
+            <SearchBar
+              value={searchQuery}
+              onChange={setSearchQuery}
+              placeholder="Search by name, organizer, or skill"
+              ariaLabel="Search hackathons"
+            />
+          }
+          filters={
+            <>
+              <Filter size={15} className="text-muted" aria-hidden="true" />
+              <CustomDropdown
+                value={modeFilter}
+                onChange={setModeFilter}
+                ariaLabel="Filter by format"
+                options={[
+                  { value: 'All formats', label: 'All formats' },
+                  { value: 'Online', label: 'Online' },
+                  { value: 'In person', label: 'In person' },
+                  { value: 'Hybrid', label: 'Hybrid' },
+                ]}
+              />
+              <CustomDropdown
+                value={sourceFilter}
+                onChange={setSourceFilter}
+                ariaLabel="Filter by source"
+                options={[
+                  { value: 'All sources', label: 'All sources' },
+                  ...sourceOptions.map((source) => ({
+                    value: source,
+                    label: source === 'manual' ? 'Manual' : source.toUpperCase(),
+                  })),
+                ]}
+              />
+              <CustomDropdown
+                value={sortOrder}
+                onChange={setSortOrder}
+                ariaLabel="Sort hackathons"
+                options={[
+                  { value: 'Soonest', label: 'Soonest' },
+                  { value: 'Latest', label: 'Latest' },
+                ]}
+              />
+              <CustomDropdown
+                value={cardLayout}
+                onChange={setCardLayout}
+                ariaLabel="Customize card layout"
+                options={[
+                  { value: 'compact', label: 'Compact' },
+                  { value: 'balanced', label: 'Balanced' },
+                  { value: 'spacious', label: 'Spacious' },
+                ]}
+              />
+            </>
+          }
+          actions={
+            <button className="primary-button" type="button" onClick={() => setFormOpen(true)}>
+              <Plus size={16} /> Add hackathon
+            </button>
+          }
+          isFiltered={Boolean(
+            searchQuery ||
+              modeFilter !== 'All formats' ||
+              sourceFilter !== 'All sources' ||
+              sortOrder !== 'Soonest',
+          )}
+          onReset={clearFilters}
+        />
+      }
+      metrics={
+        <MetricGrid className="workspace-insight-grid" ariaLabel="Hackathon overview">
+          <MetricCard className="compact" label="Opportunities" value={hackathons.length} detail="in your pipeline" />
+          <MetricCard className="compact" label="Online" value={hackathons.filter((item) => item.mode === 'Online').length} detail="join from anywhere" />
+          <MetricCard className="compact" label="Next step" value={hackathons.length ? 'Choose' : 'Add one'} detail={hackathons.length ? 'a challenge to pursue' : 'your first challenge'} />
+        </MetricGrid>
+      }
+      footer={canLoadMore && (
+        <button className="secondary-button" type="button" onClick={onLoadMore} disabled={loadingMore}>
+          {loadingMore ? 'Loading…' : 'Load more hackathons'}
+        </button>
+      )}
+      overlays={
+        <>
+          <HackathonFormModal
+            isOpen={formOpen}
+            title="Add hackathon"
+            submitLabel="Add hackathon"
+            showPlusIcon
+            form={form}
+            onChange={(field, value) => setForm((current) => ({ ...current, [field]: value }))}
+            onSubmit={submitHackathon}
+            onClose={() => setFormOpen(false)}
+            saving={saving}
+            error={error}
+            onDismissError={() => setError('')}
           />
-        }
-        filters={
-          <>
-            <Filter size={15} className="text-muted" aria-hidden="true" />
-            <CustomDropdown
-              value={modeFilter}
-              onChange={setModeFilter}
-              ariaLabel="Filter by format"
-              options={[
-                { value: 'All formats', label: 'All formats' },
-                { value: 'Online', label: 'Online' },
-                { value: 'In person', label: 'In person' },
-                { value: 'Hybrid', label: 'Hybrid' },
-              ]}
-            />
-            <CustomDropdown
-              value={sourceFilter}
-              onChange={setSourceFilter}
-              ariaLabel="Filter by source"
-              options={[
-                { value: 'All sources', label: 'All sources' },
-                ...sourceOptions.map((source) => ({
-                  value: source,
-                  label: source === 'manual' ? 'Manual' : source.toUpperCase(),
-                })),
-              ]}
-            />
-            <CustomDropdown
-              value={sortOrder}
-              onChange={setSortOrder}
-              ariaLabel="Sort hackathons"
-              options={[
-                { value: 'Soonest', label: 'Soonest' },
-                { value: 'Latest', label: 'Latest' },
-              ]}
-            />
-            <CustomDropdown
-              value={cardLayout}
-              onChange={setCardLayout}
-              ariaLabel="Customize card layout"
-              options={[
-                { value: 'compact', label: 'Compact' },
-                { value: 'balanced', label: 'Balanced' },
-                { value: 'spacious', label: 'Spacious' },
-              ]}
-            />
-          </>
-        }
-        actions={
-          <button className="primary-button" type="button" onClick={() => setFormOpen(true)}>
-            <Plus size={16} /> Add hackathon
-          </button>
-        }
-        isFiltered={Boolean(
-          searchQuery ||
-            modeFilter !== 'All formats' ||
-            sourceFilter !== 'All sources' ||
-            sortOrder !== 'Soonest',
-        )}
-        onReset={clearFilters}
-      />
-
-      <MetricGrid className="workspace-insight-grid" ariaLabel="Hackathon overview">
-        <MetricCard className="compact" label="Opportunities" value={hackathons.length} detail="in your pipeline" />
-        <MetricCard className="compact" label="Online" value={hackathons.filter((item) => item.mode === 'Online').length} detail="join from anywhere" />
-        <MetricCard className="compact" label="Next step" value={hackathons.length ? 'Choose' : 'Add one'} detail={hackathons.length ? 'a challenge to pursue' : 'your first challenge'} />
-      </MetricGrid>
+          <HackathonFormModal
+            isOpen={Boolean(editingHackathon)}
+            title="Edit hackathon"
+            submitLabel="Save changes"
+            form={editForm}
+            onChange={(field, value) => setEditForm((current) => ({ ...current, [field]: value }))}
+            onSubmit={saveHackathonEdit}
+            onClose={() => setEditingHackathon(null)}
+            saving={editSaving}
+            error={editError}
+            onDismissError={() => setEditError('')}
+          />
+          <ConfirmDialog
+            isOpen={Boolean(deleteId)}
+            message="Are you sure you want to delete this manual hackathon entry?"
+            onCancel={() => setDeleteId(null)}
+            onConfirm={confirmDeleteHackathon}
+          />
+        </>
+      }
+    >
       <div className="hackathon-results-meta">
         <span>{filteredHackathons.length} of {hackathons.length} opportunities</span>
         <span>{filteredHackathons.length ? 'Open one to see the details' : 'Try a different filter'}</span>
       </div>
-
       <div className={`hackathon-list hackathon-layout-${cardLayout}`}>
         {filteredHackathons.map((hackathon) => (
           <HackathonCard
@@ -278,46 +323,6 @@ export function HackathonsPage({
           />
         )}
       </div>
-
-      {canLoadMore && (
-        <button className="secondary-button" type="button" onClick={onLoadMore} disabled={loadingMore}>
-          {loadingMore ? 'Loading…' : 'Load more hackathons'}
-        </button>
-      )}
-
-      <HackathonFormModal
-        isOpen={formOpen}
-        title="Add hackathon"
-        submitLabel="Add hackathon"
-        showPlusIcon
-        form={form}
-        onChange={(field, value) => setForm((current) => ({ ...current, [field]: value }))}
-        onSubmit={submitHackathon}
-        onClose={() => setFormOpen(false)}
-        saving={saving}
-        error={error}
-        onDismissError={() => setError('')}
-      />
-
-      <HackathonFormModal
-        isOpen={Boolean(editingHackathon)}
-        title="Edit hackathon"
-        submitLabel="Save changes"
-        form={editForm}
-        onChange={(field, value) => setEditForm((current) => ({ ...current, [field]: value }))}
-        onSubmit={saveHackathonEdit}
-        onClose={() => setEditingHackathon(null)}
-        saving={editSaving}
-        error={editError}
-        onDismissError={() => setEditError('')}
-      />
-
-      <ConfirmDialog
-        isOpen={Boolean(deleteId)}
-        message="Are you sure you want to delete this manual hackathon entry?"
-        onCancel={() => setDeleteId(null)}
-        onConfirm={confirmDeleteHackathon}
-      />
-    </section>
+    </PageTemplate>
   )
 }

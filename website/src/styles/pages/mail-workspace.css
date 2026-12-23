@@ -7,8 +7,16 @@
 .mail-workspace-grid {
   display: grid;
   grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  flex: 1 1 auto;
   gap: var(--space-sm);
-  margin-top: var(--space-sm);
+  min-height: 0;
+}
+
+.mail-list-pane,
+.mail-reader-pane {
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .mail-list-pane {
@@ -135,6 +143,8 @@
 
 @media (max-width: 900px) {
   .mail-workspace-grid {
+    flex: 0 0 auto;
+    grid-template-rows: auto;
     grid-template-columns: 1fr;
   }
 }
@@ -163,7 +173,6 @@
   align-items: center;
   gap: 8px;
   padding: 6px 10px;
-  margin-top: 12px;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   background: var(--bg-card);

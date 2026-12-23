@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { TabNav } from '../../components/ui'
+import { TabNav, PageTemplate } from '../../components/ui'
 import { EveInlineAvatar } from '../../components/eve/avatar/EveInlineAvatar'
 import { EveCallSection } from './EveCallSection'
 import { EveChatSection } from './EveChatSection'
@@ -63,9 +63,13 @@ export function EveActiveView({
   }
 
   return (
-    <div className="eve-page-container">
-      <TabNav tabs={EVE_TABS} activeTab={activeTab} onChange={onTabChange} ariaLabel="Eve sections" />
-      {activeTab === 'chat' && avatarPrefs?.inlineEnabled !== false && avatarPrefs?.enabled !== false && (
+    <PageTemplate
+      title="AI"
+      variant="fill"
+      tabs={
+        <TabNav tabs={EVE_TABS} activeTab={activeTab} onChange={onTabChange} ariaLabel="Eve sections" />
+      }
+      header={activeTab === 'chat' && avatarPrefs?.inlineEnabled !== false && avatarPrefs?.enabled !== false && (
         <div className="eve-inline-avatar-wrap" data-eve-target="eve-inline-avatar">
           <EveInlineAvatar
             size="md"
@@ -82,6 +86,7 @@ export function EveActiveView({
           />
         </div>
       )}
+    >
       <div ref={viewContainerRef} className="eve-active-view-container full-width">
         {activeTab === 'chat' && (
           <EveChatSection
@@ -145,6 +150,6 @@ export function EveActiveView({
           <EveSchedulesSection onScheduleTriggered={refreshSidebar} />
         )}
       </div>
-    </div>
+    </PageTemplate>
   )
 }

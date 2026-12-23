@@ -1,14 +1,6 @@
 /* Chats Shell + Sidebar — split from chats.css (Wave E) */
 /* Chats Page Styles - Monochrome Design System */
 
-.chats-page {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 480px;
-  gap: var(--space-4, 16px);
-}
-
 .account-badge-pill {
   display: inline-flex;
   align-items: center;

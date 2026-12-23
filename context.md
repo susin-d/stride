@@ -1,7 +1,7 @@
 # Stride Context & Project Map
 
 Living snapshot + file index for AI agents. Permanent rules live in `AGENTS.md`; build/deploy/security live in `docs/OPERATIONS.md`.
-Last updated: 2026-12-23 — Consolidated 21 sidebar items into 9 tabbed hubs (Scheduler, Inbox, Opportunities, Settings) while preserving all legacy URLs.
+Last updated: 2026-12-23 — Every `/app` page now renders through the shared `PageTemplate` (slots: tabs, header, notices, toolbar, metrics, body, footer, overlays).
 
 ---
 
@@ -37,7 +37,7 @@ stride/
 ### Key Directories
 | Path | Contents |
 |---|---|
-| `components/ui/` | Shared primitives (`Modal`, `MailModal`, `ConfirmDialog`, `PageHeader`, `EmptyState`, `FormField`, `CustomDropdown`, `CalendarPicker`, `TabNav`, `SectionHeading`, `SettingsCard`, `MetricCard`, `SearchBar`, `Pagination`, `FilterBar`, `Alert`, `LoadingState`, `Avatar`, `Badge`, `Markdown`, `EveUiBanner`) |
+| `components/ui/` | Shared primitives (`PageTemplate` = layout of every `/app` page, `variant="flow"` scrolls the page, `variant="fill"` is viewport-height with scrolling panes, `nested` for pages embedded in another; `Modal`, `MailModal`, `ConfirmDialog`, `PageHeader`, `EmptyState`, `FormField`, `CustomDropdown`, `CalendarPicker`, `TabNav`, `SectionHeading`, `SettingsCard`, `MetricCard`, `SearchBar`, `Pagination`, `FilterBar`, `Alert`, `LoadingState`, `Avatar`, `Badge`, `Markdown`, `EveUiBanner`) |
 | `components/eve/avatar/` | Dual VRM + Live2D avatar (`EveAvatar`, `EveGlobalCompanion`, `EveInlineAvatar`, `VrmModel`, `Live2DModel`, `EveAvatarProvider`, lip-sync/eye-tracking hooks) |
 | `components/calls/` | `CallScreen`, `IncomingCallOverlay` |
 | `components/whatsapp/` | `WhatsAppChatList`, `conversation/` package (`normalizeChatId` in `utils.js`), `WhatsAppQrModal`, `WhatsAppInfoDrawer` |

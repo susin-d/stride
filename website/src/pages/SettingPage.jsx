@@ -7,7 +7,7 @@ import "../styles/pages/settings-account-profile.css"
 import "../styles/pages/settings-whatsapp.css"
 import "../styles/pages/settings-whatsapp-eve.css"
 import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react'
-import { LoadingState, TabNav } from '../components/ui'
+import { LoadingState, TabNav, PageTemplate } from '../components/ui'
 import { formatMessage } from '../lib/messages'
 import { settingsMessages as messages } from './settings/settingsMessages'
 import { isTauri } from '../lib/desktopUpdater'
@@ -120,19 +120,23 @@ export function SettingPage({
   }
 
   return (
-    <section className="setting-page">
-      <TabNav
-        tabs={SETTINGS_CATEGORIES}
-        activeTab={category.id}
-        onChange={selectCategory}
-        className="sticky-nav"
-        ariaLabel={formatMessage(messages.navigation)}
-      />
+    <PageTemplate
+      title="Settings"
+      tabs={
+        <TabNav
+          tabs={SETTINGS_CATEGORIES}
+          activeTab={category.id}
+          onChange={selectCategory}
+          className="sticky-nav"
+          ariaLabel={formatMessage(messages.navigation)}
+        />
+      }
+    >
       {SETTINGS_CATEGORIES.map(({ id, panelId }) => (
         <div key={id} id={panelId} role="tabpanel" aria-labelledby={id} hidden={id !== category.id}>
           {panels[id]}
         </div>
       ))}
-    </section>
+    </PageTemplate>
   )
 }

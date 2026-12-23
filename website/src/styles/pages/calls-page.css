@@ -1,11 +1,5 @@
 /* Calls Page + Session — Loopsii Tactile Editorial */
 
-.calls-page {
-  display: flex;
-  flex-direction: column;
-  gap: var(--layout-section-gap, 22px);
-}
-
 .calls-session-panel {
   background: var(--bg-card);
   border: 1px solid var(--border-color);

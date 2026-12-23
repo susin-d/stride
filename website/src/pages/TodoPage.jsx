@@ -2,7 +2,7 @@ import "../styles/pages/todo.css"
 import { useEffect, useMemo, useState } from 'react'
 import { CalendarDays, Check, Clock3, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import { createTodo, deleteTodo, restoreTodo, updateTodo } from '../lib/todosApi'
-import { Alert, ConfirmDialog, UndoAction, CustomDropdown, EmptyState, FilterBar, FilterPills, Modal, SearchBar } from '../components/ui'
+import { Alert, ConfirmDialog, UndoAction, CustomDropdown, EmptyState, FilterBar, FilterPills, Modal, SearchBar, PageTemplate } from '../components/ui'
 import { usePersistentState } from '../hooks/usePersistentState'
 import { TODO_FILTER_KEY } from '../lib/storageKeys'
 
@@ -131,55 +131,59 @@ export function TodoPage({ tasks, setTasks, createIntent }) {
   }
 
   return (
-    <section className="todo-page">
-      {removed && <UndoAction key={removed.id} title={`Removed “${removed.title}”`} onUndo={undoRemoval} onDismiss={() => setRemoved(null)} />}
-      <FilterBar
-        className="todo-toolbar"
-        search={
-          <SearchBar
-            value={searchQuery}
-            onChange={setSearchQuery}
-            placeholder="Search tasks by title..."
-            ariaLabel="Search tasks"
-          />
-        }
-        filters={
-          <FilterPills
-            className="todo-filters"
-            ariaLabel="Filter tasks"
-            items={[
-              { id: 'all', label: 'All', count: tasks.length },
-              { id: 'active', label: 'Active', count: tasks.filter((t) => !t.completed).length },
-              { id: 'completed', label: 'Completed', count: tasks.filter((t) => t.completed).length },
-            ]}
-            activeId={filter}
-            onChange={setFilter}
-          />
-        }
-        actions={
-          <button
-            className="primary-button todo-add-trigger"
-            type="button"
-            onClick={() => setTaskFormOpen(true)}
-          >
-            <Plus size={15} />
-            Add task
-          </button>
-        }
-        isFiltered={Boolean(searchQuery || filter !== 'all')}
-        onReset={() => {
-          setSearchQuery('')
-          setFilter('all')
-        }}
-      />
-
-      {taskError && (
-        <Alert variant="error" onDismiss={() => setTaskError('')}>
-          {taskError}
-        </Alert>
-      )}
-
-      {tasks.length > 0 && (
+    <PageTemplate
+      title="Tasks"
+      notices={
+        <>
+          {removed && <UndoAction key={removed.id} title={`Removed “${removed.title}”`} onUndo={undoRemoval} onDismiss={() => setRemoved(null)} />}
+          {taskError && (
+            <Alert variant="error" onDismiss={() => setTaskError('')}>
+              {taskError}
+            </Alert>
+          )}
+        </>
+      }
+      toolbar={
+        <FilterBar
+          search={
+            <SearchBar
+              value={searchQuery}
+              onChange={setSearchQuery}
+              placeholder="Search tasks by title..."
+              ariaLabel="Search tasks"
+            />
+          }
+          filters={
+            <FilterPills
+              className="todo-filters"
+              ariaLabel="Filter tasks"
+              items={[
+                { id: 'all', label: 'All', count: tasks.length },
+                { id: 'active', label: 'Active', count: tasks.filter((t) => !t.completed).length },
+                { id: 'completed', label: 'Completed', count: tasks.filter((t) => t.completed).length },
+              ]}
+              activeId={filter}
+              onChange={setFilter}
+            />
+          }
+          actions={
+            <button
+              className="primary-button todo-add-trigger"
+              type="button"
+              onClick={() => setTaskFormOpen(true)}
+            >
+              <Plus size={15} />
+              Add task
+            </button>
+          }
+          isFiltered={Boolean(searchQuery || filter !== 'all')}
+          onReset={() => {
+            setSearchQuery('')
+            setFilter('all')
+          }}
+        />
+      }
+      metrics={tasks.length > 0 && (
         <div className="todo-progress" role="status">
           <div className="todo-progress-track">
             <i style={{ '--progress': `${donePercent}%` }} />
@@ -190,7 +194,138 @@ export function TodoPage({ tasks, setTasks, createIntent }) {
           </span>
         </div>
       )}
-
+      overlays={
+        <>
+          <Modal
+            isOpen={taskFormOpen}
+            onClose={() => setTaskFormOpen(false)}
+            className="todo-modal"
+            subtitle="New task"
+            title="What needs to be done?"
+          >
+            <form className="todo-modal-form" onSubmit={addTask} aria-busy={taskSaving}>
+              <label htmlFor="task-title">Task name</label>
+              <input
+                id="task-title"
+                value={newTask}
+                onChange={(event) => setNewTask(event.target.value)}
+                placeholder="Enter a task"
+                data-modal-initial-focus
+                disabled={taskSaving}
+              />
+              <label htmlFor="task-date">Due date (optional)</label>
+              <input
+                id="task-date"
+                type="date"
+                value={dueDate}
+                onChange={(event) => setDueDate(event.target.value)}
+                disabled={taskSaving}
+              />
+              <label>Priority &amp; Duration</label>
+              <div className="todo-modal-actions">
+                <CustomDropdown
+                  value={priority}
+                  onChange={setPriority}
+                  ariaLabel="Priority"
+                  options={[
+                    { value: 'urgent', label: 'Urgent' },
+                    { value: 'high', label: 'High' },
+                    { value: 'medium', label: 'Medium' },
+                    { value: 'low', label: 'Low' },
+                  ]}
+                />
+                <CustomDropdown
+                  value={durationMinutes}
+                  onChange={setDurationMinutes}
+                  ariaLabel="Duration"
+                  options={[
+                    { value: '15', label: '15 min' },
+                    { value: '30', label: '30 min' },
+                    { value: '45', label: '45 min' },
+                    { value: '60', label: '1 hour' },
+                    { value: '90', label: '1.5 hours' },
+                    { value: '120', label: '2 hours' },
+                  ]}
+                />
+              </div>
+              {taskError && (
+                <Alert variant="error" onDismiss={() => setTaskError('')}>
+                  {taskError}
+                </Alert>
+              )}
+              <div className="todo-modal-actions">
+                <button
+                  className="secondary-button"
+                  type="button"
+                  onClick={() => setTaskFormOpen(false)}
+                  disabled={taskSaving}
+                >
+                  Cancel
+                </button>
+                <button className="primary-button" type="submit" disabled={taskSaving}>
+                  <Plus size={17} />
+                  {taskSaving ? 'Saving…' : 'Add task'}
+                </button>
+              </div>
+            </form>
+          </Modal>
+          <Modal
+            isOpen={Boolean(editingTask)}
+            onClose={() => setEditingTask(null)}
+            className="todo-modal"
+            subtitle="Edit task"
+            title="Update details"
+          >
+            <form className="todo-modal-form" onSubmit={saveTaskEdit}>
+              <label htmlFor="edit-task-title-input">Task name</label>
+              <input
+                id="edit-task-title-input"
+                value={editTitle}
+                onChange={(event) => setEditTitle(event.target.value)}
+                placeholder="Enter task name"
+                data-modal-initial-focus
+                disabled={editSaving}
+                required
+              />
+              <label htmlFor="edit-task-date-input">Due date (optional)</label>
+              <input
+                id="edit-task-date-input"
+                type="date"
+                value={editDueDate}
+                onChange={(event) => setEditDueDate(event.target.value)}
+                disabled={editSaving}
+              />
+              {editError && (
+                <Alert variant="error" onDismiss={() => setEditError('')}>
+                  {editError}
+                </Alert>
+              )}
+              <div className="todo-modal-actions">
+                <button
+                  className="secondary-button"
+                  type="button"
+                  onClick={() => setEditingTask(null)}
+                  disabled={editSaving}
+                >
+                  Cancel
+                </button>
+                <button className="primary-button" type="submit" disabled={editSaving}>
+                  {editSaving ? 'Saving…' : 'Save changes'}
+                </button>
+              </div>
+            </form>
+          </Modal>
+          <ConfirmDialog
+            isOpen={Boolean(deleteRequested)}
+            title="Delete task?"
+            message={deleteRequested ? `“${deleteRequested.title}” will be removed from the task list. You can undo this after removal.` : ''}
+            confirmLabel="Delete task"
+            onCancel={() => setDeleteRequested(null)}
+            onConfirm={removeTask}
+          />
+        </>
+      }
+    >
       {visibleTasks.length ? (
         <div className="todo-list">
           {visibleTasks.map((task) => (
@@ -274,135 +409,6 @@ export function TodoPage({ tasks, setTasks, createIntent }) {
           }
         />
       )}
-
-      <Modal
-        isOpen={taskFormOpen}
-        onClose={() => setTaskFormOpen(false)}
-        className="todo-modal"
-        subtitle="New task"
-        title="What needs to be done?"
-      >
-        <form className="todo-modal-form" onSubmit={addTask} aria-busy={taskSaving}>
-          <label htmlFor="task-title">Task name</label>
-          <input
-            id="task-title"
-            value={newTask}
-            onChange={(event) => setNewTask(event.target.value)}
-            placeholder="Enter a task"
-            data-modal-initial-focus
-            disabled={taskSaving}
-          />
-          <label htmlFor="task-date">Due date (optional)</label>
-          <input
-            id="task-date"
-            type="date"
-            value={dueDate}
-            onChange={(event) => setDueDate(event.target.value)}
-            disabled={taskSaving}
-          />
-          <label>Priority &amp; Duration</label>
-          <div className="todo-modal-actions">
-            <CustomDropdown
-              value={priority}
-              onChange={setPriority}
-              ariaLabel="Priority"
-              options={[
-                { value: 'urgent', label: 'Urgent' },
-                { value: 'high', label: 'High' },
-                { value: 'medium', label: 'Medium' },
-                { value: 'low', label: 'Low' },
-              ]}
-            />
-            <CustomDropdown
-              value={durationMinutes}
-              onChange={setDurationMinutes}
-              ariaLabel="Duration"
-              options={[
-                { value: '15', label: '15 min' },
-                { value: '30', label: '30 min' },
-                { value: '45', label: '45 min' },
-                { value: '60', label: '1 hour' },
-                { value: '90', label: '1.5 hours' },
-                { value: '120', label: '2 hours' },
-              ]}
-            />
-          </div>
-          {taskError && (
-            <Alert variant="error" onDismiss={() => setTaskError('')}>
-              {taskError}
-            </Alert>
-          )}
-          <div className="todo-modal-actions">
-            <button
-              className="secondary-button"
-              type="button"
-              onClick={() => setTaskFormOpen(false)}
-              disabled={taskSaving}
-            >
-              Cancel
-            </button>
-            <button className="primary-button" type="submit" disabled={taskSaving}>
-              <Plus size={17} />
-              {taskSaving ? 'Saving…' : 'Add task'}
-            </button>
-          </div>
-        </form>
-      </Modal>
-
-      <Modal
-        isOpen={Boolean(editingTask)}
-        onClose={() => setEditingTask(null)}
-        className="todo-modal"
-        subtitle="Edit task"
-        title="Update details"
-      >
-        <form className="todo-modal-form" onSubmit={saveTaskEdit}>
-          <label htmlFor="edit-task-title-input">Task name</label>
-          <input
-            id="edit-task-title-input"
-            value={editTitle}
-            onChange={(event) => setEditTitle(event.target.value)}
-            placeholder="Enter task name"
-            data-modal-initial-focus
-            disabled={editSaving}
-            required
-          />
-          <label htmlFor="edit-task-date-input">Due date (optional)</label>
-          <input
-            id="edit-task-date-input"
-            type="date"
-            value={editDueDate}
-            onChange={(event) => setEditDueDate(event.target.value)}
-            disabled={editSaving}
-          />
-          {editError && (
-            <Alert variant="error" onDismiss={() => setEditError('')}>
-              {editError}
-            </Alert>
-          )}
-          <div className="todo-modal-actions">
-            <button
-              className="secondary-button"
-              type="button"
-              onClick={() => setEditingTask(null)}
-              disabled={editSaving}
-            >
-              Cancel
-            </button>
-            <button className="primary-button" type="submit" disabled={editSaving}>
-              {editSaving ? 'Saving…' : 'Save changes'}
-            </button>
-          </div>
-        </form>
-      </Modal>
-      <ConfirmDialog
-        isOpen={Boolean(deleteRequested)}
-        title="Delete task?"
-        message={deleteRequested ? `“${deleteRequested.title}” will be removed from the task list. You can undo this after removal.` : ''}
-        confirmLabel="Delete task"
-        onCancel={() => setDeleteRequested(null)}
-        onConfirm={removeTask}
-      />
-    </section>
+    </PageTemplate>
   )
 }

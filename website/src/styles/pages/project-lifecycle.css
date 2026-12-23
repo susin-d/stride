@@ -1,7 +1,6 @@
 /* Project Lifecycle — split from projects.css (Wave B) */
 /* Lifecycle Phases */
 .project-lifecycle-card {
-  margin-top: 16px;
   padding: var(--layout-card-padding);
   background: var(--bg-card);
   border: 1px solid var(--border-color);
@@ -249,15 +248,10 @@
     grid-template-columns: 1fr;
   }
 
-  .project-page-heading {
-    align-items: flex-start;
-  }
-
   .project-tech-card {
     grid-column: auto;
   }
 
-  .project-page-header-actions,
   .project-page-links {
     width: 100%;
     justify-content: flex-start;
@@ -265,9 +259,6 @@
 }
 
 @media (max-width: 640px) {
-  .projects-page .page-heading { align-items: flex-start; flex-direction: column; }
-  .projects-page .page-heading-actions { width: 100%; justify-content: flex-start; }
-  .project-toolbar { align-items: stretch; flex-direction: column; }
   .workspace-insight-grid {
     grid-template-columns: 1fr;
   }

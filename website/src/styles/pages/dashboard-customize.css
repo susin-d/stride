@@ -45,8 +45,8 @@
 }
 
 /* Density variants — the Customize density toggle sets dashboard-density-* */
-.dashboard-page.dashboard-density-compact {
-  gap: var(--space-xs);
+.page-template.dashboard-density-compact {
+  --page-gap: var(--space-xs);
 }
 
 .dashboard-density-compact .dashboard-bento,
@@ -62,8 +62,8 @@
   padding: var(--space-2xs) var(--space-xs);
 }
 
-.dashboard-page.dashboard-density-spacious {
-  gap: var(--space-lg);
+.page-template.dashboard-density-spacious {
+  --page-gap: var(--space-lg);
 }
 
 .dashboard-density-spacious .dashboard-bento,
@@ -106,5 +106,4 @@
     padding: var(--space-sm);
   }
 }
-
 

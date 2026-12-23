@@ -3,7 +3,7 @@ import { MetricGrid } from '../../components/ui'
 
 export function ProjectMetrics({ projects, statusCounts, statusFilter, setStatusFilter }) {
   return (
-    <MetricGrid className="workspace-insight-grid project-insight-grid" ariaLabel="Project overview">
+    <MetricGrid className="workspace-insight-grid" ariaLabel="Project overview">
       <div
         className={`workspace-insight-card clickable ${statusFilter === 'All' ? 'active-stat-filter' : ''}`}
         onClick={() => setStatusFilter('All')}

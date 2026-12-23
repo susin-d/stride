@@ -1,16 +1,6 @@
 /* Page States & Controls — Loopsii Tactile Editorial */
 @import './missing-integrations.css';
 
-.page-heading {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 20px;
-  padding-bottom: 20px;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.page-heading p,
 .section-heading p {
   margin: 0 0 5px;
   color: var(--text-muted);
@@ -20,15 +10,10 @@
   text-transform: uppercase;
 }
 
-.page-heading h1,
 .section-heading h2 {
   margin: 0;
   color: var(--text-primary);
   letter-spacing: -0.035em;
-}
-
-.page-heading h1 {
-  font-size: clamp(25px, 3vw, 34px);
 }
 
 .section-heading h2 {
@@ -36,19 +21,6 @@
 }
 
 .section-heading {
-  min-width: 0;
-}
-
-.competitive-coding-page,
-.documents-page,
-.hackathons-page,
-.jobs-page,
-.profile-page,
-.project-page,
-.projects-page,
-.setting-page,
-.stats-page,
-.todo-page {
   min-width: 0;
 }
 

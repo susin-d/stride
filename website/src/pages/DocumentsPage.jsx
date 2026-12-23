@@ -19,7 +19,7 @@ import {
   uploadGoogleDriveFile,
 } from '../lib/googleDriveApi'
 import { deleteDocument, restoreDocument, persistDocument } from '../lib/documentsApi'
-import { ConfirmDialog, UndoAction, EmptyState, FilterBar, SearchBar } from '../components/ui'
+import { ConfirmDialog, UndoAction, EmptyState, FilterBar, SearchBar, PageTemplate } from '../components/ui'
 import { DocumentEditorModal } from './documents/DocumentEditorModal'
 import { DriveImportModal } from './documents/DriveImportModal'
 import { EMPTY_DOCUMENT } from './documents/documentConstants'
@@ -240,32 +240,69 @@ export function DocumentsPage({ documents, setDocuments, createIntent, onOpenDoc
   }
 
   return (
-    <section className="documents-page">
-      {removed && <UndoAction key={removed.id} title={`Removed “${removed.name}”`} onUndo={undoRemoval} onDismiss={() => setRemoved(null)} />}
-      <FilterBar
-        className="document-toolbar"
-        search={
-          <SearchBar
-            value={query}
-            onChange={setQuery}
-            placeholder="Search documents by name, tag, or category"
-            ariaLabel="Search documents"
+    <PageTemplate
+      title="Documents"
+      notices={removed && <UndoAction key={removed.id} title={`Removed “${removed.name}”`} onUndo={undoRemoval} onDismiss={() => setRemoved(null)} />}
+      toolbar={
+        <FilterBar
+          search={
+            <SearchBar
+              value={query}
+              onChange={setQuery}
+              placeholder="Search documents by name, tag, or category"
+              ariaLabel="Search documents"
+            />
+          }
+          actions={
+            <>
+              <button className="secondary-button" type="button" onClick={connectGoogleDrive}>
+                <FolderInput size={15} />
+                Import from Drive
+              </button>
+              <button className="primary-button document-upload-button" type="button" onClick={openUpload}>
+                <Upload size={15} />
+                Upload document
+              </button>
+            </>
+          }
+        />
+      }
+      overlays={
+        <>
+          <DocumentEditorModal
+            editorOpen={editorOpen}
+            setEditorOpen={setEditorOpen}
+            editingId={editingId}
+            form={form}
+            updateField={updateField}
+            saveDocument={saveDocument}
+            documentSaving={documentSaving}
+            documentSaveError={documentSaveError}
           />
-        }
-        actions={
-          <>
-            <button className="secondary-button" type="button" onClick={connectGoogleDrive}>
-              <FolderInput size={15} />
-              Import from Drive
-            </button>
-            <button className="primary-button document-upload-button" type="button" onClick={openUpload}>
-              <Upload size={15} />
-              Upload document
-            </button>
-          </>
-        }
-      />
-
+          <DriveImportModal
+            driveOpen={driveOpen}
+            setDriveOpen={setDriveOpen}
+            driveLoading={driveLoading}
+            driveError={driveError}
+            driveFiles={driveFiles}
+            filteredDriveFiles={filteredDriveFiles}
+            driveQuery={driveQuery}
+            setDriveQuery={setDriveQuery}
+            onImportFile={importDriveFile}
+            onRetry={connectGoogleDrive}
+            projectId={import.meta.env.VITE_FIREBASE_PROJECT_ID}
+          />
+          <ConfirmDialog
+            isOpen={Boolean(deleteId)}
+            title="Delete document?"
+            message={`“${documents.find((record) => record.id === deleteId)?.name || 'This document'}” will be removed. You can undo this after removal.`}
+            confirmLabel="Delete document"
+            onCancel={() => setDeleteId(null)}
+            onConfirm={confirmDeleteDocument}
+          />
+        </>
+      }
+    >
       <div className="document-list">
         {visibleDocuments.map((document) => {
           const isOpen = openDocuments.has(document.id)
@@ -367,8 +404,6 @@ export function DocumentsPage({ documents, setDocuments, createIntent, onOpenDoc
           )
         })}
       </div>
-
-
       {!visibleDocuments.length && documents.length > 0 && (
         <EmptyState
           icon={FileText}
@@ -377,7 +412,6 @@ export function DocumentsPage({ documents, setDocuments, createIntent, onOpenDoc
           action={<button type="button" className="secondary-button" onClick={() => setQuery('')}>Clear search</button>}
         />
       )}
-
       {!documents.length && (
         <EmptyState
           icon={Files}
@@ -395,38 +429,6 @@ export function DocumentsPage({ documents, setDocuments, createIntent, onOpenDoc
           }
         />
       )}
-
-      <DocumentEditorModal
-        editorOpen={editorOpen}
-        setEditorOpen={setEditorOpen}
-        editingId={editingId}
-        form={form}
-        updateField={updateField}
-        saveDocument={saveDocument}
-        documentSaving={documentSaving}
-        documentSaveError={documentSaveError}
-      />
-      <DriveImportModal
-        driveOpen={driveOpen}
-        setDriveOpen={setDriveOpen}
-        driveLoading={driveLoading}
-        driveError={driveError}
-        driveFiles={driveFiles}
-        filteredDriveFiles={filteredDriveFiles}
-        driveQuery={driveQuery}
-        setDriveQuery={setDriveQuery}
-        onImportFile={importDriveFile}
-        onRetry={connectGoogleDrive}
-        projectId={import.meta.env.VITE_FIREBASE_PROJECT_ID}
-      />
-      <ConfirmDialog
-        isOpen={Boolean(deleteId)}
-        title="Delete document?"
-        message={`“${documents.find((record) => record.id === deleteId)?.name || 'This document'}” will be removed. You can undo this after removal.`}
-        confirmLabel="Delete document"
-        onCancel={() => setDeleteId(null)}
-        onConfirm={confirmDeleteDocument}
-      />
-    </section>
+    </PageTemplate>
   )
 }

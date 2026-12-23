@@ -13,8 +13,8 @@ import {
   ConfirmDialog,
   EmptyState,
   LoadingState,
-  PageHeader,
   UndoAction,
+  PageTemplate,
 } from '../components/ui'
 import {
   beginGmailOAuth,
@@ -307,22 +307,27 @@ export function MailsPage() {
   // ---------------------------------------------------------------------------
   if (accounts === null) {
     return (
-      <div className="mail-page-container">
-        <PageHeader />
+      <PageTemplate title="Mail" variant="fill">
         {accountError ? (
           <EmptyState title="Gmail connection unavailable" description={accountError}
             action={<button type="button" className="secondary-button" onClick={loadAccounts}>Retry connection check</button>} />
         ) : <LoadingState message="Loading Gmail" skeleton />}
-      </div>
+      </PageTemplate>
     )
   }
 
   if (accounts.length === 0) {
     return (
-      <div className="mail-page-container">
-        <PageHeader />
-        {connectError && <Alert variant="error" title="Connection Error">{connectError}</Alert>}
-        {accountError && <Alert variant="error" title="Gmail connection check failed">{accountError} <button type="button" className="secondary-button" onClick={loadAccounts}>Retry connection check</button></Alert>}
+      <PageTemplate
+        title="Mail"
+        variant="fill"
+        notices={
+          <>
+            {connectError && <Alert variant="error" title="Connection Error">{connectError}</Alert>}
+            {accountError && <Alert variant="error" title="Gmail connection check failed">{accountError} <button type="button" className="secondary-button" onClick={loadAccounts}>Retry connection check</button></Alert>}
+          </>
+        }
+      >
         <EmptyState
           icon={Mail}
           title="Connect your Gmail"
@@ -339,7 +344,7 @@ export function MailsPage() {
             </button>
           }
         />
-      </div>
+      </PageTemplate>
     )
   }
 
@@ -349,39 +354,62 @@ export function MailsPage() {
   const activeAccount = accounts[0]
 
   return (
-    <div className="mail-page-container">
-      <PageHeader
-        actions={
-          <>
-            <span className="mail-account-chip">{activeAccount.email}</span>
-            <button
-              type="button"
-              className="secondary-button"
-              onClick={() => loadMessages({ replace: true })}
-              disabled={loadingList}
-            >
-              <RefreshCw size={15} className={loadingList ? 'mail-spin' : ''} />
-              Refresh
-            </button>
-          </>
-        }
-      />
-
-      {/* Search bar */}
-      <form className="mail-search-bar" onSubmit={handleSearch}>
-        <Search size={15} />
-        <input
-          type="search"
-          placeholder="Search Gmail…"
-          value={pendingQuery}
-          onChange={(e) => setPendingQuery(e.target.value)}
-        />
-        <button type="submit" className="secondary-button">Search</button>
-      </form>
-
-      {listError && <Alert variant="error" title="Could not refresh Gmail">{listError} <button type="button" className="secondary-button" onClick={() => loadMessages()}>Retry</button></Alert>}
-      {undoAction && <UndoAction key={undoAction.id} title={undoAction.message} onUndo={undoMessageAction} onDismiss={() => setUndoAction(null)} />}
-
+    <PageTemplate
+      title="Mail"
+      variant="fill"
+      actions={
+        <>
+          <span className="mail-account-chip">{activeAccount.email}</span>
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={() => loadMessages({ replace: true })}
+            disabled={loadingList}
+          >
+            <RefreshCw size={15} className={loadingList ? 'mail-spin' : ''} />
+            Refresh
+          </button>
+        </>
+      }
+      notices={
+        <>
+          {listError && <Alert variant="error" title="Could not refresh Gmail">{listError} <button type="button" className="secondary-button" onClick={() => loadMessages()}>Retry</button></Alert>}
+          {undoAction && <UndoAction key={undoAction.id} title={undoAction.message} onUndo={undoMessageAction} onDismiss={() => setUndoAction(null)} />}
+        </>
+      }
+      toolbar={
+        <form className="mail-search-bar" onSubmit={handleSearch}>
+          <Search size={15} />
+          <input
+            type="search"
+            placeholder="Search Gmail…"
+            value={pendingQuery}
+            onChange={(e) => setPendingQuery(e.target.value)}
+          />
+          <button type="submit" className="secondary-button">Search</button>
+        </form>
+      }
+      overlays={
+        <>
+          <ConfirmDialog
+            isOpen={Boolean(trashRequested)}
+            title="Move message to Trash?"
+            message={trashRequested ? `“${trashRequested.subject || 'No subject'}” will move to Trash in ${activeAccount.email}.` : ''}
+            confirmLabel="Move to Trash"
+            onCancel={() => setTrashRequested(null)}
+            onConfirm={() => handleTrash(trashRequested)}
+          />
+          {toast && (
+            <div className="mail-toast" role="status">
+              {toast}
+              <button type="button" onClick={() => setToast('')} aria-label="Dismiss">
+                <X size={14} />
+              </button>
+            </div>
+          )}
+        </>
+      }
+    >
       {loadingList && !messages.length ? (
         <LoadingState message="Loading inbox" skeleton />
       ) : listError && !messages.length ? null : !messages.length ? (
@@ -458,25 +486,6 @@ export function MailsPage() {
           )}
         </div>
       )}
-
-      <ConfirmDialog
-        isOpen={Boolean(trashRequested)}
-        title="Move message to Trash?"
-        message={trashRequested ? `“${trashRequested.subject || 'No subject'}” will move to Trash in ${activeAccount.email}.` : ''}
-        confirmLabel="Move to Trash"
-        onCancel={() => setTrashRequested(null)}
-        onConfirm={() => handleTrash(trashRequested)}
-      />
-
-      {/* Toast */}
-      {toast && (
-        <div className="mail-toast" role="status">
-          {toast}
-          <button type="button" onClick={() => setToast('')} aria-label="Dismiss">
-            <X size={14} />
-          </button>
-        </div>
-      )}
-    </div>
+    </PageTemplate>
   )
 }

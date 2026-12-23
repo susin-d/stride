@@ -1,5 +1,5 @@
 /**
- * PageHeader — canonical toolbar / action row for Stride pages.
+ * PageHeader — canonical toolbar / action row, rendered by PageTemplate.
  * The topbar displays the active route label; pages use PageHeader
  * for contextual actions, optional description/meta, and back navigation
  * on detail views without duplicating top-level page headings.
@@ -20,7 +20,7 @@ export function PageHeader({
           {backAction && <div className="page-header-back">{backAction}</div>}
           {((backAction && title) || description || meta) && (
             <div className="page-header-copy">
-              {backAction && title && <h2 className="page-header-detail-title">{title}</h2>}
+              {backAction && title && <h1 className="page-header-detail-title">{title}</h1>}
               {description && <p className="page-header-description">{description}</p>}
               {meta && <div className="page-header-meta">{meta}</div>}
             </div>

@@ -19,7 +19,7 @@ import {
   getGoogleChatSpaces,
   sendGoogleChatMessage,
 } from '../lib/googleChatApi'
-import { Alert, EmptyState, FilterPills, LoadingState, PageHeader, SearchBar } from '../components/ui'
+import { Alert, EmptyState, FilterPills, LoadingState, SearchBar, PageTemplate } from '../components/ui'
 
 export function ChatsPage({ onNavigate: _onNavigate }) {
   const [accounts, setAccounts] = useState([])
@@ -150,40 +150,41 @@ export function ChatsPage({ onNavigate: _onNavigate }) {
   const handleQuickReply = (text) => setMessageInput(text)
 
   return (
-    <section className="chats-page">
-      <PageHeader
-        actions={
-          <>
-            {accounts.length > 0 ? (
-              <div className="account-badge-pill">
-                <span className="dot active"></span>
-                {accounts.length} Google {accounts.length === 1 ? 'Account' : 'Accounts'} Connected
-              </div>
-            ) : !loading ? (
-              <button
-                type="button"
-                className="secondary-button icon-button-text"
-                onClick={handleConnectGoogleChat}
-                disabled={connectingChat}
-              >
-                <Settings size={16} className={connectingChat ? 'spin' : ''} />
-                <span>{connectingChat ? 'Connecting…' : 'Connect Google Chat'}</span>
-              </button>
-            ) : null}
+    <PageTemplate
+      title="Team chats"
+      variant="fill"
+      actions={
+        <>
+          {accounts.length > 0 ? (
+            <div className="account-badge-pill">
+              <span className="dot active"></span>
+              {accounts.length} Google {accounts.length === 1 ? 'Account' : 'Accounts'} Connected
+            </div>
+          ) : !loading ? (
             <button
               type="button"
-              className="icon-button"
-              onClick={() => fetchSpaces(selectedAccountEmail)}
-              disabled={loading}
-              aria-label="Refresh chats"
-              title="Refresh"
+              className="secondary-button icon-button-text"
+              onClick={handleConnectGoogleChat}
+              disabled={connectingChat}
             >
-              <RefreshCw size={16} className={loading ? 'spin' : ''} />
+              <Settings size={16} className={connectingChat ? 'spin' : ''} />
+              <span>{connectingChat ? 'Connecting…' : 'Connect Google Chat'}</span>
             </button>
-          </>
-        }
-      />
-
+          ) : null}
+          <button
+            type="button"
+            className="icon-button"
+            onClick={() => fetchSpaces(selectedAccountEmail)}
+            disabled={loading}
+            aria-label="Refresh chats"
+            title="Refresh"
+          >
+            <RefreshCw size={16} className={loading ? 'spin' : ''} />
+          </button>
+        </>
+      }
+      notices={error && accounts.length > 0 && <Alert variant="error">{error} <button type="button" className="secondary-button" onClick={() => fetchSpaces(selectedAccountEmail)}>Retry refresh</button></Alert>}
+    >
       {/* No accounts connected empty state */}
       {!loading && !error && accounts.length === 0 && (
         <EmptyState
@@ -202,7 +203,6 @@ export function ChatsPage({ onNavigate: _onNavigate }) {
           }
         />
       )}
-
       {/* Error state */}
       {error && accounts.length === 0 && (
         <EmptyState
@@ -220,9 +220,7 @@ export function ChatsPage({ onNavigate: _onNavigate }) {
           }
         />
       )}
-
       {/* Main chat UI - only render when we have accounts or are loading */}
-      {error && accounts.length > 0 && <Alert variant="error">{error} <button type="button" className="secondary-button" onClick={() => fetchSpaces(selectedAccountEmail)}>Retry refresh</button></Alert>}
       {(loading || accounts.length > 0) && (
         <div className="chats-container" aria-busy={loading}>
           {/* Sidebar */}
@@ -459,6 +457,6 @@ export function ChatsPage({ onNavigate: _onNavigate }) {
           </div>
         </div>
       )}
-    </section>
+    </PageTemplate>
   )
 }

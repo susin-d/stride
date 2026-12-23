@@ -19,7 +19,6 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
-  padding-top: 18px;
 }
 
 .hackathons-page .contest-site-card {
@@ -41,10 +40,6 @@
 .hackathon-empty-state {
   grid-column: 1 / -1;
   width: 100%;
-}
-
-.hackathon-toolbar {
-  margin-top: 0;
 }
 
 .hackathon-search {
@@ -110,7 +105,7 @@
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  padding: 14px 2px 0;
+  padding: 0 2px;
   color: var(--text-muted);
   font-size: var(--text-xs);
 }
@@ -138,7 +133,6 @@
 .hackathon-empty-state span { font-size: var(--text-sm); }
 
 @media (max-width: 720px) {
-  .hackathon-toolbar { align-items: stretch; flex-direction: column; }
   .hackathon-filter-group { flex-wrap: wrap; }
   .hackathon-filter-group select { flex: 1; }
 }

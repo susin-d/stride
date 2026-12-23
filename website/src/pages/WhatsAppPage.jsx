@@ -16,6 +16,7 @@ import { useWhatsAppMessageActions } from './whatsapp/useWhatsAppMessageActions'
 import { useWhatsAppPairing } from './whatsapp/useWhatsAppPairing'
 import { WhatsAppEmptyPane } from './whatsapp/WhatsAppEmptyPane'
 import { getNotificationPermission, requestNotificationPermission } from '../utils/browserNotifications'
+import { PageTemplate } from '../components/ui'
 import '../styles/pages/whatsapp-shell.css'
 import '../styles/pages/whatsapp-sync.css'
 import '../styles/pages/whatsapp-polish.css'
@@ -303,8 +304,32 @@ export function WhatsAppPage() {
   const selectedChat = chats.find((c) => c.id === selectedChatId)
 
   return (
-    <>
-      <div className="whatsapp-page">
+    <PageTemplate
+      title="WhatsApp"
+      variant="fill"
+      overlays={
+        <>
+          <WhatsAppQrModal
+            isOpen={isQrModalOpen}
+            onClose={() => setIsQrModalOpen(false)}
+            qrCode={pairingData.qr_code}
+            pairingCode={pairingData.pairing_code}
+            onRefresh={handleOpenQrModal}
+            onRequestPairingCode={handleRequestPairingCode}
+            onCheckStatus={handleCheckStatus}
+            loading={isQrLoading}
+          />
+          <WhatsAppSummaryModal
+            isOpen={Boolean(summaryModalText)}
+            onClose={() => setSummaryModalText(null)}
+            summary={summaryModalText}
+            chatId={selectedChatId}
+            chatName={selectedChat?.name || 'this conversation'}
+          />
+        </>
+      }
+    >
+      <div className="whatsapp-layout">
         <WhatsAppChatList
           chats={chats}
           selectedChatId={selectedChatId}
@@ -363,25 +388,6 @@ export function WhatsAppPage() {
           />
         )}
       </div>
-
-      <WhatsAppQrModal
-        isOpen={isQrModalOpen}
-        onClose={() => setIsQrModalOpen(false)}
-        qrCode={pairingData.qr_code}
-        pairingCode={pairingData.pairing_code}
-        onRefresh={handleOpenQrModal}
-        onRequestPairingCode={handleRequestPairingCode}
-        onCheckStatus={handleCheckStatus}
-        loading={isQrLoading}
-      />
-
-      <WhatsAppSummaryModal
-        isOpen={Boolean(summaryModalText)}
-        onClose={() => setSummaryModalText(null)}
-        summary={summaryModalText}
-        chatId={selectedChatId}
-        chatName={selectedChat?.name || 'this conversation'}
-      />
-    </>
+    </PageTemplate>
   )
 }

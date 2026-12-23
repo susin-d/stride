@@ -1,7 +1,6 @@
-import '../styles/pages/compete.css'
 import { useEffect, useState } from 'react'
 import { ChartNoAxesCombined, Trophy } from 'lucide-react'
-import { TabNav } from '../components/ui'
+import { TabNav, PageTemplate } from '../components/ui'
 import { CompetitiveCodingPage } from './CompetitiveCodingPage'
 import { StatsPage } from './StatsPage'
 
@@ -35,8 +34,12 @@ export function CompetePage({
   }
 
   return (
-    <div className="compete-page">
-      <TabNav tabs={COMPETE_TABS} activeTab={activeTab} onChange={switchTab} ariaLabel="Compete sections" />
+    <PageTemplate
+      title="Contests"
+      tabs={
+        <TabNav tabs={COMPETE_TABS} activeTab={activeTab} onChange={switchTab} ariaLabel="Compete sections" />
+      }
+    >
       {activeTab === 'stats' ? (
         <StatsPage
           codingStats={codingStats}
@@ -48,6 +51,6 @@ export function CompetePage({
       ) : (
         <CompetitiveCodingPage contestSites={contestSites} />
       )}
-    </div>
+    </PageTemplate>
   )
 }

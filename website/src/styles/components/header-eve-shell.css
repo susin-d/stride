@@ -104,6 +104,7 @@
   .eve-panel-slot,
   .eve-panel-slot.is-open {
     width: 0;
+    height: 0;
     overflow: visible;
   }
 

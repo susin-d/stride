@@ -6,8 +6,7 @@
   min-width: 0;
 }
 
-.dashboard-heading-actions,
-.dashboard-inline-actions {
+.dashboard-heading-actions {
   flex-wrap: wrap;
 }
 
@@ -23,38 +22,26 @@
 }
 
 @media (max-width: 768px) {
-  .calendar-page {
-    padding: var(--space-sm) var(--space-sm) var(--space-md);
-  }
 
   .app-breadcrumbs {
     margin-top: calc(var(--space-3xs) * -1);
   }
 
-  .page-heading,
   .dashboard-heading,
-  .calendar-toolbar,
-  .project-page-heading {
+  .calendar-toolbar {
     align-items: flex-start;
     flex-direction: column;
     gap: var(--space-sm);
   }
 
-  .page-heading-actions,
   .dashboard-heading-actions,
-  .dashboard-inline-actions,
-  .page-inline-actions,
   .calendar-actions {
     width: 100%;
     justify-content: flex-start;
   }
 
-  .page-heading-actions > button,
   .dashboard-heading-actions > button,
   .dashboard-heading-actions > div,
-  .dashboard-inline-actions > button,
-  .dashboard-inline-actions > div,
-  .page-inline-actions > button,
   .calendar-actions > button {
     min-height: 40px;
   }

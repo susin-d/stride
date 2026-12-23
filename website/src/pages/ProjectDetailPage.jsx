@@ -2,7 +2,6 @@ import "../styles/pages/project-detail.css"
 import "../styles/pages/project-lifecycle.css"
 import { useState } from 'react'
 import {
-  ArrowLeft,
   CalendarClock,
   CheckCircle2,
   ExternalLink,
@@ -15,7 +14,7 @@ import {
   Users,
 } from 'lucide-react'
 import { deleteProject, restoreProject, updateProject } from '../lib/workspaceApi'
-import { ConfirmDialog, CustomDropdown, Modal, PageHeader, UndoAction } from '../components/ui'
+import { ConfirmDialog, CustomDropdown, Modal, UndoAction, PageTemplate } from '../components/ui'
 import { ProjectLifecycleCard } from '../components/ProjectLifecycleCard'
 import {
   getStatusForPhase,
@@ -131,75 +130,215 @@ export function ProjectDetailPage({ project, onBack, onSave }) {
 
   if (removed) {
     return (
-      <section className="project-page">
-        <PageHeader backAction={<button type="button" className="secondary-button" onClick={onBack}>Back to projects</button>} />
-        <UndoAction title={`Removed “${project.name}”`} onDismiss={onBack} onUndo={async () => {
-          onSave(await restoreProject(project.id))
-          setRemoved(false)
-        }} />
-      </section>
+      <PageTemplate
+        title={project.name}
+        onBack={onBack}
+        backLabel="Back to projects"
+        notices={
+          <UndoAction title={`Removed “${project.name}”`} onDismiss={onBack} onUndo={async () => {
+            onSave(await restoreProject(project.id))
+            setRemoved(false)
+          }} />
+        }
+      />
     )
   }
 
   return (
-    <section className="project-page">
-      <PageHeader
-        backAction={
-          <button className="project-back-button" type="button" onClick={onBack}>
-            <ArrowLeft size={16} />
-            Back to projects
-          </button>
-        }
-        title={project.name}
-        description={project.description}
-        actions={
-          <>
-            <CustomDropdown
-              value={project.status}
-              onChange={handleStatusChange}
-              ariaLabel="Change project status"
-              options={['Planning', 'Active', 'On hold', 'Completed'].map((val) => ({
-                value: val,
-                label: val,
-              }))}
-            />
-            <div className="project-page-links">
-              <button className="project-edit-button" type="button" onClick={openEditor}>
-                <Pencil size={15} />
-                Edit
-              </button>
-              <button className="secondary-button" type="button" onClick={handleDelete}>
-                <Trash2 size={15} />
-                Delete
-              </button>
-              {project.githubUrl && (
-                <a href={project.githubUrl} target="_blank" rel="noreferrer">
-                  <GitBranch size={15} />
-                  GitHub
-                </a>
-              )}
-              {project.liveUrl && (
-                <a
-                  className="live-link"
-                  href={project.liveUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  <ExternalLink size={15} />
-                  Live site
-                </a>
-              )}
-            </div>
-          </>
-        }
-      />
-
-      {error && (
+    <PageTemplate
+      onBack={onBack}
+      backLabel="Back to projects"
+      title={project.name}
+      description={project.description}
+      actions={
+        <>
+          <CustomDropdown
+            value={project.status}
+            onChange={handleStatusChange}
+            ariaLabel="Change project status"
+            options={['Planning', 'Active', 'On hold', 'Completed'].map((val) => ({
+              value: val,
+              label: val,
+            }))}
+          />
+          <div className="project-page-links">
+            <button className="project-edit-button" type="button" onClick={openEditor}>
+              <Pencil size={15} />
+              Edit
+            </button>
+            <button className="secondary-button" type="button" onClick={handleDelete}>
+              <Trash2 size={15} />
+              Delete
+            </button>
+            {project.githubUrl && (
+              <a href={project.githubUrl} target="_blank" rel="noreferrer">
+                <GitBranch size={15} />
+                GitHub
+              </a>
+            )}
+            {project.liveUrl && (
+              <a
+                className="live-link"
+                href={project.liveUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <ExternalLink size={15} />
+                Live site
+              </a>
+            )}
+          </div>
+        </>
+      }
+      notices={error && (
         <div className="project-page-error" role="alert">
           {error}
         </div>
       )}
+      overlays={
+        <>
+          <Modal
+            isOpen={editOpen}
+            onClose={() => setEditOpen(false)}
+            className="project-edit-modal"
+            subtitle="Project"
+            title="Edit project"
+          >
+            <form className="project-edit-form" onSubmit={saveProject}>
+              <label>
+                Project name
+                <input
+                  value={form.name}
+                  onChange={(event) => updateField('name', event.target.value)}
+                  required
+                  data-modal-initial-focus
+                />
+              </label>
+                  <label>
+                    Description
+                    <textarea
+                      value={form.description}
+                      onChange={(event) =>
+                        updateField('description', event.target.value)
+                      }
+                      rows="3"
+                    />
+                  </label>
+                  <div className="project-edit-form-row">
+                    <label>
+                      Status
+                      <select
+                        value={form.status}
+                        onChange={(event) =>
+                          updateField('status', event.target.value)
+                        }
+                      >
+                        <option>Planning</option>
+                        <option>Active</option>
+                        <option>On hold</option>
+                        <option>Completed</option>
+                      </select>
+                    </label>
+                    <label>
+                      Lifecycle phase
+                      <select
+                        value={form.lifecyclePhase}
+                        onChange={(event) =>
+                          updateField('lifecyclePhase', event.target.value)
+                        }
+                      >
+                        {PROJECT_LIFECYCLE_PHASES.map((phase) => (
+                          <option key={phase.id} value={phase.id}>
+                            {phase.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Progress
+                      <input
+                        type="number"
+                        min="0"
+                        max="100"
+                        value={form.progress}
+                        onChange={(event) =>
+                          updateField('progress', event.target.value)
+                        }
+                      />
+                    </label>
+                    <label>
+                      Team members
+                      <input
+                        type="number"
+                        min="1"
+                        value={form.members}
+                        onChange={(event) =>
+                          updateField('members', event.target.value)
+                        }
+                      />
+                    </label>
+                  </div>
+                  <label>
+                    Technologies
+                    <input
+                      value={form.technologies}
+                      onChange={(event) =>
+                        updateField('technologies', event.target.value)
+                      }
+                      placeholder="React, Vite, CSS"
+                    />
+                  </label>
+                  <label>
+                    GitHub URL
+                    <input
+                      type="url"
+                      value={form.githubUrl}
+                      onChange={(event) =>
+                        updateField('githubUrl', event.target.value)
+                      }
+                    />
+                  </label>
+                  <label>
+                    Live site URL
+                    <input
+                      type="url"
+                      value={form.liveUrl}
+                      onChange={(event) =>
+                        updateField('liveUrl', event.target.value)
+                      }
+                    />
+                  </label>
 
+                  <div className="todo-modal-actions">
+                    <button
+                      className="secondary-button"
+                      type="button"
+                      onClick={() => setEditOpen(false)}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      className="primary-button project-save-button"
+                      type="submit"
+                      disabled={saving}
+                    >
+                      <Save size={16} />
+                      {saving ? 'Saving…' : 'Save changes'}
+                    </button>
+                  </div>
+                </form>
+          </Modal>
+          <ConfirmDialog
+            isOpen={deleteRequested}
+            title="Delete project?"
+            message={`“${project.name}” will be removed. You can undo this after removal.`}
+            confirmLabel="Delete project"
+            onCancel={() => setDeleteRequested(false)}
+            onConfirm={confirmDelete}
+          />
+        </>
+      }
+    >
       <div className="project-page-grid">
         <article className="project-overview-card">
           <div className="project-overview-heading">
@@ -290,152 +429,11 @@ export function ProjectDetailPage({ project, onBack, onSave }) {
           </div>
         </article>
       </div>
-
       <ProjectLifecycleCard
         phase={project.lifecyclePhase}
         onPhaseChange={handleLifecycleChange}
         saving={phaseSaving}
       />
-
-      <Modal
-        isOpen={editOpen}
-        onClose={() => setEditOpen(false)}
-        className="project-edit-modal"
-        subtitle="Project"
-        title="Edit project"
-      >
-        <form className="project-edit-form" onSubmit={saveProject}>
-          <label>
-            Project name
-            <input
-              value={form.name}
-              onChange={(event) => updateField('name', event.target.value)}
-              required
-              data-modal-initial-focus
-            />
-          </label>
-              <label>
-                Description
-                <textarea
-                  value={form.description}
-                  onChange={(event) =>
-                    updateField('description', event.target.value)
-                  }
-                  rows="3"
-                />
-              </label>
-              <div className="project-edit-form-row">
-                <label>
-                  Status
-                  <select
-                    value={form.status}
-                    onChange={(event) =>
-                      updateField('status', event.target.value)
-                    }
-                  >
-                    <option>Planning</option>
-                    <option>Active</option>
-                    <option>On hold</option>
-                    <option>Completed</option>
-                  </select>
-                </label>
-                <label>
-                  Lifecycle phase
-                  <select
-                    value={form.lifecyclePhase}
-                    onChange={(event) =>
-                      updateField('lifecyclePhase', event.target.value)
-                    }
-                  >
-                    {PROJECT_LIFECYCLE_PHASES.map((phase) => (
-                      <option key={phase.id} value={phase.id}>
-                        {phase.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Progress
-                  <input
-                    type="number"
-                    min="0"
-                    max="100"
-                    value={form.progress}
-                    onChange={(event) =>
-                      updateField('progress', event.target.value)
-                    }
-                  />
-                </label>
-                <label>
-                  Team members
-                  <input
-                    type="number"
-                    min="1"
-                    value={form.members}
-                    onChange={(event) =>
-                      updateField('members', event.target.value)
-                    }
-                  />
-                </label>
-              </div>
-              <label>
-                Technologies
-                <input
-                  value={form.technologies}
-                  onChange={(event) =>
-                    updateField('technologies', event.target.value)
-                  }
-                  placeholder="React, Vite, CSS"
-                />
-              </label>
-              <label>
-                GitHub URL
-                <input
-                  type="url"
-                  value={form.githubUrl}
-                  onChange={(event) =>
-                    updateField('githubUrl', event.target.value)
-                  }
-                />
-              </label>
-              <label>
-                Live site URL
-                <input
-                  type="url"
-                  value={form.liveUrl}
-                  onChange={(event) =>
-                    updateField('liveUrl', event.target.value)
-                  }
-                />
-              </label>
-
-              <div className="todo-modal-actions">
-                <button
-                  className="secondary-button"
-                  type="button"
-                  onClick={() => setEditOpen(false)}
-                >
-                  Cancel
-                </button>
-                <button
-                  className="primary-button project-save-button"
-                  type="submit"
-                  disabled={saving}
-                >
-                  <Save size={16} />
-                  {saving ? 'Saving…' : 'Save changes'}
-                </button>
-              </div>
-            </form>
-      </Modal>
-      <ConfirmDialog
-        isOpen={deleteRequested}
-        title="Delete project?"
-        message={`“${project.name}” will be removed. You can undo this after removal.`}
-        confirmLabel="Delete project"
-        onCancel={() => setDeleteRequested(false)}
-        onConfirm={confirmDelete}
-      />
-    </section>
+    </PageTemplate>
   )
 }

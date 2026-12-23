@@ -129,7 +129,7 @@
   white-space: nowrap;
 }
 
-.setting-page .gmail-accounts-list[hidden],
-.setting-page .google-calendar-settings-body[hidden] {
+.gmail-accounts-list[hidden],
+.google-calendar-settings-body[hidden] {
   display: none;
 }

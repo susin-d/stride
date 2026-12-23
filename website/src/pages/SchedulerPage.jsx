@@ -1,7 +1,7 @@
 import '../styles/pages/scheduler.css'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, FileUp, Plus, RefreshCw, SlidersHorizontal, Sparkles } from 'lucide-react'
-import { Alert, EmptyState, FilterPills, LoadingState, PageHeader } from '../components/ui'
+import { Alert, EmptyState, FilterPills, LoadingState, PageTemplate } from '../components/ui'
 import { usePersistentState } from '../hooks/usePersistentState'
 import { SCHEDULER_GUIDE_PREFIX, SCHEDULER_VIEW_KEY } from '../lib/storageKeys'
 import { formatMessage } from '../lib/messages'
@@ -226,72 +226,119 @@ export function SchedulerPage({ onTasksChanged, userId }) {
   }, [visibleDays, view])
 
   return (
-    <section className="sched-page">
-      <PageHeader
-        description="AI-managed timetable and task queue — pack open slots, resolve conflicts, and rebalance your week."
-        actions={
-          <div className="sched-header-actions">
-            <button type="button" className="secondary-button" onClick={() => setQuickDropOpen(true)}>
-              <FileUp size={14} /> <span>Quick Drop</span>
+    <PageTemplate
+      title="Scheduler"
+      description="AI-managed timetable and task queue — pack open slots, resolve conflicts, and rebalance your week."
+      actions={
+        <>
+          <button type="button" className="secondary-button" onClick={() => setQuickDropOpen(true)}>
+            <FileUp size={14} /> <span>Quick Drop</span>
+          </button>
+          <button type="button" className="secondary-button" onClick={() => setSettingsOpen(true)}>
+            <SlidersHorizontal size={14} /> <span>Hours</span>
+          </button>
+          <button type="button" className="secondary-button" onClick={handleRebalance} disabled={planning}>
+            <RefreshCw size={14} /> <span>Rebalance</span>
+          </button>
+          <button type="button" className="primary-button" onClick={() => handlePreviewPlan(null)} disabled={planning}>
+            <Sparkles size={14} /> <span>{planning ? 'Planning…' : 'AI Auto-Plan'}</span>
+          </button>
+        </>
+      }
+      notices={
+        <>
+          {error && <Alert variant="error" onDismiss={() => setError('')}>{error}</Alert>}
+          {statusMsg && <Alert variant="success" onDismiss={() => setStatusMsg('')}>{statusMsg}</Alert>}
+          {['started', 'task-created'].includes(guide) && (
+            <Alert title={formatMessage(messages.guideTitle)} onDismiss={() => setGuide('dismissed')}>
+              <ol>
+                <li>{formatMessage(guide === 'task-created' ? messages.guideTaskAdded : messages.guideAddTask)}</li>
+                <li>{formatMessage(messages.guideChooseTime)}</li>
+              </ol>
+              <a className="secondary-button" href="#scheduler-task-queue">{formatMessage(messages.guideQueueLink)}</a>
+            </Alert>
+          )}
+          {overviewError && overview && (
+            <Alert variant="error" title={formatMessage(messages.refreshFailed)}>
+              {lastRefresh && formatMessage(messages.lastUpdated, { time: new Intl.DateTimeFormat(undefined, { timeStyle: 'short' }).format(lastRefresh) })}
+              <button type="button" className="secondary-button" onClick={loadOverview}>{formatMessage(messages.retryRefresh)}</button>
+            </Alert>
+          )}
+        </>
+      }
+      toolbar={
+        <div className="sched-toolbar">
+          <div className="sched-nav-group">
+            <button type="button" className="secondary-button sched-btn-compact" onClick={() => setAnchorDate(new Date())}>
+              Today
             </button>
-            <button type="button" className="secondary-button" onClick={() => setSettingsOpen(true)}>
-              <SlidersHorizontal size={14} /> <span>Hours</span>
+            <button type="button" className="icon-button" aria-label="Previous" onClick={() => shiftRange(-1)}>
+              <ChevronLeft size={16} />
             </button>
-            <button type="button" className="secondary-button" onClick={handleRebalance} disabled={planning}>
-              <RefreshCw size={14} /> <span>Rebalance</span>
+            <button type="button" className="icon-button" aria-label="Next" onClick={() => shiftRange(1)}>
+              <ChevronRight size={16} />
             </button>
-            <button type="button" className="primary-button" onClick={() => handlePreviewPlan(null)} disabled={planning}>
-              <Sparkles size={14} /> <span>{planning ? 'Planning…' : 'AI Auto-Plan'}</span>
+            <h2 className="sched-range-title">{rangeTitle}</h2>
+          </div>
+
+          <div className="sched-view-group">
+            <FilterPills
+              ariaLabel="Timetable view"
+              items={[{ id: 'day', label: 'Day' }, { id: 'week', label: 'Week' }]}
+              activeId={view}
+              onChange={setView}
+            />
+            <button type="button" className="secondary-button sched-btn-compact" onClick={() => handleSelectSlot(visibleDays[0], 9)}>
+              <Plus size={14} /> <span>Add block</span>
             </button>
           </div>
-        }
-      />
-
-      {error && <Alert variant="error" onDismiss={() => setError('')}>{error}</Alert>}
-      {statusMsg && <Alert variant="success" onDismiss={() => setStatusMsg('')}>{statusMsg}</Alert>}
-      {['started', 'task-created'].includes(guide) && (
-        <Alert title={formatMessage(messages.guideTitle)} onDismiss={() => setGuide('dismissed')}>
-          <ol>
-            <li>{formatMessage(guide === 'task-created' ? messages.guideTaskAdded : messages.guideAddTask)}</li>
-            <li>{formatMessage(messages.guideChooseTime)}</li>
-          </ol>
-          <a className="secondary-button" href="#scheduler-task-queue">{formatMessage(messages.guideQueueLink)}</a>
-        </Alert>
-      )}
-      {overviewError && overview && (
-        <Alert variant="error" title={formatMessage(messages.refreshFailed)}>
-          {lastRefresh && formatMessage(messages.lastUpdated, { time: new Intl.DateTimeFormat(undefined, { timeStyle: 'short' }).format(lastRefresh) })}
-          <button type="button" className="secondary-button" onClick={loadOverview}>{formatMessage(messages.retryRefresh)}</button>
-        </Alert>
-      )}
-
-      <div className="sched-toolbar">
-        <div className="sched-nav-group">
-          <button type="button" className="secondary-button sched-btn-compact" onClick={() => setAnchorDate(new Date())}>
-            Today
-          </button>
-          <button type="button" className="icon-button" aria-label="Previous" onClick={() => shiftRange(-1)}>
-            <ChevronLeft size={16} />
-          </button>
-          <button type="button" className="icon-button" aria-label="Next" onClick={() => shiftRange(1)}>
-            <ChevronRight size={16} />
-          </button>
-          <h2 className="sched-range-title">{rangeTitle}</h2>
         </div>
-
-        <div className="sched-view-group">
-          <FilterPills
-            ariaLabel="Timetable view"
-            items={[{ id: 'day', label: 'Day' }, { id: 'week', label: 'Week' }]}
-            activeId={view}
-            onChange={setView}
+      }
+      overlays={
+        <>
+          <BlockEditorModal
+            isOpen={editorState.open}
+            initialBlock={editorState.block}
+            onClose={() => setEditorState({ open: false, block: null })}
+            onSave={handleSaveBlock}
+            onDelete={handleDeleteBlock}
           />
-          <button type="button" className="secondary-button sched-btn-compact" onClick={() => handleSelectSlot(visibleDays[0], 9)}>
-            <Plus size={14} /> <span>Add block</span>
-          </button>
-        </div>
-      </div>
-
+          <SchedulerSettingsModal
+            isOpen={settingsOpen}
+            preferences={overview?.preferences}
+            onClose={() => setSettingsOpen(false)}
+            onSave={async (prefs) => {
+              await saveSchedulerPreferences(prefs)
+              setStatusMsg('Scheduler preferences saved.')
+              await loadOverview()
+            }}
+          />
+          <PlannerPreviewModal
+            isOpen={Boolean(preview)}
+            preview={preview}
+            onClose={() => setPreview(null)}
+            onApply={handleApplyPreview}
+            applying={planning}
+          />
+          <QuickDropModal
+            isOpen={quickDropOpen}
+            onClose={() => setQuickDropOpen(false)}
+            onSubmitText={async (text, autoApply) => {
+              const created = await quickDropText(text, 'Quick Drop', autoApply)
+              setStatusMsg(`Extracted ${created.length} item(s) from Quick Drop.`)
+              await loadOverview()
+              onTasksChanged?.()
+            }}
+            onSubmitFile={async (file, autoApply) => {
+              const created = await quickDropFile(file, autoApply)
+              setStatusMsg(`Extracted ${created.length} item(s) from ${file.name}.`)
+              await loadOverview()
+              onTasksChanged?.()
+            }}
+          />
+        </>
+      }
+    >
       {loading && overview?.rangeStart !== visibleDays[0] ? (
         <LoadingState label={formatMessage(messages.loading)} skeleton />
       ) : overview?.rangeStart !== visibleDays[0] ? (
@@ -348,50 +395,6 @@ export function SchedulerPage({ onTasksChanged, userId }) {
           </div>
         </div>
       )}
-
-      <BlockEditorModal
-        isOpen={editorState.open}
-        initialBlock={editorState.block}
-        onClose={() => setEditorState({ open: false, block: null })}
-        onSave={handleSaveBlock}
-        onDelete={handleDeleteBlock}
-      />
-
-      <SchedulerSettingsModal
-        isOpen={settingsOpen}
-        preferences={overview?.preferences}
-        onClose={() => setSettingsOpen(false)}
-        onSave={async (prefs) => {
-          await saveSchedulerPreferences(prefs)
-          setStatusMsg('Scheduler preferences saved.')
-          await loadOverview()
-        }}
-      />
-
-      <PlannerPreviewModal
-        isOpen={Boolean(preview)}
-        preview={preview}
-        onClose={() => setPreview(null)}
-        onApply={handleApplyPreview}
-        applying={planning}
-      />
-
-      <QuickDropModal
-        isOpen={quickDropOpen}
-        onClose={() => setQuickDropOpen(false)}
-        onSubmitText={async (text, autoApply) => {
-          const created = await quickDropText(text, 'Quick Drop', autoApply)
-          setStatusMsg(`Extracted ${created.length} item(s) from Quick Drop.`)
-          await loadOverview()
-          onTasksChanged?.()
-        }}
-        onSubmitFile={async (file, autoApply) => {
-          const created = await quickDropFile(file, autoApply)
-          setStatusMsg(`Extracted ${created.length} item(s) from ${file.name}.`)
-          await loadOverview()
-          onTasksChanged?.()
-        }}
-      />
-    </section>
+    </PageTemplate>
   )
 }

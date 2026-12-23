@@ -4,7 +4,7 @@ import '../../styles/pages/project-cards.css'
 import { useState } from 'react'
 import { LayoutGrid, List, Plus, Search, SlidersHorizontal } from 'lucide-react'
 import { createProject, deleteProject, restoreProject, updateProject } from '../../lib/workspaceApi'
-import { ConfirmDialog, UndoAction, CustomDropdown, EmptyState, FilterBar, SearchBar } from '../../components/ui'
+import { ConfirmDialog, UndoAction, CustomDropdown, EmptyState, FilterBar, SearchBar, PageTemplate } from '../../components/ui'
 import { usePersistentState } from '../../hooks/usePersistentState'
 import { PROJECTS_SORT_KEY, PROJECTS_STATUS_KEY, PROJECTS_VIEW_KEY } from '../../lib/storageKeys'
 import { emptyProject } from './constants'
@@ -98,56 +98,77 @@ export function ProjectsPage({ projects, setProjects, onOpenProject, canLoadMore
   }
 
   return (
-    <section className="projects-page">
-      {removed && <UndoAction key={removed.id} title={`Removed “${removed.name}”`} onUndo={undoRemoval} onDismiss={() => setRemoved(null)} />}
-      <ProjectMetrics projects={projects} statusCounts={statusCounts} statusFilter={statusFilter} setStatusFilter={setStatusFilter} />
-
-      <FilterBar
-        className="project-toolbar"
-        search={<SearchBar value={query} onChange={setQuery} placeholder="Search projects, tools, or descriptions" ariaLabel="Search projects" />}
-        filters={
-          <>
-            <SlidersHorizontal size={15} className="text-muted" aria-hidden="true" />
-            <CustomDropdown
-              value={statusFilter}
-              onChange={setStatusFilter}
-              ariaLabel="Filter by status"
-              options={['All', 'Active', 'Planning', 'On hold', 'Completed'].map((value) => ({
-                value,
-                label: value === 'All' ? 'All statuses' : value,
-              }))}
-            />
-            <CustomDropdown
-              value={sortOrder}
-              onChange={setSortOrder}
-              ariaLabel="Sort projects"
-              options={[
-                { value: 'updated', label: 'Recently updated' },
-                { value: 'progress', label: 'Progress' },
-                { value: 'name', label: 'Name' },
-              ]}
-            />
-          </>
-        }
-        actions={
-          <>
-            <div className="project-view-toggle" aria-label="View layout switcher">
-              <button type="button" className={`project-view-btn ${viewMode === 'grid' ? 'active' : ''}`} onClick={() => setViewMode('grid')} title="Grid view" aria-label="Switch to grid view">
-                <LayoutGrid size={15} />
+    <PageTemplate
+      title="Projects"
+      notices={removed && <UndoAction key={removed.id} title={`Removed “${removed.name}”`} onUndo={undoRemoval} onDismiss={() => setRemoved(null)} />}
+      toolbar={
+        <FilterBar
+          search={<SearchBar value={query} onChange={setQuery} placeholder="Search projects, tools, or descriptions" ariaLabel="Search projects" />}
+          filters={
+            <>
+              <SlidersHorizontal size={15} className="text-muted" aria-hidden="true" />
+              <CustomDropdown
+                value={statusFilter}
+                onChange={setStatusFilter}
+                ariaLabel="Filter by status"
+                options={['All', 'Active', 'Planning', 'On hold', 'Completed'].map((value) => ({
+                  value,
+                  label: value === 'All' ? 'All statuses' : value,
+                }))}
+              />
+              <CustomDropdown
+                value={sortOrder}
+                onChange={setSortOrder}
+                ariaLabel="Sort projects"
+                options={[
+                  { value: 'updated', label: 'Recently updated' },
+                  { value: 'progress', label: 'Progress' },
+                  { value: 'name', label: 'Name' },
+                ]}
+              />
+            </>
+          }
+          actions={
+            <>
+              <div className="project-view-toggle" aria-label="View layout switcher">
+                <button type="button" className={`project-view-btn ${viewMode === 'grid' ? 'active' : ''}`} onClick={() => setViewMode('grid')} title="Grid view" aria-label="Switch to grid view">
+                  <LayoutGrid size={15} />
+                </button>
+                <button type="button" className={`project-view-btn ${viewMode === 'list' ? 'active' : ''}`} onClick={() => setViewMode('list')} title="List view" aria-label="Switch to list view">
+                  <List size={15} />
+                </button>
+              </div>
+              <button className="primary-button" type="button" onClick={() => setFormOpen(true)}>
+                <Plus size={15} /> Add project
               </button>
-              <button type="button" className={`project-view-btn ${viewMode === 'list' ? 'active' : ''}`} onClick={() => setViewMode('list')} title="List view" aria-label="Switch to list view">
-                <List size={15} />
-              </button>
-            </div>
-            <button className="primary-button" type="button" onClick={() => setFormOpen(true)}>
-              <Plus size={15} /> Add project
-            </button>
-          </>
-        }
-        isFiltered={Boolean(hasFilters)}
-        onReset={resetFilters}
-      />
-
+            </>
+          }
+          isFiltered={Boolean(hasFilters)}
+          onReset={resetFilters}
+        />
+      }
+      metrics={
+        <ProjectMetrics projects={projects} statusCounts={statusCounts} statusFilter={statusFilter} setStatusFilter={setStatusFilter} />
+      }
+      footer={canLoadMore && (
+        <button className="secondary-button" type="button" onClick={onLoadMore} disabled={loadingMore}>
+          {loadingMore ? 'Loading…' : 'Load more projects'}
+        </button>
+      )}
+      overlays={
+        <>
+          <ProjectFormModal isOpen={formOpen} onClose={() => setFormOpen(false)} form={form} setForm={setForm} error={error} setError={setError} saving={saving} onSubmit={submitProject} />
+          <ConfirmDialog
+            isOpen={Boolean(deleteId)}
+            title="Delete project?"
+            message={`“${projects.find((record) => record.id === deleteId)?.name || 'This project'}” will be removed. You can undo this after removal.`}
+            confirmLabel="Delete project"
+            onCancel={() => setDeleteId(null)}
+            onConfirm={confirmDelete}
+          />
+        </>
+      }
+    >
       {filteredProjects.length > 0 ? (
         viewMode === 'grid' ? (
           <div className="projects-grid-layout" aria-label="Projects grid">
@@ -178,22 +199,6 @@ export function ProjectsPage({ projects, setProjects, onOpenProject, canLoadMore
           action={hasFilters ? <button className="secondary-button" type="button" onClick={resetFilters}>Clear filters</button> : null}
         />
       )}
-
-      {canLoadMore && (
-        <button className="secondary-button" type="button" onClick={onLoadMore} disabled={loadingMore}>
-          {loadingMore ? 'Loading…' : 'Load more projects'}
-        </button>
-      )}
-
-      <ProjectFormModal isOpen={formOpen} onClose={() => setFormOpen(false)} form={form} setForm={setForm} error={error} setError={setError} saving={saving} onSubmit={submitProject} />
-      <ConfirmDialog
-        isOpen={Boolean(deleteId)}
-        title="Delete project?"
-        message={`“${projects.find((record) => record.id === deleteId)?.name || 'This project'}” will be removed. You can undo this after removal.`}
-        confirmLabel="Delete project"
-        onCancel={() => setDeleteId(null)}
-        onConfirm={confirmDelete}
-      />
-    </section>
+    </PageTemplate>
   )
 }

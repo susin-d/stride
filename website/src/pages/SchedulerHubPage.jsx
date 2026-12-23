@@ -18,26 +18,22 @@ export function SchedulerHubPage({
   onNavigate,
 }) {
   return (
-    <section className="hub-page">
-      <div className="hub-page-panel">
-        <Suspense fallback={<LoadingState message="Loading section…" />}>
-          {initialTab === 'timetable' && (
-            <SchedulerPage key={userId} userId={userId} onTasksChanged={onTasksChanged} />
-          )}
-          {initialTab === 'calendar' && (
-            <CalendarPage
-              eventsByDate={eventsByDate}
-              googleCalendarEvents={googleCalendarEvents}
-              importedIcsCalendars={importedIcsCalendars}
-              setImportedIcsCalendars={setImportedIcsCalendars}
-              importedIcsEvents={importedIcsEvents}
-              setImportedIcsEvents={setImportedIcsEvents}
-              onNavigate={onNavigate}
-            />
-          )}
-          {initialTab === 'sources' && <SourcesPage onNavigate={onNavigate} />}
-        </Suspense>
-      </div>
-    </section>
+    <Suspense fallback={<LoadingState message="Loading section…" />}>
+      {initialTab === 'timetable' && (
+        <SchedulerPage key={userId} userId={userId} onTasksChanged={onTasksChanged} />
+      )}
+      {initialTab === 'calendar' && (
+        <CalendarPage
+          eventsByDate={eventsByDate}
+          googleCalendarEvents={googleCalendarEvents}
+          importedIcsCalendars={importedIcsCalendars}
+          setImportedIcsCalendars={setImportedIcsCalendars}
+          importedIcsEvents={importedIcsEvents}
+          setImportedIcsEvents={setImportedIcsEvents}
+          onNavigate={onNavigate}
+        />
+      )}
+      {initialTab === 'sources' && <SourcesPage onNavigate={onNavigate} />}
+    </Suspense>
   )
 }

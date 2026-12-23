@@ -11,7 +11,7 @@ import {
   Trash2,
   Webhook,
 } from 'lucide-react'
-import { Alert, CustomDropdown, EmptyState, LoadingState, Modal, PageHeader } from '../components/ui'
+import { Alert, CustomDropdown, EmptyState, LoadingState, Modal, PageTemplate } from '../components/ui'
 import {
   createSchedulerSource,
   deleteSchedulerSource,
@@ -140,26 +140,108 @@ export function SourcesPage({ onNavigate }) {
   }
 
   return (
-    <section className="sources-page">
-      <PageHeader
-        description="Connect every calendar, inbox, chat, and webhook that feeds your AI Timetable & Triage Queue."
-        actions={
-          <button type="button" className="primary-button" onClick={() => setAddOpen(true)}>
-            <Plus size={14} />
-            <span>Add Connector</span>
-          </button>
-        }
-      />
+    <PageTemplate
+      title="Sources"
+      description="Connect every calendar, inbox, chat, and webhook that feeds your AI Timetable & Triage Queue."
+      actions={
+        <button type="button" className="primary-button" onClick={() => setAddOpen(true)}>
+          <Plus size={14} />
+          <span>Add Connector</span>
+        </button>
+      }
+      notices={
+        <>
+          {error && <Alert variant="error" onDismiss={() => setError('')}>{error}</Alert>}
+          {statusMsg && <Alert variant="success" onDismiss={() => setStatusMsg('')}>{statusMsg}</Alert>}
+          {createdSecret && (
+            <Alert variant="info" onDismiss={() => setCreatedSecret(null)}>
+              Webhook created — URL: <code>{createdSecret.url}</code> · Secret (copy now): <code>{createdSecret.secret}</code>
+            </Alert>
+          )}
+        </>
+      }
+      overlays={
+        <Modal
+          isOpen={addOpen}
+          onClose={() => setAddOpen(false)}
+          subtitle="External Source"
+          title="Connect feed or webhook"
+        >
+          <form className="sources-form" onSubmit={handleCreate}>
+            <label className="input-label">Connector Type</label>
+            <CustomDropdown
+              value={provider}
+              onChange={setProvider}
+              ariaLabel="Connector provider"
+              options={[
+                { value: 'ics_url', label: 'ICS / iCal Calendar URL' },
+                { value: 'outlook_ics', label: 'Outlook / Canvas ICS Feed' },
+                { value: 'webhook', label: 'Signed Webhook (Zapier / n8n / Custom)' },
+                { value: 'notion', label: 'Notion Integration Token' },
+                { value: 'slack', label: 'Slack Channel (Bot Token)' },
+                { value: 'discord', label: 'Discord Channel (Bot Token)' },
+              ]}
+            />
 
-      {error && <Alert variant="error" onDismiss={() => setError('')}>{error}</Alert>}
-      {statusMsg && <Alert variant="success" onDismiss={() => setStatusMsg('')}>{statusMsg}</Alert>}
+            <label className="input-label">Label</label>
+            <input
+              className="form-input"
+              value={label}
+              onChange={(e) => setLabel(e.target.value)}
+              placeholder="e.g. University Timetable or Work Slack"
+              required
+            />
 
-      {createdSecret && (
-        <Alert variant="info" onDismiss={() => setCreatedSecret(null)}>
-          Webhook created — URL: <code>{createdSecret.url}</code> · Secret (copy now): <code>{createdSecret.secret}</code>
-        </Alert>
-      )}
+            {provider !== 'webhook' && (
+              <>
+                <label className="input-label">
+                  {provider.includes('ics') ? 'Feed URL (https://...)' : 'API / Bot Token'}
+                </label>
+                <input
+                  className="form-input"
+                  type={provider.includes('ics') ? 'url' : 'password'}
+                  value={configValue}
+                  onChange={(e) => setConfigValue(e.target.value)}
+                  required
+                />
+              </>
+            )}
 
+            {(provider === 'notion' || provider === 'slack' || provider === 'discord') && (
+              <>
+                <label className="input-label">
+                  {provider === 'notion' ? 'Database ID (optional)' : 'Channel ID'}
+                </label>
+                <input
+                  className="form-input"
+                  value={extraId}
+                  onChange={(e) => setExtraId(e.target.value)}
+                  required={provider !== 'notion'}
+                />
+              </>
+            )}
+
+            <label className="sources-checkbox">
+              <input
+                type="checkbox"
+                checked={autoApply}
+                onChange={(e) => setAutoApply(e.target.checked)}
+              />
+              <span>Auto-apply extracted items directly to timetable</span>
+            </label>
+
+            <div className="sources-form-actions">
+              <button type="button" className="secondary-button" onClick={() => setAddOpen(false)}>
+                Cancel
+              </button>
+              <button type="submit" className="primary-button" disabled={saving}>
+                {saving ? 'Connecting…' : 'Connect'}
+              </button>
+            </div>
+          </form>
+        </Modal>
+      }
+    >
       <div className="sources-section">
         <h2>Native Stride &amp; Google Channels</h2>
         <div className="sources-grid">
@@ -186,7 +268,6 @@ export function SourcesPage({ onNavigate }) {
           ))}
         </div>
       </div>
-
       <div className="sources-section">
         <h2>External Feeds &amp; Connectors</h2>
         {loading ? (
@@ -267,86 +348,6 @@ export function SourcesPage({ onNavigate }) {
           </div>
         )}
       </div>
-
-      <Modal
-        isOpen={addOpen}
-        onClose={() => setAddOpen(false)}
-        subtitle="External Source"
-        title="Connect feed or webhook"
-      >
-        <form className="sources-form" onSubmit={handleCreate}>
-          <label className="input-label">Connector Type</label>
-          <CustomDropdown
-            value={provider}
-            onChange={setProvider}
-            ariaLabel="Connector provider"
-            options={[
-              { value: 'ics_url', label: 'ICS / iCal Calendar URL' },
-              { value: 'outlook_ics', label: 'Outlook / Canvas ICS Feed' },
-              { value: 'webhook', label: 'Signed Webhook (Zapier / n8n / Custom)' },
-              { value: 'notion', label: 'Notion Integration Token' },
-              { value: 'slack', label: 'Slack Channel (Bot Token)' },
-              { value: 'discord', label: 'Discord Channel (Bot Token)' },
-            ]}
-          />
-
-          <label className="input-label">Label</label>
-          <input
-            className="form-input"
-            value={label}
-            onChange={(e) => setLabel(e.target.value)}
-            placeholder="e.g. University Timetable or Work Slack"
-            required
-          />
-
-          {provider !== 'webhook' && (
-            <>
-              <label className="input-label">
-                {provider.includes('ics') ? 'Feed URL (https://...)' : 'API / Bot Token'}
-              </label>
-              <input
-                className="form-input"
-                type={provider.includes('ics') ? 'url' : 'password'}
-                value={configValue}
-                onChange={(e) => setConfigValue(e.target.value)}
-                required
-              />
-            </>
-          )}
-
-          {(provider === 'notion' || provider === 'slack' || provider === 'discord') && (
-            <>
-              <label className="input-label">
-                {provider === 'notion' ? 'Database ID (optional)' : 'Channel ID'}
-              </label>
-              <input
-                className="form-input"
-                value={extraId}
-                onChange={(e) => setExtraId(e.target.value)}
-                required={provider !== 'notion'}
-              />
-            </>
-          )}
-
-          <label className="sources-checkbox">
-            <input
-              type="checkbox"
-              checked={autoApply}
-              onChange={(e) => setAutoApply(e.target.checked)}
-            />
-            <span>Auto-apply extracted items directly to timetable</span>
-          </label>
-
-          <div className="sources-form-actions">
-            <button type="button" className="secondary-button" onClick={() => setAddOpen(false)}>
-              Cancel
-            </button>
-            <button type="submit" className="primary-button" disabled={saving}>
-              {saving ? 'Connecting…' : 'Connect'}
-            </button>
-          </div>
-        </form>
-      </Modal>
-    </section>
+    </PageTemplate>
   )
 }

@@ -1,29 +1,5 @@
 /* Todo Page Styles */
 
-.todo-page {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  min-height: 100%;
-  gap: var(--section-gap);
-}
-
-.todo-page > .empty-state {
-  flex: 1 1 auto;
-  min-height: clamp(280px, 42vh, 420px);
-  height: 100%;
-  padding: var(--space-xl) var(--space-lg);
-  background: var(--bg-surface);
-  border: 1px dashed var(--border-color);
-  border-radius: var(--radius-lg);
-  box-shadow: none;
-}
-
-.todo-page > .empty-state .empty-icon {
-  background: var(--bg-card);
-  box-shadow: none;
-}
-
 .todo-add-trigger {
   display: inline-flex;
   align-items: center;

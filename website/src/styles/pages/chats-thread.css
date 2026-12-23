@@ -298,10 +298,3 @@
   gap: 6px;
 }
 
-/* Page heading actions row */
-.page-heading-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}

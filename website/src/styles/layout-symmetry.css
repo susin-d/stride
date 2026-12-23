@@ -17,38 +17,6 @@
   min-width: 0;
 }
 
-/* Inner pages fill the centered shell symmetrically */
-.content > :where(
-  .dashboard-page,
-  .calendar-page,
-  .calls-page,
-  .competitive-coding-page,
-  .contacts-page,
-  .custom-page,
-  .documents-page,
-  .document-opener-page,
-  .hackathons-page,
-  .jobs-page,
-  .chats-page,
-  .profile-page,
-  .project-page,
-  .projects-page,
-  .scheduler-page,
-  .sources-page,
-  .setting-page,
-  .stats-page,
-  .themes-page,
-  .todo-page,
-  .usage-page,
-  .usage-page-dark,
-  .eve-page-container
-) {
-  width: 100%;
-  max-width: 100%;
-  margin: 0;
-  min-width: 0;
-}
-
 /* ── Fullscreen layout — edge-to-edge, flex column, no container scroll ── */
 .content.layout-fullscreen {
   width: 100%;
@@ -98,42 +66,8 @@
   width: 100%;
 }
 
-.content.layout-fixed .eve-page-container,
-.content.layout-fixed .calendar-page,
-.content.layout-fixed .chats-page {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  min-height: 0;
-  height: 100%;
-  width: 100%;
-  padding: 0;
-}
-
-/* ── Page flow & toolbar actions ── */
-:where(
-  .competitive-coding-page,
-  .dashboard-page,
-  .documents-page,
-  .document-opener-page,
-  .hackathons-page,
-  .jobs-page,
-  .profile-page,
-  .project-page,
-  .projects-page,
-  .scheduler-page,
-  .sources-page,
-  .stats-page,
-  .todo-page
-) {
-  display: grid;
-  align-content: start;
-  gap: var(--section-gap);
-}
-
-.page-heading,
+/* ── Custom page headers ── */
 .dashboard-heading,
-.project-page-heading,
 .calendar-toolbar {
   display: flex;
   justify-content: space-between;
@@ -142,25 +76,13 @@
   gap: var(--space-md);
 }
 
-.page-heading.is-toolbar {
-  min-height: 0;
-  padding-bottom: var(--space-sm);
-  border-bottom: 0;
-}
-
-.page-heading > :first-child,
 .dashboard-heading > :first-child,
-.project-page-heading > :nth-child(2),
 .calendar-toolbar > :first-child {
   min-width: 0;
   flex: 1 1 auto;
 }
 
-.page-heading-actions,
 .dashboard-heading-actions,
-.dashboard-inline-actions,
-.page-inline-actions,
-.project-page-header-actions,
 .calendar-actions {
   display: flex;
   flex: 0 1 auto;
@@ -170,14 +92,7 @@
   flex-wrap: wrap;
 }
 
-:where(
-  .page-heading-actions,
-  .dashboard-heading-actions,
-  .dashboard-inline-actions,
-  .page-inline-actions,
-  .project-page-header-actions,
-  .calendar-actions
-) :where(button, a, select, input) {
+:where(.dashboard-heading-actions, .calendar-actions) :where(button, a, select, input) {
   min-height: 40px;
 }
 
@@ -293,19 +208,13 @@
     padding: var(--space-xs) max(var(--space-sm), var(--safe-area-left)) var(--space-xs) max(var(--space-sm), var(--safe-area-right));
   }
 
-  .page-heading,
   .dashboard-heading,
-  .project-page-heading,
   .calendar-toolbar {
     min-height: 0;
     align-items: stretch;
   }
 
-  .page-heading-actions,
   .dashboard-heading-actions,
-  .dashboard-inline-actions,
-  .page-inline-actions,
-  .project-page-header-actions,
   .calendar-actions {
     width: 100%;
     justify-content: flex-start;
@@ -313,27 +222,13 @@
 }
 
 @media (max-width: 640px) {
-  .content.layout-fixed:has(.calendar-page) {
-    overflow-y: auto;
-    height: auto;
-    max-height: none;
-  }
-
-  .page-heading-actions,
   .dashboard-heading-actions,
-  .dashboard-inline-actions,
-  .page-inline-actions,
-  .project-page-header-actions,
   .calendar-actions {
     flex-wrap: wrap;
     gap: var(--space-2xs);
   }
 
-  .page-heading-actions > :where(button, a),
   .dashboard-heading-actions > :where(button, a, div),
-  .dashboard-inline-actions > :where(button, a, div),
-  .page-inline-actions > :where(button, a),
-  .project-page-header-actions > :where(button, a),
   .calendar-actions > :where(button, a) {
     flex: 1 1 calc(50% - var(--space-2xs));
     min-width: 0;

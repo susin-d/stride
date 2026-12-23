@@ -1,16 +1,6 @@
 /* Usage Page — Loopsii Tactile Editorial */
 @import './usage-charts.css';
 
-.usage-page-dark,
-.usage-page {
-  display: grid;
-  align-content: start;
-  gap: var(--space-sm);
-  color: var(--text-primary);
-  width: 100%;
-  box-sizing: border-box;
-}
-
 .usage-top-card {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -120,6 +110,16 @@
   border: 1px solid var(--heat-empty-border, var(--border-color));
   min-height: 14px;
   position: relative;
+}
+
+@media (max-width: 600px) {
+  .usage-heatmap-grid {
+    gap: 2px;
+  }
+
+  .usage-heatmap-cell {
+    min-height: 0;
+  }
 }
 
 .usage-heatmap-cell.l1 { background: var(--heat-1); border-color: var(--heat-1); }

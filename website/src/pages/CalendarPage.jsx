@@ -1,4 +1,5 @@
 import '../styles/pages/calendar-grid.css'
+import { PageTemplate } from '../components/ui'
 import { useEffect, useMemo, useState } from 'react'
 import { usePersistentState } from '../hooks/usePersistentState'
 import { CalendarDetailPanel } from './calendar/CalendarDetailPanel'
@@ -90,26 +91,38 @@ export function CalendarPage({ eventsByDate, onNavigate }) {
   }
 
   return (
-    <section className="calendar-page">
-      <CalendarToolbar
-        calendarTitle={calendarTitle}
-        pickerDate={pickerDate}
-        onPickerChange={(date) => {
-          setPickerDate(date)
-          if (date) {
-            setVisibleMonth(new Date(date.getFullYear(), date.getMonth(), 1))
-            setCalendarView('days')
-          }
-        }}
-        calendarView={calendarView}
-        onSelectView={selectView}
-        viewMenuOpen={viewMenuOpen}
-        onToggleViewMenu={() => setViewMenuOpen((open) => !open)}
-        onPrev={() => changeMonth(-1)}
-        onNext={() => changeMonth(1)}
-        onToday={goToToday}
-      />
-
+    <PageTemplate
+      title="Calendar"
+      variant="fill"
+      toolbar={
+        <CalendarToolbar
+          calendarTitle={calendarTitle}
+          pickerDate={pickerDate}
+          onPickerChange={(date) => {
+            setPickerDate(date)
+            if (date) {
+              setVisibleMonth(new Date(date.getFullYear(), date.getMonth(), 1))
+              setCalendarView('days')
+            }
+          }}
+          calendarView={calendarView}
+          onSelectView={selectView}
+          viewMenuOpen={viewMenuOpen}
+          onToggleViewMenu={() => setViewMenuOpen((open) => !open)}
+          onPrev={() => changeMonth(-1)}
+          onNext={() => changeMonth(1)}
+          onToday={goToToday}
+        />
+      }
+      overlays={selectedDate && (
+        <CalendarDetailPanel
+          selectedDate={selectedDate}
+          eventsByDate={eventsByDate}
+          onClose={() => setSelectedDate(null)}
+          onNavigate={onNavigate}
+        />
+      )}
+    >
       {calendarView === 'days' && (
         <CalendarMonthView
           days={days}
@@ -118,7 +131,6 @@ export function CalendarPage({ eventsByDate, onNavigate }) {
           onSelectDate={setSelectedDate}
         />
       )}
-
       {calendarView === 'months' && (
         <div className="calendar-months-grid">
           {months.map((month) => {
@@ -168,7 +180,6 @@ export function CalendarPage({ eventsByDate, onNavigate }) {
           })}
         </div>
       )}
-
       {calendarView === 'years' && (
         <div className="calendar-years-grid">
           {Array.from({ length: 12 }, (_, index) => yearBlockStart + index).map(
@@ -188,15 +199,6 @@ export function CalendarPage({ eventsByDate, onNavigate }) {
           )}
         </div>
       )}
-
-      {selectedDate && (
-        <CalendarDetailPanel
-          selectedDate={selectedDate}
-          eventsByDate={eventsByDate}
-          onClose={() => setSelectedDate(null)}
-          onNavigate={onNavigate}
-        />
-      )}
-    </section>
+    </PageTemplate>
   )
 }

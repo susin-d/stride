@@ -1,13 +1,5 @@
 /* Themes Shell — appearance mode + geometry + preview (ADR 0088) */
 
-.themes-page {
-  display: flex;
-  flex-direction: column;
-  gap: var(--layout-section-gap, 24px);
-  width: 100%;
-  padding-bottom: var(--space-xl);
-}
-
 .themes-section {
   display: flex;
   flex-direction: column;
@@ -206,10 +198,6 @@
 
   .preview-sidebar {
     display: none;
-  }
-
-  .ux-controls-grid {
-    grid-template-columns: 1fr;
   }
 
   .mode-card {

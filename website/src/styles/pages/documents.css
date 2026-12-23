@@ -151,12 +151,9 @@
 .document-title-link { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .document-title-link:hover { color: var(--text-secondary); }
 
-.document-opener-page { display: grid; gap: 18px; }
-.document-opener-back { display: inline-flex; width: fit-content; align-items: center; gap: 7px; border: 0; background: transparent; color: var(--text-secondary); font: inherit; font-size: var(--text-xs); font-weight: var(--font-weight-bold); cursor: pointer; }
 .document-opener-card { display: grid; min-height: 360px; place-content: center; justify-items: center; gap: 10px; padding: 32px; border: 1px solid var(--border-color); border-radius: var(--radius-xl); background: var(--bg-card); text-align: center; box-shadow: var(--shadow-card); }
 .document-opener-icon { display: grid; width: 58px; height: 58px; place-items: center; border-radius: var(--radius-lg); background: var(--module-documents-light); color: var(--module-documents); }
 .document-opener-card p { margin: 10px 0 0; color: var(--text-secondary); font-size: var(--text-2xs); font-weight: var(--font-weight-bold); text-transform: uppercase; letter-spacing: .08em; }
-.document-opener-card h2 { margin: 0; font-size: var(--text-3xl); }
 .document-opener-type { color: var(--text-muted); font-size: var(--text-2xs); font-weight: var(--font-weight-bold); }
 .document-opener-state { display: grid; justify-items: center; gap: 12px; max-width: 440px; margin-top: 18px; color: var(--text-secondary); font-size: var(--text-xs); }
 .document-opener-state strong { color: var(--text-primary); font-size: var(--text-md); }

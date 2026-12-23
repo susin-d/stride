@@ -11,7 +11,7 @@ import {
   Plus,
   SlidersHorizontal,
 } from 'lucide-react'
-import { EmptyState } from '../components/ui'
+import { EmptyState, PageTemplate } from '../components/ui'
 import { useDashboardPreferences } from './dashboard/useDashboardPreferences'
 import { calendarDateKey } from '../utils/calendarEvents'
 import { RecordList, WidgetCard } from './dashboard/WidgetCard'
@@ -310,55 +310,76 @@ export function DashboardPage({
   ]
 
   return (
-    <div className={`dashboard-page dashboard-density-${density}`}>
-      <header className="dashboard-heading">
-        <div className="dashboard-greeting">
-          <h2>{greeting}.</h2>
-          <p className="dashboard-date">{todayLabel} · {timeLabel}</p>
-        </div>
-        <div className="dashboard-heading-actions dashboard-inline-actions">
-          <button className="secondary-button" type="button" onClick={() => setCustomizeOpen(true)}>
-            <SlidersHorizontal size={16} /> Customize
-          </button>
-          <div className="dashboard-create" ref={createRef}>
-            <button className="primary-button" type="button" onClick={() => setCreateOpen((open) => !open)}>
-              <Plus size={17} /> Create new <ChevronDown size={15} />
-            </button>
-            {createOpen && (
-              <div className="dashboard-create-menu">
-                <button type="button" onClick={() => createAction('todo')}>Add Todo</button>
-                <button type="button" onClick={() => createAction('job')}>Add Job</button>
-                <button type="button" onClick={() => createAction('document')}>Upload Document</button>
-                <button type="button" onClick={() => createAction('calendar')}>Open Calendar</button>
-              </div>
-            )}
+    <PageTemplate
+      title="Dashboard"
+      className={`dashboard-density-${density}`}
+      header={
+        <header className="dashboard-heading">
+          <div className="dashboard-greeting">
+            <h2>{greeting}.</h2>
+            <p className="dashboard-date">{todayLabel} · {timeLabel}</p>
           </div>
-        </div>
-      </header>
-
-      <section className="dashboard-pulse" aria-label="Workspace summary">
-        {pulseMetrics.map((metric) => {
-          const MetricIcon = metric.icon
-          return (
-            <button
-              key={metric.id}
-              type="button"
-              className="dashboard-pulse-item"
-              data-metric={metric.id}
-              onClick={metric.action}
-            >
-              <div className="dashboard-pulse-top">
-                <span className="dashboard-pulse-value">{metric.value}</span>
-                <span className="dashboard-pulse-icon" aria-hidden="true">
-                  <MetricIcon size={17} />
-                </span>
-              </div>
-              <span className="dashboard-pulse-label">{metric.label}</span>
+          <div className="dashboard-heading-actions">
+            <button className="secondary-button" type="button" onClick={() => setCustomizeOpen(true)}>
+              <SlidersHorizontal size={16} /> Customize
             </button>
-          )
-        })}
-      </section>
-
+            <div className="dashboard-create" ref={createRef}>
+              <button className="primary-button" type="button" onClick={() => setCreateOpen((open) => !open)}>
+                <Plus size={17} /> Create new <ChevronDown size={15} />
+              </button>
+              {createOpen && (
+                <div className="dashboard-create-menu">
+                  <button type="button" onClick={() => createAction('todo')}>Add Todo</button>
+                  <button type="button" onClick={() => createAction('job')}>Add Job</button>
+                  <button type="button" onClick={() => createAction('document')}>Upload Document</button>
+                  <button type="button" onClick={() => createAction('calendar')}>Open Calendar</button>
+                </div>
+              )}
+            </div>
+          </div>
+        </header>
+      }
+      metrics={
+        <section className="dashboard-pulse" aria-label="Workspace summary">
+          {pulseMetrics.map((metric) => {
+            const MetricIcon = metric.icon
+            return (
+              <button
+                key={metric.id}
+                type="button"
+                className="dashboard-pulse-item"
+                data-metric={metric.id}
+                onClick={metric.action}
+              >
+                <div className="dashboard-pulse-top">
+                  <span className="dashboard-pulse-value">{metric.value}</span>
+                  <span className="dashboard-pulse-icon" aria-hidden="true">
+                    <MetricIcon size={17} />
+                  </span>
+                </div>
+                <span className="dashboard-pulse-label">{metric.label}</span>
+              </button>
+            )
+          })}
+        </section>
+      }
+      overlays={
+        <DashboardCustomizePanel
+          isOpen={customizeOpen}
+          onClose={() => setCustomizeOpen(false)}
+          hiddenWidgetIds={hiddenWidgetIds}
+          onToggleWidget={toggleWidget}
+          density={density}
+          onChangeDensity={setDensity}
+          onReset={resetDashboard}
+          onPlanning={applyPlanningLayout}
+          layout={widgetLayout}
+          announcement={layoutAnnouncement}
+          onMove={moveWidget}
+          onUpdate={updateWidget}
+        />
+      }
+    >
       {!hasVisibleWidgets ? (
         <EmptyState
           icon={LayoutGrid}
@@ -385,21 +406,6 @@ export function DashboardPage({
           )}
         </div>
       )}
-
-      <DashboardCustomizePanel
-        isOpen={customizeOpen}
-        onClose={() => setCustomizeOpen(false)}
-        hiddenWidgetIds={hiddenWidgetIds}
-        onToggleWidget={toggleWidget}
-        density={density}
-        onChangeDensity={setDensity}
-        onReset={resetDashboard}
-        onPlanning={applyPlanningLayout}
-        layout={widgetLayout}
-        announcement={layoutAnnouncement}
-        onMove={moveWidget}
-        onUpdate={updateWidget}
-      />
-    </div>
+    </PageTemplate>
   )
 }

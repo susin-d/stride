@@ -1,41 +1,6 @@
 /* Projects List Page — split from projects.css (Wave B) */
 /* Projects & Project Detail Page Styles */
 
-/* Page header — side-by-side title + actions (shared .page-heading has no
-   global display rule, so scope the flex layout here). */
-.projects-page .page-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-md);
-  padding-bottom: var(--space-md);
-  border-bottom: 1px solid var(--border-color);
-}
-
-.projects-page .page-heading > div:first-child {
-  min-width: 0;
-  flex: 1 1 auto;
-  display: grid;
-  gap: 4px;
-}
-
-.projects-page .page-heading-description {
-  display: block;
-  margin-top: 8px;
-  color: var(--text-secondary);
-  font-size: var(--text-xs);
-  line-height: 1.5;
-}
-
-.projects-page .page-heading-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: var(--space-2xs);
-}
-
 .project-summary {
   display: flex;
   align-items: center;
@@ -53,11 +18,6 @@
   width: 100%;
   display: grid;
   gap: 14px;
-}
-
-.project-insight-grid {
-  margin: 0;
-  padding-top: 0;
 }
 
 /* Project toolbar inherits the shared .filter-bar tokens — no page overrides

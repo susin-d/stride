@@ -1,7 +1,7 @@
 import '../styles/pages/usage.css'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
-import { FilterPills, LoadingState, PageHeader } from '../components/ui'
+import { FilterPills, LoadingState, PageTemplate } from '../components/ui'
 import { getUsageSummary, getUsageLogs } from '../lib/usageApi'
 import { formatTokens } from './usage/usageFormatters'
 import { UsageHeatmap } from './usage/UsageHeatmap'
@@ -45,52 +45,52 @@ export function UsagePage() {
     }
   }, [summary])
 
-  if (loading) return <div className="usage-page-dark"><LoadingState message="Loading usage…" /></div>
+  if (loading) return <PageTemplate nested><LoadingState message="Loading usage…" /></PageTemplate>
 
   return (
-    <div className="usage-page-dark">
-      <PageHeader
-        actions={
-          <>
-            <FilterPills
-              ariaLabel="Time range"
-              items={[
-                { id: 7, label: 'Last 7 days' },
-                { id: 30, label: 'Last 30 days' },
-              ]}
-              activeId={days}
-              onChange={setDays}
-            />
-            <button type="button" className="secondary-button" onClick={load}>
-              <RefreshCw size={14} /> Refresh
-            </button>
-          </>
-        }
-      />
-
-      <div className="usage-top-card">
-        <div className="usage-top-item">
-          <div className="usage-top-value">{topMetrics?.total || '—'}</div>
-          <div className="usage-top-label">Total tokens</div>
+    <PageTemplate
+      nested
+      actions={
+        <>
+          <FilterPills
+            ariaLabel="Time range"
+            items={[
+              { id: 7, label: 'Last 7 days' },
+              { id: 30, label: 'Last 30 days' },
+            ]}
+            activeId={days}
+            onChange={setDays}
+          />
+          <button type="button" className="secondary-button" onClick={load}>
+            <RefreshCw size={14} /> Refresh
+          </button>
+        </>
+      }
+      metrics={
+        <div className="usage-top-card">
+          <div className="usage-top-item">
+            <div className="usage-top-value">{topMetrics?.total || '—'}</div>
+            <div className="usage-top-label">Total tokens</div>
+          </div>
+          <div className="usage-top-item">
+            <div className="usage-top-value">{topMetrics?.peak || '—'}</div>
+            <div className="usage-top-label">Peak tokens</div>
+          </div>
+          <div className="usage-top-item">
+            <div className="usage-top-value">{topMetrics?.longestLabel || '0'}</div>
+            <div className="usage-top-label">Longest session</div>
+          </div>
+          <div className="usage-top-item">
+            <div className="usage-top-value">{topMetrics?.currentStreak || '0 d'}</div>
+            <div className="usage-top-label">Current streak</div>
+          </div>
+          <div className="usage-top-item">
+            <div className="usage-top-value">{topMetrics?.longestStreak || '0 d'}</div>
+            <div className="usage-top-label">Longest streak</div>
+          </div>
         </div>
-        <div className="usage-top-item">
-          <div className="usage-top-value">{topMetrics?.peak || '—'}</div>
-          <div className="usage-top-label">Peak tokens</div>
-        </div>
-        <div className="usage-top-item">
-          <div className="usage-top-value">{topMetrics?.longestLabel || '0'}</div>
-          <div className="usage-top-label">Longest session</div>
-        </div>
-        <div className="usage-top-item">
-          <div className="usage-top-value">{topMetrics?.currentStreak || '0 d'}</div>
-          <div className="usage-top-label">Current streak</div>
-        </div>
-        <div className="usage-top-item">
-          <div className="usage-top-value">{topMetrics?.longestStreak || '0 d'}</div>
-          <div className="usage-top-label">Longest streak</div>
-        </div>
-      </div>
-
+      }
+    >
       <UsageHeatmap
         summary={summary}
         activityMode={activityMode}
@@ -98,10 +98,8 @@ export function UsagePage() {
         loading={loading}
         error={error}
       />
-
       <UsageTrendChart summary={summary} days={days} />
-
       <UsageDonutChart summary={summary} />
-    </div>
+    </PageTemplate>
   )
 }

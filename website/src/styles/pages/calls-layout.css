@@ -7,6 +7,12 @@
   align-items: start;
 }
 
+@media (max-width: 900px) {
+  .calls-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .calls-dialer-card,
 .calls-recent-card {
   background: var(--bg-card);

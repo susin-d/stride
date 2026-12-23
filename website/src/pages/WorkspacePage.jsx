@@ -1,5 +1,6 @@
 import "../styles/pages/workspace-dialogs.css"
 import { useCallback, useEffect, useState } from 'react'
+import { PageTemplate } from '../components/ui'
 import { useWorkspace } from './workspace/useWorkspace'
 import { WorkspaceToolbar } from './workspace/WorkspaceToolbar'
 import { WorkspaceOverview } from './workspace/WorkspaceOverview'
@@ -180,156 +181,152 @@ export function WorkspacePage() {
     return () => document.removeEventListener('keydown', handleKeyboardSave)
   }, [handleKeyboardSave])
 
+  const isOverview = view === 'overview'
+
   return (
-    <div className="workspace-page">
-      {view === 'overview' ? (
-        <>
-          {workspace.error && (
-            <div className="workspace-error">
-              <span>{workspace.error}</span>
-              <button onClick={workspace.clearError}>×</button>
-            </div>
-          )}
-          <WorkspaceOverview
-            workspaces={workspace.workspaces}
-            activeWorkspaceId={workspace.activeWorkspaceId}
-            loading={workspace.loading}
-            onOpenWorkspace={handleOpenWorkspace}
-            onOpenCreateWorkspace={() => {
-              setNewWorkspaceName('')
-              setCreateWorkspaceOpen(true)
-            }}
-            onOpenRenameWorkspace={handleOpenRenameWorkspace}
-            onOpenDeleteWorkspace={(ws) => setWorkspaceToDelete(ws)}
-          />
-        </>
+    <PageTemplate
+      title="Workspace"
+      variant="fill"
+      className="workspace-page"
+      notices={workspace.error && (
+        <div className="workspace-error">
+          <span>{workspace.error}</span>
+          <button type="button" onClick={workspace.clearError} aria-label="Dismiss error">×</button>
+        </div>
+      )}
+      toolbar={!isOverview && (
+        <WorkspaceToolbar
+          workspaces={workspace.workspaces}
+          activeWorkspace={workspace.activeWorkspace}
+          onBackToOverview={() => setView('overview')}
+          onSwitchWorkspace={workspace.switchWorkspace}
+          onOpenCreateWorkspace={() => {
+            setNewWorkspaceName('')
+            setCreateWorkspaceOpen(true)
+          }}
+          onOpenRenameWorkspace={handleOpenRenameWorkspace}
+          onOpenDeleteWorkspace={(ws) => setWorkspaceToDelete(ws)}
+          isTauri={workspace.isTauri}
+          loading={workspace.loading}
+          onRefresh={workspace.refreshTree}
+          terminalVisible={terminalVisible}
+          onToggleTerminal={() => setTerminalVisible(!terminalVisible)}
+          browserVisible={browserVisible}
+          onToggleBrowser={() => setBrowserVisible(!browserVisible)}
+          onCreateFile={handleCreateFile}
+          onCreateFolder={handleCreateFolder}
+        />
+      )}
+      footer={!isOverview && (
+        <div className="workspace-statusbar">
+          <div className="workspace-statusbar-left">
+            <span className="workspace-statusbar-item workspace-statusbar-branch">
+              {workspace.isTauri ? <Monitor size={12} /> : <Cloud size={12} />}
+              {workspace.isTauri ? 'Local' : 'Cloud'}
+            </span>
+            {workspace.activeWorkspace && (
+              <span className="workspace-statusbar-item">
+                {workspace.activeWorkspace.name}
+              </span>
+            )}
+          </div>
+          <div className="workspace-statusbar-right">
+            {workspace.activeTab && (
+              <>
+                {workspace.isFileDirty(workspace.activeTab) ? (
+                  <span className="workspace-statusbar-item">
+                    <Circle size={8} fill="currentColor" /> Unsaved
+                  </span>
+                ) : (
+                  <span className="workspace-statusbar-item workspace-statusbar-saved">
+                    <Save size={11} /> Saved
+                  </span>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+      )}
+      overlays={
+        <WorkspaceDialogs
+          newFilePrompt={newFilePrompt}
+          setNewFilePrompt={setNewFilePrompt}
+          newFileName={newFileName}
+          setNewFileName={setNewFileName}
+          handleConfirmCreate={handleConfirmCreate}
+          newFolderPrompt={newFolderPrompt}
+          setNewFolderPrompt={setNewFolderPrompt}
+          newFolderName={newFolderName}
+          setNewFolderName={setNewFolderName}
+          handleConfirmCreateFolder={handleConfirmCreateFolder}
+          createWorkspaceOpen={createWorkspaceOpen}
+          setCreateWorkspaceOpen={setCreateWorkspaceOpen}
+          newWorkspaceName={newWorkspaceName}
+          setNewWorkspaceName={setNewWorkspaceName}
+          handleConfirmCreateWorkspace={handleConfirmCreateWorkspace}
+          workspaceToRename={workspaceToRename}
+          setWorkspaceToRename={setWorkspaceToRename}
+          renameWorkspaceName={renameWorkspaceName}
+          setRenameWorkspaceName={setRenameWorkspaceName}
+          handleConfirmRenameWorkspace={handleConfirmRenameWorkspace}
+          workspaceToDelete={workspaceToDelete}
+          setWorkspaceToDelete={setWorkspaceToDelete}
+          handleConfirmDeleteWorkspace={handleConfirmDeleteWorkspace}
+        />
+      }
+    >
+      {isOverview ? (
+        <WorkspaceOverview
+          workspaces={workspace.workspaces}
+          activeWorkspaceId={workspace.activeWorkspaceId}
+          loading={workspace.loading}
+          onOpenWorkspace={handleOpenWorkspace}
+          onOpenCreateWorkspace={() => {
+            setNewWorkspaceName('')
+            setCreateWorkspaceOpen(true)
+          }}
+          onOpenRenameWorkspace={handleOpenRenameWorkspace}
+          onOpenDeleteWorkspace={(ws) => setWorkspaceToDelete(ws)}
+        />
       ) : (
-        <>
-          <WorkspaceToolbar
-            workspaces={workspace.workspaces}
-            activeWorkspace={workspace.activeWorkspace}
-            onBackToOverview={() => setView('overview')}
-            onSwitchWorkspace={workspace.switchWorkspace}
-            onOpenCreateWorkspace={() => {
-              setNewWorkspaceName('')
-              setCreateWorkspaceOpen(true)
-            }}
-            onOpenRenameWorkspace={handleOpenRenameWorkspace}
-            onOpenDeleteWorkspace={(ws) => setWorkspaceToDelete(ws)}
-            isTauri={workspace.isTauri}
-            loading={workspace.loading}
-            onRefresh={workspace.refreshTree}
-            terminalVisible={terminalVisible}
-            onToggleTerminal={() => setTerminalVisible(!terminalVisible)}
-            browserVisible={browserVisible}
-            onToggleBrowser={() => setBrowserVisible(!browserVisible)}
+        <div className="workspace-layout">
+          <WorkspaceFileTree
+            files={workspace.fileTree}
+            activeFile={workspace.activeTab}
+            onFileSelect={workspace.openFile}
+            onDelete={workspace.deleteFile}
             onCreateFile={handleCreateFile}
             onCreateFolder={handleCreateFolder}
           />
 
-          {workspace.error && (
-            <div className="workspace-error">
-              <span>{workspace.error}</span>
-              <button onClick={workspace.clearError}>×</button>
-            </div>
-          )}
-
-          <div className="workspace-layout">
-            <WorkspaceFileTree
-              files={workspace.fileTree}
-              activeFile={workspace.activeTab}
-              onFileSelect={workspace.openFile}
-              onDelete={workspace.deleteFile}
-              onCreateFile={handleCreateFile}
-              onCreateFolder={handleCreateFolder}
-            />
-
-            <div className={`workspace-center${browserVisible ? ' browser-open' : ''}`}>
-              <div className="workspace-center-stack">
-                <WorkspaceEditor
-                  tabs={workspace.openTabs}
-                  activeTab={workspace.activeTab}
-                  onTabSelect={workspace.setActiveTab}
-                  onTabClose={workspace.closeTab}
-                  onContentChange={workspace.updateTabContent}
-                  onSave={workspace.saveFile}
-                  isFileDirty={workspace.isFileDirty}
-                  onCreateFile={handleCreateFile}
-                  onRunHtml={handleRunHtml}
-                />
-                {terminalVisible && (
-                  <WorkspaceTerminal isTauri={workspace.isTauri} />
-                )}
-              </div>
-              {browserVisible && (
-                <WorkspaceBrowser
-                  workspaceId={workspace.activeWorkspaceId}
-                  initialUrl={browserUrl}
-                  htmlContent={activeHtmlContent}
-                  onClose={() => setBrowserVisible(false)}
-                />
+          <div className={`workspace-center${browserVisible ? ' browser-open' : ''}`}>
+            <div className="workspace-center-stack">
+              <WorkspaceEditor
+                tabs={workspace.openTabs}
+                activeTab={workspace.activeTab}
+                onTabSelect={workspace.setActiveTab}
+                onTabClose={workspace.closeTab}
+                onContentChange={workspace.updateTabContent}
+                onSave={workspace.saveFile}
+                isFileDirty={workspace.isFileDirty}
+                onCreateFile={handleCreateFile}
+                onRunHtml={handleRunHtml}
+              />
+              {terminalVisible && (
+                <WorkspaceTerminal isTauri={workspace.isTauri} />
               )}
             </div>
+            {browserVisible && (
+              <WorkspaceBrowser
+                workspaceId={workspace.activeWorkspaceId}
+                initialUrl={browserUrl}
+                htmlContent={activeHtmlContent}
+                onClose={() => setBrowserVisible(false)}
+              />
+            )}
           </div>
-
-          {/* VS Code-style status bar — spans full width below all panels */}
-          <div className="workspace-statusbar">
-            <div className="workspace-statusbar-left">
-              <span className="workspace-statusbar-item workspace-statusbar-branch">
-                {workspace.isTauri ? <Monitor size={12} /> : <Cloud size={12} />}
-                {workspace.isTauri ? 'Local' : 'Cloud'}
-              </span>
-              {workspace.activeWorkspace && (
-                <span className="workspace-statusbar-item">
-                  {workspace.activeWorkspace.name}
-                </span>
-              )}
-            </div>
-            <div className="workspace-statusbar-right">
-              {workspace.activeTab && (
-                <>
-                  {workspace.isFileDirty(workspace.activeTab) ? (
-                    <span className="workspace-statusbar-item">
-                      <Circle size={8} fill="currentColor" /> Unsaved
-                    </span>
-                  ) : (
-                    <span className="workspace-statusbar-item workspace-statusbar-saved">
-                      <Save size={11} /> Saved
-                    </span>
-                  )}
-                </>
-              )}
-            </div>
-          </div>
-
-        </>
+        </div>
       )}
-
-      <WorkspaceDialogs
-        newFilePrompt={newFilePrompt}
-        setNewFilePrompt={setNewFilePrompt}
-        newFileName={newFileName}
-        setNewFileName={setNewFileName}
-        handleConfirmCreate={handleConfirmCreate}
-        newFolderPrompt={newFolderPrompt}
-        setNewFolderPrompt={setNewFolderPrompt}
-        newFolderName={newFolderName}
-        setNewFolderName={setNewFolderName}
-        handleConfirmCreateFolder={handleConfirmCreateFolder}
-        createWorkspaceOpen={createWorkspaceOpen}
-        setCreateWorkspaceOpen={setCreateWorkspaceOpen}
-        newWorkspaceName={newWorkspaceName}
-        setNewWorkspaceName={setNewWorkspaceName}
-        handleConfirmCreateWorkspace={handleConfirmCreateWorkspace}
-        workspaceToRename={workspaceToRename}
-        setWorkspaceToRename={setWorkspaceToRename}
-        renameWorkspaceName={renameWorkspaceName}
-        setRenameWorkspaceName={setRenameWorkspaceName}
-        handleConfirmRenameWorkspace={handleConfirmRenameWorkspace}
-        workspaceToDelete={workspaceToDelete}
-        setWorkspaceToDelete={setWorkspaceToDelete}
-        handleConfirmDeleteWorkspace={handleConfirmDeleteWorkspace}
-      />
-    </div>
+    </PageTemplate>
   )
 }

@@ -201,10 +201,6 @@
 }
 
 @media (max-width: 760px) {
-  .page-heading {
-    align-items: flex-start;
-    flex-direction: column;
-  }
 
   .document-form-row {
     grid-template-columns: 1fr;

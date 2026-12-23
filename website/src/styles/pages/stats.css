@@ -7,21 +7,10 @@
   font-weight: var(--font-weight-medium);
 }
 
-.page-heading-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.page-heading-actions .primary-button {
-  white-space: nowrap;
-}
-
 .stats-metric-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 14px;
-  margin-bottom: 16px;
 }
 
 .metric-card,

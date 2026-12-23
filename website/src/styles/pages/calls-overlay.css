@@ -140,13 +140,6 @@
   animation: calls-spin 0.9s linear infinite;
 }
 
-/* Responsive */
-@media (max-width: 900px) {
-  .calls-layout {
-    grid-template-columns: 1fr;
-  }
-}
-
 @media (max-width: 520px) {
   .call-screen-stage {
     min-height: 240px;

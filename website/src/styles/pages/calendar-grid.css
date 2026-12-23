@@ -1,10 +1,9 @@
 /* Calendar Grid/Months/Years Styles — split from calendar.css (Wave A) */
 .calendar-grid {
-  min-height: 0;
-  flex: 1;
+  flex: 1 0 auto;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  grid-template-rows: 32px repeat(6, minmax(62px, 1fr));
+  grid-template-rows: 32px repeat(6, minmax(max-content, 1fr));
   overflow: visible;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);

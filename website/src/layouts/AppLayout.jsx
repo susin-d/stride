@@ -18,11 +18,16 @@ const EVE_PANEL_DEFAULT_WIDTH = 480
 const EVE_PANEL_MIN_WIDTH = 300
 const EVE_PANEL_MAX_WIDTH = 760
 
+// Shell gutters for pages that use PageTemplate variant="fill"; others scroll.
 const LAYOUT_MODES = {
-  whatsapp: 'layout-fixed',
+  whatsapp: 'layout-fullscreen',
   workspace: 'layout-fullscreen',
   eve: 'layout-fixed',
+  'eve-chat': 'layout-fixed',
   chats: 'layout-fixed',
+  calendar: 'layout-fixed',
+  mails: 'layout-fixed',
+  inbox: 'layout-fixed',
 }
 
 export function AppLayout({

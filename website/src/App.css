@@ -26,7 +26,6 @@
 @import './styles/components/calendar-picker.css';
 @import './styles/components/markdown.css';
 @import './styles/components/tab-nav.css';
-@import './styles/components/hub-page.css';
 @import './styles/components/section-heading.css';
 @import './styles/components/settings-card.css';
 @import './styles/components/metric-card.css';
@@ -36,6 +35,7 @@
 @import './styles/components/pagination.css';
 @import './styles/components/page-header.css';
 @import './styles/components/filter-bar.css';
+@import './styles/components/page-template.css';
 @import './styles/components/alerts.css';
 @import './styles/components/badge.css';
 @import './styles/components/filter-pills.css';

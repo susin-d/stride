@@ -1,23 +1,12 @@
 /* Calendar Toolbar Styles — split from calendar.css (Wave A) */
 /* Calendar Page Styles */
 
-.calendar-page {
-  flex: 1 1 auto;
-  height: auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-  padding: var(--space-md) var(--content-gutter) var(--space-lg);
-}
-
 .calendar-toolbar {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-lg);
-  padding: 0 2px 20px;
 }
 
 .calendar-toolbar-heading {

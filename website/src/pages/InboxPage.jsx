@@ -13,19 +13,13 @@ export function InboxPage({
   user,
   onNavigate,
 }) {
-  const isFillTab = initialTab === 'whatsapp' || initialTab === 'chats'
-
   return (
-    <section className={`hub-page ${isFillTab ? 'hub-page--fill' : ''}`}>
-      <div className="hub-page-panel">
-        <Suspense fallback={<LoadingState message="Loading channel…" />}>
-          {initialTab === 'mails' && <MailsPage onNavigate={onNavigate} />}
-          {initialTab === 'whatsapp' && <WhatsAppPage />}
-          {initialTab === 'chats' && <ChatsPage onNavigate={onNavigate} />}
-          {initialTab === 'calls' && <CallsPage callCenter={callCenter} user={user} />}
-          {initialTab === 'contacts' && <ContactsPage callCenter={callCenter} onNavigate={onNavigate} />}
-        </Suspense>
-      </div>
-    </section>
+    <Suspense fallback={<LoadingState message="Loading channel…" />}>
+      {initialTab === 'mails' && <MailsPage onNavigate={onNavigate} />}
+      {initialTab === 'whatsapp' && <WhatsAppPage />}
+      {initialTab === 'chats' && <ChatsPage onNavigate={onNavigate} />}
+      {initialTab === 'calls' && <CallsPage callCenter={callCenter} user={user} />}
+      {initialTab === 'contacts' && <ContactsPage callCenter={callCenter} onNavigate={onNavigate} />}
+    </Suspense>
   )
 }

@@ -12,19 +12,6 @@
   padding: 0.5rem 0;
 }
 
-.eve-page-container {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-  flex: 1;
-  min-height: 0;
-  height: 100%;
-}
-
 /* ── Voice Call & Assistant Header Banner ── */
 .eve-header-banner {
   display: flex;

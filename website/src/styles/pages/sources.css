@@ -1,11 +1,5 @@
 /* Sources & Connectors — Loopsii Tactile Editorial */
 
-.sources-page {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-md);
-}
-
 .sources-section h2 {
   margin: 0 0 var(--space-xs);
   font-size: var(--text-md);

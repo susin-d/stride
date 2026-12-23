@@ -16,7 +16,7 @@ import {
 import { usePersistentState } from '../hooks/usePersistentState'
 import { JOBS_SORT_KEY, JOBS_STATUS_KEY, JOBS_WORK_TYPE_KEY } from '../lib/storageKeys'
 import { createJob, deleteJob, restoreJob, updateJob } from '../lib/workspaceApi'
-import { ConfirmDialog, UndoAction, CustomDropdown, EmptyState, FilterBar, SearchBar } from '../components/ui'
+import { ConfirmDialog, UndoAction, CustomDropdown, EmptyState, FilterBar, SearchBar, PageTemplate } from '../components/ui'
 import { JobModals } from './jobs/JobModals'
 import { JobPipelineSummary } from './jobs/JobPipelineSummary'
 
@@ -172,66 +172,102 @@ export function JobsPage({ jobs, setJobs, documents, createIntent, canLoadMore, 
   }
 
   return (
-    <section className="jobs-page">
-      {removed && <UndoAction key={removed.id} title={`Removed “${removed.company}”`} onUndo={undoRemoval} onDismiss={() => setRemoved(null)} />}
-      <FilterBar
-        className="jobs-toolbar"
-        search={
-          <SearchBar
-            value={searchQuery}
-            onChange={setSearchQuery}
-            placeholder="Search role, company, or location"
-            ariaLabel="Search jobs"
+    <PageTemplate
+      title="Jobs"
+      className="jobs-page"
+      notices={removed && <UndoAction key={removed.id} title={`Removed “${removed.company}”`} onUndo={undoRemoval} onDismiss={() => setRemoved(null)} />}
+      toolbar={
+        <FilterBar
+          search={
+            <SearchBar
+              value={searchQuery}
+              onChange={setSearchQuery}
+              placeholder="Search role, company, or location"
+              ariaLabel="Search jobs"
+            />
+          }
+          filters={
+            <>
+              <SlidersHorizontal size={15} className="text-muted" aria-hidden="true" />
+              <CustomDropdown
+                value={statusFilter}
+                onChange={setStatusFilter}
+                ariaLabel="Filter by status"
+                options={[{ value: 'All', label: 'All statuses' }, ...jobStatuses.map((s) => ({ value: s, label: s }))]}
+              />
+              <CustomDropdown
+                value={workTypeFilter}
+                onChange={setWorkTypeFilter}
+                ariaLabel="Filter by work type"
+                options={[{ value: 'All', label: 'All work types' }, ...workTypes.map((t) => ({ value: t, label: t }))]}
+              />
+              <CustomDropdown
+                value={sortOrder}
+                onChange={setSortOrder}
+                ariaLabel="Sort jobs"
+                options={[
+                  { value: 'recent', label: 'Recently updated' },
+                  { value: 'deadline', label: 'Deadline soonest' },
+                  { value: 'company', label: 'Company A–Z' },
+                ]}
+              />
+            </>
+          }
+          actions={
+            <button className="primary-button jobs-add-button" type="button" onClick={() => setFormOpen(true)}>
+              <Plus size={17} />
+              Add job
+            </button>
+          }
+          isFiltered={Boolean(activeFilters)}
+          onReset={() => {
+            setSearchQuery('')
+            setStatusFilter('All')
+            setWorkTypeFilter('All')
+          }}
+        />
+      }
+      metrics={
+        <JobPipelineSummary
+          jobs={jobs}
+          jobStatuses={jobStatuses}
+          statusFilter={statusFilter}
+          setStatusFilter={setStatusFilter}
+        />
+      }
+      footer={canLoadMore && <button className="secondary-button" type="button" onClick={onLoadMore} disabled={loadingMore}>{loadingMore ? 'Loading…' : 'Load more jobs'}</button>}
+      overlays={
+        <>
+          <JobModals
+            formOpen={formOpen}
+            setFormOpen={setFormOpen}
+            form={form}
+            updateField={updateField}
+            addJob={addJob}
+            jobSaving={jobSaving}
+            jobError={jobError}
+            setJobError={setJobError}
+            resumeDocuments={resumeDocuments}
+            editingJob={editingJob}
+            setEditingJob={setEditingJob}
+            editForm={editForm}
+            updateEditField={updateEditField}
+            saveJobEdit={saveJobEdit}
+            editSaving={editSaving}
+            editError={editError}
+            setEditError={setEditError}
           />
-        }
-        filters={
-          <>
-            <SlidersHorizontal size={15} className="text-muted" aria-hidden="true" />
-            <CustomDropdown
-              value={statusFilter}
-              onChange={setStatusFilter}
-              ariaLabel="Filter by status"
-              options={[{ value: 'All', label: 'All statuses' }, ...jobStatuses.map((s) => ({ value: s, label: s }))]}
-            />
-            <CustomDropdown
-              value={workTypeFilter}
-              onChange={setWorkTypeFilter}
-              ariaLabel="Filter by work type"
-              options={[{ value: 'All', label: 'All work types' }, ...workTypes.map((t) => ({ value: t, label: t }))]}
-            />
-            <CustomDropdown
-              value={sortOrder}
-              onChange={setSortOrder}
-              ariaLabel="Sort jobs"
-              options={[
-                { value: 'recent', label: 'Recently updated' },
-                { value: 'deadline', label: 'Deadline soonest' },
-                { value: 'company', label: 'Company A–Z' },
-              ]}
-            />
-          </>
-        }
-        actions={
-          <button className="primary-button jobs-add-button" type="button" onClick={() => setFormOpen(true)}>
-            <Plus size={17} />
-            Add job
-          </button>
-        }
-        isFiltered={Boolean(activeFilters)}
-        onReset={() => {
-          setSearchQuery('')
-          setStatusFilter('All')
-          setWorkTypeFilter('All')
-        }}
-      />
-
-      <JobPipelineSummary
-        jobs={jobs}
-        jobStatuses={jobStatuses}
-        statusFilter={statusFilter}
-        setStatusFilter={setStatusFilter}
-      />
-
+          <ConfirmDialog
+            isOpen={Boolean(deleteId)}
+            title="Delete application?"
+            message={`“${jobs.find((record) => record.id === deleteId)?.company || 'This application'}” will be removed. You can undo this after removal.`}
+            confirmLabel="Delete application"
+            onCancel={() => setDeleteId(null)}
+            onConfirm={confirmDeleteJob}
+          />
+        </>
+      }
+    >
       <div className="job-list">
         {filteredJobs.map((job) => {
           const isOpen = openJobs.has(job.id)
@@ -373,36 +409,6 @@ export function JobsPage({ jobs, setJobs, documents, createIntent, canLoadMore, 
           />
         )}
       </div>
-
-      {canLoadMore && <button className="secondary-button" type="button" onClick={onLoadMore} disabled={loadingMore}>{loadingMore ? 'Loading…' : 'Load more jobs'}</button>}
-
-      <JobModals
-        formOpen={formOpen}
-        setFormOpen={setFormOpen}
-        form={form}
-        updateField={updateField}
-        addJob={addJob}
-        jobSaving={jobSaving}
-        jobError={jobError}
-        setJobError={setJobError}
-        resumeDocuments={resumeDocuments}
-        editingJob={editingJob}
-        setEditingJob={setEditingJob}
-        editForm={editForm}
-        updateEditField={updateEditField}
-        saveJobEdit={saveJobEdit}
-        editSaving={editSaving}
-        editError={editError}
-        setEditError={setEditError}
-      />
-      <ConfirmDialog
-        isOpen={Boolean(deleteId)}
-        title="Delete application?"
-        message={`“${jobs.find((record) => record.id === deleteId)?.company || 'This application'}” will be removed. You can undo this after removal.`}
-        confirmLabel="Delete application"
-        onCancel={() => setDeleteId(null)}
-        onConfirm={confirmDeleteJob}
-      />
-    </section>
+    </PageTemplate>
   )
 }
