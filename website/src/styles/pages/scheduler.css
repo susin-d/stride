@@ -217,7 +217,8 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 5px 8px;
+  padding: 3px 8px;
+  container-type: size;
   border-radius: var(--radius-md);
   border: 1px solid color-mix(in srgb, var(--accent-blue) 28%, var(--border-color));
   border-left: 3px solid var(--accent-blue);
@@ -294,6 +295,7 @@
 }
 
 .sched-block-title {
+  flex-shrink: 0;
   font-size: var(--text-xs);
   font-weight: var(--font-weight-semibold);
   line-height: 1.25;
@@ -307,4 +309,24 @@
   opacity: 0.78;
   text-transform: uppercase;
   letter-spacing: 0.03em;
+}
+
+/* Short blocks keep the title and drop whatever no longer fits below it */
+@container (max-height: 46px) {
+  .sched-block-source {
+    display: none;
+  }
+}
+
+@container (max-height: 28px) {
+  .sched-block-head {
+    display: none;
+  }
+}
+
+@container (max-height: 12px) {
+  .sched-block-title {
+    margin-top: -3px;
+    line-height: 1.1;
+  }
 }

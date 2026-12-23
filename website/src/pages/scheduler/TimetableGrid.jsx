@@ -117,6 +117,7 @@ export function TimetableGrid({
                     onClick={() => onSelectBlock(blk)}
                     title={`${blk.title} (${startLabel})`}
                   >
+                    <strong className="sched-block-title">{blk.title}</strong>
                     <div className="sched-block-head">
                       <span className="sched-block-time">{startLabel}</span>
                       <span className="sched-block-icons">
@@ -125,7 +126,6 @@ export function TimetableGrid({
                         {hasConflict && <AlertTriangle size={11} aria-hidden="true" />}
                       </span>
                     </div>
-                    <strong className="sched-block-title">{blk.title}</strong>
                     <span className="sched-block-source">{blk.source || blk.block_type}</span>
                   </button>
                 )
