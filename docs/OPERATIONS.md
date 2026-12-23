@@ -1,0 +1,131 @@
+# Stride Operations Guide (Build, Deploy, Security & Speech)
+
+Consolidated operational reference covering native builds, Docker/VM/Vercel deployments, security hardening, and EVE speech provider configuration.
+
+---
+
+## 1. Native & OTA Builds
+
+**Prerequisites**: Node.js 20+, Java 17/21 (Android), Android SDK 36 (`ANDROID_HOME`), Rust 1.77+ (`x86_64-pc-windows-msvc` for Windows desktop).
+
+**Env files**: `website/.env` (local `http://127.0.0.1:8000/api/v1`), `website/.env.android` & `website/.env.prod` (`https://api.stride.susindran.in/api/v1`). Build scripts temporarily shadow `website/.env` at `vite build` time and restore it.
+
+### Android (Capacitor)
+```powershell
+# Debug APK
+.\scripts\build-android.ps1 -BuildType debug
+
+# Signed release + publish manifest (set ANDROID_KEYSTORE_PATH/PASSWORD/ALIAS/KEY_PASSWORD)
+.\scripts\build-android.ps1 -BuildType release -Bundle apk -Publish -RemoteHost api.stride.susindran.in
+# Bash: PUBLISH=1 REMOTE_HOST=api.stride.susindran.in ./scripts/build-android.sh release
+```
+- `Bundle`: `apk|aab|both`. Generates `server/static/updates/android.json` + `.apk` and `scp`s when `-Publish` is passed.
+
+### Desktop (Tauri v2)
+```powershell
+# One-time signing key (paste pubkey into website/src-tauri/tauri.conf.json plugins.updater.pubkey)
+npx --prefix website tauri signer generate -w $HOME/.tauri/stride.key
+$env:TAURI_SIGNING_PRIVATE_KEY = Get-Content $HOME/.tauri/stride.key -Raw
+
+# Debug / Release (MSI + NSIS + latest.json)
+.\scripts\build-desktop.ps1 -BuildType debug
+.\scripts\build-desktop.ps1 -BuildType release -Publish -RemoteHost api.stride.susindran.in
+```
+- Icons regenerate from `website/assets/icon.png` (`npx tauri icon` / `npx capacitor-assets generate --android`).
+
+### OTA Web Bundle & All-in-One
+```powershell
+.\scripts\build-ota.ps1 -Publish -RemoteHost api.stride.susindran.in
+.\scripts\build-all.ps1 -BuildType release -WithOTA -Publish -RemoteHost api.stride.susindran.in
+```
+- **Auto-update endpoints**: Desktop `GET /api/v1/updates/latest.json`, Android `GET /api/v1/updates/check?platform=android&currentVersion=…`, OTA `GET /api/v1/updates/ota/latest.json`. Artifacts served from `server/static/updates` at `/updates`.
+
+---
+
+## 2. Deployment
+
+Two supported topologies:
+1. **Full Docker Compose stack** on a VM (website + API + Postgres + Redis + worker + nginx).
+2. **Split**: Vercel hosts `website/`, GCP e2-micro VM hosts the backend stack.
+
+### Services & Ports
+| Service | Container | Internal / Host Port | Notes |
+|---|---|---|---|
+| `nginx` | `stride-nginx` | 80, 443 | Edge proxy, 10r/s burst 60, Gzip, 20MB cap |
+| `website` | `stride-website` | 80 / 3000 | Vite SPA (usually Vercel on VM deploys) |
+| `server` | `stride-server` | 8000 / 127.0.0.1:8000 | FastAPI/Uvicorn, 512M limit, DB pool 5/5 |
+| `postgres` | `stride-postgres` | 5432 / 5432 | `pgvector/pgvector:0.8.0-pg16` |
+| `redis` | `stride-redis` | 6379 / — | 96M, `allkeys-lru` |
+| `whatsapp-worker` | `stride-whatsapp-worker` | 3001 / 3001 | Go WhatsMeow bridge |
+
+> **Warning**: `docker compose down -v` wipes persistent volumes (`postgres-data`, `workspace-data`, `whatsapp-data`, `redis-data`). Always omit `-v`.
+
+### Prebuilt GHCR Images & VM Updates
+Published on push to `main` by `.github/workflows/cd-vm.yml` and `docker-ghcr.yml`:
+- `ghcr.io/susin-d/stride-{server,whatsapp-worker,website}:latest` (also `main`, `main-<sha>`, `v*.*.*`).
+
+```bash
+# Login once (PAT with read:packages)
+echo $GITHUB_TOKEN | docker login ghcr.io -u susin-d --password-stdin
+
+# Backend-only VM stack
+docker compose -f docker-compose.yml -f docker-compose.backend.yml -f docker-compose.ghcr.backend.yml pull
+docker compose -f docker-compose.yml -f docker-compose.backend.yml -f docker-compose.ghcr.backend.yml up -d
+
+# Update running VM
+cd ~/stride && TAG=latest bash scripts/vm-deploy.sh
+```
+
+### GCP e2-micro One-Time Setup & TLS
+- Provision Debian 12 e2-micro (30GB, HTTP/HTTPS allowed), install Docker + Compose plugin, and add **1GB swap** (`/swapfile`).
+- Copy `.env.docker.example` to `server/.env` and set `AUTH_SECRET_KEY`, `CRON_SECRET`, `WHATSAPP_WORKER_SECRET`, `DATABASE_URL`, `CORS_ORIGINS`, `FRONTEND_URL=https://stride.susindran.in`, `REDIS_URL`, `WORKSPACE_STORAGE_PATH`, and AI keys.
+- Point DNS `A` record `api.stride.susindran.in → <VM_EXTERNAL_IP>`, then issue TLS:
+  ```bash
+  mkdir -p certbot/www certbot/certs
+  EMAIL=you@susindran.in ./scripts/init-letsencrypt.sh
+  ./scripts/enable-https.sh
+  ```
+
+### Vercel Frontend
+- Set `VITE_API_URL=https://api.stride.susindran.in/api/v1` in Vercel Project Settings.
+- Set `stride.susindran.in` as Primary domain (`vercel.json` handles SPA rewrites, 308 redirect from `stride.vercel.app`, and cron `*/15 * * * *` → `/api/v1/cron/execute-schedules`).
+
+### Common Troubleshooting
+| Symptom | Fix |
+|---|---|
+| `AUTH_SECRET_KEY must be strong` | Generate with `openssl rand -base64 48` into `server/.env` |
+| CORS 403 from preview | Add preview origin to `CORS_ORIGINS` |
+| `502` on `/api` | Check `docker logs stride-server` (often `DATABASE_URL` typo) |
+| OOM on e2-micro | Check `docker stats --no-stream` + `free -h`, run `docker system prune` |
+| Gradle `java.home` / `local.properties` | Set `JAVA_HOME` (JDK 21) and `sdk.dir=$env:ANDROID_HOME` in `website/android/local.properties` |
+
+---
+
+## 3. Security
+
+### Required Production Env
+```dotenv
+AUTH_SECRET_KEY=<openssl rand -base64 48>
+CRON_SECRET=<openssl rand -hex 32>
+WHATSAPP_WORKER_SECRET=<openssl rand -hex 32>
+DATABASE_URL=postgresql+psycopg2://stride_app:<strong_pass>@postgres:5432/stride
+TWILIO_AUTH_TOKEN=<token>
+CORS_ORIGINS=https://stride.susindran.in
+```
+
+### Controls & Verification
+- **Runtime**: Non-root `appuser` (UID 10001), fail-closed secrets, BOLA owner guards, SSRF `_assert_public_url`, `realpath` traversal checks, `DOMPurify`, `pickle`-free JSON cache, prod-only rate limiting (`core/rate_limit.py`), API docs gated in prod.
+- **RLS**: Apply `psql $DATABASE_URL -f sql/migrations.sql` (idempotent); app sets `SET LOCAL app.current_user_id = '<uid>'` per request.
+- **Webhooks**: Go worker sends `X-Worker-Signature: hex(HMAC-SHA256(secret, rawBody))` verified in `api/routes/whatsapp/webhook.py`. Twilio `X-Twilio-Signature` (HMAC-SHA1) is verified in production.
+- **Scans**: `gitleaks detect --source . --verbose`, `pip-audit`, `npm audit --audit-level=moderate`.
+
+---
+
+## 4. EVE Speech Providers (STT / TTS)
+
+| Provider | Free Tier (approx.) | Notes |
+|---|---|---|
+| **Groq Whisper** (STT) | ~480 min/day (rate-limited) | Fast voice path default |
+| **Google Cloud** (STT / TTS) | 60 min STT / 4M chars (~4,000 min) TTS | Standard voices |
+| **OpenRouter — Fish S2.1 Pro Free** (TTS) | 200 req/day (no SLA) | `fish-audio/s2.1-pro-free:free` via `OPENROUTER_API_KEY`; optional `OPENROUTER_TTS_MODEL`, `OPENROUTER_TTS_VOICE`, `OPENROUTER_TTS_URL`; falls back to browser TTS when unconfigured |
+| **Browser Web Speech** (STT / TTS) | Unlimited (local) | Zero-key fallback |
