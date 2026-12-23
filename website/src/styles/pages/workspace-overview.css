@@ -2,24 +2,28 @@
 /* ──── Overview: Workspaces grid ──── */
 
 .ws-overview {
+  display: flex;
   flex: 1;
+  flex-direction: column;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--space-lg) var(--content-gutter) var(--space-3xl);
+  padding: var(--page-edge);
   background: var(--bg-primary);
 }
 
 .ws-overview-toolbar {
-  margin: 0 auto var(--space-lg);
-  max-width: var(--layout-max-width, 1240px);
+  flex-shrink: 0;
+  margin-bottom: var(--page-edge);
+}
+
+.ws-overview > .empty-state {
+  flex: 1 0 auto;
 }
 
 .ws-overview-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
   gap: var(--card-gap, 16px);
-  max-width: var(--layout-max-width, 1240px);
-  margin: 0 auto;
 }
 
 /* Card shell */
@@ -266,10 +270,6 @@
 }
 
 @media (max-width: 520px) {
-  .ws-overview {
-    padding: 20px 14px 36px;
-  }
-
   .ws-overview-grid {
     grid-template-columns: 1fr;
   }

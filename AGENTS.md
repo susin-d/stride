@@ -63,7 +63,7 @@ ServerBackgroundWorker (Docker) | Vercel Cron /api/v1/cron/* (serverless)
 
 - **Stack**: React 19 (functional components + hooks), Vite, vanilla CSS with design tokens, Monaco Editor, `lucide-react` icons only.
 - **Reuse UI primitives** in `src/components/ui/` (`PageTemplate`, `Modal`, `MailModal`, `ConfirmDialog`, `PageHeader`, `EmptyState`, `FormField`, `CustomDropdown`, `CalendarPicker`, `TabNav`, `SectionHeading`, `SettingsCard`, `MetricCard`, `SearchBar`, `Pagination`, `FilterBar`, `Alert`, `LoadingState`, `Avatar`, `Badge`, `Markdown`). Topbar owns the page title; `PageHeader` is toolbar-only.
-- **Page layout**: Every `/app` page renders through `PageTemplate` (`flow` or `fill` variant) and passes content via its slots. Its `tabs` slot shows in the topbar; use `TabNav` with icons and no size overrides. Never add page-root layout rules or outer margins in page CSS; spacing comes from `--page-gap`.
+- **Page layout**: Every `/app` page renders through `PageTemplate` (`flow` or `fill` variant) and passes content via its slots. Its `tabs` slot shows in the topbar; use `TabNav` with icons and no size overrides. Never add page-root layout rules or outer margins in page CSS; spacing comes from `--page-gap` and the page margin from `--page-edge`; pages use the full width (no max-width cap).
 - **Design system & CSS**:
   - Preserve `src/App.css` import order: `tokens.css → base.css → utilities.css → responsive.css → components/*.css → pages/*.css → layout-symmetry.css`.
   - One CSS file per component/page, prefixed `kebab-case` classes, no inline `style={{ ... }}` except dynamic CSS custom properties (e.g. `--progress`).

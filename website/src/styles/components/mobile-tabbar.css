@@ -64,11 +64,6 @@
     color: var(--module-eve);
     background: var(--module-eve-light);
   }
-
-  /* Keep scrolled content clear of the floating bottom dock */
-  .content {
-    padding-bottom: 92px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

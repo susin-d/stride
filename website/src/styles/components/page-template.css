@@ -5,14 +5,17 @@
 /* <main> is a grid: let the page wrapper shrink below its content width so
    wide toolbars wrap and tabs scroll instead of widening the page. */
 .app-main > .app-page-enter {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
 }
 
 .page-template {
-  --page-gap: var(--section-gap);
+  --page-gap: var(--page-edge);
 
   position: relative;
   display: flex;
+  flex: 1 0 auto;
   flex-direction: column;
   gap: var(--page-gap);
   width: 100%;
@@ -33,6 +36,11 @@
 
 .page-template-body > * {
   min-width: 0;
+}
+
+/* An empty page shows one full-height message, not a box above a blank area */
+.page-template-body > :is(.empty-state, .page-template) {
+  flex: 1 0 auto;
 }
 
 .page-template-notices {
@@ -75,8 +83,6 @@
 
 /* ── Fill variant — viewport-height pages whose panes scroll themselves ── */
 .page-template--fill {
-  --page-gap: var(--space-sm);
-
   flex: 1 1 auto;
   height: 100%;
   min-height: 0;

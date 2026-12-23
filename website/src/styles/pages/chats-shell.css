@@ -23,8 +23,10 @@
 
 .chats-container {
   display: grid;
-  grid-template-columns: 340px 1fr;
+  grid-template-columns: 340px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   flex: 1;
+  min-height: 0;
   background: var(--bg-secondary);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg, 12px);
@@ -254,3 +256,20 @@
   text-overflow: ellipsis;
 }
 
+@media (max-width: 900px) {
+  .chats-container {
+    grid-template-columns: minmax(220px, 38%) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .chats-container {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 45%) minmax(0, 1fr);
+  }
+
+  .chats-sidebar {
+    border-right: 0;
+    border-bottom: 1px solid var(--border-color);
+  }
+}

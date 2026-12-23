@@ -2,17 +2,13 @@
    Loaded last via App.css. Uses explicit layout composition classes
    applied on <main> by AppLayout (.layout-flow, .layout-fullscreen, .layout-fixed). */
 
-/* ── Core content shell — centered, symmetric gutters (.layout-flow) ── */
+/* ── Core content shell — full width with one slim, even edge (.layout-flow) ── */
 .content,
 .layout-flow {
-  width: min(100%, var(--content-max-width));
-  max-width: var(--content-max-width);
-  margin-inline: auto;
-  padding: var(--space-lg) var(--content-gutter) var(--space-xl);
-  padding-left: max(var(--content-gutter), var(--safe-area-left));
-  padding-right: max(var(--content-gutter), var(--safe-area-right));
+  width: 100%;
+  padding: var(--page-edge) max(var(--page-edge), var(--safe-area-right)) var(--page-edge) max(var(--page-edge), var(--safe-area-left));
   display: grid;
-  align-content: start;
+  grid-auto-rows: minmax(min-content, 1fr);
   gap: var(--section-gap);
   min-width: 0;
 }
@@ -42,12 +38,6 @@
 
 /* ── Fixed-height layout — guttered, viewport-height flex column (eve, calendar, chats) ── */
 .content.layout-fixed {
-  width: min(100%, var(--content-max-width));
-  max-width: var(--content-max-width);
-  margin-inline: auto;
-  padding: var(--space-sm) var(--content-gutter);
-  padding-left: max(var(--content-gutter), var(--safe-area-left));
-  padding-right: max(var(--content-gutter), var(--safe-area-right));
   display: flex;
   flex-direction: column;
   flex: 1 1 0%;
@@ -194,18 +184,9 @@
 }
 
 @media (max-width: 900px) {
-  .content,
-  .layout-flow,
-  .sidebar-expanded .content {
-    width: 100%;
-    max-width: 100%;
-    padding: var(--space-sm) max(var(--space-sm), var(--safe-area-left)) var(--space-lg) max(var(--space-sm), var(--safe-area-right));
-  }
-
-  .content.layout-fixed {
-    height: auto;
-    max-height: 100%;
-    padding: var(--space-xs) max(var(--space-sm), var(--safe-area-left)) var(--space-xs) max(var(--space-sm), var(--safe-area-right));
+  /* Keep content clear of the floating bottom dock (mobile-tabbar.css) */
+  .content:is(.layout-flow, .layout-fixed, .layout-fullscreen) {
+    padding-bottom: var(--mobile-dock-space);
   }
 
   .dashboard-heading,

@@ -55,11 +55,6 @@
     min-width: 92px;
     padding: var(--space-2xs);
   }
-
-  .chats-container {
-    grid-template-columns: minmax(220px, 38%) minmax(0, 1fr);
-    min-height: 560px;
-  }
 }
 
 @media (max-width: 640px) {
@@ -97,17 +92,6 @@
 
   .calendar-date-selects {
     grid-template-columns: 1fr;
-  }
-
-  .chats-container {
-    grid-template-columns: 1fr;
-    min-height: 0;
-  }
-
-  .chats-sidebar {
-    max-height: 280px;
-    border-right: 0;
-    border-bottom: 1px solid var(--border-color);
   }
 }
 

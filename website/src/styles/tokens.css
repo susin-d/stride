@@ -41,11 +41,11 @@
   --space-3xl: 48px;
 
   /* Shared layout geometry */
-  --layout-max-width: 1440px;
-  --content-max-width: 1440px;
   --layout-public-max-width: 1200px;
   --layout-gutter: clamp(16px, 3vw, 40px);
   --content-gutter: clamp(16px, 3vw, 40px);
+  --page-edge: 12px;
+  --mobile-dock-space: calc(84px + env(safe-area-inset-bottom, 0px));
   --layout-section-gap: clamp(20px, 2.4vw, 32px);
   --section-gap: clamp(20px, 2.4vw, 32px);
   --layout-card-padding: clamp(16px, 1.8vw, 22px);

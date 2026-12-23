@@ -5,8 +5,8 @@
   flex-direction: column;
   gap: 0.75rem;
   padding: 1.25rem;
-  border-radius: var(--radius-md);
-  background: var(--bg-secondary);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
   border: 1px solid var(--border-color);
 }
 
@@ -54,7 +54,7 @@
 
 .eve-schedules-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   gap: 1rem;
 }
 
@@ -63,8 +63,8 @@
   flex-direction: column;
   gap: 0.75rem;
   padding: 1.2rem;
-  border-radius: var(--radius-md);
-  background: var(--bg-secondary);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
   border: 1px solid var(--border-color);
   border-top: 3px solid var(--accent-blue);
   box-shadow: var(--shadow-sm);
