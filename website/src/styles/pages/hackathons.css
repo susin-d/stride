@@ -298,14 +298,13 @@
 }
 
 .hackathon-card-actions {
-  display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 .hackathon-card-action {
-  min-width: 0;
+  flex: 1 1 auto;
   min-height: 44px;
   display: inline-flex;
   align-items: center;
@@ -315,6 +314,7 @@
   font-size: var(--text-xs);
   line-height: 1.15;
   text-align: center;
+  white-space: nowrap;
 }
 
 .hackathon-list-footer a.hackathon-card-action {
@@ -328,10 +328,5 @@
 
   .hackathon-detail-content {
     padding: 0 16px 16px;
-  }
-
-  .hackathon-card-actions {
-    grid-auto-flow: row;
-    grid-template-columns: 1fr;
   }
 }
