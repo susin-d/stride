@@ -32,7 +32,7 @@ export const navigationItems = [
   { id: 'workspace', label: 'Workspace', icon: SquareTerminal, group: 'Code', module: 'workspace' },
   { id: 'projects', label: 'Projects', icon: FolderKanban, group: 'Code', module: 'projects' },
   { id: 'documents', label: 'Documents', icon: Files, group: 'Code', module: 'documents' },
-  { id: 'todo', label: 'Todo List', icon: ListTodo, group: 'Code', module: 'todo' },
+  { id: 'todo', label: 'Tasks', icon: ListTodo, group: 'Code', module: 'todo' },
   { id: 'jobs', label: 'Jobs', icon: BriefcaseBusiness, group: 'Create', module: 'growth' },
   { id: 'hackathons', label: 'Hackathons', icon: Rocket, group: 'Create', module: 'growth' },
   { id: 'eve', label: 'Eve', icon: Bot, group: 'Evolve', module: 'eve' },

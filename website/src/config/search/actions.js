@@ -7,7 +7,7 @@ export const ACTIONS_ITEMS = [
     category: 'actions',
     group: 'Quick Actions',
     title: 'Create New Task',
-    subtitle: 'Quickly add a new item to your todo list',
+    subtitle: 'Quickly add a new item to your tasks',
     badge: 'Action',
     actionId: 'create-todo',
     icon: PlusCircle,
