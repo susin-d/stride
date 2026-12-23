@@ -1,4 +1,5 @@
-import { useEffect } from 'react'
+import { useEffect, useLayoutEffect } from 'react'
+import { resolveSection } from '../config/navigation'
 import { confirmEmailVerification } from '../lib/emailApi'
 import { verifyAccountCombine } from '../lib/authApi'
 import { invalidateRequestCache } from '../lib/request'
@@ -22,6 +23,16 @@ export function useAppTitle({ activePage, route, previousRouteRef }) {
       previousRouteRef.current = route
     }
   }, [activePage, route, previousRouteRef])
+}
+
+/** Gives the open page the colour of its sidebar section (styles/themes/sections.css). */
+export function useSectionColor(activePage, isAppRoute) {
+  useLayoutEffect(() => {
+    const section = isAppRoute ? resolveSection(activePage) : undefined
+    if (!section) return undefined
+    document.documentElement.dataset.section = section
+    return () => delete document.documentElement.dataset.section
+  }, [activePage, isAppRoute])
 }
 
 export function useAccountDeepLinks({ setSessionUser, setWorkspaceRefreshKey }) {

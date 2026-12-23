@@ -70,6 +70,6 @@
 }
 
 .tab-nav-item.active {
-  color: var(--text-primary);
+  color: var(--color-primary);
   font-weight: var(--font-weight-semibold);
 }

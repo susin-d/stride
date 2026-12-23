@@ -79,20 +79,16 @@ nav {
     transform 200ms cubic-bezier(0.25, 1, 0.5, 1);
 }
 
-/* Chromatic module identity mapping (ADR 0088) */
+/* Section colours; the open page uses the same one (styles/themes/sections.css) */
 .nav-item[data-module="home"] { --nav-accent: var(--module-home); --nav-accent-light: var(--module-home-light); }
+.nav-item[data-module="scheduler"] { --nav-accent: var(--module-scheduler); --nav-accent-light: var(--module-scheduler-light); }
+.nav-item[data-module="eve"] { --nav-accent: var(--module-eve); --nav-accent-light: var(--module-eve-light); }
 .nav-item[data-module="workspace"] { --nav-accent: var(--module-workspace); --nav-accent-light: var(--module-workspace-light); }
 .nav-item[data-module="projects"] { --nav-accent: var(--module-projects); --nav-accent-light: var(--module-projects-light); }
 .nav-item[data-module="documents"] { --nav-accent: var(--module-documents); --nav-accent-light: var(--module-documents-light); }
 .nav-item[data-module="todo"] { --nav-accent: var(--module-todo); --nav-accent-light: var(--module-todo-light); }
-.nav-item[data-module="growth"] { --nav-accent: var(--module-growth); --nav-accent-light: var(--module-growth-light); }
-.nav-item[data-module="eve"] { --nav-accent: var(--module-eve); --nav-accent-light: var(--module-eve-light); }
-.nav-item[data-module="calendar"] { --nav-accent: var(--module-calendar); --nav-accent-light: var(--module-calendar-light); }
 .nav-item[data-module="mail"] { --nav-accent: var(--module-mail); --nav-accent-light: var(--module-mail-light); }
-.nav-item[data-module="whatsapp"] { --nav-accent: var(--module-whatsapp); --nav-accent-light: var(--module-whatsapp-light); }
-.nav-item[data-module="chats"] { --nav-accent: var(--module-chats); --nav-accent-light: var(--module-chats-light); }
-.nav-item[data-module="calls"] { --nav-accent: var(--module-calls); --nav-accent-light: var(--module-calls-light); }
-.nav-item[data-module="contacts"] { --nav-accent: var(--module-contacts); --nav-accent-light: var(--module-contacts-light); }
+.nav-item[data-module="growth"] { --nav-accent: var(--module-growth); --nav-accent-light: var(--module-growth-light); }
 .nav-item[data-module="account"] { --nav-accent: var(--module-account); --nav-accent-light: var(--module-account-light); }
 
 /* Collapsed rail: compact centered hit target so all items fit comfortably. */

@@ -1,5 +1,18 @@
 /* Form & Input Component Styles */
 
+/* App inputs match body text; touch screens keep 16px so iOS does not zoom in */
+.app-shell,
+.modal {
+  --control-font-size: var(--text-base);
+}
+
+@media (pointer: coarse) {
+  .app-shell,
+  .modal {
+    --control-font-size: var(--text-lg);
+  }
+}
+
 input:not([type]),
 input[type="text"],
 input[type="email"],
@@ -19,6 +32,7 @@ textarea {
   border-radius: var(--radius-md);
   outline: 0;
   font: inherit;
+  font-size: var(--control-font-size, inherit);
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 

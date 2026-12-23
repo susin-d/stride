@@ -64,7 +64,7 @@
 .eve-chat-bubble.assistant .eve-bubble-text {
   background: var(--bg-secondary);
   border: 1px solid var(--border-color);
-  border-left: 3px solid var(--accent-sage);
+  border-left: 3px solid var(--color-primary);
   border-radius: 18px 18px 18px 6px;
   padding: 0.85rem 1.2rem;
   color: var(--text-primary);
@@ -72,8 +72,8 @@
 }
 
 .eve-chat-bubble.user .eve-bubble-text {
-  background: var(--accent-sage-soft);
-  border: 1px solid color-mix(in srgb, var(--accent-sage) 28%, var(--border-color));
+  background: var(--color-primary-light);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 28%, var(--border-color));
   color: var(--text-primary);
   border-radius: 18px 18px 6px 18px;
   padding: 0.75rem 1.15rem;
@@ -127,8 +127,8 @@
   width: 24px;
   height: 24px;
   border-radius: var(--radius-xs);
-  background: var(--accent-blue-soft);
-  color: var(--accent-blue-ink);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
   flex-shrink: 0;
 }
 
@@ -170,7 +170,7 @@
 .eve-typing-indicator span {
   width: 6px;
   height: 6px;
-  background: var(--accent-sage);
+  background: var(--color-primary);
   border-radius: 50%;
   animation: eve-typing 1.4s infinite ease-in-out;
 }
@@ -221,7 +221,7 @@
   margin-left: 2px;
   vertical-align: -0.12em;
   border-radius: 1px;
-  background: var(--accent-sage);
+  background: var(--color-primary);
   animation: eve-caret-blink 0.95s steps(1, end) infinite;
 }
 

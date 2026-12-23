@@ -193,22 +193,22 @@
   height: 40px;
   flex-shrink: 0;
   border-radius: var(--radius-md);
-  background: var(--accent-orange-soft);
-  border: 1px solid color-mix(in srgb, var(--accent-orange) 26%, transparent);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
 }
 
 .stats-date-box strong {
   font-size: var(--text-md);
   font-weight: var(--font-weight-bold);
   line-height: 1;
-  color: var(--accent-orange-ink);
+  color: var(--text-secondary);
 }
 
 .stats-date-box small {
   font-size: var(--text-2xs);
   font-weight: var(--font-weight-medium);
   text-transform: uppercase;
-  color: var(--accent-orange-ink);
+  color: var(--text-secondary);
 }
 
 .stats-four-values {
@@ -230,5 +230,5 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--accent-blue);
+  background: var(--color-primary);
 }

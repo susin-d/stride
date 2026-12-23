@@ -1,0 +1,20 @@
+/* The open page takes the colour of its sidebar section.
+   App.jsx sets data-section on <html>; Void stays monochrome. */
+html[data-section="home"] { --section: var(--module-home); --section-light: var(--module-home-light); }
+html[data-section="scheduler"] { --section: var(--module-scheduler); --section-light: var(--module-scheduler-light); }
+html[data-section="eve"] { --section: var(--module-eve); --section-light: var(--module-eve-light); }
+html[data-section="workspace"] { --section: var(--module-workspace); --section-light: var(--module-workspace-light); }
+html[data-section="projects"] { --section: var(--module-projects); --section-light: var(--module-projects-light); }
+html[data-section="documents"] { --section: var(--module-documents); --section-light: var(--module-documents-light); }
+html[data-section="todo"] { --section: var(--module-todo); --section-light: var(--module-todo-light); }
+html[data-section="mail"] { --section: var(--module-mail); --section-light: var(--module-mail-light); }
+html[data-section="growth"] { --section: var(--module-growth); --section-light: var(--module-growth-light); }
+html[data-section="account"] { --section: var(--module-account); --section-light: var(--module-account-light); }
+
+html[data-section]:not(.void-theme) {
+  --color-primary: var(--section);
+  --color-primary-hover: color-mix(in srgb, var(--section) 86%, var(--text-primary));
+  --color-primary-light: var(--section-light);
+  --border-focus: var(--section);
+  --shadow-focus: 0 0 0 3px color-mix(in srgb, var(--section) 26%, transparent);
+}

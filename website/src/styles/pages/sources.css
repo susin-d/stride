@@ -27,28 +27,6 @@
   transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
-.sources-card::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 3px;
-  background: var(--source-accent, var(--accent-blue));
-  opacity: 0.9;
-  pointer-events: none;
-}
-
-.sources-card[data-source="gmail"] { --source-accent: var(--module-mail); }
-.sources-card[data-source="whatsapp"] { --source-accent: var(--module-whatsapp); }
-.sources-card[data-source="google_calendar"] { --source-accent: var(--module-calendar); }
-.sources-card[data-source="google_chat"] { --source-accent: var(--module-chats); }
-.sources-card[data-source="calls"] { --source-accent: var(--module-eve); }
-.sources-card[data-provider="webhook"] { --source-accent: var(--accent-orange); }
-.sources-card[data-provider="ics_url"],
-.sources-card[data-provider="outlook_ics"] { --source-accent: var(--accent-blue); }
-.sources-card[data-provider="slack"],
-.sources-card[data-provider="discord"] { --source-accent: var(--accent-sage); }
-.sources-card[data-provider="notion"] { --source-accent: var(--color-primary); }
-
 .sources-card:hover {
   border-color: var(--border-heavy);
   box-shadow: var(--shadow-lifted);
@@ -71,25 +49,6 @@
   background: var(--bg-secondary);
   border: 1px solid var(--border-color);
   color: var(--text-primary);
-}
-
-.sources-icon-badge.is-calls {
-  background: var(--accent-sage-soft);
-  border-color: color-mix(in srgb, var(--accent-sage) 28%, transparent);
-  color: var(--accent-sage-ink);
-}
-
-.sources-icon-badge.is-webhook {
-  background: var(--accent-orange-soft);
-  border-color: color-mix(in srgb, var(--accent-orange) 28%, transparent);
-  color: var(--accent-orange-ink);
-}
-
-.sources-icon-badge.is-ics_url,
-.sources-icon-badge.is-outlook_ics {
-  background: var(--accent-blue-soft);
-  border-color: color-mix(in srgb, var(--accent-blue) 28%, transparent);
-  color: var(--accent-blue-ink);
 }
 
 .sources-card-head strong {

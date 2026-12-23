@@ -51,17 +51,17 @@
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: var(--accent-sage-soft);
-  border: 1px solid color-mix(in srgb, var(--accent-sage) 28%, transparent);
-  color: var(--accent-sage-ink);
+  background: var(--color-primary-light);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 28%, transparent);
+  color: var(--color-primary);
   flex-shrink: 0;
   margin-top: 1px;
 }
 
 .eve-call-caption-bubble.user .caption-avatar {
-  background: var(--accent-blue);
-  color: var(--on-fill);
-  border-color: var(--accent-blue);
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  border-color: var(--border-color);
 }
 
 .caption-content {
@@ -124,7 +124,7 @@
 }
 
 .eve-call-text-input-row:focus-within {
-  border-color: var(--accent-sage);
+  border-color: var(--color-primary);
   background: var(--bg-card);
 }
 
@@ -149,7 +149,7 @@
   width: 32px;
   height: 32px;
   border-radius: var(--radius-sm);
-  background: var(--accent-sage);
+  background: var(--color-primary);
   color: var(--on-fill);
   border: none;
   cursor: pointer;
@@ -203,9 +203,9 @@
 }
 
 .eve-call-ctrl-btn.active-talk {
-  background: var(--accent-sage);
+  background: var(--color-primary);
   color: var(--on-fill);
-  border-color: var(--accent-sage);
+  border-color: var(--color-primary);
 }
 
 .eve-call-hangup-btn {
@@ -236,9 +236,9 @@
   gap: 0.5rem;
   padding: 0.55rem 1.25rem;
   border-radius: var(--radius-full);
-  background: var(--accent-sage);
+  background: var(--color-primary);
   color: var(--on-fill);
-  border: 1px solid var(--accent-sage);
+  border: 1px solid var(--color-primary);
   font-size: 0.82rem;
   font-weight: var(--font-weight-semibold);
   cursor: pointer;
@@ -291,14 +291,14 @@
 }
 
 .eve-queue-pill-btn.primary {
-  background: var(--accent-sage-soft);
-  border-color: color-mix(in srgb, var(--accent-sage) 30%, transparent);
-  color: var(--accent-sage-ink);
+  background: var(--color-primary-light);
+  border-color: color-mix(in srgb, var(--color-primary) 30%, transparent);
+  color: var(--color-primary);
 }
 
 .eve-queue-pill-btn.primary:hover:not(:disabled) {
-  background: var(--accent-sage);
-  border-color: var(--accent-sage);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
   color: var(--on-fill);
 }
 

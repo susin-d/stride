@@ -15,49 +15,21 @@
   transform: translateY(-2px);
 }
 
-/* Icon wrapper — chromatic category accents (ADR 0088) */
+/* Icon wrapper — neutral; colour is reserved for meaning */
 .metric-card > span {
   display: grid;
   width: 40px;
   height: 40px;
   place-items: center;
   border-radius: var(--radius-md);
-  background: var(--accent-orange-soft);
-  color: var(--accent-orange-ink);
-  border: 1px solid color-mix(in srgb, var(--accent-orange) 26%, transparent);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
   transition: transform var(--transition-fast), background var(--transition-fast), color var(--transition-fast);
 }
 
 .metric-card:hover > span {
   transform: scale(1.08);
-}
-
-/* Cycling color variants for multi-metric grids */
-.metric-card:nth-child(2) > span,
-.metric-card.metric-accent > span {
-  background: var(--accent-blue-soft);
-  color: var(--accent-blue-ink);
-  border-color: color-mix(in srgb, var(--accent-blue) 26%, transparent);
-}
-
-.metric-card:nth-child(3) > span,
-.metric-card.metric-success > span {
-  background: var(--accent-lime-soft);
-  color: var(--accent-lime-ink);
-  border-color: color-mix(in srgb, var(--accent-lime) 26%, transparent);
-}
-
-.metric-card:nth-child(4) > span,
-.metric-card.metric-warning > span {
-  background: var(--accent-sage-soft);
-  color: var(--accent-sage-ink);
-  border-color: color-mix(in srgb, var(--accent-sage) 26%, transparent);
-}
-
-.metric-card.metric-purple > span {
-  background: var(--color-purple-light);
-  color: var(--color-purple);
-  border-color: color-mix(in srgb, var(--color-purple) 26%, transparent);
 }
 
 /* Label */

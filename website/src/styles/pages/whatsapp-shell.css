@@ -167,7 +167,7 @@
 .whatsapp-chat-item.active {
   background: var(--bg-tertiary);
   border-color: var(--border-heavy);
-  box-shadow: inset 3px 0 var(--module-whatsapp);
+  box-shadow: inset 3px 0 var(--color-primary);
 }
 
 .whatsapp-avatar {

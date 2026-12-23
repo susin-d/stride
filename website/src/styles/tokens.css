@@ -1,6 +1,7 @@
 @import './themes/index.css';
 @import './themes/dark.css';
 @import './themes/void.css';
+@import './themes/sections.css';
 
 :root {
   /* Typography (ADR 0088 — Loopsii Tactile Editorial) */

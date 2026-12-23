@@ -58,7 +58,7 @@
   position: absolute;
   inset: 0 0 auto 0;
   height: 3px;
-  background: linear-gradient(90deg, transparent, var(--module-documents), transparent);
+  background: linear-gradient(90deg, transparent, var(--color-primary), transparent);
   opacity: 0.9;
   pointer-events: none;
 }
@@ -88,13 +88,13 @@
   display: grid;
   place-items: center;
   flex: 0 0 auto;
-  color: var(--module-documents);
-  background: var(--module-documents-light);
+  color: var(--text-secondary);
+  background: var(--bg-secondary);
   border-radius: var(--radius-md);
 }
 
 .document-list-card .contest-site-logo svg {
-  color: var(--module-documents);
+  color: var(--text-secondary);
 }
 
 .document-list-card .contest-site-copy {
@@ -152,7 +152,7 @@
 .document-title-link:hover { color: var(--text-secondary); }
 
 .document-opener-card { display: grid; min-height: 360px; place-content: center; justify-items: center; gap: 10px; padding: 32px; border: 1px solid var(--border-color); border-radius: var(--radius-xl); background: var(--bg-card); text-align: center; box-shadow: var(--shadow-card); }
-.document-opener-icon { display: grid; width: 58px; height: 58px; place-items: center; border-radius: var(--radius-lg); background: var(--module-documents-light); color: var(--module-documents); }
+.document-opener-icon { display: grid; width: 58px; height: 58px; place-items: center; border-radius: var(--radius-lg); background: var(--bg-secondary); color: var(--text-secondary); }
 .document-opener-card p { margin: 10px 0 0; color: var(--text-secondary); font-size: var(--text-2xs); font-weight: var(--font-weight-bold); text-transform: uppercase; letter-spacing: .08em; }
 .document-opener-type { color: var(--text-muted); font-size: var(--text-2xs); font-weight: var(--font-weight-bold); }
 .document-opener-state { display: grid; justify-items: center; gap: 12px; max-width: 440px; margin-top: 18px; color: var(--text-secondary); font-size: var(--text-xs); }

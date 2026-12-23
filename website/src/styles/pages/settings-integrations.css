@@ -43,8 +43,8 @@
   height: 34px;
   flex: 0 0 auto;
   border-radius: var(--radius-md);
-  background: var(--accent-blue-soft);
-  color: var(--accent-blue-ink);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
 }
 
 .workspace-app-list a div {
@@ -72,7 +72,7 @@
 }
 
 .workspace-app-list a:hover svg:last-child {
-  color: var(--accent-blue);
+  color: var(--text-secondary);
 }
 
 /* Google Calendar Body & Accounts */
@@ -111,8 +111,8 @@
   height: 36px;
   flex: 0 0 auto;
   border-radius: 50%;
-  background: var(--module-calendar);
-  color: var(--on-fill);
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
   font-size: var(--text-md);
   font-weight: var(--font-weight-semibold);
   overflow: hidden;

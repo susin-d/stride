@@ -31,6 +31,8 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: var(--space-lg);
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
   background: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-xl);

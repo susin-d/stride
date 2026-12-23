@@ -19,14 +19,14 @@
 }
 
 .eve-composer-card.dragging {
-  border-color: var(--accent-sage);
+  border-color: var(--color-primary);
   border-style: dashed;
-  background: var(--accent-sage-soft);
+  background: var(--color-primary-light);
 }
 
 .eve-composer-card:focus-within {
-  border-color: var(--accent-sage);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-sage) 16%, transparent), var(--shadow-card);
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 16%, transparent), var(--shadow-card);
 }
 
 .eve-composer-attachments-row {
@@ -59,7 +59,7 @@
 }
 
 .eve-attachment-icon {
-  color: var(--accent-blue-ink);
+  color: var(--text-secondary);
   flex-shrink: 0;
 }
 
@@ -174,9 +174,9 @@
   gap: 0.4rem;
   padding: 0.3rem 0.75rem;
   border-radius: var(--radius-full);
-  background: var(--accent-sage-soft);
-  border: 1px solid color-mix(in srgb, var(--accent-sage) 28%, var(--border-color));
-  color: var(--accent-sage-ink);
+  background: var(--color-primary-light);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 28%, var(--border-color));
+  color: var(--color-primary);
   font-size: 0.76rem;
   font-weight: var(--font-weight-semibold);
   letter-spacing: -0.01em;
@@ -187,11 +187,11 @@
 
 .eve-model-tag-btn:hover {
   background: var(--bg-hover);
-  border-color: var(--accent-sage);
+  border-color: var(--color-primary);
 }
 
 .eve-model-chevron {
-  color: var(--accent-sage-ink);
+  color: var(--color-primary);
   transition: transform var(--transition-fast);
 }
 
@@ -261,7 +261,7 @@
 }
 
 .eve-model-menu-item.active {
-  background: var(--accent-sage);
+  background: var(--color-primary);
   color: var(--on-fill);
   font-weight: var(--font-weight-semibold);
 }
@@ -317,7 +317,7 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: var(--accent-sage);
+  background: var(--color-primary);
   color: var(--on-fill);
   border: none;
   cursor: pointer;

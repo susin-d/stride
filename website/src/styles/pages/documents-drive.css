@@ -27,8 +27,8 @@
   height: 48px;
   place-items: center;
   border-radius: var(--radius-lg);
-  background: var(--accent-blue-soft);
-  color: var(--accent-blue-ink);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
 }
 
 .document-empty-state h2 {
@@ -104,8 +104,8 @@
   flex: 0 0 auto;
   place-items: center;
   border-radius: var(--radius-md);
-  background: var(--module-documents-light);
-  color: var(--module-documents);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
   font-size: var(--text-2xl);
   font-weight: var(--font-weight-bold);
 }
@@ -199,8 +199,8 @@
   flex: 0 0 auto;
   place-items: center;
   border-radius: var(--radius-md);
-  background: var(--module-documents-light);
-  color: var(--module-documents);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
 }
 
 .drive-file-copy,

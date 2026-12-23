@@ -26,7 +26,7 @@
 
 .ux-card-header svg {
   margin-top: 2px;
-  color: var(--accent-orange);
+  color: var(--text-secondary);
   flex-shrink: 0;
 }
 
@@ -121,9 +121,6 @@
   background: var(--border-heavy);
 }
 
-.preview-nav-dots .dot:first-child { background: var(--accent-orange); }
-.preview-nav-dots .dot:nth-child(2) { background: var(--accent-lime); }
-.preview-nav-dots .dot:nth-child(3) { background: var(--accent-blue); }
 
 .preview-title {
   font-size: 0.82rem;
@@ -167,8 +164,8 @@
 }
 
 .preview-nav-item.active {
-  background: var(--accent-orange-soft);
-  color: var(--accent-orange-ink);
+  background: var(--color-primary-light);
+  color: var(--color-primary);
   font-weight: var(--font-weight-semibold);
 }
 

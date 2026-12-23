@@ -30,25 +30,27 @@
   flex-shrink: 0;
 }
 
-.search-bar-input {
+/* Two classes so the global text-input sizing in forms.css does not apply */
+.search-bar .search-bar-input,
+.search-bar .search-bar-input:focus {
   flex: 1;
   min-width: 0;
-  background: transparent !important;
-  border: none !important;
-  outline: none !important;
-  box-shadow: none !important;
-  padding: 0 !important;
-  margin: 0 !important;
+  min-height: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  box-shadow: none;
+  padding: 0;
+  margin: 0;
   color: var(--text-primary);
   font-family: inherit;
-  font-size: 11.5px;
+  font-size: var(--control-font-size, var(--text-base));
   font-weight: var(--font-weight-normal);
   line-height: 1.35;
 }
 
 .search-bar-input::placeholder {
   color: var(--text-muted);
-  font-size: 11.5px;
   opacity: 0.85;
 }
 

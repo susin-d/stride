@@ -33,7 +33,7 @@
 }
 
 .eve-header-info svg {
-  color: var(--module-eve);
+  color: var(--color-primary);
   flex-shrink: 0;
 }
 
@@ -178,7 +178,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--module-eve);
+  background: var(--color-primary);
   box-shadow: 0 0 0 2px var(--bg-card);
   animation: eve-live-pulse 1.4s infinite ease-in-out;
   flex-shrink: 0;
@@ -201,18 +201,18 @@
 }
 
 .eve-nav-btn.active {
-  background: var(--accent-sage-soft);
-  border-color: color-mix(in srgb, var(--accent-sage) 30%, var(--border-color));
-  color: var(--accent-sage-ink);
+  background: var(--color-primary-light);
+  border-color: color-mix(in srgb, var(--color-primary) 30%, var(--border-color));
+  color: var(--color-primary);
 }
 
 .eve-nav-btn.active svg {
-  color: var(--accent-sage-ink);
+  color: var(--color-primary);
 }
 
 .eve-nav-btn.active .eve-nav-badge {
-  background: var(--accent-sage);
-  border-color: var(--accent-sage);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
   color: var(--on-fill);
 }
 

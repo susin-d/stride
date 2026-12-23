@@ -1,4 +1,4 @@
-/* Dashboard Page — Solid Color Plates & Unique Category Cards */
+/* Dashboard Page */
 @import './dashboard-widgets.css';
 @import './dashboard-cards.css';
 
@@ -41,7 +41,7 @@
 
 .dashboard-date {
   margin: 0;
-  color: var(--accent-orange-ink);
+  color: var(--color-primary);
   font-family: var(--font-hand);
   font-size: var(--text-xl);
   font-weight: var(--font-weight-medium);
@@ -83,7 +83,7 @@
   background: var(--bg-hover);
 }
 
-/* ── Pulse Summary Strip — Solid Color KPI Cards ─────────────────────────── */
+/* ── Pulse Summary Strip ─────────────────────────── */
 .dashboard-pulse {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -91,9 +91,9 @@
 }
 
 .dashboard-pulse-item {
-  --pulse-bg: var(--loopsii-coral);
-  --pulse-ink: var(--loopsii-dark);
-  --pulse-icon-bg: color-mix(in srgb, var(--loopsii-dark) 12%, transparent);
+  --pulse-bg: var(--bg-card);
+  --pulse-ink: var(--text-primary);
+  --pulse-icon-bg: var(--bg-secondary);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -110,28 +110,6 @@
   overflow: hidden;
   box-shadow: var(--shadow-card);
   transition: transform var(--transition-fast), box-shadow var(--transition-fast), filter var(--transition-fast);
-}
-
-.dashboard-pulse-item[data-metric="tasks"] {
-  --pulse-bg: var(--loopsii-lime);
-  --pulse-ink: var(--loopsii-dark);
-}
-
-.dashboard-pulse-item[data-metric="events"] {
-  --pulse-bg: var(--loopsii-coral);
-  --pulse-ink: var(--loopsii-dark);
-}
-
-.dashboard-pulse-item[data-metric="projects"] {
-  --pulse-bg: var(--accent-blue);
-  --pulse-ink: var(--on-fill);
-  --pulse-icon-bg: color-mix(in srgb, var(--on-fill) 18%, transparent);
-}
-
-.dashboard-pulse-item[data-metric="alerts"] {
-  --pulse-bg: var(--loopsii-dark);
-  --pulse-ink: var(--canvas-white);
-  --pulse-icon-bg: color-mix(in srgb, var(--canvas-white) 14%, transparent);
 }
 
 .dashboard-pulse-item:hover {
@@ -176,35 +154,6 @@
   color: color-mix(in srgb, var(--pulse-ink) 78%, transparent);
   font-size: var(--text-sm);
   font-weight: var(--font-weight-semibold);
-}
-
-/* Dark & Void theme solid pulse plates */
-html.dark-theme .dashboard-pulse-item[data-metric="tasks"],
-html.void-theme .dashboard-pulse-item[data-metric="tasks"] {
-  --pulse-bg: color-mix(in srgb, var(--accent-lime) 24%, var(--bg-card));
-  --pulse-ink: var(--text-primary);
-  --pulse-icon-bg: color-mix(in srgb, var(--accent-lime) 24%, transparent);
-}
-
-html.dark-theme .dashboard-pulse-item[data-metric="events"],
-html.void-theme .dashboard-pulse-item[data-metric="events"] {
-  --pulse-bg: color-mix(in srgb, var(--accent-orange) 24%, var(--bg-card));
-  --pulse-ink: var(--text-primary);
-  --pulse-icon-bg: color-mix(in srgb, var(--accent-orange) 24%, transparent);
-}
-
-html.dark-theme .dashboard-pulse-item[data-metric="projects"],
-html.void-theme .dashboard-pulse-item[data-metric="projects"] {
-  --pulse-bg: color-mix(in srgb, var(--accent-blue) 28%, var(--bg-card));
-  --pulse-ink: var(--text-primary);
-  --pulse-icon-bg: color-mix(in srgb, var(--accent-blue) 26%, transparent);
-}
-
-html.dark-theme .dashboard-pulse-item[data-metric="alerts"],
-html.void-theme .dashboard-pulse-item[data-metric="alerts"] {
-  --pulse-bg: color-mix(in srgb, var(--accent-sage) 24%, var(--bg-card));
-  --pulse-ink: var(--text-primary);
-  --pulse-icon-bg: color-mix(in srgb, var(--accent-sage) 24%, transparent);
 }
 
 /* ── Bento Grid Bands ────────────────────────────────────────────────────── */

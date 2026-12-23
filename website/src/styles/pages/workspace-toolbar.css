@@ -57,7 +57,7 @@
   width: 22px;
   height: 22px;
   border-radius: var(--radius-xs);
-  background: var(--module-workspace);
+  background: var(--color-primary);
   color: var(--on-fill);
   font-size: var(--text-xs);
   font-weight: var(--font-weight-semibold);
@@ -176,7 +176,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--accent-lime);
+  background: var(--color-success);
 }
 
 .workspace-toolbar-btn {

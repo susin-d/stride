@@ -77,7 +77,7 @@
   width: 80px;
   height: 80px;
   border-radius: 50%;
-  background: var(--accent-sage);
+  background: var(--color-primary);
   color: var(--on-fill);
   display: flex;
   align-items: center;
@@ -89,7 +89,7 @@
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  border: 1.5px solid var(--accent-sage);
+  border: 1.5px solid var(--color-primary);
   opacity: 0;
   pointer-events: none;
 }
@@ -164,7 +164,7 @@
 
 .eve-caption-row .caption-speaker {
   font-weight: var(--font-weight-semibold);
-  color: var(--accent-sage-ink);
+  color: var(--color-primary);
   flex-shrink: 0;
 }
 
@@ -225,9 +225,9 @@
   justify-content: center;
   width: 42px;
   flex: 0 0 auto;
-  border: 1px solid var(--accent-sage);
+  border: 1px solid var(--color-primary);
   border-radius: var(--radius-md);
-  background: var(--accent-sage);
+  background: var(--color-primary);
   color: var(--on-fill);
   cursor: pointer;
   transition: opacity var(--transition-fast);

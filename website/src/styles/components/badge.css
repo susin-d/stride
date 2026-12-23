@@ -56,39 +56,3 @@
   color: var(--badge-purple);
   border: 1px solid color-mix(in srgb, var(--badge-purple) 28%, transparent);
 }
-
-.badge-module-work {
-  background: var(--module-work-light);
-  color: var(--module-work);
-  border: 1px solid color-mix(in srgb, var(--module-work) 25%, transparent);
-}
-
-.badge-module-studio {
-  background: var(--module-studio-light);
-  color: var(--module-studio);
-  border: 1px solid color-mix(in srgb, var(--module-studio) 25%, transparent);
-}
-
-.badge-module-eve {
-  background: var(--module-eve-light);
-  color: var(--module-eve);
-  border: 1px solid color-mix(in srgb, var(--module-eve) 25%, transparent);
-}
-
-.badge-module-growth {
-  background: var(--module-growth-light);
-  color: var(--module-growth);
-  border: 1px solid color-mix(in srgb, var(--module-growth) 25%, transparent);
-}
-
-.badge-module-whatsapp {
-  background: var(--module-whatsapp-light);
-  color: var(--module-whatsapp);
-  border: 1px solid color-mix(in srgb, var(--module-whatsapp) 25%, transparent);
-}
-
-.badge-module-mail {
-  background: var(--module-mail-light);
-  color: var(--module-mail);
-  border: 1px solid color-mix(in srgb, var(--module-mail) 25%, transparent);
-}

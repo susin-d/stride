@@ -12,7 +12,7 @@
 }
 
 .eve-thought-container.live {
-  border-color: color-mix(in srgb, var(--accent-sage) 40%, var(--border-color));
+  border-color: color-mix(in srgb, var(--color-primary) 40%, var(--border-color));
 }
 
 .eve-thought-header {
@@ -45,7 +45,7 @@
 
 .eve-thought-header-left svg.pulse {
   animation: eve-pulse 1.6s ease-in-out infinite;
-  color: var(--accent-sage);
+  color: var(--color-primary);
 }
 
 @keyframes eve-pulse {
@@ -143,7 +143,7 @@
 }
 
 .eve-tool-check {
-  color: var(--accent-lime);
+  color: var(--color-success);
   flex-shrink: 0;
 }
 
@@ -152,16 +152,16 @@
   align-items: center;
   gap: 7px;
   padding: 0.55rem 0.9rem;
-  border: 1px solid color-mix(in srgb, var(--accent-sage) 30%, var(--border-color));
+  border: 1px solid color-mix(in srgb, var(--color-primary) 30%, var(--border-color));
   border-radius: var(--radius-md);
-  background: var(--accent-sage-soft);
-  color: var(--accent-sage-ink);
+  background: var(--color-primary-light);
+  color: var(--color-primary);
   font-size: 0.75rem;
   font-weight: var(--font-weight-medium);
 }
 
 .eve-tool-activity .spin {
-  color: var(--accent-sage);
+  color: var(--color-primary);
 }
 
 .eve-stop-btn {

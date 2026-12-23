@@ -28,7 +28,7 @@
   height: 100%;
   width: var(--progress, 0%);
   border-radius: var(--radius-full);
-  background: var(--gradient-primary);
+  background: var(--color-primary);
   transition: width var(--transition-normal);
 }
 

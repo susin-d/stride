@@ -18,14 +18,6 @@
   box-shadow: var(--shadow-card);
 }
 
-.sched-triage {
-  border-top: 3px solid var(--accent-orange);
-}
-
-.sched-queue {
-  border-top: 3px solid var(--accent-lime);
-}
-
 .sched-triage-item {
   display: flex;
   flex-direction: column;
@@ -167,8 +159,8 @@
 }
 
 .sched-queue-check:hover {
-  border-color: var(--accent-lime);
-  background: var(--accent-lime-soft);
+  border-color: var(--color-primary);
+  background: var(--color-primary-light);
 }
 
 .sched-queue-copy {
@@ -214,7 +206,7 @@
   padding: 0;
   font-size: var(--text-2xs);
   font-weight: var(--font-weight-semibold);
-  color: var(--accent-blue-ink);
+  color: var(--color-primary);
   text-decoration: underline;
   text-underline-offset: 2px;
   cursor: pointer;
@@ -299,6 +291,6 @@
   gap: 4px;
   font-family: var(--font-mono);
   font-size: var(--text-xs);
-  color: var(--accent-blue-ink);
+  color: var(--color-primary);
   white-space: nowrap;
 }

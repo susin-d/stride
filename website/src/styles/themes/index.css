@@ -59,39 +59,25 @@
   --badge-purple: #154B75;
   --badge-purple-bg: #BCE6FA;
 
-  /* Chromatic Module Accents (Loopsii Bauhaus family) */
-  --module-home: #FA8E66;
+  /* Section colours: one per sidebar item, never shared (see sections.css) */
+  --module-home: #B84218;
   --module-home-light: #FFF0E8;
-  --module-work: #1D4ED8;
-  --module-work-light: #E3F4FD;
-  --module-workspace: #1D4ED8;
-  --module-workspace-light: #E3F4FD;
+  --module-scheduler: #8A6100;
+  --module-scheduler-light: #FBF1D0;
+  --module-eve: #000000;
+  --module-eve-light: #E8E8E6;
+  --module-workspace: #0F766E;
+  --module-workspace-light: #DDF3F0;
   --module-projects: #1D4ED8;
-  --module-projects-light: #E3F4FD;
+  --module-projects-light: #E4ECFD;
   --module-documents: #0369A1;
-  --module-documents-light: #BCE6FA;
-  --module-todo: #3E5D28;
-  --module-todo-light: #E0F661;
-  --module-growth: #B84218;
-  --module-growth-light: #FFF0E8;
-  --module-studio: #B84218;
-  --module-studio-light: #FFF0E8;
-  --module-eve: #2B452B;
-  --module-eve-light: #E5EFE5;
-  --module-comm: #1D4ED8;
-  --module-comm-light: #E3F4FD;
-  --module-whatsapp: #15803D;
-  --module-whatsapp-light: #DCFCE7;
-  --module-mail: #C2410C;
-  --module-mail-light: #FFF0E8;
-  --module-calendar: #2B452B;
-  --module-calendar-light: #E5EFE5;
-  --module-calls: #0369A1;
-  --module-calls-light: #BCE6FA;
-  --module-chats: #1D4ED8;
-  --module-chats-light: #E3F4FD;
-  --module-contacts: #2B452B;
-  --module-contacts-light: #E5EFE5;
-  --module-account: #444440;
-  --module-account-light: #E8E8E6;
+  --module-documents-light: #DDF1FB;
+  --module-todo: #4D7C0F;
+  --module-todo-light: #F2FCD0;
+  --module-mail: #4A6350;
+  --module-mail-light: #E5EFE5;
+  --module-growth: #BE185D;
+  --module-growth-light: #FCE7F0;
+  --module-account: #7C4A21;
+  --module-account-light: #F5EBE1;
 }

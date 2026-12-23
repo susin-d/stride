@@ -111,9 +111,9 @@
 }
 
 .eve-session-card.active {
-  border-color: var(--accent-sage);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-sage) 45%, transparent), var(--shadow-card);
-  background: var(--accent-sage-soft);
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-primary) 45%, transparent), var(--shadow-card);
+  background: var(--color-primary-light);
 }
 
 .eve-session-card-header {
@@ -134,7 +134,7 @@
 }
 
 .eve-session-card.active .eve-session-badge {
-  color: var(--accent-sage-ink);
+  color: var(--color-primary);
 }
 
 .eve-card-delete-btn {
@@ -239,8 +239,8 @@
 }
 
 .eve-memory-create-form textarea:focus {
-  border-color: var(--accent-sage);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-sage) 16%, transparent);
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 16%, transparent);
 }
 
 .eve-memory-form-footer {
@@ -283,11 +283,11 @@
   font-weight: var(--font-weight-semibold);
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--accent-sage-ink);
-  background: var(--accent-sage-soft);
+  color: var(--color-primary);
+  background: var(--color-primary-light);
   padding: 0.16rem 0.5rem;
   border-radius: var(--radius-full);
-  border: 1px solid color-mix(in srgb, var(--accent-sage) 28%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 28%, transparent);
   flex-shrink: 0;
   line-height: 1.5;
 }

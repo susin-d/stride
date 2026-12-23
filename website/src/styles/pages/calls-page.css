@@ -21,7 +21,7 @@
   position: absolute;
   inset: 0 0 auto 0;
   height: 3px;
-  background: linear-gradient(90deg, transparent, var(--module-calls), transparent);
+  background: linear-gradient(90deg, transparent, var(--color-primary), transparent);
   opacity: 0.9;
   pointer-events: none;
 }
@@ -74,7 +74,7 @@
   width: 88px;
   height: 88px;
   border-radius: 50%;
-  background: var(--module-calls);
+  background: var(--color-primary);
   color: var(--on-fill);
   font-size: var(--text-4xl);
   font-weight: var(--font-weight-medium);

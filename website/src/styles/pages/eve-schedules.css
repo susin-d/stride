@@ -66,7 +66,6 @@
   border-radius: var(--radius-lg);
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-top: 3px solid var(--accent-blue);
   box-shadow: var(--shadow-sm);
   transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
@@ -89,11 +88,11 @@
   gap: 0.35rem;
   font-size: 0.72rem;
   font-weight: var(--font-weight-semibold);
-  color: var(--accent-blue-ink);
-  background: var(--accent-blue-soft);
+  color: var(--text-secondary);
+  background: var(--bg-secondary);
   padding: 0.25rem 0.65rem;
   border-radius: var(--radius-full);
-  border: 1px solid color-mix(in srgb, var(--accent-blue) 28%, transparent);
+  border: 1px solid var(--border-color);
 }
 
 .eve-card-actions-row {
@@ -118,9 +117,9 @@
 }
 
 .eve-card-run-btn:hover:not(:disabled) {
-  border-color: var(--accent-lime);
-  background: var(--accent-lime-soft);
-  color: var(--accent-lime-ink);
+  border-color: var(--color-primary);
+  background: var(--color-primary-light);
+  color: var(--color-primary);
 }
 
 .eve-schedule-card-title {

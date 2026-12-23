@@ -51,18 +51,8 @@
   }
 
   .mobile-tabbar button.is-active {
-    color: var(--text-primary);
-    background: var(--bg-secondary);
-  }
-
-  .mobile-tabbar button[data-module="home"].is-active {
-    color: var(--module-home);
-    background: var(--module-home-light);
-  }
-
-  .mobile-tabbar button[data-module="eve"].is-active {
-    color: var(--module-eve);
-    background: var(--module-eve-light);
+    color: var(--color-primary);
+    background: var(--color-primary-light);
   }
 }
 

@@ -100,11 +100,11 @@
 }
 
 .mail-row.unread {
-  box-shadow: inset 3px 0 var(--module-mail);
+  box-shadow: inset 3px 0 var(--color-primary);
 }
 
 .mail-row.unread:hover {
-  box-shadow: inset 3px 0 var(--module-mail);
+  box-shadow: inset 3px 0 var(--color-primary);
 }
 
 .mail-row:not(.unread) {

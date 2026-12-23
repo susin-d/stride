@@ -1,7 +1,7 @@
 # Stride Context & Project Map
 
 Living snapshot + file index for AI agents. Permanent rules live in `AGENTS.md`; build/deploy/security live in `docs/OPERATIONS.md`.
-Last updated: 2026-12-23 — The timetable shows all 24 hours; milestones can track a number (300/900) or percentage via `progress_current/target/unit`; Stats is its own Opportunities tab (`CompetePage` removed); database migrations run automatically on server start (`server/app/db/migrations/`).
+Last updated: 2026-12-23 — Each sidebar section has its own color shared with its page (`styles/themes/sections.css`, `useSectionColor`), decoration is neutral; the timetable shows all 24 hours; milestones can track a number (300/900) or percentage via `progress_current/target/unit`; Stats is its own Opportunities tab (`CompetePage` removed); database migrations run automatically on server start (`server/app/db/migrations/`).
 
 ---
 

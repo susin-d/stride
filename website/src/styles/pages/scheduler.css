@@ -126,8 +126,8 @@
 }
 
 .sched-day-head.is-today {
-  background: var(--accent-orange-soft);
-  color: var(--accent-orange-ink);
+  background: var(--color-primary-light);
+  color: var(--color-primary);
 }
 
 .sched-day-head.is-today strong {
@@ -137,7 +137,7 @@
   width: 26px;
   height: 26px;
   border-radius: var(--radius-full);
-  background: var(--accent-orange);
+  background: var(--color-primary);
   color: var(--on-fill);
 }
 

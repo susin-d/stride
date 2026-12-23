@@ -120,8 +120,8 @@
   font-weight: var(--font-weight-semibold);
   padding: 2px 8px;
   border-radius: var(--radius-full);
-  background: var(--accent-sage-soft);
-  color: var(--accent-sage-ink);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
   text-transform: capitalize;
 }
 

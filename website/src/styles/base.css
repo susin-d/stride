@@ -73,6 +73,11 @@ body::before {
 }
 
 /* Solid app canvas backdrop (no drafting grid pattern). */
+/* Base text size; anything without its own size matches the rest of the app */
+.app-shell {
+  font-size: var(--text-base);
+}
+
 html:not(.void-theme) .app-shell {
   background-color: var(--bg-primary);
   background-image: none;

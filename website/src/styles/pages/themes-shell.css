@@ -33,8 +33,8 @@
 }
 
 .mode-card.active {
-  border-color: var(--accent-blue);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-blue) 26%, transparent), var(--shadow-card);
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 26%, transparent), var(--shadow-card);
   background: var(--bg-card-hover);
 }
 
@@ -80,52 +80,52 @@
 
 /* Loopsii Paper Light swatch */
 .mode-card-preview.is-light {
-  background-color: #F4F7FB;
+  background-color: #F0F0F0;
   background-image:
-    linear-gradient(to right, #E2E8F0 1px, transparent 1px),
-    linear-gradient(to bottom, #E2E8F0 1px, transparent 1px);
+    linear-gradient(to right, #E3E3E0 1px, transparent 1px),
+    linear-gradient(to bottom, #E3E3E0 1px, transparent 1px);
   background-size: 14px 14px;
-  border-color: #DCE3EC;
+  border-color: #DCDCD8;
 }
 
 .mode-card-preview.is-light .mode-card-surface {
   background: #FFFFFF;
-  border: 1px solid #DCE3EC;
+  border: 1px solid #DCDCD8;
 }
 
 .mode-card-preview.is-light .mode-card-bar {
-  background: #111418;
+  background: #000000;
 }
 
 .mode-card-preview.is-light .mode-card-bar.is-short {
-  background: #2563EB;
+  background: #5C5C58;
 }
 
 .mode-card-preview.is-light .mode-card-fill {
-  background: #FF6B35;
+  background: #B84218;
 }
 
 /* Drafting Dark swatch */
 .mode-card-preview.is-dark {
-  background-color: #0F131A;
+  background-color: #141413;
   background-image:
-    linear-gradient(to right, #1E2633 1px, transparent 1px),
-    linear-gradient(to bottom, #1E2633 1px, transparent 1px);
+    linear-gradient(to right, #242421 1px, transparent 1px),
+    linear-gradient(to bottom, #242421 1px, transparent 1px);
   background-size: 14px 14px;
-  border-color: #273142;
+  border-color: #32322E;
 }
 
 .mode-card-preview.is-dark .mode-card-surface {
-  background: #161C26;
-  border: 1px solid #273142;
+  background: #1C1C1A;
+  border: 1px solid #32322E;
 }
 
 .mode-card-preview.is-dark .mode-card-bar {
-  background: #F8FAFC;
+  background: #FFFFFF;
 }
 
 .mode-card-preview.is-dark .mode-card-bar.is-short {
-  background: #60A5FA;
+  background: #8A8A84;
 }
 
 .mode-card-preview.is-dark .mode-card-fill {
@@ -181,7 +181,7 @@
 }
 
 .mode-card-check {
-  color: var(--accent-blue);
+  color: var(--color-primary);
   flex-shrink: 0;
 }
 

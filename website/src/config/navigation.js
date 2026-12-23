@@ -26,7 +26,7 @@ import {
 // Legacy route ids resolve to their parent hub via resolveNavId().
 export const navigationItems = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, group: 'Home', module: 'home' },
-  { id: 'scheduler', label: 'Scheduler', icon: CalendarClock, group: 'Home', module: 'home' },
+  { id: 'scheduler', label: 'Scheduler', icon: CalendarClock, group: 'Home', module: 'scheduler' },
   { id: 'eve', label: 'AI', icon: Bot, group: 'Home', module: 'eve' },
   { id: 'workspace', label: 'Workspace', icon: SquareTerminal, group: 'Work', module: 'workspace' },
   { id: 'projects', label: 'Projects', icon: FolderKanban, group: 'Work', module: 'projects' },
@@ -93,6 +93,12 @@ const HUB_TAB_ALIAS = {
 
 export function resolveNavId(pageId) {
   return NAV_PARENT_MAP[pageId] || pageId
+}
+
+/** Sidebar colour key for a page, or undefined for pages outside the sidebar. */
+export function resolveSection(pageId) {
+  const navId = resolveNavId(pageId)
+  return navigationItems.find((item) => item.id === navId)?.module
 }
 
 export function resolveHubTab(pageId) {

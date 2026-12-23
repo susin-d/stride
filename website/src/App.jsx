@@ -17,7 +17,7 @@ import {
 } from './app/lazyPages'
 import { publicRoute } from './app/publicRoute'
 import { buildUserProfile, detectNativeApp, parseResetToken, resolveLayoutPage } from './app/appUtils'
-import { useAccountDeepLinks, useAppTheme, useAppTitle, useAuthRedirects, useSessionEvents } from './app/useAppEffects'
+import { useAccountDeepLinks, useAppTheme, useAppTitle, useAuthRedirects, useSectionColor, useSessionEvents } from './app/useAppEffects'
 import { updateNotification } from './lib/workspaceApi'
 import { clearAuthSession } from './lib/authApi'
 import { CALENDAR_REMINDER_PREFIX } from './utils/calendarReminders'
@@ -113,6 +113,7 @@ function App() {
   useAppTitle({ activePage, route, previousRouteRef })
   useAccountDeepLinks({ setSessionUser, setWorkspaceRefreshKey })
   useAppTheme()
+  useSectionColor(activePage, route.startsWith('/app'))
   useAuthRedirects({ authReady, activeUser, resetToken, route, setRoute, setActivePage, setSelectedProjectId })
   useSessionEvents({ setSessionUser, setWorkspaceRefreshKey, clearAuthSession })
 

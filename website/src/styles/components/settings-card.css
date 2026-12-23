@@ -55,9 +55,9 @@
   flex: 0 0 auto;
   width: 38px;
   height: 38px;
-  color: var(--accent-blue-ink);
-  background: var(--accent-blue-soft);
-  border: 1px solid color-mix(in srgb, var(--accent-blue) 26%, transparent);
+  color: var(--text-secondary);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   font-size: var(--text-lg);
   font-weight: var(--font-weight-bold);

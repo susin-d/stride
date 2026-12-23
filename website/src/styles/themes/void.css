@@ -63,36 +63,26 @@ html.void-theme {
   --badge-purple-bg: rgba(96, 165, 250, 0.15);
 
   /* Module accents */
-  --module-work: #e2e2e2;
-  --module-work-light: rgba(255, 255, 255, 0.08);
-  --module-workspace: #c4c4c4;
-  --module-workspace-light: rgba(255, 255, 255, 0.07);
-  --module-todo: #c4c4c4;
-  --module-todo-light: rgba(255, 255, 255, 0.07);
-  --module-projects: #e2e2e2;
+  --module-home: #ffffff;
+  --module-home-light: rgba(255, 255, 255, 0.08);
+  --module-scheduler: #ffffff;
+  --module-scheduler-light: rgba(255, 255, 255, 0.08);
+  --module-eve: #ffffff;
+  --module-eve-light: rgba(255, 255, 255, 0.08);
+  --module-workspace: #ffffff;
+  --module-workspace-light: rgba(255, 255, 255, 0.08);
+  --module-projects: #ffffff;
   --module-projects-light: rgba(255, 255, 255, 0.08);
-  --module-documents: #c4c4c4;
-  --module-documents-light: rgba(255, 255, 255, 0.07);
-  --module-studio: #b0b0b0;
-  --module-studio-light: rgba(255, 255, 255, 0.07);
-  --module-eve: #b0b0b0;
-  --module-eve-light: rgba(255, 255, 255, 0.07);
-  --module-growth: #c4c4c4;
-  --module-growth-light: rgba(255, 255, 255, 0.07);
-  --module-comm: #b0b0b0;
-  --module-comm-light: rgba(255, 255, 255, 0.07);
-  --module-whatsapp: #c4c4c4;
-  --module-whatsapp-light: rgba(255, 255, 255, 0.07);
-  --module-mail: #c4c4c4;
-  --module-mail-light: rgba(255, 255, 255, 0.07);
-  --module-calendar: #b0b0b0;
-  --module-calendar-light: rgba(255, 255, 255, 0.07);
-  --module-calls: #b0b0b0;
-  --module-calls-light: rgba(255, 255, 255, 0.07);
-  --module-chats: #e2e2e2;
-  --module-chats-light: rgba(255, 255, 255, 0.08);
-  --module-account: #888888;
-  --module-account-light: rgba(255, 255, 255, 0.06);
+  --module-documents: #ffffff;
+  --module-documents-light: rgba(255, 255, 255, 0.08);
+  --module-todo: #ffffff;
+  --module-todo-light: rgba(255, 255, 255, 0.08);
+  --module-mail: #ffffff;
+  --module-mail-light: rgba(255, 255, 255, 0.08);
+  --module-growth: #ffffff;
+  --module-growth-light: rgba(255, 255, 255, 0.08);
+  --module-account: #ffffff;
+  --module-account-light: rgba(255, 255, 255, 0.08);
 
   /* Navigation & Overlays */
   --nav-bg: rgba(22, 22, 22, 0.96);

@@ -196,11 +196,11 @@
   align-items: center;
   padding: 2px 8px;
   border-radius: var(--radius-full);
-  background: var(--accent-blue-soft);
-  border: 1px solid color-mix(in srgb, var(--accent-blue) 26%, transparent);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
   font-size: var(--text-2xs);
   font-weight: var(--font-weight-semibold);
-  color: var(--accent-blue-ink);
+  color: var(--text-secondary);
   text-transform: capitalize;
 }
 
