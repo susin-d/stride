@@ -72,12 +72,9 @@
 }
 
 .sidebar > nav:not(.sidebar-bottom-nav)::-webkit-scrollbar {
-  width: 4px;
-}
-
-.sidebar > nav:not(.sidebar-bottom-nav)::-webkit-scrollbar-thumb {
-  background: var(--border-color);
-  border-radius: var(--radius-full);
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .sidebar-header-row {
@@ -163,12 +160,8 @@
   overflow-x: hidden;
   overscroll-behavior-y: contain;
   scrollbar-width: none;
-  scrollbar-color: var(--scrollbar-thumb) transparent;
+  -ms-overflow-style: none;
   align-content: start;
-}
-
-.sidebar.expanded > nav:not(.sidebar-bottom-nav) {
-  scrollbar-width: thin;
 }
 
 .backdrop {
