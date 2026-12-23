@@ -1,7 +1,7 @@
 # Stride Context & Project Map
 
 Living snapshot + file index for AI agents. Permanent rules live in `AGENTS.md`; build/deploy/security live in `docs/OPERATIONS.md`.
-Last updated: 2026-12-23 — Stats is now its own Opportunities tab next to Contests (`CompetePage` removed); database migrations run automatically on server start (`server/app/db/migrations/`).
+Last updated: 2026-12-23 — The timetable shows all 24 hours; milestones can track a number (300/900) or percentage via `progress_current/target/unit`; Stats is its own Opportunities tab (`CompetePage` removed); database migrations run automatically on server start (`server/app/db/migrations/`).
 
 ---
 
@@ -60,7 +60,7 @@ stride/
 | `/app/jobs` | `JobsPage` | Application timeline chart |
 | `/app/hackathons`, `/app/hackathons/:id` | `HackathonsPage` → `HackathonDetailPage` | Sources + manual entry |
 | `/app/documents`, `/app/documents/:id` | `DocumentsPage` → `DocumentOpenerPage` | Monaco editor |
-| `/app/todo` | `TodoPage` (`pages/todo/`) | List / Board (kanban) tabs, milestone progress cards that filter tasks |
+| `/app/todo` | `TodoPage` (`pages/todo/`) | List / Board (kanban) tabs, milestone cards that filter tasks and track tasks done, a number (300/900) or a percentage |
 | `/app/workspace` | `WorkspacePage` | Code IDE + Terminal + Browser |
 | `/app/eve` (+ `/sessions`, `/memory`, `/call`, `/schedules`) | `EvePage` | Chat, sessions, memory, voice, schedules; global `EveGlobalCompanion` dock |
 | `/app/compete`, `/app/stats` | `CompetitiveCodingPage`, `StatsPage` | Contests list; coding stats (each its own Opportunities tab) |

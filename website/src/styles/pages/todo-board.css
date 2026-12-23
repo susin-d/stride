@@ -60,6 +60,12 @@
   font-size: var(--text-xs);
 }
 
+.milestone-card-progress {
+  color: var(--text-secondary);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
 .milestone-card-date {
   display: inline-flex;
   align-items: center;

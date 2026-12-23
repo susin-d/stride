@@ -35,6 +35,20 @@ class TestMilestoneCrud:
     def test_invalid_patch_rejected(self, auth_client, milestone, body):
         assert auth_client.patch(f"{BASE}/{milestone['id']}", json=body).status_code == 422
 
+    def test_defaults_to_task_progress(self, milestone):
+        assert (milestone["progress_current"], milestone["progress_target"], milestone["progress_unit"]) == (0, None, None)
+
+    def test_number_progress_can_be_set_updated_and_cleared(self, auth_client):
+        body = {"title": "LeetCode", "progress_current": 300, "progress_target": 900, "progress_unit": "problems"}
+        url = f"{BASE}/{auth_client.post(BASE, json=body).json()['id']}"
+        saved = auth_client.patch(url, json={"progress_current": 301.5}).json()
+        assert (saved["progress_current"], saved["progress_target"], saved["progress_unit"]) == (301.5, 900, "problems")
+        assert auth_client.patch(url, json={"progress_target": None}).json()["progress_target"] is None
+
+    @pytest.mark.parametrize("body", [{"progress_target": 0}, {"progress_current": -1}, {"progress_current": None}])
+    def test_invalid_progress_rejected(self, auth_client, milestone, body):
+        assert auth_client.patch(f"{BASE}/{milestone['id']}", json=body).status_code == 422
+
     def test_missing_milestone_404(self, auth_client):
         assert auth_client.patch(f"{BASE}/ghost", json={"title": "x"}).status_code == 404
         assert auth_client.delete(f"{BASE}/ghost").status_code == 404

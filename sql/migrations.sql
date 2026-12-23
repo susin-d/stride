@@ -114,6 +114,11 @@ ALTER TABLE todos ADD COLUMN IF NOT EXISTS status VARCHAR(32) NOT NULL DEFAULT '
 ALTER TABLE todos ADD COLUMN IF NOT EXISTS milestone_id VARCHAR(64);
 UPDATE todos SET status = 'done' WHERE completed AND status <> 'done';
 
+-- milestones number / percentage progress
+ALTER TABLE milestones ADD COLUMN IF NOT EXISTS progress_current FLOAT NOT NULL DEFAULT 0;
+ALTER TABLE milestones ADD COLUMN IF NOT EXISTS progress_target FLOAT;
+ALTER TABLE milestones ADD COLUMN IF NOT EXISTS progress_unit VARCHAR(24);
+
 -- ---------------------------------------------------------------------------
 -- Row-Level Security (RLS) — defense-in-depth for multi-tenant isolation
 -- Requires app to SET LOCAL app.current_user_id = '<uid>' per request.

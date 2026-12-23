@@ -1,12 +1,12 @@
 import { CalendarDays, Pencil, Trash2 } from 'lucide-react'
-import { formatDueDate, taskProgress } from './taskUtils'
+import { formatDueDate, milestoneProgress } from './taskUtils'
 
 /** Milestone cards with task progress; selecting one filters the tasks below. */
 export function MilestoneStrip({ milestones, tasks, activeId, onSelect, onEdit, onDelete }) {
   return (
     <ul className="milestone-strip" aria-label="Milestones">
       {milestones.map((milestone) => {
-        const { done, total, percent } = taskProgress(tasks.filter((task) => task.milestoneId === milestone.id))
+        const { percent, label, taskLabel } = milestoneProgress(milestone, tasks)
         const isActive = milestone.id === activeId
         return (
           <li key={milestone.id} className={`milestone-card ${isActive ? 'is-active' : ''}`}>
@@ -19,7 +19,8 @@ export function MilestoneStrip({ milestones, tasks, activeId, onSelect, onEdit, 
               <strong>{milestone.title}</strong>
               <span className="todo-progress-track"><i style={{ '--progress': `${percent}%` }} /></span>
               <small>
-                <span>{total ? `${done} of ${total} done` : 'No tasks yet'}</span>
+                <span className="milestone-card-progress">{label}</span>
+                {taskLabel && <span>{taskLabel}</span>}
                 {milestone.dueDate && (
                   <span className="milestone-card-date"><CalendarDays size={12} />{formatDueDate(milestone.dueDate)}</span>
                 )}

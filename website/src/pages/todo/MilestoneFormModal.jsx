@@ -1,11 +1,23 @@
 import { useState } from 'react'
-import { Alert, Modal, ModalActions } from '../../components/ui'
+import { Alert, CustomDropdown, Modal, ModalActions } from '../../components/ui'
+import { milestoneProgressType, PERCENT_TARGET, PERCENT_UNIT } from './taskUtils'
+
+const PROGRESS_OPTIONS = [
+  { value: 'tasks', label: 'Tasks completed' },
+  { value: 'number', label: 'Number (300/900)' },
+  { value: 'percent', label: 'Percentage (24/100%)' },
+]
 
 /** Create or edit a milestone. Mount it only while open. */
 export function MilestoneFormModal({ milestone, onSave, onClose }) {
   const isEditing = Boolean(milestone.id)
   const [title, setTitle] = useState(milestone.title ?? '')
   const [dueDate, setDueDate] = useState(milestone.dueDate ?? '')
+  const initialType = milestoneProgressType(milestone)
+  const [progressType, setProgressType] = useState(initialType)
+  const [current, setCurrent] = useState(String(milestone.progressCurrent ?? 0))
+  const [target, setTarget] = useState(initialType === 'number' ? String(milestone.progressTarget) : '')
+  const [unit, setUnit] = useState(initialType === 'number' ? milestone.progressUnit : '')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -15,7 +27,14 @@ export function MilestoneFormModal({ milestone, onSave, onClose }) {
     setSaving(true)
     setError('')
     try {
-      await onSave({ id: milestone.id, title: title.trim(), dueDate })
+      await onSave({
+        id: milestone.id,
+        title: title.trim(),
+        dueDate,
+        progressCurrent: Number(current),
+        progressTarget: { tasks: null, number: Number(target), percent: PERCENT_TARGET }[progressType],
+        progressUnit: { tasks: '', number: unit.trim(), percent: PERCENT_UNIT }[progressType],
+      })
       onClose()
     } catch (failure) {
       setError(failure.message)
@@ -51,6 +70,61 @@ export function MilestoneFormModal({ milestone, onSave, onClose }) {
           onChange={(event) => setDueDate(event.target.value)}
           disabled={saving}
         />
+        <label htmlFor="milestone-progress-type">Measure progress by</label>
+        <CustomDropdown
+          id="milestone-progress-type"
+          value={progressType}
+          onChange={setProgressType}
+          options={PROGRESS_OPTIONS}
+          disabled={saving}
+        />
+        {progressType !== 'tasks' && (
+          <div className="todo-form-grid">
+            <div className="todo-form-cell">
+              <label htmlFor="milestone-current">{progressType === 'percent' ? 'Done so far (%)' : 'Done so far'}</label>
+              <input
+                id="milestone-current"
+                type="number"
+                min="0"
+                max={progressType === 'percent' ? PERCENT_TARGET : undefined}
+                step="any"
+                value={current}
+                onChange={(event) => setCurrent(event.target.value)}
+                disabled={saving}
+                required
+              />
+            </div>
+            {progressType === 'number' && (
+              <div className="todo-form-cell">
+                <label htmlFor="milestone-target">Goal</label>
+                <input
+                  id="milestone-target"
+                  type="number"
+                  min="0.01"
+                  step="any"
+                  value={target}
+                  onChange={(event) => setTarget(event.target.value)}
+                  placeholder="900"
+                  disabled={saving}
+                  required
+                />
+              </div>
+            )}
+          </div>
+        )}
+        {progressType === 'number' && (
+          <>
+            <label htmlFor="milestone-unit">Unit (optional)</label>
+            <input
+              id="milestone-unit"
+              value={unit}
+              onChange={(event) => setUnit(event.target.value)}
+              placeholder="e.g. problems"
+              maxLength={24}
+              disabled={saving}
+            />
+          </>
+        )}
         {error && <Alert variant="error" onDismiss={() => setError('')}>{error}</Alert>}
         <ModalActions>
           <button className="secondary-button" type="button" onClick={onClose} disabled={saving}>Cancel</button>

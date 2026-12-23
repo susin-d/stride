@@ -13,7 +13,14 @@ function request(path = '', options = {}) {
 }
 
 export function mapMilestoneFromApi(milestone) {
-  return { id: milestone.id, title: milestone.title, dueDate: milestone.due_date ?? '' }
+  return {
+    id: milestone.id,
+    title: milestone.title,
+    dueDate: milestone.due_date ?? '',
+    progressCurrent: milestone.progress_current ?? 0,
+    progressTarget: milestone.progress_target ?? null,
+    progressUnit: milestone.progress_unit ?? '',
+  }
 }
 
 export async function loadMilestones() {
@@ -30,11 +37,17 @@ export async function loadMilestones() {
 }
 
 /** Creates a milestone, or updates it when `id` is given. */
-export async function saveMilestone({ id, title, dueDate }) {
+export async function saveMilestone({ id, title, dueDate, progressCurrent, progressTarget, progressUnit }) {
   const saved = await request(id ? `/${encodeURIComponent(id)}` : '', {
     method: id ? 'PATCH' : 'POST',
     invalidate: [BASE_PATH],
-    body: JSON.stringify({ title, due_date: dueDate || null }),
+    body: JSON.stringify({
+      title,
+      due_date: dueDate || null,
+      progress_current: progressCurrent,
+      progress_target: progressTarget,
+      progress_unit: progressUnit || null,
+    }),
   })
   return mapMilestoneFromApi(saved)
 }
