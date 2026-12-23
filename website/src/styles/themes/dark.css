@@ -79,6 +79,7 @@ html.dark-theme {
   --module-home-light: rgba(255, 127, 80, 0.16);
   --module-scheduler: #FACC15;
   --module-scheduler-light: rgba(250, 204, 21, 0.16);
+  --module-scheduler-plate: #40350F;
   --module-eve: #A8A8A2;
   --module-eve-light: rgba(168, 168, 162, 0.16);
   --module-workspace: #2DD4BF;
@@ -91,6 +92,7 @@ html.dark-theme {
   --module-todo-light: rgba(196, 240, 65, 0.16);
   --module-mail: #A3C9A3;
   --module-mail-light: rgba(163, 201, 163, 0.16);
+  --module-mail-plate: #2A372A;
   --module-growth: #F472B6;
   --module-growth-light: rgba(244, 114, 182, 0.16);
   --module-account: #D6A77A;

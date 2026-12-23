@@ -26,6 +26,7 @@ export function buildAppPages({
   creationIntent,
   documents,
   setDocuments,
+  eveChatId,
   eveChatKey,
   googleCalendarEvents,
   hackathons,
@@ -42,6 +43,7 @@ export function buildAppPages({
   navigateWorkspace,
   notifications,
   setNotificationsOpen,
+  openEveChat,
   openProject,
   pagination,
   projects,
@@ -148,6 +150,8 @@ export function buildAppPages({
         onNavigate={navigateWorkspace}
         onWorkspaceChanged={() => setWorkspaceRefreshKey((current) => current + 1)}
         chatResetKey={eveChatKey}
+        chatId={eveChatId}
+        onOpenChat={openEveChat}
       />
     ),
     'eve-chat': (
@@ -157,6 +161,8 @@ export function buildAppPages({
         onNavigate={navigateWorkspace}
         onWorkspaceChanged={() => setWorkspaceRefreshKey((current) => current + 1)}
         chatResetKey={eveChatKey}
+        chatId={eveChatId}
+        onOpenChat={openEveChat}
       />
     ),
     'eve-sessions': (
@@ -166,6 +172,8 @@ export function buildAppPages({
         onNavigate={navigateWorkspace}
         onWorkspaceChanged={() => setWorkspaceRefreshKey((current) => current + 1)}
         chatResetKey={eveChatKey}
+        chatId={eveChatId}
+        onOpenChat={openEveChat}
       />
     ),
     'eve-memory': (
@@ -175,6 +183,8 @@ export function buildAppPages({
         onNavigate={navigateWorkspace}
         onWorkspaceChanged={() => setWorkspaceRefreshKey((current) => current + 1)}
         chatResetKey={eveChatKey}
+        chatId={eveChatId}
+        onOpenChat={openEveChat}
       />
     ),
     'eve-call': (
@@ -184,6 +194,8 @@ export function buildAppPages({
         onNavigate={navigateWorkspace}
         onWorkspaceChanged={() => setWorkspaceRefreshKey((current) => current + 1)}
         chatResetKey={eveChatKey}
+        chatId={eveChatId}
+        onOpenChat={openEveChat}
       />
     ),
     'eve-schedules': (
@@ -193,6 +205,8 @@ export function buildAppPages({
         onNavigate={navigateWorkspace}
         onWorkspaceChanged={() => setWorkspaceRefreshKey((current) => current + 1)}
         chatResetKey={eveChatKey}
+        chatId={eveChatId}
+        onOpenChat={openEveChat}
       />
     ),
     todo: <TodoPage tasks={tasks} setTasks={setTasks} createIntent={creationIntent} />,

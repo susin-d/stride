@@ -49,7 +49,7 @@ _EVE_SESSIONS_PREFIX = "eve:sessions"
 _EVE_MEMORIES_PREFIX = "eve:memories"
 
 
-def _invalidate_eve(user_id: str) -> None:
+def invalidate_eve_cache(user_id: str) -> None:
     cache_invalidate_prefix(f"{_EVE_SESSIONS_PREFIX}:{user_id}")
     cache_invalidate_prefix(f"{_EVE_MEMORIES_PREFIX}:{user_id}")
 
@@ -203,7 +203,7 @@ async def create_session(
         user["uid"],
         [item.model_dump() for item in payload.messages],
     )
-    _invalidate_eve(user["uid"])
+    invalidate_eve_cache(user["uid"])
     return {"session": session}
 
 
@@ -230,7 +230,7 @@ async def delete_session(
     ok = await asyncio.to_thread(eve_sessions.delete_session, database, user["uid"], session_id)
     if not ok:
         raise not_found("Session not found.")
-    _invalidate_eve(user["uid"])
+    invalidate_eve_cache(user["uid"])
 
 
 @router.get("/memories", response_model=EveMemoriesResponse)
@@ -266,7 +266,7 @@ async def create_memory(
     memory = await asyncio.to_thread(add_memory, database, user["uid"], payload.content)
     # Invalidate handled inside service, but also refresh list via thread
     memories = await asyncio.to_thread(list_memories, database, user["uid"])
-    _invalidate_eve(user["uid"])
+    invalidate_eve_cache(user["uid"])
     return {"memories": [memory, *memories]}
 
 
@@ -279,7 +279,7 @@ async def remove_memory(
     ok = await asyncio.to_thread(delete_memory, database, user["uid"], memory_id)
     if not ok:
         raise not_found("Memory not found.")
-    _invalidate_eve(user["uid"])
+    invalidate_eve_cache(user["uid"])
     return {"message": "Memory removed."}
 
 

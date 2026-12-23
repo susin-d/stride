@@ -33,6 +33,12 @@ const workspacePages = new Set([
   'usage',
 ])
 
+/** Id of the open Eve chat, from /app/eve/chat/<id>. */
+export function eveChatIdFromPath(pathname) {
+  const [, root, page, section, chatId] = pathname.split('/')
+  return root === 'app' && page === 'eve' && section === 'chat' && chatId ? decodeURIComponent(chatId) : null
+}
+
 export function workspaceStateFromPath(pathname) {
   const [, root, page, detailId] = pathname.split('/')
   if (root !== 'app') return { page: 'scheduler', projectId: null, documentId: null, hackathonId: null }
@@ -130,13 +136,13 @@ export function useRouter() {
       path = '/app/eve/call'
     } else if (page === 'eve-schedules') {
       path = '/app/eve/schedules'
-    } else if (page === 'eve-chat') {
-      path = '/app/eve'
+    } else if (page === 'eve' || page === 'eve-chat') {
+      path = options.eveChatId ? `/app/eve/chat/${encodeURIComponent(options.eveChatId)}` : '/app/eve'
     } else if (workspacePages.has(page)) {
       path = `/app/${page}`
     }
 
-    window.history.pushState({}, '', path)
+    window.history[options.replace ? 'replaceState' : 'pushState']({}, '', path)
     setRoute(path)
 
     if (path.startsWith('/app')) {

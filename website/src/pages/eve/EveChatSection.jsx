@@ -6,6 +6,7 @@ export function EveChatSection({
   draft,
   setDraft,
   isSending,
+  isLoadingChat = false,
   streamText = '',
   thinkingText = '',
   toolCalls = [],
@@ -25,6 +26,7 @@ export function EveChatSection({
       <EveMessageFeed
         messages={messages}
         isSending={isSending}
+        isLoadingChat={isLoadingChat}
         streamText={streamText}
         thinkingText={thinkingText}
         toolCalls={toolCalls}

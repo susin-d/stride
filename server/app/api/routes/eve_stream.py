@@ -6,13 +6,16 @@ import json
 import logging
 import threading
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query, status
 from fastapi.responses import StreamingResponse
 from app.db import SqlClient, get_firestore
 
+from app.api.routes.eve import invalidate_eve_cache
 from app.core.auth import get_current_user
+from app.core.errors import not_found
 from app.schemas.eve import EveChatRequest
 from app.services.eve import stream_chat_with_eve
+from app.services.eve.live_runs import LiveRun, find_run, start_run
 from app.services.eve.voice_fast import stream_voice_reply
 from app.services.speech._shared import resolve_speech_preference
 
@@ -55,32 +58,47 @@ async def _consume_queue(async_q):
     yield "data: [DONE]\n\n"
 
 
+def _run_response(run: LiveRun, after: int = 0) -> StreamingResponse:
+    async def frames():
+        async for event in run.follow(after):
+            yield f"data: {json.dumps(event, default=str)}\n\n"
+        yield "data: [DONE]\n\n"
+
+    return StreamingResponse(frames(), media_type="text/event-stream", headers=SSE_HEADERS)
+
+
 @router.post("/chat/stream")
 async def chat_stream(
     payload: EveChatRequest,
     database: SqlClient = Depends(get_firestore),
     user: dict = Depends(get_current_user),
 ):
-    messages = [item.model_dump() for item in payload.messages]
-    session_id = payload.session_id
-    loop = asyncio.get_event_loop()
-    async_q: asyncio.Queue = asyncio.Queue()
+    model_choice = (payload.provider, payload.model) if payload.provider or payload.model else ()
+    stream = stream_chat_with_eve(
+        database, user, [item.model_dump() for item in payload.messages], payload.session_id, *model_choice,
+    )
+    return _run_response(start_run(user["uid"], stream, lambda: invalidate_eve_cache(user["uid"])))
 
-    def _iter_events():
-        if payload.provider or payload.model:
-            stream = stream_chat_with_eve(
-                database, user, messages, session_id,
-                payload.provider, payload.model,
-            )
-        else:
-            stream = stream_chat_with_eve(
-                database, user, messages, session_id,
-            )
-        for event in stream:
-            yield f"data: {json.dumps(event, default=str)}\n\n"
 
-    _run_producer_thread(_iter_events, loop, async_q)
-    return StreamingResponse(_consume_queue(async_q), media_type="text/event-stream", headers=SSE_HEADERS)
+@router.get("/chat/stream/{session_id}")
+async def resume_chat_stream(
+    session_id: str,
+    after: int = Query(default=0, ge=0),
+    user: dict = Depends(get_current_user),
+):
+    """Rejoin a reply in progress. ``after`` skips events the client already has, and
+    also reaches replies that ended moments ago."""
+    run = find_run(user["uid"], session_id, include_finished=after > 0)
+    if run is None:
+        raise not_found("No reply in progress for this chat.")
+    return _run_response(run, after)
+
+
+@router.post("/chat/stream/{session_id}/stop", status_code=status.HTTP_204_NO_CONTENT)
+async def stop_chat_stream(session_id: str, user: dict = Depends(get_current_user)):
+    run = find_run(user["uid"], session_id)
+    if run is not None:
+        run.request_stop()
 
 
 @router.post("/voice/stream")

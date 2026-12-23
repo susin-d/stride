@@ -54,12 +54,8 @@
   gap: var(--space-xs);
 }
 
-.dashboard-density-compact .dashboard-widget-header {
-  padding: var(--space-xs) var(--space-xs) var(--space-2xs);
-}
-
-.dashboard-density-compact .dashboard-widget-body {
-  padding: var(--space-2xs) var(--space-xs);
+.dashboard-density-compact .dashboard-widget {
+  --tile-pad: var(--space-xs);
 }
 
 .page-template.dashboard-density-spacious {
@@ -71,17 +67,8 @@
   gap: var(--space-md);
 }
 
-.dashboard-density-spacious .dashboard-widget-header {
-  padding: var(--space-md) var(--space-md) var(--space-xs);
-}
-
-.dashboard-density-spacious .dashboard-widget-body {
-  padding: var(--space-sm) var(--space-md);
-}
-
-.dashboard-density-spacious .dashboard-record,
-.dashboard-density-spacious .dashboard-todo-row {
-  padding: var(--space-xs) 0;
+.dashboard-density-spacious .dashboard-widget {
+  --tile-pad: var(--space-lg);
 }
 
 @media (max-width: 640px) {

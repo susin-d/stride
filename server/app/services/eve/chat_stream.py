@@ -51,6 +51,37 @@ def _session_cache_add(user_id: str, session_id: str) -> None:
 _FALLBACK_ORDER = ["openrouter", "openai", "anthropic", "gemini", "groq", "ollama", "opencode"]
 
 
+_CONTEXT_LINE_PREFIX = "[Context]"
+
+
+def _visible_history(messages: list[dict[str, str]]) -> list[dict[str, str]]:
+    """Messages as the user saw them, without the page context added for the model."""
+    history = []
+    for entry in messages:
+        lines = entry["content"].split("\n")
+        while lines and lines[0].startswith(_CONTEXT_LINE_PREFIX):
+            lines.pop(0)
+        history.append({"role": entry["role"], "content": "\n".join(lines).strip() or entry["content"]})
+    return history
+
+
+def _save_history(
+    database: SqlClient, user_id: str, session_id: str | None, history: list[dict[str, str]],
+) -> str | None:
+    """Save the conversation, creating its session when needed. Returns the session id."""
+    try:
+        if session_id:
+            eve_sessions.save_messages(database, user_id, session_id, history)
+        else:
+            session_id = eve_sessions.create_session(database, user_id, history)["id"]
+        _session_cache_add(user_id, session_id)
+    except Exception as error:
+        logger.error(
+            "[Eve Chat Stream] Session persistence failed for user %s: %s", user_id, error, exc_info=True,
+        )
+    return session_id
+
+
 def stream_chat_with_eve(
     database: SqlClient,
     user: dict,
@@ -59,17 +90,47 @@ def stream_chat_with_eve(
     provider: str | None = None,
     model: str | None = None,
 ) -> Iterator[dict[str, Any]]:
+    """Stream one turn (see ``_stream_turn``). Closing it early saves the partial reply."""
+    partial: list[str] = []
+    answered = False
+    turn = _stream_turn(database, user, messages, session_id, provider, model)
+    try:
+        for event in turn:
+            if event["type"] == "session":
+                session_id = event["session_id"]
+            elif event["type"] == "delta":
+                partial.append(event.get("text") or "")
+            elif event["type"] == "done":
+                answered = True
+            yield event
+    except GeneratorExit:
+        turn.close()
+        text = "".join(partial).strip()
+        if text and session_id and not answered:
+            history = [*_visible_history(messages), {"role": "assistant", "content": text}]
+            _save_history(database, user["uid"], session_id, history)
+        raise
+
+
+def _stream_turn(
+    database: SqlClient,
+    user: dict,
+    messages: list[dict[str, str]],
+    session_id: str | None,
+    provider: str | None,
+    model: str | None,
+) -> Iterator[dict[str, Any]]:
     """Yield streaming events for an Eve chat turn.
 
     Event contract (JSON-serializable dicts):
+    - {type: session, session_id: str} - first event, once the user's message is saved
     - {type: delta, text: str}
     - {type: tool_start, name: str} / {type: tool_end, name: str}
     - {type: done, message: str, changed_resources: [...], actions: [...], session_id: str}
     - {type: error, detail: str}
 
-    The session is persisted only after a successful completion; when the
-    request carries no session_id a new session is created and its id is
-    returned inside the done event.
+    The user's message is saved before the reply starts, so a reload can find the
+    chat; the reply is saved when it completes.
     """
     user_id = user.get("uid")
     if not any_provider_available():
@@ -121,6 +182,11 @@ def stream_chat_with_eve(
             "retry_after": getattr(error, "retry_after", None),
         }
         return
+
+    visible_history = _visible_history(messages)
+    session_id = _save_history(database, user_id, session_id, visible_history)
+    if session_id:
+        yield {"type": "session", "session_id": session_id}
 
     done_event: dict[str, Any] | None = None
     try:
@@ -253,28 +319,10 @@ def stream_chat_with_eve(
     if done_event is None:
         return
 
-    # Persist session AFTER success; auto-create when the request had no session.
     assistant_reply = done_event["message"]
-    history = (
-        [{"role": entry["role"], "content": entry["content"]} for entry in messages]
-        + [{"role": "assistant", "content": assistant_reply}]
+    done_event["session_id"] = _save_history(
+        database, user_id, session_id, [*visible_history, {"role": "assistant", "content": assistant_reply}],
     )
-    persisted_session_id = session_id
-    try:
-        if session_id:
-            eve_sessions.save_messages(database, user_id, session_id, history)
-            _session_cache_add(user_id, session_id)  # keep cache warm after save
-        else:
-            created = eve_sessions.create_session(database, user_id, history)
-            persisted_session_id = created["id"]
-            _session_cache_add(user_id, persisted_session_id)
-    except Exception as persist_error:
-        logger.error(
-            "[Eve Chat Stream] Session persistence failed for user %s: %s",
-            user_id, persist_error, exc_info=True,
-        )
-
-    done_event["session_id"] = persisted_session_id
 
     # P4/P5: Yield done to the client FIRST, then extract memories in a daemon
     # thread. This removes the full second LLM round-trip from user-visible

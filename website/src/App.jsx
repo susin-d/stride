@@ -22,7 +22,7 @@ import { updateNotification } from './lib/workspaceApi'
 import { clearAuthSession } from './lib/authApi'
 import { CALENDAR_REMINDER_PREFIX } from './utils/calendarReminders'
 import { useAuth } from './hooks/useAuth'
-import { useRouter } from './hooks/useRouter'
+import { eveChatIdFromPath, useRouter } from './hooks/useRouter'
 import { useWorkspaceData } from './hooks/useWorkspaceData'
 import { useCallCenter } from './hooks/call/useCallCenter'
 import { useSyncEvents } from './hooks/useSyncEvents'
@@ -192,7 +192,9 @@ function App() {
     creationIntent,
     documents,
     setDocuments,
+    eveChatId: eveChatIdFromPath(route),
     eveChatKey,
+    openEveChat: (eveChatId, options) => navigate('eve', { eveChatId, ...options }),
     googleCalendarEvents,
     hackathons,
     setHackathons,

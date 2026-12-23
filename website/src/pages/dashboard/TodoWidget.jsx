@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { Check, Plus } from 'lucide-react'
 import { createTodo, updateTodo } from '../../lib/todosApi'
+import { taskSegments, weekEndKey } from '../../dashboard/cardData'
+import { calendarDateKey } from '../../utils/calendarEvents'
 
-const MAX_VISIBLE_TODOS = 5
+const MAX_VISIBLE_TODOS = 3
 
 /**
- * Interactive todo checklist widget with inline quick-add and optimistic completion toggles.
+ * Todo checklist with inline quick-add and optimistic completion toggles.
  */
 export function TodoWidget({ tasks, setTasks, formatDate }) {
   const [draftTitle, setDraftTitle] = useState('')
@@ -15,7 +17,13 @@ export function TodoWidget({ tasks, setTasks, formatDate }) {
 
   const openTasks = tasks.filter((task) => !task.completed)
   const completedCount = tasks.length - openTasks.length
-  const visibleTasks = openTasks.slice(0, MAX_VISIBLE_TODOS)
+  // A task being saved stays listed, struck through, until the server confirms it
+  const visibleTasks = tasks
+    .filter((task) => !task.completed || pendingIds.has(task.id))
+    .slice(0, MAX_VISIBLE_TODOS)
+
+  const now = new Date()
+  const segments = taskSegments(tasks, calendarDateKey(now), weekEndKey(now))
 
   const handleAdd = async (event) => {
     event.preventDefault()
@@ -70,25 +78,19 @@ export function TodoWidget({ tasks, setTasks, formatDate }) {
 
   return (
     <div className="dashboard-todo-widget">
-      <form className="dashboard-todo-quickadd" onSubmit={handleAdd} aria-busy={submitting}>
-        <input
-          type="text"
-          value={draftTitle}
-          onChange={(event) => setDraftTitle(event.target.value)}
-          placeholder="Add a task and press Enter…"
-          aria-label="New task title"
-          disabled={submitting}
-        />
-        <button
-          type="submit"
-          className="dashboard-todo-add-btn"
-          disabled={!draftTitle.trim() || submitting}
-          aria-label="Add task"
-        >
-          <Plus size={15} />
-          <span>Add</span>
-        </button>
-      </form>
+      {tasks.length > 0 && (
+        <div className="todo-progress">
+          <p className="tile-figure"><strong>{completedCount}<small>/{tasks.length}</small></strong><span>done</span></p>
+          <div className="todo-segments" aria-hidden="true">
+            {segments.map(({ id, count }, index) => (
+              <span key={id} data-segment={id} style={{ '--count': count, '--i': index }} />
+            ))}
+          </div>
+          <ul className="todo-legend">
+            {segments.map(({ id, label, count }) => <li key={id} data-segment={id}>{label} <b>{count}</b></li>)}
+          </ul>
+        </div>
+      )}
 
       {error && (
         <p className="dashboard-todo-error" role="alert">
@@ -98,14 +100,14 @@ export function TodoWidget({ tasks, setTasks, formatDate }) {
 
       {visibleTasks.length === 0 ? (
         <p className="dashboard-widget-empty">
-          {tasks.length === 0 ? 'No tasks yet. Add one above.' : 'All tasks complete.'}
+          {tasks.length === 0 ? 'No tasks yet. Add the first one below.' : 'All tasks complete.'}
         </p>
       ) : (
         <ul className="dashboard-todo-list">
           {visibleTasks.map((task) => {
             const isBusy = pendingIds.has(task.id)
             return (
-              <li key={task.id} className="dashboard-todo-row">
+              <li key={task.id} className={`dashboard-todo-row ${task.completed ? 'is-done' : ''}`}>
                 <button
                   type="button"
                   role="checkbox"
@@ -115,7 +117,7 @@ export function TodoWidget({ tasks, setTasks, formatDate }) {
                   disabled={isBusy}
                   onClick={() => handleToggle(task)}
                 >
-                  {task.completed && <Check size={12} strokeWidth={2.5} />}
+                  {task.completed && <Check size={14} strokeWidth={3} />}
                 </button>
                 <span className="dashboard-todo-title">{task.title}</span>
                 {task.dueDate && (
@@ -129,14 +131,28 @@ export function TodoWidget({ tasks, setTasks, formatDate }) {
         </ul>
       )}
 
-      {(openTasks.length > MAX_VISIBLE_TODOS || completedCount > 0) && (
-        <div className="dashboard-todo-meta">
-          {openTasks.length > MAX_VISIBLE_TODOS && (
-            <span>+{openTasks.length - MAX_VISIBLE_TODOS} more open</span>
-          )}
-          {completedCount > 0 && <span>{completedCount} completed</span>}
-        </div>
+      {openTasks.length > MAX_VISIBLE_TODOS && (
+        <p className="todo-more">{openTasks.length - MAX_VISIBLE_TODOS} more open</p>
       )}
+
+      <form className="dashboard-todo-quickadd" onSubmit={handleAdd} aria-busy={submitting}>
+        <input
+          type="text"
+          value={draftTitle}
+          onChange={(event) => setDraftTitle(event.target.value)}
+          placeholder="Add a task"
+          aria-label="New task title"
+          disabled={submitting}
+        />
+        <button
+          type="submit"
+          className="dashboard-todo-add-btn"
+          disabled={!draftTitle.trim() || submitting}
+          aria-label="Add task"
+        >
+          <Plus size={18} />
+        </button>
+      </form>
     </div>
   )
 }

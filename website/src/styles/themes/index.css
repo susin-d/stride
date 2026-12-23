@@ -64,6 +64,7 @@
   --module-home-light: #FFF0E8;
   --module-scheduler: #8A6100;
   --module-scheduler-light: #FBF1D0;
+  --module-scheduler-plate: #F8DF8E;
   --module-eve: #000000;
   --module-eve-light: #E8E8E6;
   --module-workspace: #0F766E;
@@ -76,6 +77,7 @@
   --module-todo-light: #F2FCD0;
   --module-mail: #4A6350;
   --module-mail-light: #E5EFE5;
+  --module-mail-plate: #CFE0CF;
   --module-growth: #BE185D;
   --module-growth-light: #FCE7F0;
   --module-account: #7C4A21;

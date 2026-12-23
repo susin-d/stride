@@ -2,8 +2,8 @@ import '../../styles/pages/calls-scheduled.css'
 import { useCallback, useEffect, useState } from 'react'
 import {
   AlertCircle,
-  CalendarClock,
   CheckCircle2,
+  CalendarClock,
   Clock,
   Loader,
   PhoneCall,
@@ -11,7 +11,6 @@ import {
   Plus,
   Power,
   Trash2,
-  XCircle,
 } from 'lucide-react'
 import {
   createEveSchedule,
@@ -20,6 +19,7 @@ import {
   runEveScheduleNow,
   updateEveSchedule,
 } from '../../lib/eveSchedulesApi'
+import { EmptyState, LoadingState } from '../ui'
 
 const TIME_OPTIONS = [
   { value: '0.25', label: '15 minutes' },
@@ -71,13 +71,9 @@ export function ScheduledCallsSection() {
     setError('')
     try {
       const data = await listEveSchedules()
-      const all = data.schedules || []
-      // On Calls page, show only voice_call schedules as "scheduled calls".
-      // Fall back to all if none are voice calls to avoid empty confusion.
-      const calls = all.filter((s) => s.action_type === 'voice_call')
-      setSchedules(calls.length > 0 || all.length === 0 ? calls : calls)
-    } catch {
-      setSchedules([])
+      setSchedules((data.schedules || []).filter((schedule) => schedule.action_type === 'voice_call'))
+    } catch (err) {
+      setError(err.message || 'Could not load scheduled calls.')
     } finally {
       setLoading(false)
     }
@@ -156,21 +152,15 @@ export function ScheduledCallsSection() {
   }
 
   return (
-    <section className="calls-scheduled-card" aria-label="Scheduled calls">
-      <div className="calls-scheduled-header">
-        <div>
-          <h2>
-            <CalendarClock size={16} />
-            Scheduled calls
-          </h2>
-          <p>Schedule Eve to call you automatically — one-time reminders or recurring check-ins.</p>
-        </div>
+    <section className="calls-card" aria-labelledby="calls-scheduled-title">
+      <div className="calls-card-header">
+        <h2 id="calls-scheduled-title">Scheduled calls</h2>
         <button
           type="button"
-          className={showForm ? 'secondary-button' : 'primary-button'}
+          className="secondary-button"
           onClick={() => setShowForm((v) => !v)}
         >
-          <Plus size={14} />
+          {!showForm && <Plus size={14} />}
           <span>{showForm ? 'Close' : 'Schedule a call'}</span>
         </button>
       </div>
@@ -271,23 +261,16 @@ export function ScheduledCallsSection() {
         </form>
       )}
 
-      {loading ? (
-        <div className="calls-scheduled-empty">
-          <Loader size={18} className="calls-spin" />
-          <span>Loading scheduled calls…</span>
-        </div>
+      {loading && schedules.length === 0 ? (
+        <LoadingState label="Loading scheduled calls…" />
       ) : schedules.length === 0 ? (
-        <div className="calls-scheduled-empty">
-          <Clock size={22} />
-          <h3>No scheduled calls yet</h3>
-          <p>Ask Eve to “call me in 30 minutes” in chat, or schedule one above for an automated voice call.</p>
-          {!showForm && (
-            <button type="button" className="primary-button" onClick={() => setShowForm(true)}>
-              <Plus size={14} />
-              <span>Schedule your first call</span>
-            </button>
-          )}
-        </div>
+        !showForm && !error && (
+          <EmptyState
+            icon={CalendarClock}
+            title="No scheduled calls yet"
+            description="Schedule one here, or tell Eve in chat: “Call me every weekday at 9am”."
+          />
+        )
       ) : (
         <div className="calls-scheduled-list" role="list">
           {schedules.map((schedule) => (
@@ -349,13 +332,6 @@ export function ScheduledCallsSection() {
           ))}
         </div>
       )}
-
-      <div className="calls-scheduled-footer">
-        <XCircle size={12} />
-        <span>
-          You can also say in Eve chat: “Eve, call me in 20 minutes to review my tasks” or “Call me every weekday at 9am”. Recurring calls run on UTC cron.
-        </span>
-      </div>
     </section>
   )
 }

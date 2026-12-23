@@ -67,6 +67,7 @@ html.void-theme {
   --module-home-light: rgba(255, 255, 255, 0.08);
   --module-scheduler: #ffffff;
   --module-scheduler-light: rgba(255, 255, 255, 0.08);
+  --module-scheduler-plate: #242424;
   --module-eve: #ffffff;
   --module-eve-light: rgba(255, 255, 255, 0.08);
   --module-workspace: #ffffff;
@@ -79,6 +80,7 @@ html.void-theme {
   --module-todo-light: rgba(255, 255, 255, 0.08);
   --module-mail: #ffffff;
   --module-mail-light: rgba(255, 255, 255, 0.08);
+  --module-mail-plate: #242424;
   --module-growth: #ffffff;
   --module-growth-light: rgba(255, 255, 255, 0.08);
   --module-account: #ffffff;

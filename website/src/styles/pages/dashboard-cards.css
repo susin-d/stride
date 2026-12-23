@@ -1,33 +1,271 @@
-/* Dashboard cards share one neutral plate; only alerts carry colour */
+/* Today, Projects and Upcoming tiles */
 
-.dashboard-widget .dashboard-widget-icon {
-  border-radius: var(--radius-md);
+/* Today: the day as half-hour bars */
+.today-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
 }
 
-.dashboard-widget[data-widget="today"] .dashboard-record,
-.dashboard-widget[data-widget="calendar"] .dashboard-record,
-.dashboard-widget[data-widget="todo"] .dashboard-todo-row,
-.dashboard-widget[data-widget="projects"] .dashboard-project-item {
-  padding: var(--space-2xs) var(--space-xs);
-  margin-bottom: 6px;
-  border-top: 0;
-  border-radius: var(--radius-md);
-  background: var(--bg-hover-subtle);
+.today-bars {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  gap: clamp(1px, 0.35cqi, 4px);
+  min-height: 110px;
 }
 
-.dashboard-widget[data-widget="today"] .dashboard-record {
-  border-left: 3px solid var(--color-primary);
-  border-radius: var(--radius-xs) var(--radius-md) var(--radius-md) var(--radius-xs);
+.today-bars i {
+  flex: 1;
+  height: 34%;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--tone) 50%, var(--tile-bg));
 }
 
-.dashboard-widget[data-widget="todo"] .dashboard-todo-add-btn {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: var(--on-fill);
+.today-bars i.is-past {
+  height: 18%;
+  background: color-mix(in srgb, var(--tone) 26%, var(--tile-bg));
 }
 
-.dashboard-widget[data-widget="notifications"] .dashboard-widget-icon,
-.dashboard-widget[data-widget="notifications"] .dashboard-widget-count {
-  background: var(--color-danger-light);
-  color: var(--color-danger);
+.today-bars i.is-busy {
+  height: 78%;
+  background: var(--event-tone, var(--tone));
+}
+
+.today-bars i.is-busy.is-past {
+  background: color-mix(in srgb, var(--event-tone, var(--tone)) 55%, var(--tile-bg));
+}
+
+.today-bars i.is-now {
+  height: 100%;
+  background: var(--tile-ink);
+}
+
+.today-hours {
+  display: flex;
+  justify-content: space-between;
+  color: var(--tile-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.today-events {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-2xs);
+}
+
+.today-events button {
+  display: grid;
+  gap: 2px;
+  height: 100%;
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--bg-card) 72%, transparent);
+  transition: background var(--transition-fast);
+}
+
+.today-events button:hover {
+  background: var(--bg-card);
+}
+
+.today-events span {
+  color: var(--tile-muted);
+  font-size: var(--text-base);
+}
+
+.today-events strong {
+  overflow: hidden;
+  font-weight: var(--font-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Projects: capsules that fill up */
+.dashboard-widget-body > .capsules {
+  display: flex;
+  gap: clamp(8px, 2cqi, 16px);
+}
+
+.capsules li {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.capsules button {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.capsule-track {
+  position: relative;
+  flex: 1;
+  min-height: 210px;
+  overflow: hidden;
+  border-radius: 26px;
+  background:
+    repeating-linear-gradient(-45deg, color-mix(in srgb, var(--tile-ink) 16%, transparent) 0 2px, transparent 2px 9px),
+    color-mix(in srgb, var(--tile-ink) 10%, transparent);
+}
+
+.capsule-fill {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  justify-items: center;
+  height: max(var(--progress), 48px);
+  padding-top: 14px;
+  border-radius: 26px;
+  background: var(--tile-ink);
+  color: var(--tile-bg);
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  transition: height var(--transition-slow);
+}
+
+.capsules button:hover .capsule-track {
+  background-color: color-mix(in srgb, var(--tile-ink) 22%, transparent);
+}
+
+.capsule-name {
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@container (max-width: 440px) {
+  .capsules li:nth-child(n + 5) {
+    display: none;
+  }
+}
+
+/* Upcoming: one stacked column per busy day */
+.upcoming-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.day-columns {
+  display: flex;
+  flex: 1;
+  gap: 6px;
+  min-height: 170px;
+}
+
+.day-columns button {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 6px 6px var(--space-2xs);
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  color: var(--tile-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+  transition: background var(--transition-normal);
+}
+
+.day-blocks {
+  display: flex;
+  flex: 1;
+  flex-direction: column-reverse;
+  gap: 3px;
+  width: 100%;
+  margin-bottom: var(--space-2xs);
+}
+
+.day-blocks i {
+  flex: 0 1 26px;
+  border-radius: 8px;
+  background: var(--event-tone, var(--tone));
+}
+
+.day-columns strong {
+  color: var(--tile-ink);
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-medium);
+}
+
+.day-columns button:hover {
+  background: var(--tile-well);
+}
+
+.day-columns button[aria-pressed='true'] {
+  background: var(--module-scheduler-plate);
+}
+
+.upcoming-when {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2xs);
+}
+
+.upcoming-when strong {
+  font-size: var(--text-3xl);
+  font-weight: var(--font-weight-normal);
+  letter-spacing: -0.03em;
+}
+
+.upcoming-when span,
+.upcoming-events .is-more {
+  color: var(--tile-muted);
+}
+
+.upcoming-events {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.upcoming-events li:not(.is-more) {
+  --dot: var(--event-tone, var(--tone));
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.upcoming-events li:not(.is-more)::before {
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--dot);
+  content: '';
+}
+
+.upcoming-events button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@container (max-width: 380px) {
+  .day-columns button:nth-child(n + 6) {
+    display: none;
+  }
+}
+
+/* Records shown outside their own tile keep their section colour */
+[data-event-section='todo'] {
+  --event-tone: var(--module-todo);
+}
+
+[data-event-section='projects'] {
+  --event-tone: var(--module-projects);
+}
+
+[data-event-section='growth'] {
+  --event-tone: var(--module-growth);
+}
+
+[data-event-section='documents'] {
+  --event-tone: var(--module-documents);
 }

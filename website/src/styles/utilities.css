@@ -83,7 +83,6 @@
 }
 
 /* Dynamic inline-style allowance: progress widths & char-progress */
-.dashboard-project-bar-fill,
 .project-progress span,
 .project-grid-card [style*="width:"],
 .ws-card-open [style] {

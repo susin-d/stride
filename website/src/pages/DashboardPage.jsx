@@ -2,11 +2,7 @@ import '../styles/pages/dashboard.css'
 import '../styles/pages/dashboard-customize.css'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  Bell,
-  CalendarDays,
-  CheckSquare2,
   ChevronDown,
-  FolderKanban,
   LayoutGrid,
   Plus,
   SlidersHorizontal,
@@ -14,12 +10,24 @@ import {
 import { EmptyState, PageTemplate } from '../components/ui'
 import { useDashboardPreferences } from './dashboard/useDashboardPreferences'
 import { calendarDateKey } from '../utils/calendarEvents'
-import { RecordList, WidgetCard } from './dashboard/WidgetCard'
+import { sortDayEvents, upcomingDays } from '../dashboard/cardData'
+import { WidgetCard } from './dashboard/WidgetCard'
+import { HeadlineStats } from './dashboard/HeadlineStats'
+import { ActivityCard } from './dashboard/cards/ActivityCard'
+import { AlertsCard } from './dashboard/cards/AlertsCard'
+import { ApplicationsCard } from './dashboard/cards/ApplicationsCard'
+import { ContestsCard } from './dashboard/cards/ContestsCard'
+import { HackathonsCard } from './dashboard/cards/HackathonsCard'
+import { ProjectsCard } from './dashboard/cards/ProjectsCard'
+import { TodayCard } from './dashboard/cards/TodayCard'
+import { UpcomingCard } from './dashboard/cards/UpcomingCard'
 import { TodoWidget } from './dashboard/TodoWidget'
 import { DashboardCustomizePanel } from './dashboard/DashboardCustomizePanel'
 
 const formatDate = (value, options = {}) =>
   new Date(value).toLocaleDateString(undefined, { month: 'short', day: 'numeric', ...options })
+
+const UPCOMING_DAY_COUNT = 7
 
 const calendarEventDestinations = {
   task: 'todo',
@@ -54,23 +62,15 @@ export function DashboardPage({
   const createRef = useRef(null)
 
   const todayKey = calendarDateKey(new Date())
-  const todayEvents = calendarEventIndex.get(todayKey) ?? []
+  const todayEvents = useMemo(
+    () => sortDayEvents(calendarEventIndex.get(todayKey) ?? [], todayKey),
+    [calendarEventIndex, todayKey],
+  )
   const openTasksCount = useMemo(() => tasks.filter((task) => !task.completed).length, [tasks])
   const unreadCount = useMemo(() => notifications.filter((notification) => notification.unread).length, [notifications])
 
-  const upcomingEvents = useMemo(
-    () =>
-      [...calendarEventIndex.entries()]
-        .filter(([date]) => date >= todayKey)
-        .sort(([a], [b]) => a.localeCompare(b))
-        .flatMap(([date, events]) =>
-          events.map((event) => ({
-            id: `${date}-${event.id}`,
-            title: event.label,
-            meta: formatDate(`${date}T12:00:00`),
-            badge: event.type,
-          })),
-        ),
+  const nextDays = useMemo(
+    () => upcomingDays(calendarEventIndex, todayKey, UPCOMING_DAY_COUNT),
     [calendarEventIndex, todayKey],
   )
 
@@ -112,8 +112,7 @@ export function DashboardPage({
     return entries
       .filter(({ date }) => date && !Number.isNaN(new Date(date).getTime()))
       .sort((a, b) => new Date(b.date) - new Date(a.date))
-      .slice(0, 4)
-      .map(({ date, ...entry }) => ({ ...entry, badge: formatDate(date) }))
+      .map((entry) => ({ ...entry, badge: formatDate(entry.date) }))
   }, [documents, projects, jobs])
 
   const [now, setNow] = useState(() => new Date())
@@ -150,21 +149,12 @@ export function DashboardPage({
     else onCreate(type)
   }
 
+  const openEvent = (event) => onNavigate(calendarEventDestinations[event.type] ?? 'calendar')
+
   const widgetContent = {
     today: {
       total: todayEvents.length,
-      body: (
-        <RecordList
-          items={todayEvents.slice(0, 4).map((event) => ({
-            id: event.id,
-            title: event.label,
-            badge: event.type,
-            destination: calendarEventDestinations[event.type] ?? 'calendar',
-          }))}
-          empty="Your day is clear."
-          onNavigate={onNavigate}
-        />
-      ),
+      body: <TodayCard events={todayEvents} now={now} onOpenEvent={openEvent} />,
     },
     todo: {
       total: openTasksCount,
@@ -172,113 +162,29 @@ export function DashboardPage({
     },
     projects: {
       total: projects.length,
-      body: projects.length ? (
-        <div className="dashboard-project-list">
-          {projects.slice(0, 4).map((project) => (
-            <div key={project.id} className="dashboard-project-item">
-              <div className="dashboard-project-info">
-                <button
-                  className="dashboard-project-name"
-                  type="button"
-                  onClick={() => onNavigate('project-detail', project.id)}
-                >
-                  <strong>{project.name}</strong>
-                </button>
-                <span className="dashboard-project-percent">{project.progress}%</span>
-              </div>
-              <div className="dashboard-project-bar-track">
-                <div
-                  className="dashboard-project-bar-fill"
-                  style={{ '--progress': `${project.progress}%` }}
-                />
-              </div>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <p className="dashboard-widget-empty">No active projects.</p>
-      ),
+      body: <ProjectsCard projects={projects} onOpenProject={(id) => onNavigate('project-detail', id)} />,
     },
     calendar: {
-      total: upcomingEvents.length,
-      body: (
-        <RecordList
-          items={upcomingEvents.slice(0, 4).map((event) => ({
-            ...event,
-            destination: calendarEventDestinations[event.badge] ?? 'calendar',
-          }))}
-          empty="No upcoming events."
-          onNavigate={onNavigate}
-        />
-      ),
+      body: <UpcomingCard days={nextDays} now={now} onOpenEvent={openEvent} />,
     },
     jobs: {
       total: jobs.length,
-      body: (
-        <RecordList
-          items={jobs.slice(0, 3).map((job) => ({
-            id: job.id,
-            title: job.role,
-            meta: job.company,
-            badge: job.status,
-            destination: 'jobs',
-          }))}
-          empty="No active applications."
-          onNavigate={onNavigate}
-        />
-      ),
+      body: <ApplicationsCard jobs={jobs} onOpen={() => onNavigate('jobs')} />,
     },
     'competitive-coding': {
       total: contests.length,
-      body: (
-        <RecordList
-          items={contests.slice(0, 3).map((contest) => ({
-            id: contest.id,
-            title: contest.name,
-            meta: contest.site,
-            badge: formatDate(contest.startsAt),
-            destination: 'compete',
-          }))}
-          empty="No upcoming contests."
-          onNavigate={onNavigate}
-        />
-      ),
+      body: <ContestsCard contests={contests} now={now} onOpen={() => onNavigate('compete')} />,
     },
     hackathons: {
       total: hackathons.length,
-      body: (
-        <RecordList
-          items={hackathons.slice(0, 3).map((hackathon) => ({
-            id: hackathon.id,
-            title: hackathon.title,
-            meta: hackathon.organizer,
-            badge: formatDate(hackathon.startsAt),
-            destination: 'hackathon-detail',
-            destinationId: hackathon.id,
-          }))}
-          empty="No tracked hackathons."
-          onNavigate={onNavigate}
-        />
-      ),
+      body: <HackathonsCard hackathons={hackathons} now={now} onOpenHackathon={(id) => onNavigate('hackathon-detail', id)} />,
     },
     documents: {
-      body: <RecordList items={activityFeed} empty="No recent activity." onNavigate={onNavigate} />,
+      body: <ActivityCard entries={activityFeed} now={now} onNavigate={onNavigate} />,
     },
     notifications: {
       total: unreadCount,
-      body: (
-        <RecordList
-          items={notifications.slice(0, 3).map((notification) => ({
-            id: notification.id,
-            title: notification.title,
-            meta: notification.time,
-            badge: notification.unread ? 'new' : '',
-            notification: true,
-          }))}
-          empty="You're all caught up."
-          onOpenNotifications={onOpenNotifications}
-        />
-      ),
+      body: <AlertsCard notifications={notifications} onOpen={onOpenNotifications} />,
     },
   }
 
@@ -302,13 +208,6 @@ export function DashboardPage({
     </WidgetCard>
   )
 
-  const pulseMetrics = [
-    { id: 'tasks', label: 'Open tasks', value: openTasksCount, icon: CheckSquare2, action: () => onNavigate('todo') },
-    { id: 'events', label: "Today's events", value: todayEvents.length, icon: CalendarDays, action: () => onNavigate('calendar') },
-    { id: 'projects', label: 'Active projects', value: projects.length, icon: FolderKanban, action: () => onNavigate('projects') },
-    { id: 'alerts', label: 'Unread alerts', value: unreadCount, icon: Bell, action: onOpenNotifications },
-  ]
-
   return (
     <PageTemplate
       title="Dashboard"
@@ -319,6 +218,14 @@ export function DashboardPage({
             <h2>{greeting}.</h2>
             <p className="dashboard-date">{todayLabel} · {timeLabel}</p>
           </div>
+          <HeadlineStats
+            stats={[
+              { id: 'tasks', value: openTasksCount, label: 'open tasks', onOpen: () => onNavigate('todo') },
+              { id: 'events', value: todayEvents.length, label: 'on today', onOpen: () => onNavigate('calendar') },
+              { id: 'projects', value: projects.length, label: 'projects', onOpen: () => onNavigate('projects') },
+              { id: 'alerts', value: unreadCount, label: 'unread alerts', onOpen: onOpenNotifications },
+            ]}
+          />
           <div className="dashboard-heading-actions">
             <button className="secondary-button" type="button" onClick={() => setCustomizeOpen(true)}>
               <SlidersHorizontal size={16} /> Customize
@@ -338,30 +245,6 @@ export function DashboardPage({
             </div>
           </div>
         </header>
-      }
-      metrics={
-        <section className="dashboard-pulse" aria-label="Workspace summary">
-          {pulseMetrics.map((metric) => {
-            const MetricIcon = metric.icon
-            return (
-              <button
-                key={metric.id}
-                type="button"
-                className="dashboard-pulse-item"
-                data-metric={metric.id}
-                onClick={metric.action}
-              >
-                <div className="dashboard-pulse-top">
-                  <span className="dashboard-pulse-value">{metric.value}</span>
-                  <span className="dashboard-pulse-icon" aria-hidden="true">
-                    <MetricIcon size={17} />
-                  </span>
-                </div>
-                <span className="dashboard-pulse-label">{metric.label}</span>
-              </button>
-            )
-          })}
-        </section>
       }
       overlays={
         <DashboardCustomizePanel
@@ -391,7 +274,7 @@ export function DashboardPage({
         <div className="dashboard-bento">
           {focusWidgets.length > 0 && (
             <section className={`dashboard-band dashboard-band-focus ${focusWidgets.length === 1 ? 'is-single' : ''}`} aria-label="Today's focus">
-              {focusWidgets.map((definition) => renderWidget(definition, definition.id === 'todo' ? 'dashboard-span-wide' : 'dashboard-span-narrow'))}
+              {focusWidgets.map((definition) => renderWidget(definition, definition.id === 'today' ? 'dashboard-span-wide' : 'dashboard-span-narrow'))}
             </section>
           )}
           {mainWidgets.length > 0 && (

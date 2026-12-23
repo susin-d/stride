@@ -260,6 +260,10 @@ export function EveAssistantPanel({
           sessionId: nextSessionId,
           modelSelection: selectedModel,
           signal: controller.signal,
+          onSession: (sessionId) => {
+            nextSessionId = sessionId
+            setActiveSessionId(sessionId)
+          },
           onDelta: (delta) => {
             receivedText += delta
             setStreamText((current) => current + delta)
@@ -277,7 +281,7 @@ export function EveAssistantPanel({
           },
         })
       } catch (streamError) {
-        if (controller.signal.aborted) {
+        if (controller.signal.aborted || streamError.aborted) {
           donePayload = { message: receivedText, changed_resources: [], actions: [], session_id: nextSessionId }
         } else if (!receivedText) {
           if (streamError.code === 'rate_limit' || streamError.status === 429) {

@@ -1,7 +1,7 @@
 # Stride Context & Project Map
 
 Living snapshot + file index for AI agents. Permanent rules live in `AGENTS.md`; build/deploy/security live in `docs/OPERATIONS.md`.
-Last updated: 2026-12-23 — Each sidebar section has its own color shared with its page (`styles/themes/sections.css`, `useSectionColor`), decoration is neutral; the timetable shows all 24 hours; milestones can track a number (300/900) or percentage via `progress_current/target/unit`; Stats is its own Opportunities tab (`CompetePage` removed); database migrations run automatically on server start (`server/app/db/migrations/`).
+Last updated: 2026-12-23 — Dashboard widgets are animated charts in their section's color (`pages/dashboard/cards/`, `dashboard/cardData.js`); Eve chats live at `/app/eve/chat/<id>` and a running reply survives reloads and dropped connections (`services/eve/live_runs.py`, `lib/eveStream.js`); the Calls page is split into dialer, Eve, recent and scheduled cards.
 
 ---
 
@@ -39,7 +39,7 @@ stride/
 |---|---|
 | `components/ui/` | Shared primitives (`PageTemplate` = layout of every `/app` page, `variant="flow"` scrolls the page, `variant="fill"` is viewport-height with scrolling panes, `nested` for pages embedded in another; `Modal`, `MailModal`, `ConfirmDialog`, `PageHeader`, `EmptyState`, `FormField`, `CustomDropdown`, `CalendarPicker`, `TabNav`, `SectionHeading`, `SettingsCard`, `MetricCard`, `SearchBar`, `Pagination`, `FilterBar`, `Alert`, `LoadingState`, `Avatar`, `Badge`, `Markdown`, `EveUiBanner`) |
 | `components/eve/avatar/` | Dual VRM + Live2D avatar (`EveAvatar`, `EveGlobalCompanion`, `EveInlineAvatar`, `VrmModel`, `Live2DModel`, `EveAvatarProvider`, lip-sync/eye-tracking hooks) |
-| `components/calls/` | `CallScreen`, `IncomingCallOverlay` |
+| `components/calls/` | `CallScreen`, `IncomingCallOverlay`, `CallDialer`, `EveCallCard`, `RecentCallsCard`, `ScheduledCallsSection` |
 | `components/whatsapp/` | `WhatsAppChatList`, `conversation/` package (`normalizeChatId` in `utils.js`), `WhatsAppQrModal`, `WhatsAppInfoDrawer` |
 | `components/Sidebar.jsx` & `Header.jsx` | Standard docked full-height sidebar (`72px` collapsed, customizable `180px`–`420px` via drag handle, persisted in `SIDEBAR_WIDTH_KEY`) that pushes page content, full-width docked `.topbar` with Light↔Dark toggle + `⌘K` search, mobile drawer + `MobileTabBar` |
 | `components/StrideLogo.jsx` | Brushstroke "S" mask (`styles/components/brand-mark.css`, `public/logo-mark.png`) |
@@ -55,14 +55,14 @@ stride/
 | `/`, `/login`, `/onboarding`, `/privacy`, `/terms` | Public pages | `LandingPage` (Loopsii + Lenis/GSAP), `AuthPage`, `OnboardingPage`, legal pages |
 | `/app/scheduler` | `SchedulerPage` | Default home: Day/Week timetable, AI Auto-Plan, Task Queue, Triage Inbox & Quick Drop |
 | `/app/sources` | `SourcesPage` | Connected channels, ICS feeds, Notion/Slack/Discord & signed webhooks |
-| `/app/dashboard` | `DashboardPage` | Bento layout (`dashboardConfig` v4), pulse summary, inline `TodoWidget` |
+| `/app/dashboard` | `DashboardPage` | Chart tiles (`dashboardConfig` v4, `pages/dashboard/cards/`), `HeadlineStats` totals, inline `TodoWidget` |
 | `/app/projects`, `/app/projects/:id` | `ProjectsPage` → `ProjectDetailPage` | Lifecycle phases |
 | `/app/jobs` | `JobsPage` | Application timeline chart |
 | `/app/hackathons`, `/app/hackathons/:id` | `HackathonsPage` → `HackathonDetailPage` | Sources + manual entry |
 | `/app/documents`, `/app/documents/:id` | `DocumentsPage` → `DocumentOpenerPage` | Monaco editor |
 | `/app/todo` | `TodoPage` (`pages/todo/`) | List / Board (kanban) tabs, milestone cards that filter tasks and track tasks done, a number (300/900) or a percentage |
 | `/app/workspace` | `WorkspacePage` | Code IDE + Terminal + Browser |
-| `/app/eve` (+ `/sessions`, `/memory`, `/call`, `/schedules`) | `EvePage` | Chat, sessions, memory, voice, schedules; global `EveGlobalCompanion` dock |
+| `/app/eve` (+ `/chat/<id>`, `/sessions`, `/memory`, `/call`, `/schedules`) | `EvePage` | Chat, sessions, memory, voice, schedules; global `EveGlobalCompanion` dock |
 | `/app/compete`, `/app/stats` | `CompetitiveCodingPage`, `StatsPage` | Contests list; coding stats (each its own Opportunities tab) |
 | `/app/calls` | `CallsPage` | WebRTC in-app + Twilio PSTN |
 | `/app/whatsapp` | `WhatsAppPage` | Chat list + conversation (`useWhatsAppSocket.js`) |
@@ -99,6 +99,7 @@ stride/
 ## 4. Key Runtime Behavior & Snapshot Notes
 
 - **EVE latency & streaming**: Memory extraction runs post-`done` on a daemon thread; 30s RAG cache, `MAX_INJECTED_MEMORIES=15`, 5-min session cache, `asyncio.Queue` SSE bridge. `openai_compat` caps `max_tokens` per provider, retries halved on quota, then falls back. Default provider is `openrouter/free`. Voice fast-path (`voice_fast.py`) uses Groq 8b-instant + `POST /eve/voice/stream` + Twilio `ConversationRelay`.
+- **Eve live replies**: `POST /eve/chat/stream` saves the user's message, sends `{type: session}` first, and runs in a background thread (`live_runs.py`, in-process: one server worker). `GET /eve/chat/stream/{id}?after=N` rejoins it, `POST …/{id}/stop` ends it; closing the connection does not.
 - **WhatsApp Eve reply gate**: `services/whatsapp_trigger.py:should_eve_reply` is the sole authority — real chats are answered only on a bounded `@eve` token; in-app `eve` chat answers incoming only; Eve never replies to herself. `should_deliver_to_whatsapp` gates the agent send tool.
 - **Caching & Health**: Hot reads use `async` + `to_thread`, DB pools `5/5 recycle 300`. SWR snapshot reads (`core/cache.py`) refresh stale data in background, while cold misses block on the loader (never return false empty lists). `/health` runs bounded probes (DB, cache, WhatsApp, workspace); `/health/ready` is zero-I/O liveness. Dashboard GitHub `/data` caches 60s and requests 3 newest repos without contribution history.
 - **Workspace UX**: First-load skeletons, retry controls, stale records preserved on refresh failure, reconnect refresh, and soft-delete Undo (Gmail undo uses account-scoped untrash/label changes).

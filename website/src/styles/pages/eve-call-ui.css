@@ -1,53 +1,5 @@
 /* Eve Call Visualizer UI — Loopsii Tactile Editorial */
 
-.eve-quick-call-box {
-  margin: 14px 0 18px;
-  padding: 14px 16px;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.eve-quick-call-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--text-base);
-  font-weight: var(--font-weight-semibold);
-  color: var(--text-primary);
-}
-
-.eve-quick-call-desc {
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-  line-height: 1.4;
-}
-
-.eve-quick-call-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 4px;
-}
-
-.eve-quick-call-buttons button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  font-size: var(--text-sm);
-  padding: 6px 12px;
-  min-height: 36px;
-}
-
-.eve-quick-call-buttons button svg {
-  flex-shrink: 0;
-}
-
 /* Eve Call Screen Visualizer */
 .eve-call-screen .eve-stage {
   flex-direction: column;

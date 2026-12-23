@@ -10,6 +10,7 @@ import {
   Loader2,
   Wrench,
 } from 'lucide-react'
+import { LoadingState } from '../../components/ui/LoadingState'
 import { Markdown } from '../../components/ui/Markdown'
 import { formatFileSize } from '../../utils/fileSize'
 import { EveThoughtHistory } from './EveThoughtHistory'
@@ -17,6 +18,7 @@ import { EveThoughtHistory } from './EveThoughtHistory'
 export function EveMessageFeed({
   messages,
   isSending,
+  isLoadingChat = false,
   streamText = '',
   thinkingText = '',
   toolCalls = [],
@@ -36,6 +38,7 @@ export function EveMessageFeed({
 
   return (
     <div className="eve-messages-feed" role="log" aria-live="polite" aria-label="Eve AI conversation feed">
+      {isLoadingChat && <LoadingState label="Opening chat…" />}
       {messages.map((msg, index) => (
         <div key={index} className={`eve-chat-bubble ${msg.role}`}>
           {msg.attachments && msg.attachments.length > 0 && (

@@ -1,229 +1,304 @@
-/* Calls Layout + Recent — split from calls.css (Wave D) */
-/* Calls layout */
-.calls-layout {
+/* Calls page: start a call on top, history and schedule side by side below. */
+
+.calls-start,
+.calls-lists {
   display: grid;
-  grid-template-columns: minmax(300px, 380px) 1fr;
-  gap: var(--layout-section-gap, 22px);
-  align-items: start;
+  gap: var(--page-gap);
 }
 
-@media (max-width: 900px) {
-  .calls-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.calls-start {
+  grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr);
 }
 
-.calls-dialer-card,
-.calls-recent-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg, 12px);
+.calls-start[hidden] {
+  display: none;
+}
+
+.calls-lists {
+  flex: 1 0 auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.calls-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  min-width: 0;
   padding: var(--layout-card-padding, 20px);
-  box-shadow: var(--shadow-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
 }
 
-.calls-dialer-header h2,
-.calls-recent-header h2 {
-  margin: 0;
-  font-size: var(--text-lg);
-  font-weight: var(--font-weight-medium);
-  color: var(--text-primary);
+.calls-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  min-height: 36px;
 }
 
-.calls-dialer-header p {
-  margin: 4px 0 0;
-  font-size: var(--text-base);
-  color: var(--text-muted);
-}
-
-.calls-mode-toggle {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin: 18px 0 16px;
-  padding: 4px;
-  background: var(--bg-tertiary);
-  border-radius: var(--radius-md, 9px);
-}
-
-.calls-provider-toggle {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-bottom: 12px;
-  padding: 4px;
-  background: var(--bg-tertiary);
-  border-radius: var(--radius-md, 9px);
-}
-
-.calls-mode-option {
+.calls-card-header h2 {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 9px 10px;
-  border: 0;
-  border-radius: var(--radius-sm, 6px);
-  background: transparent;
-  color: var(--text-muted);
-  font: inherit;
-  font-size: var(--text-base);
-  font-weight: var(--font-weight-normal);
-  cursor: pointer;
-  transition:
-    background var(--transition-fast, 140ms ease),
-    color var(--transition-fast, 140ms ease);
+  gap: var(--space-xs);
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-semibold);
+  color: inherit;
 }
 
-.calls-mode-option.active {
-  background: var(--color-primary);
-  color: var(--text-inverse);
+.calls-card .empty-state,
+.calls-card .loading-state {
+  flex: 1;
+  border: 0;
+  background: none;
+}
+
+/* Segmented choice */
+.calls-toggle {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--radius-full);
+  background: var(--bg-tertiary);
+}
+
+.calls-toggle-option {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--text-base);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.calls-toggle-option.active {
+  background: var(--text-primary);
+  color: var(--bg-card);
+  font-weight: var(--font-weight-medium);
+}
+
+/* Dialer */
+.calls-dialer-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
 }
 
 .calls-dialer-form {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  gap: var(--space-xs);
 }
 
-.calls-dialer-form label {
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-medium);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--text-muted);
-}
-
-.calls-dialer-form input {
-  width: 100%;
-  padding: 11px 12px;
-  background: var(--bg-tertiary);
+.calls-dialer-form input,
+.calls-eve input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 18px;
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--radius-full);
+  background: var(--bg-primary);
   color: var(--text-primary);
   font: inherit;
   font-size: var(--text-md);
 }
 
-.calls-dialer-form input:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 1px;
+.calls-dialer-form .primary-button {
+  min-height: 48px;
+  padding-inline: 24px;
 }
 
-.calls-dial-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  margin-top: 10px;
-}
-
-/* Recent calls */
-.calls-recent-header {
+.calls-people {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 12px;
-}
-
-.calls-recent-error {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  margin-bottom: 12px;
-  font-size: var(--text-base);
-  color: var(--text-primary);
-  background: var(--bg-tertiary);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm, 6px);
-}
-
-.calls-recent-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 40px 16px;
-  color: var(--text-muted);
-  text-align: center;
-  font-size: var(--text-md);
-}
-
-.calls-recent-list {
-  list-style: none;
-  margin: 0;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin: auto 0 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
+  list-style: none;
 }
 
-.calls-recent-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 4px;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.calls-recent-item:last-child {
-  border-bottom: 0;
-}
-
-.calls-recent-avatar {
+.calls-person {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  background: var(--color-primary-light);
+  gap: var(--space-xs);
+  padding: 4px 14px 4px 4px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-full);
+  background: transparent;
   color: var(--text-primary);
-  font-size: var(--text-md);
+  font: inherit;
+  font-size: var(--text-base);
+  cursor: pointer;
+}
+
+.calls-person:hover {
+  background: var(--bg-hover);
+}
+
+.calls-person[aria-pressed='true'] {
+  border-color: var(--color-primary);
+}
+
+.calls-person .calls-avatar {
+  width: 30px;
+  height: 30px;
+  font-size: var(--text-xs);
+}
+
+.calls-avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
   font-weight: var(--font-weight-medium);
 }
 
-.calls-recent-info {
+/* Eve wears its own section color, as in the sidebar */
+.calls-eve {
+  border-color: transparent;
+  background: var(--module-eve);
+  color: var(--on-fill);
+}
+
+.calls-eve p {
+  margin: 0;
+  color: color-mix(in srgb, var(--on-fill) 78%, transparent);
+  font-size: var(--text-md);
+}
+
+.calls-eve-actions {
   display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin-top: auto;
+}
+
+.calls-eve-button {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid color-mix(in srgb, var(--on-fill) 40%, transparent);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--on-fill);
+  font: inherit;
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.calls-eve-button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--on-fill) 14%, transparent);
+}
+
+.calls-eve-button--main,
+.calls-eve-button--main:hover:not(:disabled) {
+  background: var(--on-fill);
+  color: var(--module-eve);
+}
+
+.calls-eve-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.calls-eve-button:focus-visible {
+  outline: 2px solid var(--on-fill);
+  outline-offset: 2px;
+}
+
+/* Recent calls */
+.calls-rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.calls-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 12px 0;
+  border-top: 1px solid var(--border-color);
+}
+
+.calls-row-info {
+  display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  flex: 1;
 }
 
-.calls-recent-name {
-  font-size: var(--text-md);
-  font-weight: var(--font-weight-normal);
-  color: var(--text-primary);
-  white-space: nowrap;
+.calls-row-title {
   overflow: hidden;
+  color: var(--text-primary);
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-medium);
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.calls-recent-meta {
-  display: flex;
+.calls-row-meta {
+  display: inline-flex;
   align-items: center;
   gap: 6px;
+  color: var(--text-secondary);
   font-size: var(--text-sm);
-  color: var(--text-muted);
+}
+
+.calls-row-meta.missed {
+  color: var(--color-danger);
+}
+
+.calls-row-time {
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
   white-space: nowrap;
 }
 
-.calls-recent-direction {
-  color: var(--text-muted);
-}
-
-.calls-recent-direction.incoming {
-  color: var(--text-primary);
-  font-weight: var(--font-weight-normal);
-}
-
-.calls-recent-actions {
+.calls-row-actions {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  gap: var(--space-xs);
 }
 
+@media (max-width: 1000px) {
+  .calls-start,
+  .calls-lists {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .calls-dialer-options,
+  .calls-dialer-options .calls-toggle {
+    width: 100%;
+  }
+
+  .calls-row-time {
+    display: none;
+  }
+}

@@ -7,18 +7,20 @@ import "../styles/pages/eve-subpages.css"
 import "../styles/pages/eve-schedules.css"
 import "../styles/pages/eve-call-stage.css"
 import "../styles/pages/eve-call-live.css"
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   createEveSession,
   getEveSession,
+  resumeEveStream,
   sendEveMessage,
   streamEveMessage,
 } from '../lib/eveApi'
+import { useEveReply } from './eve/useEveReply'
 import { useEveLibrary } from './eve/useEveLibrary'
 import { useEveAvatar } from '../components/eve/avatar/useEveAvatar'
 import { EveActiveView } from './eve/EveActiveView'
-import { useEveActiveTab, useEveCompanionBroadcast } from './eve/useEveViewSync'
-import { buildSiteContextPrefix } from '../utils/eveSiteContext'
+import { rememberChat, useEveActiveTab, useEveCompanionBroadcast } from './eve/useEveViewSync'
+import { buildApiMessages, toVisibleMessages, untilLastUserMessage } from '../utils/eveMessages'
 import { dispatchEveActions } from '../utils/eveActions'
 
 export function EvePage({
@@ -27,17 +29,17 @@ export function EvePage({
   onNavigate,
   onWorkspaceChanged,
   chatResetKey,
+  chatId = null,
+  onOpenChat,
 }) {
   const [activeTab, setActiveTab] = useState(activeSubpage)
 
   const [messages, setMessages] = useState([])
   const [draft, setDraft] = useState('')
-  const [isSending, setIsSending] = useState(false)
-  const [streamText, setStreamText] = useState('')
-  const [thinkingText, setThinkingText] = useState('')
-  const [toolCalls, setToolCalls] = useState([])
-  const [activeTool, setActiveTool] = useState(null)
-  const abortRef = useRef(null)
+  const {
+    isSending, streamText, thinkingText, toolCalls, activeTool,
+    follow, settle, stop: stopGenerating, detach,
+  } = useEveReply()
   const [error, setError] = useState('')
   const [promptQueue, setPromptQueue] = useState([])
   const { prefs: avatarPrefs, activeModel: avatarModel, setPrefs: setAvatarPrefs } = useEveAvatar()
@@ -59,14 +61,32 @@ export function EvePage({
     removeMemory,
   } = useEveLibrary({ notifyError: setError, onActiveSessionDeleted: () => startNewChat() })
 
+  const [isLoadingChat, setIsLoadingChat] = useState(false)
+  const activeSessionRef = useRef(null)
+  const isMountedRef = useRef(false)
   useEffect(() => {
+    isMountedRef.current = true
+    return () => { isMountedRef.current = false }
+  }, [])
+
+  const selectSession = useCallback((sessionId) => {
+    activeSessionRef.current = sessionId
+    setActiveSessionId(sessionId)
+  }, [setActiveSessionId])
+
+  const clearChat = useCallback(() => {
+    detach()
     setMessages([])
     setDraft('')
     setError('')
     setPromptQueue([])
-    setActiveSessionId(null)
+    selectSession(null)
+  }, [detach, selectSession])
+
+  useEffect(() => {
+    clearChat()
     refreshSidebar()
-  }, [chatResetKey, refreshSidebar, setActiveSessionId])
+  }, [chatResetKey, clearChat, refreshSidebar])
 
   const handleActions = (actions, changedResources = []) => {
     dispatchEveActions(actions, changedResources, {
@@ -77,13 +97,9 @@ export function EvePage({
     })
   }
 
-  const stopGenerating = () => {
-    abortRef.current?.abort()
-  }
-
   const sendMessage = async (customContent, attachments = []) => {
     const content = (customContent ?? draft).trim()
-    if ((!content && (!attachments || attachments.length === 0)) || isSending) return
+    if ((!content && (!attachments || attachments.length === 0)) || isSending || isLoadingChat) return
     try {
       await sendPrompt(content, messages, attachments)
     } catch (requestError) {
@@ -91,48 +107,22 @@ export function EvePage({
     }
   }
 
-  const buildApiMessages = (nextMessages) => {
-    const formatted = nextMessages
-      .map((m) => {
-        if (m.role === 'user' && m.attachments?.length) {
-          const fileBlocks = m.attachments
-            .map((att) => {
-              if (att.textContent) {
-                return `[Attached file: ${att.name}]\n\`\`\`\n${att.textContent}\n\`\`\``
-              }
-              return `[Attached file: ${att.name} (${att.type || 'file'})]`
-            })
-            .join('\n\n')
-          return {
-            role: 'user',
-            content: `${fileBlocks}\n\n${m.content || 'Please review the attached file(s).'}`,
-          }
-        }
-        return { role: m.role, content: m.content }
-      })
-      .filter((m) => typeof m.content === 'string' && m.content.trim().length > 0)
-      .map((m) => ({ role: m.role, content: m.content.trim() }))
-
-    const contextPrefix = buildSiteContextPrefix()
-    if (contextPrefix && formatted.length > 0 && formatted[formatted.length - 1].role === 'user') {
-      formatted[formatted.length - 1] = {
-        ...formatted[formatted.length - 1],
-        content: `${contextPrefix}\n\n${formatted[formatted.length - 1].content}`,
-      }
+  const runNonStreamedTurn = async (apiMessages, nextMessages) => {
+    let sessionId = activeSessionRef.current
+    if (!sessionId) {
+      const created = await createEveSession(nextMessages.map(({ role, content }) => ({ role, content })))
+      sessionId = created.session.id
+      openChat(sessionId)
     }
-    return formatted
+    return sendEveMessage(apiMessages, sessionId)
   }
 
-  const runNonStreamedTurn = async (apiMessages, nextMessages) => {
-    let sessionId = activeSessionId
-    if (!sessionId) {
-      const sanitizedForSession = nextMessages.filter((m) => typeof m.content === 'string' && m.content.trim().length > 0)
-      const createdSession = await createEveSession(sanitizedForSession.length ? sanitizedForSession : nextMessages)
-      sessionId = createdSession.session.id
-      setActiveSessionId(sessionId)
-    }
-    const response = await sendEveMessage(apiMessages, sessionId)
-    return { response, sessionId }
+  /** Makes a chat the open one and puts its id in the URL, so a reload returns to it. */
+  const openChat = (sessionId) => {
+    if (activeSessionRef.current === sessionId) return
+    selectSession(sessionId)
+    rememberChat(sessionId)
+    if (isMountedRef.current) onOpenChat?.(sessionId, { replace: true })
   }
 
   const commitTurn = (
@@ -181,143 +171,110 @@ export function EvePage({
     setMessages(nextMessages)
     setDraft('')
     setError('')
-    setIsSending(true)
-    setStreamText('')
-    setThinkingText('')
-    setToolCalls([])
-    setActiveTool(null)
 
     const apiMessages = buildApiMessages(nextMessages)
+    const reply = await follow(({ begin, ...handlers }) => {
+      begin()
+      return streamEveMessage({
+        messages: apiMessages,
+        sessionId: activeSessionRef.current,
+        onSession: openChat,
+        ...handlers,
+      })
+    })
+    return finishReply(reply, nextMessages, apiMessages)
+  }
 
-    const controller = new AbortController()
-    abortRef.current = controller
-
-    let currentThinking = ''
-    const currentToolCalls = []
-
+  /** Stores a finished, stopped or failed reply. Returns the conversation so far,
+   *  or null when another chat was opened meanwhile. */
+  const finishReply = async (reply, baseMessages, apiMessages = null) => {
+    if (reply.detached) return null
+    const { text, thinking, toolCalls: tools, done, error: failure } = reply
     try {
-      let receivedText = ''
-      let donePayload = null
-      let fallbackToRest = false
-
-      try {
-        await streamEveMessage({
-          messages: apiMessages,
-          sessionId: activeSessionId,
-          signal: controller.signal,
-          onDelta: (text) => {
-            receivedText += text
-            setStreamText((current) => current + text)
-          },
-          onThinking: (text) => {
-            currentThinking += text
-            setThinkingText((current) => current + text)
-          },
-          onToolStart: (name, args, callId) => {
-            setActiveTool(name)
-            const entry = { id: callId || `${name}-${Date.now()}`, name, arguments: args, status: 'running' }
-            currentToolCalls.push(entry)
-            setToolCalls([...currentToolCalls])
-          },
-          onToolEnd: (name, output, callId) => {
-            setActiveTool(null)
-            const idx = currentToolCalls.findIndex(
-              (t) => (callId && t.id === callId) || (!callId && t.name === name && t.status === 'running'),
-            )
-            if (idx !== -1) {
-              currentToolCalls[idx] = { ...currentToolCalls[idx], output, status: 'done' }
-              setToolCalls([...currentToolCalls])
-            }
-          },
-          onDone: (payload) => {
-            donePayload = payload
-          },
-        })
-      } catch (streamError) {
-        if (controller.signal.aborted) {
-          if (!receivedText && !currentThinking) return nextMessages
-          // User pressed Stop — keep whatever was generated.
-          donePayload = { message: receivedText, changed_resources: [], actions: [], session_id: activeSessionId }
-        } else if (!receivedText && !currentThinking) {
-          // Stream never produced tokens — check if it's a rate-limit that shouldn't fallback to REST (would just 429 again)
-          if (streamError.code === 'rate_limit' || streamError.status === 429) {
-            const msg = streamError.message || 'Rate limit exceeded. Please wait a moment and retry.'
-            setError(msg)
-            return commitTurn(nextMessages, '', [], [], currentThinking, currentToolCalls)
-          }
-          // Stream never produced tokens — fall back once to the classic endpoint.
-          fallbackToRest = true
-        } else {
-          // Partial answer already streamed — keep it visible and report the error.
-          setError(streamError.message || 'Eve response was interrupted.')
-          return commitTurn(nextMessages, receivedText, [], [], currentThinking, currentToolCalls)
+      if (failure && !failure.aborted) {
+        const isRateLimit = failure.code === 'rate_limit' || failure.status === 429
+        const canRetry = apiMessages && !text && !thinking && !isRateLimit
+        if (canRetry) {
+          // The stream produced nothing: use the classic endpoint once.
+          const response = await runNonStreamedTurn(apiMessages, baseMessages)
+          return commitTurn(baseMessages, response.message, response.changed_resources, response.actions)
         }
+        setError(failure.message || 'Eve response was interrupted.')
       }
-
-      if (fallbackToRest) {
-        try {
-          const { response, sessionId } = await runNonStreamedTurn(apiMessages, nextMessages)
-          if (!activeSessionId && sessionId) setActiveSessionId(sessionId)
-          return commitTurn(nextMessages, response.message, response.changed_resources, response.actions)
-        } catch (restError) {
-          // Map HTTP status to distinct user-facing messages (rate limit vs other)
-          const status = restError?.status || 502
-          const code = restError?.code
-          const isRate = status === 429 || code === 'rate_limit' || /rate limit/i.test(restError.message || '')
-          const isAuth = status === 401 || code === 'auth' || /authentication|api key/i.test(restError.message || '')
-          const isNotFound = status === 404 || code === 'model_not_found'
-          let friendly = restError.message || 'Eve request failed.'
-          if (isRate) friendly = restError.message || 'Rate limit exceeded. Please wait a moment and retry.'
-          else if (isAuth) friendly = restError.message || 'Authentication failed. Please check your API key in Settings > AI Models.'
-          else if (isNotFound) friendly = restError.message || 'Model not found. Please pick an available model in Settings > AI Models.'
-          setError(friendly)
-          return commitTurn(nextMessages, '', [], [], currentThinking, currentToolCalls)
-        }
-      }
-
-      const finalSessionId = donePayload?.session_id ?? activeSessionId
-      if (finalSessionId && !activeSessionId) setActiveSessionId(finalSessionId)
-      return commitTurn(
-        nextMessages,
-        donePayload?.message ?? '',
-        donePayload?.changed_resources,
-        donePayload?.actions,
-        currentThinking,
-        currentToolCalls,
-      )
+      return commitTurn(baseMessages, done?.message ?? text, done?.changed_resources, done?.actions, thinking, tools)
+    } catch (restError) {
+      setError(restError.message || 'Eve request failed.')
+      return commitTurn(baseMessages, '', [], [], thinking, tools)
     } finally {
-      abortRef.current = null
-      setIsSending(false)
-      setStreamText('')
-      setThinkingText('')
-      setToolCalls([])
-      setActiveTool(null)
+      settle()
     }
   }
 
+  /** Opens a saved chat, rejoining Eve's reply when it is still being written. */
+  const loadChat = async (sessionId) => {
+    clearChat()
+    selectSession(sessionId)
+    rememberChat(sessionId)
+    setIsLoadingChat(true)
+    const isOpen = () => activeSessionRef.current === sessionId
+    const readSaved = async () => toVisibleMessages((await getEveSession(sessionId))?.session?.messages)
+    let running = null
+    try {
+      const reply = await follow(({ begin, ...handlers }) => resumeEveStream({
+        sessionId,
+        onOpen: async () => {
+          running = untilLastUserMessage(await readSaved())
+          if (!isOpen()) return
+          setMessages(running)
+          setIsLoadingChat(false)
+          begin()
+        },
+        ...handlers,
+      }))
+      if (reply.detached) return
+      if (running) {
+        await finishReply(reply, running)
+        return
+      }
+      settle()
+      const saved = await readSaved()
+      if (!isOpen()) return
+      setMessages(saved)
+      if (saved.at(-1)?.role === 'user') setError('Eve did not finish this reply. Send your message again to retry.')
+    } catch (loadError) {
+      if (!isOpen()) return
+      // Forget the id: sending now must start a new chat, not overwrite the one that failed to load.
+      selectSession(null)
+      setError(loadError.status === 404 ? 'This chat no longer exists.' : loadError.message || 'Could not load that Eve chat.')
+      if (loadError.status === 404) {
+        rememberChat(null)
+        onNavigate?.('eve')
+      }
+    } finally {
+      if (isOpen() || !activeSessionRef.current) setIsLoadingChat(false)
+    }
+  }
+
+  const loadChatRef = useRef(loadChat)
+  useEffect(() => { loadChatRef.current = loadChat })
+
+  // The URL decides which chat is open: on reload, back/forward, and links.
+  useEffect(() => {
+    if ((chatId ?? null) === activeSessionRef.current) return
+    if (chatId) loadChatRef.current(chatId)
+    else clearChat()
+  }, [chatId, chatResetKey, clearChat])
+
   const startNewChat = () => {
-    setMessages([])
-    setDraft('')
-    setError('')
-    setPromptQueue([])
-    setActiveSessionId(null)
+    clearChat()
+    rememberChat(null)
     setActiveTab('chat')
     onNavigate?.('eve')
   }
 
-  const resumeSession = async (session) => {
-    try {
-      const sessionData = await getEveSession(session.id)
-      const loaded = sessionData?.session?.messages || []
-      const sanitized = Array.isArray(loaded) ? loaded.filter((m) => typeof m.content === 'string' && m.content.trim().length > 0) : loaded
-      setMessages(sanitized.length ? sanitized : [])
-      setActiveSessionId(session.id)
-      setError('')
-      setActiveTab('chat')
-      onNavigate?.('eve')
-    } catch (sessionError) {
-      setError(String(sessionError.message || 'Could not load that Eve session.'))
-    }
+  const resumeSession = (session) => {
+    setActiveTab('chat')
+    onOpenChat?.(session.id)
   }
 
   const handleSubmit = (e, attachments = []) => {
@@ -348,7 +305,7 @@ export function EvePage({
   }
 
   const runQueue = async () => {
-    if (isSending || !promptQueue.length) return
+    if (isSending || isLoadingChat || !promptQueue.length) return
     const queuedPrompts = [...promptQueue]
     setPromptQueue([])
     setError('')
@@ -356,6 +313,7 @@ export function EvePage({
     for (const prompt of queuedPrompts) {
       try {
         conversation = await sendPrompt(prompt, conversation)
+        if (!conversation) break
       } catch (requestError) {
         setError(requestError.message || 'Failed to send message to Eve.')
         break
@@ -364,7 +322,7 @@ export function EvePage({
   }
 
   useEveCompanionBroadcast({ isSending, streamText, thinkingText, activeTool, error })
-  const { switchTab } = useEveActiveTab({ activeSubpage, setActiveTab, onNavigate })
+  const { switchTab } = useEveActiveTab({ activeSubpage, setActiveTab, onNavigate, onOpenChat })
 
   return (
     <EveActiveView
@@ -377,6 +335,7 @@ export function EvePage({
       draft={draft}
       setDraft={setDraft}
       isSending={isSending}
+      isLoadingChat={isLoadingChat}
       streamText={streamText}
       thinkingText={thinkingText}
       toolCalls={toolCalls}

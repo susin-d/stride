@@ -8,7 +8,14 @@ export function useEveCompanionBroadcast({ isSending, streamText, thinkingText, 
   }, [isSending, streamText, thinkingText, activeTool, error])
 }
 
-export function useEveActiveTab({ activeSubpage, setActiveTab, onNavigate }) {
+// Eve's tabs are separate pages, so the open chat is remembered here to return to it.
+let lastChatId = null
+
+export function rememberChat(chatId) {
+  lastChatId = chatId
+}
+
+export function useEveActiveTab({ activeSubpage, setActiveTab, onNavigate, onOpenChat }) {
   useEffect(() => {
     if (activeSubpage) {
       setActiveTab(activeSubpage)
@@ -16,8 +23,10 @@ export function useEveActiveTab({ activeSubpage, setActiveTab, onNavigate }) {
   }, [activeSubpage, setActiveTab])
 
   const switchTab = (tabId) => {
+    if (tabId === activeSubpage) return
     setActiveTab(tabId)
-    onNavigate?.(TAB_PAGE_ID[tabId])
+    if (tabId === 'chat' && lastChatId) onOpenChat?.(lastChatId)
+    else onNavigate?.(TAB_PAGE_ID[tabId])
   }
   return { switchTab }
 }
