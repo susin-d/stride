@@ -1,13 +1,23 @@
 import {
+  BriefcaseBusiness,
   CalendarClock,
+  CalendarDays,
   Compass,
+  Contact,
   Files,
   FolderKanban,
   Inbox,
   LayoutDashboard,
   ListTodo,
+  Mail,
+  MessageCircle,
+  MessageSquare,
+  Phone,
+  Rocket,
   Settings,
   SquareTerminal,
+  Trophy,
+  Workflow,
 } from 'lucide-react'
 
 // Consolidated IA groups: Home · Work · Connect · Growth · Account.
@@ -23,6 +33,26 @@ export const navigationItems = [
   { id: 'opportunities', label: 'Opportunities', icon: Compass, group: 'Growth', module: 'growth' },
   { id: 'setting', label: 'Settings', icon: Settings, group: 'Account', module: 'account' },
 ]
+
+export const HUB_TABS = {
+  scheduler: [
+    { id: 'scheduler', label: 'Timetable', icon: CalendarClock },
+    { id: 'calendar', label: 'Calendar', icon: CalendarDays },
+    { id: 'sources', label: 'Sources', icon: Workflow },
+  ],
+  inbox: [
+    { id: 'mails', label: 'Mail', icon: Mail },
+    { id: 'whatsapp', label: 'WhatsApp', icon: MessageCircle },
+    { id: 'chats', label: 'Team Chats', icon: MessageSquare },
+    { id: 'calls', label: 'Calls', icon: Phone },
+    { id: 'contacts', label: 'Contacts', icon: Contact },
+  ],
+  opportunities: [
+    { id: 'jobs', label: 'Jobs', icon: BriefcaseBusiness },
+    { id: 'hackathons', label: 'Hackathons', icon: Rocket },
+    { id: 'compete', label: 'Contests', icon: Trophy },
+  ],
+}
 
 export const NAV_PARENT_MAP = {
   calendar: 'scheduler',
@@ -45,8 +75,20 @@ export const NAV_PARENT_MAP = {
   usage: 'setting',
 }
 
+const HUB_TAB_ALIAS = {
+  inbox: 'mails',
+  opportunities: 'jobs',
+  'competitive-coding': 'compete',
+  stats: 'compete',
+  'hackathon-detail': 'hackathons',
+}
+
 export function resolveNavId(pageId) {
   return NAV_PARENT_MAP[pageId] || pageId
+}
+
+export function resolveHubTab(pageId) {
+  return HUB_TAB_ALIAS[pageId] || pageId
 }
 
 export const GROUP_MODULE_MAP = {

@@ -1,16 +1,9 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
-import { BriefcaseBusiness, Rocket, Trophy } from 'lucide-react'
-import { LoadingState, TabNav } from '../components/ui'
+import { lazy, Suspense } from 'react'
+import { LoadingState } from '../components/ui'
 
 const JobsPage = lazy(() => import('./JobsPage').then((m) => ({ default: m.JobsPage })))
 const HackathonsPage = lazy(() => import('./HackathonsPage').then((m) => ({ default: m.HackathonsPage })))
 const CompetePage = lazy(() => import('./CompetePage').then((m) => ({ default: m.CompetePage })))
-
-const OPPORTUNITY_TABS = [
-  { id: 'jobs', label: 'Jobs', icon: BriefcaseBusiness },
-  { id: 'hackathons', label: 'Hackathons', icon: Rocket },
-  { id: 'compete', label: 'Contests', icon: Trophy },
-]
 
 export function OpportunitiesPage({
   initialTab = 'jobs',
@@ -32,29 +25,11 @@ export function OpportunitiesPage({
   projects,
   onNavigate,
 }) {
-  const [activeTab, setActiveTab] = useState(initialTab)
-
-  useEffect(() => {
-    setActiveTab(initialTab)
-  }, [initialTab])
-
-  const handleTabChange = (tabId) => {
-    setActiveTab(tabId)
-    onNavigate?.(tabId)
-  }
-
   return (
     <section className="hub-page">
-      <TabNav
-        tabs={OPPORTUNITY_TABS}
-        activeTab={activeTab}
-        onChange={handleTabChange}
-        className="hub-page-tabs"
-        ariaLabel="Opportunities sections"
-      />
       <div className="hub-page-panel">
         <Suspense fallback={<LoadingState message="Loading section…" />}>
-          {activeTab === 'jobs' && (
+          {initialTab === 'jobs' && (
             <JobsPage
               jobs={jobs}
               setJobs={setJobs}
@@ -65,7 +40,7 @@ export function OpportunitiesPage({
               onLoadMore={onLoadMoreJobs}
             />
           )}
-          {activeTab === 'hackathons' && (
+          {initialTab === 'hackathons' && (
             <HackathonsPage
               hackathons={hackathons}
               setHackathons={setHackathons}
@@ -75,7 +50,7 @@ export function OpportunitiesPage({
               onOpenHackathon={onOpenHackathon}
             />
           )}
-          {activeTab === 'compete' && (
+          {initialTab === 'compete' && (
             <CompetePage
               initialTab={competeTab}
               contestSites={contestSites}

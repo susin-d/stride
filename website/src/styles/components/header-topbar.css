@@ -56,6 +56,57 @@
   box-shadow: none;
 }
 
+.topbar.has-center-tabs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+}
+
+.topbar.has-center-tabs .topbar-left {
+  justify-self: start;
+}
+
+.topbar.has-center-tabs .header-actions {
+  justify-self: end;
+}
+
+.topbar-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: center;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.topbar-hub-tabs {
+  padding: 3px;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.topbar-hub-tabs .tab-nav-item {
+  padding: 6px 13px;
+  min-height: 32px;
+}
+
+@media (max-width: 1180px) {
+  .topbar.has-center-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    height: auto;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    row-gap: 8px;
+  }
+
+  .topbar.has-center-tabs .topbar-center {
+    order: 3;
+    flex: 1 0 100%;
+    justify-content: center;
+  }
+}
+
 .topbar-left {
   display: flex;
   align-items: center;

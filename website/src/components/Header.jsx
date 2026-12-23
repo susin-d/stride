@@ -2,7 +2,8 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { Bell, Bot, Menu, Moon, Search, Sun } from 'lucide-react'
 import { clearAuthSession } from '../lib/authApi'
 import { getNotificationPermission, requestNotificationPermission } from '../utils/browserNotifications'
-import { navigationItems, resolveNavId } from '../config/navigation'
+import { HUB_TABS, navigationItems, resolveHubTab, resolveNavId } from '../config/navigation'
+import { TabNav } from './ui'
 import { applyTheme } from '../themes/themeApplicator'
 import { CUSTOM_THEME_KEY } from '../lib/storageKeys'
 import { NotificationsPopover } from './header/NotificationsPopover'
@@ -120,13 +121,14 @@ export function Header({
   }
 
   const resolvedPage = resolveNavId(activePage)
+  const hubTabs = HUB_TABS[resolvedPage] || null
   const currentNav = navigationItems.find((item) => item.id === resolvedPage) || {
     label: activePage ? activePage.charAt(0).toUpperCase() + activePage.slice(1) : 'Dashboard',
   }
 
   return (
     <>
-      <header className="topbar">
+      <header className={`topbar ${hubTabs ? 'has-center-tabs' : ''}`}>
         <div className="topbar-left">
           {onOpenSidebar && (
             <button
@@ -140,6 +142,18 @@ export function Header({
           )}
           <span className="topbar-page-title" aria-current="page">{currentNav.label}</span>
         </div>
+
+        {hubTabs && (
+          <div className="topbar-center">
+            <TabNav
+              tabs={hubTabs}
+              activeTab={resolveHubTab(activePage)}
+              onChange={(tabId) => onNavigate(tabId)}
+              className="topbar-hub-tabs"
+              ariaLabel={`${currentNav.label} sections`}
+            />
+          </div>
+        )}
 
         <div className="header-actions">
           <div className="search-container">
