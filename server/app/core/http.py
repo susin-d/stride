@@ -5,6 +5,8 @@ routes/services with inconsistent timeouts and no shared retry/limits.
 """
 
 import asyncio
+import ssl
+from functools import lru_cache
 
 import httpx
 
@@ -19,6 +21,12 @@ DEFAULT_LIMITS = httpx.Limits(max_keepalive_connections=10, max_connections=20)
 
 _shared_async_client: httpx.AsyncClient | None = None
 _shared_async_client_loop: asyncio.AbstractEventLoop | None = None
+
+
+@lru_cache(maxsize=1)
+def _ssl_context() -> ssl.SSLContext:
+    """httpx reads all root certificates again for every client unless it gets a finished context."""
+    return httpx.create_ssl_context()
 
 
 def _default_client_kwargs(
@@ -37,6 +45,7 @@ def _default_client_kwargs(
         "headers": resolved_headers,
         "limits": DEFAULT_LIMITS,
         "follow_redirects": follow_redirects,
+        "verify": _ssl_context(),
     }
     if base_url:
         kwargs["base_url"] = base_url

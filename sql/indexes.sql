@@ -59,6 +59,7 @@ CREATE INDEX IF NOT EXISTS ix_device_tokens_user ON device_tokens(user_id);
 CREATE INDEX IF NOT EXISTS ix_calls_status_updated ON calls(status, updated_at) WHERE status='ringing';
 CREATE INDEX IF NOT EXISTS ix_whatsapp_messages_user_chat_ts ON whatsapp_messages(user_id, chat_id, timestamp DESC);
 CREATE INDEX IF NOT EXISTS ix_whatsapp_chats_user_order ON whatsapp_chats(user_id, is_pinned DESC, updated_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS ix_eve_schedules_due ON eve_schedules(next_run_at) WHERE enabled;
 CREATE INDEX IF NOT EXISTS ix_calls_participants_created ON calls(caller_id, receiver_id, created_at DESC);
 
 CREATE INDEX IF NOT EXISTS ix_user_sessions_user_created ON user_sessions(user_id, created_at DESC, id DESC);

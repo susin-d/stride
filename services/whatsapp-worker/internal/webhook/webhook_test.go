@@ -108,3 +108,37 @@ func TestRejectedEventIsNotRepeated(t *testing.T) {
 	Send(t.Name(), map[string]interface{}{"number": 2})
 	b.waitFor(t, []int{1, 2})
 }
+
+func TestSlowEventKeepsItsPlaceWithoutBlockingTheSender(t *testing.T) {
+	b := startBackend(t)
+	release := make(chan struct{})
+	started := make(chan struct{}, 2)
+	slow := func(number int) func() map[string]interface{} {
+		return func() map[string]interface{} {
+			started <- struct{}{}
+			<-release
+			return map[string]interface{}{"number": number}
+		}
+	}
+	SendWhenReady(t.Name(), slow(1))
+	SendWhenReady(t.Name(), slow(2))
+	Send(t.Name(), map[string]interface{}{"number": 3})
+	// Both are being built at the same time.
+	<-started
+	<-started
+	b.lock.Lock()
+	early := len(b.received)
+	b.lock.Unlock()
+	if early != 0 {
+		t.Fatal("a later event overtook one that is still being built")
+	}
+	close(release)
+	b.waitFor(t, []int{1, 2, 3})
+}
+
+func TestEventThatPanicsIsSkipped(t *testing.T) {
+	b := startBackend(t)
+	SendWhenReady(t.Name(), func() map[string]interface{} { panic("broken message") })
+	Send(t.Name(), map[string]interface{}{"number": 2})
+	b.waitFor(t, []int{2})
+}

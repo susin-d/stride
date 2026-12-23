@@ -21,13 +21,24 @@ const (
 	// A backend that is restarting is waited for; an event it keeps refusing is not.
 	maxOutage   = 5 * time.Minute
 	maxRefusals = 3
+	// All requests go to one host, and every user's queue can hold a connection.
+	maxIdleConnections = 32
+	// Uvicorn closes idle connections after 5 seconds. Reusing one at that moment fails and costs a retry.
+	idleTimeout = 4 * time.Second
 )
 
 var (
-	client     = &http.Client{Timeout: requestTimeout}
+	client     = newClient()
 	firstDelay = time.Second
 	maxDelay   = 30 * time.Second
 )
+
+func newClient() *http.Client {
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.MaxIdleConnsPerHost = maxIdleConnections
+	transport.IdleConnTimeout = idleTimeout
+	return &http.Client{Timeout: requestTimeout, Transport: transport}
+}
 
 // errRejected means that sending the same event again cannot help.
 var errRejected = errors.New("rejected")
@@ -57,14 +68,29 @@ func SendAndWait(userID string, payload map[string]interface{}) {
 	}
 }
 
+// SendWhenReady is Send for events that take a while to build. The event keeps its place in the
+// order, and build runs in the background without holding up the caller.
+func SendWhenReady(userID string, build func() map[string]interface{}) {
+	events.add(userID, func() []byte { return encode(userID, build()) })
+}
+
 func send(userID string, payload map[string]interface{}) <-chan struct{} {
+	body := encode(userID, payload)
+	if body == nil {
+		return nil
+	}
+	return events.add(userID, func() []byte { return body })
+}
+
+// encode returns nil when the payload cannot be sent.
+func encode(userID string, payload map[string]interface{}) []byte {
 	payload["userId"] = userID
 	body, err := json.Marshal(payload)
 	if err != nil {
 		log.Printf("[User %s] Could not encode webhook event: %v", userID, err)
 		return nil
 	}
-	return events.add(userID, body)
+	return body
 }
 
 // deliver sends one event, trying again while that can help.

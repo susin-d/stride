@@ -4,8 +4,8 @@ from collections import Counter
 import hashlib
 import time
 
-import httpx
 
+from app.core.http import create_async_client
 from app.services.oauth import (
     decrypt_token,
     encrypt_token,
@@ -79,7 +79,7 @@ async def fetch_github_data(token: str, repository_limit: int = 100, include_sta
     viewer_url = None
     repository_count = 0
     cursor = None
-    async with httpx.AsyncClient(timeout=20) as client:
+    async with create_async_client(timeout=20) as client:
         while True:
             response = await client.post(
                 "https://api.github.com/graphql",

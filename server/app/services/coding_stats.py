@@ -4,6 +4,8 @@ import time
 from urllib.parse import urlparse
 
 import httpx
+
+from app.core.http import create_async_client
 from bs4 import BeautifulSoup
 
 TIMEOUT = 15.0
@@ -277,7 +279,7 @@ async def load_coding_stats(settings: dict) -> dict:
             }
         return platform, result
 
-    async with httpx.AsyncClient(
+    async with create_async_client(
         timeout=TIMEOUT,
         follow_redirects=True,
         headers={"User-Agent": USER_AGENT},
@@ -310,7 +312,7 @@ async def load_platform_coding_stats(platform: str, value: str) -> dict:
     if cached and cached[0] > time.monotonic():
         return cached[1]
 
-    async with httpx.AsyncClient(
+    async with create_async_client(
         timeout=TIMEOUT,
         follow_redirects=True,
         headers={"User-Agent": USER_AGENT},

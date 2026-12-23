@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 from app.core.auth import get_current_user
 from app.core.config import settings
 from app.core.errors import bad_gateway, bad_request, not_found, service_unavailable, unauthorized
+from app.core.http import create_async_client
 from app.services.oauth import (
     decrypt_google_token,
     encrypt_google_token,
@@ -101,7 +102,7 @@ async def google_chat_callback(
             code,
             redirect_uri=settings.google_chat_oauth_callback_url,
         )
-        async with httpx.AsyncClient(timeout=20) as client:
+        async with create_async_client(timeout=20) as client:
             userinfo_res = await client.get(
                 "https://www.googleapis.com/oauth2/v2/userinfo",
                 headers={"Authorization": f"Bearer {token_data['access_token']}"},
@@ -175,7 +176,7 @@ async def connect_google_chat_account(
     database: SqlClient = Depends(get_firestore),
     user: dict = Depends(get_current_user),
 ):
-    async with httpx.AsyncClient(timeout=20) as client:
+    async with create_async_client(timeout=20) as client:
         response = await client.get(
             "https://www.googleapis.com/oauth2/v2/userinfo",
             headers={"Authorization": f"Bearer {connection.access_token}"},
@@ -287,7 +288,7 @@ async def get_google_chat_spaces(
         return msgs
 
     all_spaces = []
-    async with httpx.AsyncClient(timeout=15) as client:
+    async with create_async_client(timeout=15) as client:
         for acc in accounts:
             token = await resolve_chat_access_token(acc)
             email = acc.get("email")
@@ -380,7 +381,7 @@ async def send_google_chat_message(
     if not token:
         raise unauthorized("Account access token is missing.")
 
-    async with httpx.AsyncClient(timeout=15) as client:
+    async with create_async_client(timeout=15) as client:
         res = await client.post(
             f"https://chat.googleapis.com/v1/{body.space_id}/messages",
             headers={

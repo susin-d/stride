@@ -14,6 +14,7 @@ from typing import Any
 import httpx
 
 from app.core.cache import snapshot_read
+from app.core.http import create_async_client
 from app.db import SqlClient
 from app.repositories import (
     JobRepository,
@@ -140,7 +141,7 @@ async def _resolve_contests_page(limit: int) -> dict:
                 "AppleWebKit/537.36 Chrome/126 Safari/537.36"
             ),
         }
-        async with httpx.AsyncClient(
+        async with create_async_client(
             timeout=CONTEST_REQUEST_TIMEOUT,
             follow_redirects=True,
             headers=headers,

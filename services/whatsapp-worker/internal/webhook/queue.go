@@ -2,6 +2,7 @@ package webhook
 
 import (
 	"log"
+	"runtime/debug"
 	"sync"
 )
 
@@ -9,7 +10,9 @@ import (
 const maxWaiting = 1000
 
 type queued struct {
-	body []byte
+	// body may only be read once ready is closed; it is nil when there is nothing to deliver.
+	body  []byte
+	ready chan struct{}
 	// done is closed when the event was delivered or given up.
 	done chan struct{}
 }
@@ -17,14 +20,16 @@ type queued struct {
 // userQueues delivers each user's events one by one, and different users at the same time.
 type userQueues struct {
 	lock    sync.Mutex
-	waiting map[string][]queued
+	waiting map[string][]*queued
 	deliver func(userID string, body []byte)
 }
 
-var events = &userQueues{waiting: make(map[string][]queued), deliver: deliver}
+var events = &userQueues{waiting: make(map[string][]*queued), deliver: deliver}
 
-func (q *userQueues) add(userID string, body []byte) <-chan struct{} {
-	event := queued{body: body, done: make(chan struct{})}
+// add reserves the event's place in the queue at once and calls build in the background, so events
+// that take long to build are prepared side by side and still arrive in order.
+func (q *userQueues) add(userID string, build func() []byte) <-chan struct{} {
+	event := &queued{ready: make(chan struct{}), done: make(chan struct{})}
 	q.lock.Lock()
 	defer q.lock.Unlock()
 	queue, running := q.waiting[userID]
@@ -34,6 +39,16 @@ func (q *userQueues) add(userID string, body []byte) <-chan struct{} {
 		return event.done
 	}
 	q.waiting[userID] = append(queue, event)
+	go func() {
+		defer close(event.ready)
+		// One message that cannot be handled must not end the connections of all users.
+		defer func() {
+			if err := recover(); err != nil {
+				log.Printf("[User %s] Webhook event lost, building it panicked: %v\n%s", userID, err, debug.Stack())
+			}
+		}()
+		event.body = build()
+	}()
 	if !running {
 		go q.run(userID)
 	}
@@ -51,10 +66,13 @@ func (q *userQueues) run(userID string) {
 			return
 		}
 		event := queue[0]
-		queue[0] = queued{}
+		queue[0] = nil
 		q.waiting[userID] = queue[1:]
 		q.lock.Unlock()
-		q.deliver(userID, event.body)
+		<-event.ready
+		if event.body != nil {
+			q.deliver(userID, event.body)
+		}
 		close(event.done)
 	}
 }

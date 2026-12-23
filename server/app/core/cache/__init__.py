@@ -14,6 +14,7 @@ from app.core.cache.store import (
     cache_get,
     cache_invalidate_prefix,
     cache_set,
+    note_redis_error,
 )
 from app.core.cache.swr import (
     SnapshotLoaderError,
@@ -48,6 +49,7 @@ __all__ = [
     "cached",
     "get_cache_status",
     "get_refresh_status",
+    "note_redis_error",
     "snapshot_read",
     "snapshot_read_http",
     "stale_cache_get",

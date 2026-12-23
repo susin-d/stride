@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json as _json
+import logging
 import time as _time
 from typing import Any
 
@@ -13,9 +14,13 @@ except Exception:  # pragma: no cover
 
 from app.core.config import settings
 
+logger = logging.getLogger(__name__)
+
 _local_cache: dict[str, tuple[float, Any]] = {}
 _MAX_LOCAL = 1000
 _redis_client = None
+_REDIS_RETRY_S = 30
+_redis_retry_at = 0.0
 
 CACHE_TTL_SHORT = 30
 CACHE_TTL_MEDIUM = 60
@@ -23,22 +28,37 @@ CACHE_TTL_LONG = 300
 
 
 def _get_redis():
+    """The shared client, or None while Redis is not configured or was just found to be down."""
     global _redis_client
     if _redis_client is not None:
         return _redis_client
-    if not getattr(settings, "redis_url", None) or _redis is None:
+    if not getattr(settings, "redis_url", None) or _redis is None or _time.monotonic() < _redis_retry_at:
         return None
     try:
-        _redis_client = _redis.from_url(
+        client = _redis.from_url(
             settings.redis_url,
             socket_connect_timeout=2,
             socket_timeout=2,
             decode_responses=False,
         )
-        _redis_client.ping()
-        return _redis_client
-    except Exception:
+        client.ping()
+    except Exception as error:
+        note_redis_error(error)
         return None
+    _redis_client = client
+    return client
+
+
+def note_redis_error(error: Exception) -> None:
+    """Use the in-memory cache for a while when Redis is unreachable.
+
+    Calls run on the event loop, so waiting for a timeout on each of them would stall every request.
+    """
+    global _redis_client, _redis_retry_at
+    if _redis is not None and isinstance(error, (_redis.ConnectionError, _redis.TimeoutError)):
+        _redis_client = None
+        _redis_retry_at = _time.monotonic() + _REDIS_RETRY_S
+        logger.warning("Redis is unreachable, using the in-memory cache for %ss: %s", _REDIS_RETRY_S, error)
 
 
 def _to_jsonable(value: Any) -> Any:
@@ -70,8 +90,8 @@ def cache_get(key: str) -> Any | None:
             if isinstance(raw, bytes):
                 raw = raw.decode()
             return _json.loads(raw)
-        except Exception:
-            pass
+        except Exception as error:
+            note_redis_error(error)
     entry = _local_cache.get(key)
     if not entry:
         return None
@@ -89,8 +109,8 @@ def cache_set(key: str, value: Any, ttl: int = 60) -> None:
         try:
             r.setex(key, ttl, _json.dumps(storable, default=str))
             return
-        except Exception:
-            pass
+        except Exception as error:
+            note_redis_error(error)
     if len(_local_cache) >= _MAX_LOCAL:
         _local_cache.pop(next(iter(_local_cache)), None)
     _local_cache[key] = (_time.monotonic() + ttl, storable)
@@ -101,8 +121,8 @@ def cache_delete(key: str) -> None:
     if r is not None:
         try:
             r.delete(key)
-        except Exception:
-            pass
+        except Exception as error:
+            note_redis_error(error)
     _local_cache.pop(key, None)
 
 
@@ -116,8 +136,8 @@ def cache_invalidate_prefix(prefix: str) -> None:
                 r.delete(k)
             for k in r.scan_iter(match=f"swr:{prefix}*"):
                 r.delete(k)
-        except Exception:
-            pass
+        except Exception as error:
+            note_redis_error(error)
     for k in list(_local_cache.keys()):
         if k.startswith(prefix) or k.startswith(f"swr:{prefix}"):
             _local_cache.pop(k, None)

@@ -7,6 +7,7 @@ from typing import Any
 
 import httpx
 
+from app.core.http import create_async_client
 from app.db import SqlClient
 from app.repositories import intake as intake_repo
 from app.repositories.calls import CallRepository
@@ -95,7 +96,7 @@ async def scan_google_chat_for_intake(
         return []
 
     staged: list[dict[str, Any]] = []
-    async with httpx.AsyncClient(timeout=15) as client:
+    async with create_async_client(timeout=15) as client:
         spaces_res = await client.get(
             "https://chat.googleapis.com/v1/spaces",
             headers={"Authorization": f"Bearer {token}"},

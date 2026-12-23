@@ -28,7 +28,7 @@ func (h *Handler) Messages(c *gin.Context) {
 	userID := c.Param("userId")
 	chatID := c.Param("chatId")
 
-	sess, err := h.sessions.GetOrCreate(userID)
+	sess, err := h.sessions.Existing(userID)
 	if err != nil || sess == nil {
 		c.JSON(http.StatusOK, gin.H{"messages": []interface{}{}})
 		return

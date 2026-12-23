@@ -8,9 +8,9 @@ import asyncio
 from datetime import datetime, timezone
 from urllib.parse import quote
 
-import httpx
 from itsdangerous import URLSafeTimedSerializer
 
+from app.core.http import create_async_client
 from app.services.oauth import (
     decrypt_google_token,
     encrypt_google_token,
@@ -34,7 +34,7 @@ async def google_calendar_data(access_token: str) -> dict:
     time_min = datetime(now.year - 1, 1, 1, tzinfo=timezone.utc).isoformat()
     time_max = datetime(now.year + 2, 12, 31, 23, 59, 59, tzinfo=timezone.utc).isoformat()
 
-    async with httpx.AsyncClient(
+    async with create_async_client(
         base_url="https://www.googleapis.com/calendar/v3",
         headers=headers,
         timeout=30,
@@ -132,7 +132,7 @@ async def create_google_calendar_event(
     calendar_id: str = "primary",
 ) -> dict:
     """Create an event in Google Calendar (requires calendar.events write scope)."""
-    async with httpx.AsyncClient(
+    async with create_async_client(
         base_url="https://www.googleapis.com/calendar/v3",
         headers={"Authorization": f"Bearer {access_token}"},
         timeout=20,

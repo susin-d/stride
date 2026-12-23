@@ -198,3 +198,11 @@ def test_eve_thinks_without_blocking_other_requests(api, worker, monkeypatch):
     assert asyncio.run(run()) > 5
     waiting = api.get(f"{BASE}/approvals").json()
     assert [(item["content"], item["as_eve"]) for item in waiting] == [("Here you go", True)]
+
+
+def test_opening_a_chat_again_does_not_ask_the_worker_again(api, worker):
+    other = "15550000002@s.whatsapp.net"
+    for chat_id in (FRIEND, FRIEND, other):
+        _messages(api, chat_id)
+    asked = [path for path, _ in worker.calls if path.startswith("messages/")]
+    assert asked == [f"messages/user-1/{FRIEND}", f"messages/user-1/{other}"]

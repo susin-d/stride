@@ -6,9 +6,9 @@ import time as _time
 from collections import defaultdict, deque
 
 from fastapi import Request, Response
-from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.types import ASGIApp, Receive, Scope, Send
 
-from app.core.cache import cache_get, cache_set
+from app.core.cache import _get_redis, note_redis_error
 from app.core.config import settings
 
 # Route-group limits: (window_s, max_requests)
@@ -38,7 +38,6 @@ def _is_allowed(key: str, window: int, limit: int) -> bool:
     rkey = f"rl:{key}"
     # Use Redis if available (via cache module's redis)
     try:
-        from app.core.cache import _get_redis
         r = _get_redis()
         if r is not None:
             # Use sorted set or simple counter with expiry
@@ -49,8 +48,8 @@ def _is_allowed(key: str, window: int, limit: int) -> bool:
             if ttl == -1:
                 r.expire(rkey, window)
             return int(cnt) <= limit
-    except Exception:
-        pass
+    except Exception as error:
+        note_redis_error(error)
     # In-memory fallback (single worker, good enough)
     dq = _mem_buckets[key]
     # purge old
@@ -62,37 +61,50 @@ def _is_allowed(key: str, window: int, limit: int) -> bool:
     return True
 
 
-class RateLimitMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request: Request, call_next):
-        if request.method == "OPTIONS":
-            return await call_next(request)
+def _too_many_requests(request: Request, window: int) -> Response:
+    # 429 must include CORS headers — otherwise browser blocks the response
+    # (Nginx limit_req 429 never reaches FastAPI; this handles the FastAPI path).
+    # CORSMiddleware is outer, but explicit headers guarantee correctness even
+    # if middleware order changes and for non-simple CORS requests.
+    from app.core.cors import is_allowed_origin  # local import to avoid cycle
+
+    origin = request.headers.get("origin")
+    headers = {"Retry-After": str(window)}
+    if is_allowed_origin(origin):
+        headers["Access-Control-Allow-Origin"] = origin
+        headers["Access-Control-Allow-Credentials"] = "true"
+        headers["Vary"] = "Origin"
+    return Response(
+        content='{"detail":"Rate limit exceeded. Try again shortly."}',
+        status_code=429,
+        media_type="application/json",
+        headers=headers,
+    )
+
+
+class RateLimitMiddleware:
+    """Pure ASGI: BaseHTTPMiddleware would run every request in an extra task and copy each streamed chunk."""
+
+    def __init__(self, app: ASGIApp):
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         # Skip rate-limiting in non-production/test so pytest doesn't hit 10/min cap
-        if getattr(settings, "app_env", "development") != "production":
-            return await call_next(request)
+        if (
+            scope["type"] != "http"
+            or scope["method"] == "OPTIONS"
+            or getattr(settings, "app_env", "development") != "production"
+        ):
+            await self.app(scope, receive, send)
+            return
+        request = Request(scope)
         path = request.url.path
-        lim = _group_for_path(path)
         # Rate-limit even in serverless — Vercel has no nginx limit_req
-        if lim:
+        if lim := _group_for_path(path):
             window, limit = lim
             ip = request.client.host if request.client else "unknown"
             key = f"{path.split('/')[3] if len(path.split('/'))>3 else path}:{ip}:{window}"
             if not _is_allowed(key, window, limit):
-                # 429 must include CORS headers — otherwise browser blocks the response
-                # (Nginx limit_req 429 never reaches FastAPI; this handles the FastAPI path).
-                # CORSMiddleware is outer, but explicit headers guarantee correctness even
-                # if middleware order changes and for non-simple CORS requests.
-                from app.core.cors import is_allowed_origin  # local import to avoid cycle
-
-                origin = request.headers.get("origin")
-                headers = {"Retry-After": str(window)}
-                if is_allowed_origin(origin):
-                    headers["Access-Control-Allow-Origin"] = origin
-                    headers["Access-Control-Allow-Credentials"] = "true"
-                    headers["Vary"] = "Origin"
-                return Response(
-                    content='{"detail":"Rate limit exceeded. Try again shortly."}',
-                    status_code=429,
-                    media_type="application/json",
-                    headers=headers,
-                )
-        return await call_next(request)
+                await _too_many_requests(request, window)(scope, receive, send)
+                return
+        await self.app(scope, receive, send)

@@ -11,6 +11,7 @@ from app.core.auth import get_current_user
 from app.core.cache import CACHE_TTL_LONG, snapshot_read_http
 from app.core.config import settings
 from app.core.errors import bad_gateway, bad_request, conflict, not_found, service_unavailable
+from app.core.http import create_async_client
 from app.services.oauth import (
     decrypt_google_token,
     encrypt_google_token,
@@ -181,7 +182,7 @@ async def google_drive_files(
         if not integration.exists:
             return {"files": []}
         token = await access_token(database, user["uid"])
-        async with httpx.AsyncClient(timeout=30) as client:
+        async with create_async_client(timeout=30) as client:
             response = await client.get(
                 "https://www.googleapis.com/drive/v3/files",
                 headers={"Authorization": f"Bearer {token}"},
@@ -226,7 +227,7 @@ async def google_drive_editor_url(
         raise conflict("This document is not linked to Google Drive.")
 
     token = await access_token(database, user["uid"])
-    async with httpx.AsyncClient(timeout=30) as client:
+    async with create_async_client(timeout=30) as client:
         response = await client.get(
             f"https://www.googleapis.com/drive/v3/files/{quote(drive_file_id, safe='')}",
             headers={"Authorization": f"Bearer {token}"},
@@ -267,7 +268,7 @@ async def upload_google_drive_file(
     token = await access_token(database, user["uid"])
     content = await request.body()
     headers = {"Authorization": f"Bearer {token}"}
-    async with httpx.AsyncClient(timeout=120) as client:
+    async with create_async_client(timeout=120) as client:
         metadata_response = await client.post(
             "https://www.googleapis.com/upload/drive/v3/files",
             headers={

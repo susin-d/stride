@@ -154,6 +154,8 @@ services:
     environment:
       - PORT=3001
       - DATA_DIR=/app/data
+      # Below the container limit, so Go frees memory instead of being killed
+      - GOMEMLIMIT=200MiB
       - BACKEND_WEBHOOK_URL=http://server:8000/api/v1/whatsapp/webhook
     ports:
       - "3001:3001"

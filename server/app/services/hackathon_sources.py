@@ -4,6 +4,8 @@ import time
 from datetime import datetime, timezone
 
 import httpx
+
+from app.core.http import create_async_client
 from bs4 import BeautifulSoup
 
 SOURCE_CATALOG = [
@@ -169,7 +171,7 @@ async def fetch_enabled_hackathons(enabled_sources: list[str]) -> list[dict]:
     if not cache_key:
         return []
 
-    async with httpx.AsyncClient(
+    async with create_async_client(
         timeout=HACKATHON_REQUEST_TIMEOUT,
         follow_redirects=True,
         headers=headers,

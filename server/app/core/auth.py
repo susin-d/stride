@@ -1,3 +1,5 @@
+import time
+
 from fastapi import Header, HTTPException, status
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 
@@ -5,6 +7,10 @@ from app.core.config import settings
 
 
 _serializer: URLSafeTimedSerializer | None = None
+
+TOUCH_INTERVAL_S = 60
+_MAX_TOUCHES = 10_000
+_last_touch: dict[str, float] = {}
 
 
 def auth_serializer() -> URLSafeTimedSerializer:
@@ -115,8 +121,21 @@ def _touch_jti(jti: str) -> None:
     return _touch_jti_sync(jti)
 
 
+def _touch_is_due(jti: str) -> bool:
+    """Whether "last seen" is old enough to be written again; a page load sends many requests at once."""
+    now = time.monotonic()
+    if now - _last_touch.get(jti, -TOUCH_INTERVAL_S) < TOUCH_INTERVAL_S:
+        return False
+    if len(_last_touch) >= _MAX_TOUCHES:
+        _last_touch.clear()
+    _last_touch[jti] = now
+    return True
+
+
 def _touch_jti_async(jti: str) -> None:
     """Fire-and-forget background touch that never blocks the event loop."""
+    if not _touch_is_due(jti):
+        return
     try:
         import asyncio
         try:

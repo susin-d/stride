@@ -4,8 +4,8 @@ package models
 const maxRecentMessages = 100
 
 // Remember keeps a copy of a message without its attached file, which the backend stores.
-// The caller holds the lock.
-func (s *SessionState) Remember(message *SessionMessage) {
+// It returns that copy. The caller holds the lock.
+func (s *SessionState) Remember(message *SessionMessage) *SessionMessage {
 	kept := *message
 	if message.Media != nil {
 		media := *message.Media
@@ -17,6 +17,7 @@ func (s *SessionState) Remember(message *SessionMessage) {
 		recent = append([]*SessionMessage(nil), recent[extra:]...)
 	}
 	s.Messages[message.ChatID] = recent
+	return &kept
 }
 
 // Linked tells whether a WhatsApp account belongs to this session. An open connection is not
@@ -35,5 +36,6 @@ func (s *SessionState) Forget() {
 	s.Chats = make(map[string]*SessionChat)
 	s.Messages = make(map[string][]*SessionMessage)
 	s.AvatarCache = nil
+	s.AvatarFailedAt = nil
 	s.EnrichedAt = nil
 }

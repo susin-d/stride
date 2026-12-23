@@ -3,8 +3,8 @@
 import logging
 from typing import Any
 
-import httpx
 
+from app.core.http import create_async_client
 from app.services.oauth import google_oauth_state_serializer
 
 logger = logging.getLogger(__name__)
@@ -79,7 +79,7 @@ async def fetch_google_people_connections(access_token: str) -> list[dict[str, A
     headers = {"Authorization": f"Bearer {access_token}"}
     contacts_list: list[dict[str, Any]] = []
 
-    async with httpx.AsyncClient(timeout=30) as client:
+    async with create_async_client(timeout=30) as client:
         page_token = None
         while True:
             req_url = f"{url}&pageToken={page_token}" if page_token else url

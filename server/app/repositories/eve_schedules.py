@@ -2,10 +2,13 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from app.db import ArrayUnion, FieldFilter, Query, SERVER_TIMESTAMP, SqlClient
+from sqlalchemy.orm import Session
 
-
+from app.db import ArrayUnion, Query, SERVER_TIMESTAMP, SqlClient
+from app.db.sql.eve import list_due_schedules
 from app.schemas.eve_schedule import EveScheduleCreate, EveScheduleUpdate
+
+MAX_DUE_SCHEDULES = 500
 
 
 def _compute_next_run(
@@ -145,30 +148,5 @@ class EveScheduleRepository:
 
 
 def list_all_due_schedules(database: SqlClient) -> list[dict[str, Any]]:
-    now_str = datetime.now(timezone.utc).isoformat()
-    results = []
-    # Stream across user subcollections for active due schedules
-    try:
-        query = database.collection_group("eve_schedules").where(filter=FieldFilter("enabled", "==", True))
-        for doc in query.stream():
-            data = doc.to_dict() or {}
-            next_run = data.get("next_run_at")
-            if next_run and next_run <= now_str:
-                results.append({"id": doc.id, **data})
-    except Exception:
-        # Fallback to scanning users collection if collection group index is pending
-        users_docs = database.collection("users").limit(100).stream()
-        for u in users_docs:
-            s_docs = (
-                database.collection("users")
-                .document(u.id)
-                .collection("eve_schedules")
-                .where(filter=FieldFilter("enabled", "==", True))
-                .stream()
-            )
-            for s in s_docs:
-                data = s.to_dict() or {}
-                next_run = data.get("next_run_at")
-                if next_run and next_run <= now_str:
-                    results.append({"id": s.id, **data})
-    return results
+    with Session(database._sync_engine) as session:
+        return list_due_schedules(session, datetime.now(timezone.utc), MAX_DUE_SCHEDULES)

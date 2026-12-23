@@ -16,7 +16,7 @@ import (
 // Chats lists chats for the given user, populating from contacts store and enriching in background.
 func (h *Handler) Chats(c *gin.Context) {
 	userID := c.Param("userId")
-	sess, err := h.sessions.GetOrCreate(userID)
+	sess, err := h.sessions.Existing(userID)
 	if err != nil || sess == nil {
 		c.JSON(http.StatusOK, gin.H{"chats": []interface{}{}})
 		return

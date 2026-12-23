@@ -6,6 +6,7 @@ from typing import Any
 
 from app.db import ArrayUnion, FieldFilter, SERVER_TIMESTAMP, SqlClient, get_firestore
 
+from app.core.cache import _get_redis, note_redis_error
 from app.repositories.calls import CallRepository
 from app.repositories.eve_schedules import EveScheduleRepository, list_all_due_schedules
 from app.repositories.users import get_user_by_id
@@ -14,6 +15,18 @@ from app.services.eve import chat_with_eve
 from app.services.notifications import cleanup_old_read_notifications, send_call_notification
 
 logger = logging.getLogger(__name__)
+
+
+def _take_lock(name: str, seconds: int) -> bool:
+    """Whether this process should do the work; without Redis there is only one."""
+    client = _get_redis()
+    if client is None:
+        return True
+    try:
+        return bool(client.set(f"lock:{name}", "1", nx=True, ex=seconds))
+    except Exception as error:
+        note_redis_error(error)
+        return True
 
 
 class EveSchedulesBackgroundJob:
@@ -93,21 +106,8 @@ class StaleCallsBackgroundJob:
 
     def run(self, database: SqlClient, stop_event: threading.Event):
         self.last_run_ts = time.time()
-        # Optional Redis lock to avoid double work when scaling to 2 workers (VM)
-        try:
-            from app.core.config import settings as _settings
-
-            if getattr(_settings, "redis_url", None):
-                try:
-                    import redis as _redis
-
-                    _r = _redis.from_url(_settings.redis_url, socket_connect_timeout=2)
-                    if not _r.set("lock:stale_calls", "1", nx=True, ex=20):
-                        return
-                except Exception:
-                    pass
-        except Exception:
-            pass
+        if not _take_lock("stale_calls", 20):
+            return
         try:
             now_ts = datetime.now(timezone.utc).timestamp()
             # Bounded: limit 200, e2-micro safe
@@ -137,20 +137,8 @@ class MaintenanceBackgroundJob:
 
     def run(self, database: SqlClient, stop_event: threading.Event):
         self.last_run_ts = time.time()
-        try:
-            from app.core.config import settings as _settings
-
-            if getattr(_settings, "redis_url", None):
-                try:
-                    import redis as _redis
-
-                    _r = _redis.from_url(_settings.redis_url, socket_connect_timeout=2)
-                    if not _r.set("lock:maintenance", "1", nx=True, ex=3600):
-                        return
-                except Exception:
-                    pass
-        except Exception:
-            pass
+        if not _take_lock("maintenance", 3600):
+            return
         try:
             cleanup_old_read_notifications(database, days=30, limit=500)
         except Exception as err:

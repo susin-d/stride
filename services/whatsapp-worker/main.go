@@ -39,7 +39,9 @@ func main() {
 	apiHandler := api.NewHandler(sessionManager)
 
 	gin.SetMode(gin.ReleaseMode)
-	r := gin.Default()
+	r := gin.New()
+	// The container's health check would fill the log.
+	r.Use(gin.LoggerWithConfig(gin.LoggerConfig{SkipPaths: []string{"/health"}}), gin.Recovery())
 	allowedOrigins := os.Getenv("CORS_ORIGINS")
 	if allowedOrigins == "" {
 		allowedOrigins = "https://stride.susindran.in,http://localhost:5173,http://127.0.0.1:5173"

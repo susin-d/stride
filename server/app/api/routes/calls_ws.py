@@ -18,7 +18,7 @@ import os
 
 from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
 
-from app.core.auth import get_current_user_from_token
+from app.core.auth import get_current_user_from_token_async
 from app.core.ws_manager import call_ws_manager
 from app.db import get_firestore
 from app.repositories.calls import CallRepository
@@ -67,7 +67,7 @@ async def calls_websocket(
         await websocket.close(code=4001)
         return
     try:
-        user = get_current_user_from_token(token)
+        user = await get_current_user_from_token_async(token)
     except Exception:
         await websocket.close(code=4001)
         return
@@ -79,8 +79,8 @@ async def calls_websocket(
     try:
         database = get_firestore()
         repository = CallRepository(database)
-        repository.expire_stale_ringing(uid)
-        ringing = repository.list_incoming(uid)
+        await asyncio.to_thread(repository.expire_stale_ringing, uid)
+        ringing = await asyncio.to_thread(repository.list_incoming, uid)
         for call in ringing:
             await websocket.send_json(
                 {"type": "incoming_call", "call": _serialize_call(call)}

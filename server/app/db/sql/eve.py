@@ -3,6 +3,7 @@ and 'eve_schedules')."""
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import select
@@ -282,6 +283,17 @@ def eve_schedule_to_dict(s: EveSchedule) -> dict[str, Any]:
         "created_at": s.created_at.isoformat() if s.created_at else "",
         "updated_at": s.updated_at.isoformat() if s.updated_at else "",
     }
+
+
+def list_due_schedules(session: Session, now: datetime, limit: int) -> list[dict[str, Any]]:
+    """Enabled schedules of all users whose time has come, longest overdue first."""
+    stmt = (
+        select(EveSchedule)
+        .where(EveSchedule.enabled, EveSchedule.next_run_at <= now)
+        .order_by(EveSchedule.next_run_at)
+        .limit(limit)
+    )
+    return [eve_schedule_to_dict(schedule) for schedule in session.scalars(stmt)]
 
 
 def get_eve_schedule_doc(session: Session, user_id: str, doc_id: str) -> SqlSnapshot:

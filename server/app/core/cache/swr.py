@@ -19,6 +19,7 @@ from app.core.cache.store import (
     _get_redis,
     _local_cache,
     _to_jsonable,
+    note_redis_error,
 )
 
 logger = logging.getLogger(__name__)
@@ -48,7 +49,8 @@ def stale_cache_get(key: str) -> tuple[str, Any | None]:
             if isinstance(raw, bytes):
                 raw = raw.decode()
             raw = _json.loads(raw) if raw else None
-        except Exception:
+        except Exception as error:
+            note_redis_error(error)
             raw = None
     if raw is None:
         entry = _local_cache.get(f"swr:{key}")
@@ -84,8 +86,8 @@ def stale_cache_set(key: str, value: Any, fresh_ttl: int, stale_ttl: int) -> Non
         try:
             r.setex(redis_key, max(stale_ttl, fresh_ttl), _json.dumps(payload, default=str))
             return
-        except Exception:
-            pass
+        except Exception as error:
+            note_redis_error(error)
     if len(_local_cache) >= _MAX_LOCAL:
         _local_cache.pop(next(iter(_local_cache)), None)
     _local_cache[redis_key] = (_time.monotonic() + max(stale_ttl, fresh_ttl), payload)
@@ -97,8 +99,8 @@ def _try_refresh_lock(key: str, ttl: int = 60) -> bool:
     if r is not None:
         try:
             return bool(r.set(lock_key, "1", nx=True, ex=ttl))
-        except Exception:
-            pass
+        except Exception as error:
+            note_redis_error(error)
     now = _time.monotonic()
     if _local_refresh_locks.get(lock_key, 0) > now:
         return False
@@ -112,8 +114,8 @@ def _release_refresh_lock(key: str) -> None:
     if r is not None:
         try:
             r.delete(lock_key)
-        except Exception:
-            pass
+        except Exception as error:
+            note_redis_error(error)
     _local_refresh_locks.pop(lock_key, None)
 
 

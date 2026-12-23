@@ -7,6 +7,7 @@ import logging
 from datetime import datetime, timezone
 from typing import Any, List, Optional
 
+from app.core.cache import cache_get, cache_set
 from app.core.whatsapp_ws_manager import whatsapp_ws_manager
 from app.db import SqlClient
 from app.repositories import whatsapp as whatsapp_repo
@@ -25,6 +26,8 @@ from app.services.whatsapp_trigger import should_eve_reply
 
 logger = logging.getLogger(__name__)
 
+_RECOVERY_INTERVAL_S = 30
+
 
 async def list_chats(
     database: SqlClient,
@@ -42,7 +45,14 @@ async def list_chats(
 
 
 async def _recover_missed_messages(database: SqlClient, user_id: str, chat_id: str) -> None:
-    """Store messages the worker has but whose webhook never arrived."""
+    """Store messages the worker has but whose webhook never arrived, at most every half minute per chat.
+
+    Webhooks are sent again until they arrive, so this rarely finds anything.
+    """
+    checked = f"whatsapp_recovered:{user_id}:{chat_id}"
+    if cache_get(checked):
+        return
+    cache_set(checked, True, ttl=_RECOVERY_INTERVAL_S)
     try:
         found = await worker_client.fetch_messages(user_id, chat_id)
     except worker_client.WorkerError as error:

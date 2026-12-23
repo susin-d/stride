@@ -3,7 +3,7 @@ import logging
 import os
 from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
 
-from app.core.auth import get_current_user_from_token
+from app.core.auth import get_current_user_from_token_async
 from app.core.whatsapp_ws_manager import whatsapp_ws_manager
 
 logger = logging.getLogger(__name__)
@@ -43,7 +43,7 @@ async def whatsapp_websocket(
         await websocket.close(code=4001)
         return
     try:
-        user = get_current_user_from_token(token)
+        user = await get_current_user_from_token_async(token)
     except Exception as e:
         logger.warning("WhatsApp WS auth failed: %s", e)
         await websocket.close(code=4001)

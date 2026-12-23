@@ -85,7 +85,7 @@ func (h *Handler) pairPhone(c *gin.Context, sess *models.SessionState, userID, p
 // Status returns connection status and session information for a given user.
 func (h *Handler) Status(c *gin.Context) {
 	userID := c.Param("userId")
-	sess, err := h.sessions.GetOrCreate(userID)
+	sess, err := h.sessions.Existing(userID)
 	if err != nil || sess == nil {
 		c.JSON(http.StatusOK, gin.H{"connected": false, "qrCode": ""})
 		return

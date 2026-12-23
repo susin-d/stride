@@ -81,3 +81,16 @@ class TestGetCurrentUserDependency:
     async def test_bearer_with_valid_token_returns_user(self):
         user = await get_current_user(authorization=f"Bearer {make_token()}")
         assert user["uid"] == TEST_USER["uid"]
+
+
+def test_last_seen_is_written_once_a_minute_per_session(monkeypatch):
+    from app.core import auth
+
+    written = []
+    monkeypatch.setattr(auth, "_touch_jti_sync", written.append)
+    monkeypatch.setattr(auth, "_last_touch", {})
+    for jti in ("a", "a", "b", "a"):
+        auth._touch_jti_async(jti)
+    auth._last_touch["a"] -= auth.TOUCH_INTERVAL_S
+    auth._touch_jti_async("a")
+    assert written == ["a", "b", "a"]

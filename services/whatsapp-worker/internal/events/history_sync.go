@@ -20,9 +20,18 @@ import (
 
 const (
 	historyBatch       = 20
-	parallelDownloads  = 4
 	historyFileTimeout = 10 * time.Second
 )
+
+// historyDownloads is shared by all users and chunks: many arrive at once after an account is linked.
+var historyDownloads = make(chan struct{}, 4)
+
+type historyKey struct{ chatID, messageID string }
+
+type historyReaction struct {
+	target   historyKey
+	reaction *models.SessionReaction
+}
 
 func handleHistorySync(s *models.SessionState, userID string, v *waEvents.HistorySync) {
 	log.Printf("[User %s] Received HistorySync chunk (%s): %d conversations", userID, v.Data.GetSyncType().String(), len(v.Data.GetConversations()))
@@ -30,6 +39,7 @@ func handleHistorySync(s *models.SessionState, userID string, v *waEvents.Histor
 	var syncedChats []models.SessionChat
 	var syncedMessages []*models.SessionMessage
 	files := make(map[*models.SessionMessage]*waE2E.Message)
+	var reactions []historyReaction
 
 	s.Lock()
 	for _, conv := range v.Data.GetConversations() {
@@ -66,23 +76,17 @@ func handleHistorySync(s *models.SessionState, userID string, v *waEvents.Histor
 			}
 
 			if rxTarget, rxEmoji := parser.ExtractReactionInfo(rawM); rxTarget != "" {
+				if rxEmoji == "" {
+					continue
+				}
 				rxSenderName := ""
 				if pJID, err := types.ParseJID(senderJID); err == nil {
 					rxSenderName = contacts.ResolveContactName(s, pJID, "")
 				}
-				for _, existing := range syncedMessages {
-					if existing.ID == rxTarget {
-						if rxEmoji != "" {
-							existing.Reactions = append(existing.Reactions, &models.SessionReaction{
-								Emoji:      rxEmoji,
-								Sender:     senderJID,
-								SenderName: rxSenderName,
-								Count:      1,
-							})
-						}
-						break
-					}
-				}
+				reactions = append(reactions, historyReaction{
+					target:   historyKey{chatJIDStr, rxTarget},
+					reaction: &models.SessionReaction{Emoji: rxEmoji, Sender: senderJID, SenderName: rxSenderName, Count: 1},
+				})
 				continue
 			}
 
@@ -151,6 +155,7 @@ func handleHistorySync(s *models.SessionState, userID string, v *waEvents.Histor
 		s.Chats[chatJIDStr] = chat
 		syncedChats = append(syncedChats, *chat)
 	}
+	addReactions(syncedMessages, reactions)
 	for _, m := range syncedMessages {
 		s.Remember(m)
 	}
@@ -163,6 +168,22 @@ func handleHistorySync(s *models.SessionState, userID string, v *waEvents.Histor
 			downloadHistoryFile(s.Client, m, raw)
 		}
 	})
+}
+
+// addReactions attaches reactions to their messages, whichever of the two came first in the history.
+func addReactions(messages []*models.SessionMessage, reactions []historyReaction) {
+	if len(reactions) == 0 {
+		return
+	}
+	byKey := make(map[historyKey]*models.SessionMessage, len(messages))
+	for _, m := range messages {
+		byKey[historyKey{m.ChatID, m.ID}] = m
+	}
+	for _, r := range reactions {
+		if m := byKey[r.target]; m != nil {
+			m.Reactions = append(m.Reactions, r.reaction)
+		}
+	}
 }
 
 func downloadHistoryFile(client *whatsmeow.Client, m *models.SessionMessage, raw *waE2E.Message) {
@@ -180,15 +201,14 @@ func downloadHistoryFile(client *whatsmeow.Client, m *models.SessionMessage, raw
 func sendHistory(userID string, messages []*models.SessionMessage, load func(*models.SessionMessage)) {
 	for batch := range slices.Chunk(messages, historyBatch) {
 		var downloads sync.WaitGroup
-		slots := make(chan struct{}, parallelDownloads)
 		for _, m := range batch {
 			if m.Media == nil {
 				continue
 			}
 			downloads.Add(1)
-			slots <- struct{}{}
+			historyDownloads <- struct{}{}
 			go func() {
-				defer func() { <-slots; downloads.Done() }()
+				defer func() { <-historyDownloads; downloads.Done() }()
 				load(m)
 			}()
 		}

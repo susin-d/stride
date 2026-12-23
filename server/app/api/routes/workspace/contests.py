@@ -8,6 +8,7 @@ from fastapi import APIRouter, Query
 
 from app.api.routes.workspace._shared import DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE
 from app.core.cache import CACHE_TTL_LONG, snapshot_read
+from app.core.http import create_async_client
 from app.repositories.pagination import decode_cursor, encode_cursor
 from app.schemas.workspace import PageResponse
 from app.services.contests import codechef_contests, codeforces_contests, leetcode_contests
@@ -34,7 +35,7 @@ async def list_contests(
                 "AppleWebKit/537.36 Chrome/126 Safari/537.36"
             ),
         }
-        async with httpx.AsyncClient(
+        async with create_async_client(
             timeout=CONTEST_REQUEST_TIMEOUT,
             follow_redirects=True,
             headers=headers,

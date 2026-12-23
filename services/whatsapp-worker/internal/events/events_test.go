@@ -108,3 +108,19 @@ func TestLogoutForgetsTheAccountAndReportsIt(t *testing.T) {
 		t.Fatal("account data was kept")
 	}
 }
+
+func TestReactionsReachMessagesInAnyOrder(t *testing.T) {
+	first := &models.SessionMessage{ID: "1", ChatID: "a"}
+	sameIDElsewhere := &models.SessionMessage{ID: "1", ChatID: "b"}
+	addReactions([]*models.SessionMessage{first, sameIDElsewhere}, []historyReaction{
+		{historyKey{"a", "1"}, &models.SessionReaction{Emoji: "x"}},
+		{historyKey{"a", "missing"}, &models.SessionReaction{Emoji: "y"}},
+		{historyKey{"a", "1"}, &models.SessionReaction{Emoji: "z"}},
+	})
+	if len(first.Reactions) != 2 || first.Reactions[0].Emoji != "x" || first.Reactions[1].Emoji != "z" {
+		t.Fatalf("got %v", first.Reactions)
+	}
+	if len(sameIDElsewhere.Reactions) != 0 {
+		t.Fatal("reaction reached a message of another chat")
+	}
+}

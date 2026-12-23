@@ -79,6 +79,10 @@ type SessionState struct {
 	Chats       map[string]*SessionChat
 	Messages    map[string][]*SessionMessage
 	AvatarCache map[string]string
+	// AvatarFailedAt holds back lookups that just failed.
+	AvatarFailedAt map[string]time.Time
+	// AvatarLookup is held during a lookup, so a burst of messages asks WhatsApp only once.
+	AvatarLookup sync.Mutex
 	// Pairing is set while a QR code or pairing code is on offer.
 	Pairing *Pairing
 	// Enriching is true while group members and pictures are being looked up.

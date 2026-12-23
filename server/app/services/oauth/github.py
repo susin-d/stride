@@ -4,11 +4,11 @@ import base64
 import hashlib
 from urllib.parse import urlencode
 
-import httpx
 from cryptography.fernet import Fernet
 from itsdangerous import URLSafeTimedSerializer
 
 from app.core.config import settings
+from app.core.http import create_async_client
 from app.services.oauth._shared import create_oauth_state_serializer
 
 
@@ -47,7 +47,7 @@ def decrypt_token(token: str) -> str:
 
 async def exchange_code(code: str) -> dict:
     require_oauth_config()
-    async with httpx.AsyncClient(timeout=15) as client:
+    async with create_async_client(timeout=15) as client:
         response = await client.post(
             "https://github.com/login/oauth/access_token",
             headers={"Accept": "application/json"},

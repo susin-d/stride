@@ -15,6 +15,12 @@ import (
 	waEvents "go.mau.fi/whatsmeow/types/events"
 )
 
+const liveFileTimeout = 5 * time.Second
+
+// liveDownloads limits how many files of new messages are fetched at once, for all users together.
+var liveDownloads = make(chan struct{}, 8)
+
+// handleMessage must return quickly: WhatsApp's next event for this user waits for it.
 func handleMessage(s *models.SessionState, userID string, v *waEvents.Message) {
 	senderJID := v.Info.Sender.String()
 	chatJID := v.Info.Chat.String()
@@ -23,12 +29,10 @@ func handleMessage(s *models.SessionState, userID string, v *waEvents.Message) {
 	parsedChatJID, _ := types.ParseJID(chatJID)
 
 	senderName := ""
-	senderAvatar := ""
 	if isFromMe {
 		senderName = "You"
 	} else {
 		senderName = contacts.ResolveContactName(s, v.Info.Sender, v.Info.PushName)
-		senderAvatar = contacts.ResolveAvatarURL(s, v.Info.Sender)
 	}
 
 	if rxTarget, rxEmoji := parser.ExtractReactionInfo(v.Message); rxTarget != "" {
@@ -74,22 +78,12 @@ func handleMessage(s *models.SessionState, userID string, v *waEvents.Message) {
 		return
 	}
 
-	if media != nil {
-		if dataURI, size, err := downloadMediaDataURI(s.Client, v.Message, 5*time.Second); err != nil {
-			log.Printf("[User %s] Could not download media for message %s: %v", userID, v.Info.ID, err)
-		} else if dataURI != "" {
-			media.URL = dataURI
-			log.Printf("[User %s] Successfully decrypted full-res media for message %s (%d bytes)", userID, v.Info.ID, size)
-		}
-	}
-
 	s.Lock()
 	msg := &models.SessionMessage{
 		ID:               v.Info.ID,
 		ChatID:           chatJID,
 		SenderID:         senderJID,
 		SenderName:       senderName,
-		SenderAvatarURL:  senderAvatar,
 		IsFromMe:         isFromMe,
 		IsForwarded:      isFwd,
 		Content:          text,
@@ -98,7 +92,7 @@ func handleMessage(s *models.SessionState, userID string, v *waEvents.Message) {
 		Timestamp:        v.Info.Timestamp,
 		Status:           "delivered",
 	}
-	s.Remember(msg)
+	kept := s.Remember(msg)
 
 	chatName := ""
 	if chat, ok := s.Chats[chatJID]; ok {
@@ -151,20 +145,46 @@ func handleMessage(s *models.SessionState, userID string, v *waEvents.Message) {
 
 	log.Printf("[User %s] New message %s", userID, v.Info.ID)
 
-	webhook.Send(userID, map[string]interface{}{
-		"type":             "new_message",
-		"chatId":           chatJID,
-		"chatName":         chatName,
-		"isGroup":          isGroup,
-		"senderId":         senderJID,
-		"senderName":       senderName,
-		"senderAvatarUrl":  senderAvatar,
-		"isFromMe":         isFromMe,
-		"isForwarded":      isFwd,
-		"content":          text,
-		"media":            media,
-		"replyToMessageId": replyToID,
-		"messageId":        v.Info.ID,
-		"timestamp":        v.Info.Timestamp.Format(time.RFC3339),
+	webhook.SendWhenReady(userID, func() map[string]interface{} {
+		senderAvatar := ""
+		if !isFromMe {
+			senderAvatar = contacts.ResolveAvatarURL(s, v.Info.Sender)
+			s.Lock()
+			kept.SenderAvatarURL = senderAvatar
+			s.Unlock()
+		}
+		if media != nil {
+			downloadLiveFile(s, userID, v, media)
+		}
+		return map[string]interface{}{
+			"type":             "new_message",
+			"chatId":           chatJID,
+			"chatName":         chatName,
+			"isGroup":          isGroup,
+			"senderId":         senderJID,
+			"senderName":       senderName,
+			"senderAvatarUrl":  senderAvatar,
+			"isFromMe":         isFromMe,
+			"isForwarded":      isFwd,
+			"content":          text,
+			"media":            media,
+			"replyToMessageId": replyToID,
+			"messageId":        v.Info.ID,
+			"timestamp":        v.Info.Timestamp.Format(time.RFC3339),
+		}
 	})
+}
+
+func downloadLiveFile(s *models.SessionState, userID string, v *waEvents.Message, media *models.SessionMedia) {
+	liveDownloads <- struct{}{}
+	defer func() { <-liveDownloads }()
+	dataURI, size, err := downloadMediaDataURI(s.Client, v.Message, liveFileTimeout)
+	if err != nil {
+		log.Printf("[User %s] Could not download media for message %s: %v", userID, v.Info.ID, err)
+		return
+	}
+	if dataURI != "" {
+		media.URL = dataURI
+		log.Printf("[User %s] Downloaded the file of message %s (%d bytes)", userID, v.Info.ID, size)
+	}
 }
