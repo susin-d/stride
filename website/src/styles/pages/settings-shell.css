@@ -7,6 +7,9 @@
   padding-bottom: var(--space-xl);
 }
 
+.setting-page .tab-nav.sticky-nav {
+  justify-content: safe center;
+}
 
 .settings-source-summary {
   display: grid;
@@ -29,14 +32,15 @@
 
 .setting-section {
   scroll-margin-top: 60px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-md);
+  padding-top: var(--space-lg);
+  border-top: 1px solid var(--border-color);
 }
 
-.setting-section {
-  display: grid;
-  grid-template-columns: minmax(180px, 240px) minmax(0, 1fr);
-  gap: var(--space-xl);
-  padding-top: var(--space-xl);
-  border-top: 1px solid var(--border-color);
+.setting-section > .section-heading {
+  display: none;
 }
 
 .setting-page .page-heading {
@@ -47,13 +51,6 @@
 .setting-section:first-child {
   padding-top: 0;
   border-top: none;
-}
-
-@media (max-width: 860px) {
-  .setting-section {
-    grid-template-columns: 1fr;
-    gap: 20px;
-  }
 }
 
 .section-heading h2 {
