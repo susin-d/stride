@@ -24,12 +24,14 @@ const MAX_CHARS = 4000
  * and pushes page content. Resizable via a drag handle on the left edge.
  */
 export function EveAssistantPanel({
+  isOpen = true,
   onClose,
   onNavigate,
   onWorkspaceChanged,
   callCenter,
   width,
   onResize,
+  onResizeStateChange,
   maxWidth,
 }) {
   const [messages, setMessages] = useState([])
@@ -48,6 +50,7 @@ export function EveAssistantPanel({
   const [promptQueue, setPromptQueue] = useState([])
   const panelRef = useRef(null)
   const composerRef = useRef(null)
+  const messagesListRef = useRef(null)
   const messagesEndRef = useRef(null)
   const abortRef = useRef(null)
   const dragStartX = useRef(null)
@@ -55,9 +58,11 @@ export function EveAssistantPanel({
   const titleId = useId()
   const descriptionId = useId()
 
-  /* Auto-scroll when messages change or streaming updates */
+  /* Auto-scroll messages container only (never scrolls outer page/layout) */
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+    const container = messagesListRef.current
+    if (!container) return
+    container.scrollTop = container.scrollHeight
   }, [messages, isSending, streamText, thinkingText, activeTool])
 
   /* Load saved sessions on mount */
@@ -88,25 +93,29 @@ export function EveAssistantPanel({
     return () => { cancelled = true }
   }, [])
 
-  /* Focus composer on open */
+  /* Focus composer when panel opens without scrolling ancestors */
   useEffect(() => {
-    window.requestAnimationFrame(() => composerRef.current?.focus())
-  }, [])
+    if (!isOpen) return
+    const frame = window.requestAnimationFrame(() => composerRef.current?.focus({ preventScroll: true }))
+    return () => window.cancelAnimationFrame(frame)
+  }, [isOpen])
 
   /* Escape closes panel */
   useEffect(() => {
+    if (!isOpen) return undefined
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') onClose()
     }
     document.addEventListener('keydown', handleKeyDown)
     return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [onClose])
+  }, [isOpen, onClose])
 
   /* ── Drag resize ── */
   const handleDragStart = useCallback((event) => {
     event.preventDefault()
     dragStartX.current = event.clientX
     dragStartWidth.current = panelRef.current?.offsetWidth ?? width
+    onResizeStateChange?.(true)
 
     const handleMouseMove = (moveEvent) => {
       const delta = dragStartX.current - moveEvent.clientX
@@ -118,13 +127,14 @@ export function EveAssistantPanel({
       document.removeEventListener('mouseup', handleMouseUp)
       document.body.style.cursor = ''
       document.body.style.userSelect = ''
+      onResizeStateChange?.(false)
     }
 
     document.body.style.cursor = 'ew-resize'
     document.body.style.userSelect = 'none'
     document.addEventListener('mousemove', handleMouseMove)
     document.addEventListener('mouseup', handleMouseUp)
-  }, [onResize, width])
+  }, [onResize, onResizeStateChange, width])
 
   /* ── Session management ── */
   const startNewChat = () => {
@@ -355,7 +365,12 @@ export function EveAssistantPanel({
   }
 
   const charProgress = draft.length / MAX_CHARS
-  const panelStyle = { width: isExpanded ? Math.min(maxWidth, window.innerWidth * 0.7) : width }
+
+  const handleToggleWide = () => {
+    const nextExpanded = !isExpanded
+    setIsExpanded(nextExpanded)
+    onResize(nextExpanded ? Math.min(maxWidth, Math.round(window.innerWidth * 0.65)) : 480)
+  }
 
   return (
     <aside
@@ -364,7 +379,6 @@ export function EveAssistantPanel({
       role="complementary"
       aria-label="Eve AI assistant"
       aria-labelledby={titleId}
-      style={panelStyle}
     >
       {/* ── Drag resize handle ── */}
       <div
@@ -394,7 +408,7 @@ export function EveAssistantPanel({
           <button
             className="icon-button"
             type="button"
-            onClick={() => setIsExpanded((e) => !e)}
+            onClick={handleToggleWide}
             aria-label={isExpanded ? 'Reduce Eve assistant width' : 'Expand Eve assistant'}
           >
             {isExpanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
@@ -422,7 +436,7 @@ export function EveAssistantPanel({
 
       {/* ── Conversation Body ── */}
       <div className="eve-panel-body">
-        <div className="eve-messages" aria-live="polite" aria-label="Eve conversation">
+        <div ref={messagesListRef} className="eve-messages" aria-live="polite" aria-label="Eve conversation">
           {messages.map((message, index) => (
             <div className={`eve-message ${message.role}`} key={`${message.role}-${index}`}>
               {message.role === 'assistant' ? (

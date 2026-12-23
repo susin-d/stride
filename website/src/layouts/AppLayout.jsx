@@ -53,6 +53,8 @@ export function AppLayout({
     return saved >= SIDEBAR_MIN_WIDTH && saved <= SIDEBAR_MAX_WIDTH ? saved : SIDEBAR_DEFAULT_WIDTH
   })
   const [eveOpen, setEveOpen] = useState(false)
+  const [eveMounted, setEveMounted] = useState(false)
+  const [eveResizing, setEveResizing] = useState(false)
   const [evePanelWidth, setEvePanelWidth] = useState(() => {
     const saved = parseInt(localStorage.getItem(EVE_PANEL_WIDTH_KEY), 10)
     return saved >= EVE_PANEL_MIN_WIDTH && saved <= EVE_PANEL_MAX_WIDTH ? saved : EVE_PANEL_DEFAULT_WIDTH
@@ -75,6 +77,10 @@ export function AppLayout({
   useEffect(() => {
     localStorage.setItem(EVE_PANEL_WIDTH_KEY, String(evePanelWidth))
   }, [evePanelWidth])
+
+  useEffect(() => {
+    if (eveOpen) setEveMounted(true)
+  }, [eveOpen])
 
   // Listen for the global eve open event (from search palette etc.)
   useEffect(() => {
@@ -100,7 +106,7 @@ export function AppLayout({
   return (
     <div
       className={`app-shell ${isSidebarExpanded ? 'sidebar-expanded' : ''} ${eveOpen ? 'eve-panel-open' : ''}`}
-      style={{ '--sidebar-width': `${sidebarWidth}px` }}
+      style={{ '--sidebar-width': `${sidebarWidth}px`, '--eve-panel-width': `${evePanelWidth}px` }}
     >
       <a className="skip-link" href="#main-content">Skip to main content</a>
       <NetworkStatus />
@@ -134,7 +140,7 @@ export function AppLayout({
           notificationsLoading={notificationsLoading}
           onLoadMoreNotifications={onLoadMoreNotifications}
           onWorkspaceChanged={onWorkspaceChanged}
-          onEveOpen={() => setEveOpen(true)}
+          onEveOpen={() => setEveOpen((open) => !open)}
           onEveNewChat={onEveNewChat}
           onSignOut={onSignOut}
           workspaceData={workspaceData}
@@ -149,20 +155,27 @@ export function AppLayout({
         </main>
         <MobileTabBar activePage={activePage} onNavigate={onNavigate} />
       </div>
-      {eveOpen && (
-        <Suspense fallback={null}>
-          <EveAssistantPanel
-            onClose={() => setEveOpen(false)}
-            onNavigate={onNavigate}
-            onWorkspaceChanged={onWorkspaceChanged}
-            callCenter={callCenter}
-            width={evePanelWidth}
-            onResize={handleEveResize}
-            minWidth={EVE_PANEL_MIN_WIDTH}
-            maxWidth={EVE_PANEL_MAX_WIDTH}
-          />
-        </Suspense>
-      )}
+      <div
+        className={`eve-panel-slot ${eveOpen ? 'is-open' : ''} ${eveResizing ? 'is-resizing' : ''}`}
+        aria-hidden={!eveOpen}
+      >
+        {eveMounted && (
+          <Suspense fallback={null}>
+            <EveAssistantPanel
+              isOpen={eveOpen}
+              onClose={() => setEveOpen(false)}
+              onNavigate={onNavigate}
+              onWorkspaceChanged={onWorkspaceChanged}
+              callCenter={callCenter}
+              width={evePanelWidth}
+              onResize={handleEveResize}
+              onResizeStateChange={setEveResizing}
+              minWidth={EVE_PANEL_MIN_WIDTH}
+              maxWidth={EVE_PANEL_MAX_WIDTH}
+            />
+          </Suspense>
+        )}
+      </div>
     </div>
   )
 }

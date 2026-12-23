@@ -27,18 +27,36 @@
   width: min(680px, 100vw);
 }
 
+/* ── Smooth width-transitioning slot for inline Eve panel ── */
+.eve-panel-slot {
+  flex: 0 0 auto;
+  width: 0;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  transition: width 240ms cubic-bezier(0.32, 0.72, 0, 1);
+  will-change: width;
+}
+
+.eve-panel-slot.is-open {
+  width: var(--eve-panel-width, 480px);
+}
+
+.eve-panel-slot.is-resizing {
+  transition: none;
+}
+
 /* ── Inline panel mode (EveAssistantPanel — pushes page content) ── */
 .eve-assistant-panel--inline {
   position: relative;
-  flex: 0 0 auto;
+  width: 100%;
   height: 100%;
   min-height: 0;
   min-width: 0;
-  /* width is set via inline style (controlled by drag + localStorage) */
   border-left: 1px solid var(--border-color);
   background: var(--bg-card);
-  box-shadow: -4px 0 24px rgba(0, 0, 0, 0.1);
-  animation: eve-panel-in 280ms cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: none;
+  animation: none;
   overflow: hidden;
 }
 
@@ -83,15 +101,31 @@
 
 /* Responsive: on small screens the inline panel becomes a fixed overlay */
 @media (max-width: 900px) {
+  .eve-panel-slot,
+  .eve-panel-slot.is-open {
+    width: 0;
+    overflow: visible;
+  }
+
   .eve-assistant-panel--inline {
     position: fixed;
     right: 0;
     top: 0;
     bottom: 0;
     height: 100%;
-    width: min(360px, 100vw) !important;
+    width: min(360px, 100vw);
     z-index: 120;
-    box-shadow: -16px 0 48px rgba(0, 0, 0, 0.24);
+    box-shadow: var(--shadow-lg);
+    transition: transform 240ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .eve-panel-slot:not(.is-open) .eve-assistant-panel--inline {
+    transform: translateX(100%);
+    pointer-events: none;
+  }
+
+  .eve-panel-slot.is-open .eve-assistant-panel--inline {
+    transform: translateX(0);
   }
 
   .eve-panel-resize-handle {
