@@ -161,12 +161,6 @@ textarea:disabled {
   outline-offset: 3px;
 }
 
-@media (pointer: coarse) {
-  :where(button, a, [role="button"]) {
-    min-height: 44px;
-  }
-}
-
 /* Type scale helpers */
 .dashboard-heading h2,
 .dashboard-greeting h2,

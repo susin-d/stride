@@ -162,6 +162,8 @@
   justify-content: center;
   width: 38px;
   height: 38px;
+  aspect-ratio: 1 / 1;
+  flex-shrink: 0;
   padding: 0;
   color: var(--text-secondary);
   background: var(--bg-secondary);
