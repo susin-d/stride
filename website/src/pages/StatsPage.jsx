@@ -70,7 +70,7 @@ export function StatsPage({
 
   return (
     <PageTemplate
-      nested
+      title="Stats"
       metrics={
         <div className="stats-metric-grid">
           <MetricCard icon={Trophy} label="Codeforces rating" value={stat(codeforces.rating)} detail={`${stat(codeforces.rank)} · Max ${stat(codeforces.maxRating)}`} />

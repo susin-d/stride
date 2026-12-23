@@ -3,6 +3,7 @@ import {
   BriefcaseBusiness,
   CalendarClock,
   CalendarDays,
+  ChartNoAxesCombined,
   Compass,
   Contact,
   Files,
@@ -53,6 +54,7 @@ export const HUB_TABS = {
     { id: 'jobs', label: 'Jobs', icon: BriefcaseBusiness },
     { id: 'hackathons', label: 'Hackathons', icon: Rocket },
     { id: 'compete', label: 'Contests', icon: Trophy },
+    { id: 'stats', label: 'Stats', icon: ChartNoAxesCombined },
   ],
 }
 
@@ -86,7 +88,6 @@ const HUB_TAB_ALIAS = {
   inbox: 'mails',
   opportunities: 'jobs',
   'competitive-coding': 'compete',
-  stats: 'compete',
   'hackathon-detail': 'hackathons',
 }
 

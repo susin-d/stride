@@ -34,7 +34,7 @@ export function CompetitiveCodingPage({ contestSites }) {
 
   return (
     <PageTemplate
-      nested
+      title="Contests"
       toolbar={
         <FilterBar
           search={

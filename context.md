@@ -1,7 +1,7 @@
 # Stride Context & Project Map
 
 Living snapshot + file index for AI agents. Permanent rules live in `AGENTS.md`; build/deploy/security live in `docs/OPERATIONS.md`.
-Last updated: 2026-12-23 — Database migrations run automatically on server start (`server/app/db/migrations/`): missing tables/columns/indexes come from the models, one-time data steps are recorded in `schema_migrations`.
+Last updated: 2026-12-23 — Stats is now its own Opportunities tab next to Contests (`CompetePage` removed); database migrations run automatically on server start (`server/app/db/migrations/`).
 
 ---
 
@@ -63,7 +63,7 @@ stride/
 | `/app/todo` | `TodoPage` (`pages/todo/`) | List / Board (kanban) tabs, milestone progress cards that filter tasks |
 | `/app/workspace` | `WorkspacePage` | Code IDE + Terminal + Browser |
 | `/app/eve` (+ `/sessions`, `/memory`, `/call`, `/schedules`) | `EvePage` | Chat, sessions, memory, voice, schedules; global `EveGlobalCompanion` dock |
-| `/app/compete` | `CompetePage` | Contests + coding stats |
+| `/app/compete`, `/app/stats` | `CompetitiveCodingPage`, `StatsPage` | Contests list; coding stats (each its own Opportunities tab) |
 | `/app/calls` | `CallsPage` | WebRTC in-app + Twilio PSTN |
 | `/app/whatsapp` | `WhatsAppPage` | Chat list + conversation (`useWhatsAppSocket.js`) |
 | `/app/mails` | `MailsPage` | Gmail OAuth inbox + Calendar/Todo/Eve scheduling |

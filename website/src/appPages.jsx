@@ -83,10 +83,9 @@ export function buildAppPages({
     />
   )
 
-  const renderOpportunitiesHub = (initialTab, competeTab = 'contests') => (
+  const renderOpportunitiesHub = (initialTab) => (
     <OpportunitiesPage
       initialTab={initialTab}
-      competeTab={competeTab}
       jobs={jobs}
       setJobs={setJobs}
       documents={documents}
@@ -200,9 +199,9 @@ export function buildAppPages({
     opportunities: renderOpportunitiesHub('jobs'),
     jobs: renderOpportunitiesHub('jobs'),
     hackathons: renderOpportunitiesHub('hackathons'),
-    compete: renderOpportunitiesHub('compete', 'contests'),
-    'competitive-coding': renderOpportunitiesHub('compete', 'contests'),
-    stats: renderOpportunitiesHub('compete', 'stats'),
+    compete: renderOpportunitiesHub('compete'),
+    'competitive-coding': renderOpportunitiesHub('compete'),
+    stats: renderOpportunitiesHub('stats'),
     'hackathon-detail': selectedHackathon ? (
       <HackathonDetailPage
         hackathon={selectedHackathon}

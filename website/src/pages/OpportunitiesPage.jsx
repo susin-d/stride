@@ -3,11 +3,11 @@ import { LoadingState } from '../components/ui'
 
 const JobsPage = lazy(() => import('./JobsPage').then((m) => ({ default: m.JobsPage })))
 const HackathonsPage = lazy(() => import('./HackathonsPage').then((m) => ({ default: m.HackathonsPage })))
-const CompetePage = lazy(() => import('./CompetePage').then((m) => ({ default: m.CompetePage })))
+const CompetitiveCodingPage = lazy(() => import('./CompetitiveCodingPage').then((m) => ({ default: m.CompetitiveCodingPage })))
+const StatsPage = lazy(() => import('./StatsPage').then((m) => ({ default: m.StatsPage })))
 
 export function OpportunitiesPage({
   initialTab = 'jobs',
-  competeTab = 'contests',
   jobs,
   setJobs,
   documents,
@@ -48,9 +48,9 @@ export function OpportunitiesPage({
           onOpenHackathon={onOpenHackathon}
         />
       )}
-      {initialTab === 'compete' && (
-        <CompetePage
-          initialTab={competeTab}
+      {initialTab === 'compete' && <CompetitiveCodingPage contestSites={contestSites} />}
+      {initialTab === 'stats' && (
+        <StatsPage
           contestSites={contestSites}
           codingStats={codingStats}
           projects={projects}
