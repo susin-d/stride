@@ -1,7 +1,10 @@
 import { useMemo } from 'react'
 import { AlertTriangle, Clock3, Lock, Plus, Repeat } from 'lucide-react'
 
-const HOURS = Array.from({ length: 17 }, (_, i) => i + 6) // 06:00 .. 22:00
+const HOURS_PER_DAY = 24
+const MINUTES_PER_DAY = HOURS_PER_DAY * 60
+const MIN_BLOCK_MINUTES = 20
+const HOURS = Array.from({ length: HOURS_PER_DAY }, (_, hour) => hour)
 
 function toMinutesOfDay(iso) {
   const d = new Date(iso)
@@ -18,6 +21,17 @@ function dayIsoKey(date) {
     String(date.getMonth() + 1).padStart(2, '0'),
     String(date.getDate()).padStart(2, '0'),
   ].join('-')
+}
+
+/** Position of a block within its start day; one that runs past midnight stops at 24:00. */
+function blockPlacement({ start_at: startAt, end_at: endAt }) {
+  const start = Math.min(toMinutesOfDay(startAt), MINUTES_PER_DAY - MIN_BLOCK_MINUTES)
+  const endsSameDay = dayIsoKey(new Date(startAt)) === dayIsoKey(new Date(endAt))
+  const end = endsSameDay ? Math.max(start + MIN_BLOCK_MINUTES, toMinutesOfDay(endAt)) : MINUTES_PER_DAY
+  return {
+    '--block-top': `${(start / MINUTES_PER_DAY) * 100}%`,
+    '--block-height': `${((end - start) / MINUTES_PER_DAY) * 100}%`,
+  }
 }
 
 export function TimetableGrid({
@@ -65,6 +79,7 @@ export function TimetableGrid({
               <span>{formatHour(h)}</span>
             </div>
           ))}
+          <span className="sched-day-end">{formatHour(HOURS_PER_DAY)}</span>
         </div>
 
         {days.map((d) => {
@@ -85,10 +100,6 @@ export function TimetableGrid({
               ))}
 
               {dayBlocks.map((blk) => {
-                const startMin = Math.max(6 * 60, toMinutesOfDay(blk.start_at))
-                const endMin = Math.min(23 * 60, Math.max(startMin + 20, toMinutesOfDay(blk.end_at)))
-                const topPct = ((startMin - 6 * 60) / (17 * 60)) * 100
-                const heightPct = Math.max(2.6, ((endMin - startMin) / (17 * 60)) * 100)
                 const hasConflict = conflictIds.has(blk.id)
                 const startLabel = new Date(blk.start_at).toLocaleTimeString(undefined, {
                   hour: '2-digit',
@@ -102,7 +113,7 @@ export function TimetableGrid({
                     className={`sched-block sched-block--${blk.block_type || 'event'} ${
                       hasConflict ? 'is-conflict' : ''
                     } ${blk.status === 'completed' ? 'is-completed' : ''}`}
-                    style={{ '--block-top': `${topPct}%`, '--block-height': `${heightPct}%` }}
+                    style={blockPlacement(blk)}
                     onClick={() => onSelectBlock(blk)}
                     title={`${blk.title} (${startLabel})`}
                   >

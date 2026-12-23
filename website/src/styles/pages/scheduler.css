@@ -142,10 +142,24 @@
 }
 
 .sched-time-gutter {
+  position: relative;
   display: flex;
   flex-direction: column;
   border-right: 1px solid var(--border-color);
   background: var(--bg-secondary);
+}
+
+.sched-day-end {
+  position: absolute;
+  right: var(--space-2xs);
+  bottom: 4px;
+}
+
+.sched-hour-label,
+.sched-day-end {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  color: var(--text-muted);
 }
 
 .sched-hour-label {
@@ -154,9 +168,6 @@
   align-items: flex-start;
   justify-content: flex-end;
   padding: 4px var(--space-2xs) 0 0;
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  color: var(--text-muted);
   border-bottom: 1px solid var(--border-light);
 }
 
