@@ -90,7 +90,12 @@
   min-height: 32px;
 }
 
-@media (max-width: 1180px) {
+.topbar.has-center-tabs .search-container {
+  flex-basis: 185px;
+  max-width: 185px;
+}
+
+@media (max-width: 1320px) {
   .topbar.has-center-tabs {
     display: flex;
     flex-wrap: wrap;
