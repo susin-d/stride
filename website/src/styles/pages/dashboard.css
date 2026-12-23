@@ -10,7 +10,7 @@
   align-items: flex-end;
   flex-wrap: wrap;
   gap: var(--space-sm) var(--space-md);
-  padding-bottom: var(--space-sm);
+  padding-bottom: var(--space-xs);
   border-bottom: 1px solid var(--border-color);
 }
 
@@ -35,7 +35,7 @@
   margin: 0;
   color: var(--text-primary);
   font-family: var(--font-editorial);
-  font-size: clamp(30px, 3.4vw, 42px);
+  font-size: clamp(26px, 2.4vw, 32px);
   font-weight: var(--font-weight-light);
   letter-spacing: -0.02em;
   line-height: 1.05;
@@ -45,7 +45,7 @@
   margin: 0;
   color: var(--color-primary);
   font-family: var(--font-hand);
-  font-size: var(--text-xl);
+  font-size: var(--text-lg);
   font-weight: var(--font-weight-medium);
   letter-spacing: 0;
   line-height: 1.2;
@@ -91,7 +91,7 @@
 .headline-stats {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2xs) var(--space-xl);
+  gap: var(--space-2xs) var(--space-lg);
   margin-left: auto;
 }
 
@@ -108,7 +108,7 @@
 }
 
 .headline-stats strong {
-  font-size: 40px;
+  font-size: 28px;
   font-weight: var(--font-weight-normal);
   letter-spacing: -0.04em;
   line-height: 0.9;
@@ -124,62 +124,46 @@
   color: var(--color-primary);
 }
 
-/* ── Bento Grid Bands ────────────────────────────────────────────────────── */
+/* Tile grid: packTiles gives each tile its tracks out of 60, so every row fills the width */
 .dashboard-bento {
-  display: grid;
-  gap: var(--space-md);
   min-width: 0;
+  container: dashboard / inline-size;
 }
 
-.dashboard-band {
+.dashboard-tiles {
   display: grid;
-  gap: var(--space-sm);
-  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--tile-gap, var(--space-sm));
 }
 
-.dashboard-band-focus,
-.dashboard-band-main {
-  grid-template-columns: repeat(12, minmax(0, 1fr));
+@container dashboard (min-width: 540px) {
+  .dashboard-tiles {
+    grid-template-columns: repeat(60, minmax(0, 1fr));
+    column-gap: 0;
+    margin-inline: calc(var(--tile-gap, var(--space-sm)) / -2);
+  }
+
+  .dashboard-widget {
+    grid-column: span var(--span-2);
+    margin-inline: calc(var(--tile-gap, var(--space-sm)) / 2);
+  }
 }
 
-.dashboard-band-focus > .dashboard-span-narrow,
-.dashboard-band-main > .dashboard-span-narrow {
-  grid-column: span 5;
+@container dashboard (min-width: 800px) {
+  .dashboard-widget {
+    grid-column: span var(--span-3);
+  }
 }
 
-.dashboard-band-focus > .dashboard-span-wide,
-.dashboard-band-main > .dashboard-span-wide {
-  grid-column: span 7;
+@container dashboard (min-width: 1080px) {
+  .dashboard-widget {
+    grid-column: span var(--span-4);
+  }
 }
 
-.dashboard-band-focus.is-single > .dashboard-widget,
-.dashboard-band-main.is-single > .dashboard-widget {
-  grid-column: 1 / -1;
-}
-
-.dashboard-band-rail {
-  display: flex;
-  flex-wrap: wrap;
-}
-
-.dashboard-band-rail > .dashboard-widget {
-  flex: 1 1 340px;
-}
-
-.dashboard-band-rail > .dashboard-span-wide {
-  flex-basis: 520px;
-}
-
-.dashboard-band-rail > .dashboard-span-full {
-  flex-basis: 100%;
-}
-
-@media (max-width: 960px) {
-  .dashboard-band-focus > .dashboard-span-narrow,
-  .dashboard-band-focus > .dashboard-span-wide,
-  .dashboard-band-main > .dashboard-span-narrow,
-  .dashboard-band-main > .dashboard-span-wide {
-    grid-column: 1 / -1;
+@container dashboard (min-width: 1480px) {
+  .dashboard-widget {
+    grid-column: span var(--span-5);
   }
 }
 

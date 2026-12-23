@@ -7,7 +7,7 @@
   align-content: center;
   align-items: center;
   justify-content: center;
-  padding-left: 10px;
+  padding: 0 0 8px 10px;
 }
 
 .bubbles li {
@@ -15,7 +15,7 @@
 }
 
 .bubbles li:nth-child(even) {
-  transform: translateY(12px);
+  transform: translateY(8px);
 }
 
 .bubbles button {
@@ -24,7 +24,7 @@
   justify-items: center;
   width: var(--size);
   height: var(--size);
-  border: 3px solid var(--tile-bg);
+  border: 2px solid var(--tile-bg);
   border-radius: 50%;
   background: color-mix(in srgb, var(--tone) 32%, var(--tile-bg));
   font-size: var(--text-sm);
@@ -36,7 +36,7 @@
 }
 
 .bubbles strong {
-  font-size: 34px;
+  font-size: 22px;
   font-weight: var(--font-weight-normal);
   letter-spacing: -0.04em;
   line-height: 1;
@@ -65,13 +65,13 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-md);
+  gap: var(--space-xs);
 }
 
 .contest-dial {
   position: relative;
-  flex: 1 1 150px;
-  max-width: 230px;
+  flex: 1 1 110px;
+  max-width: 130px;
   margin-inline: auto;
 }
 
@@ -105,7 +105,7 @@
 }
 
 .contest-dial strong {
-  font-size: 20px;
+  font-size: var(--text-lg);
   font-weight: var(--font-weight-medium);
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
@@ -182,7 +182,7 @@
   display: flex;
   justify-content: space-between;
   gap: var(--space-xs);
-  padding: 0 0 6px 6px;
+  padding: 0 0 3px 6px;
 }
 
 .timeline-label strong {
@@ -200,14 +200,14 @@
 
 .timeline-track {
   display: block;
-  height: 24px;
+  height: 12px;
 }
 
 .timeline-track i {
   display: block;
-  width: max(var(--width), 24px);
+  width: max(var(--width), 12px);
   height: 100%;
-  margin-left: min(var(--left), calc(100% - 24px));
+  margin-left: min(var(--left), calc(100% - 12px));
   border-radius: var(--radius-full);
   background: color-mix(in srgb, var(--tone) calc(100% - var(--i) * 16%), var(--tile-bg));
 }
@@ -216,7 +216,7 @@
 .activity-card {
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
+  gap: var(--space-2xs);
 }
 
 .dot-plot {
@@ -224,8 +224,8 @@
   flex: 1;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 4px;
-  min-height: 104px;
+  gap: 3px;
+  min-height: 56px;
 }
 
 .dot-plot span {
@@ -233,19 +233,19 @@
   flex: 1;
   flex-direction: column-reverse;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
 }
 
 .dot-plot i {
-  width: min(100%, 16px);
+  width: min(100%, 9px);
   aspect-ratio: 1;
   border-radius: 50%;
   background: var(--event-tone);
 }
 
 .dot-plot i.is-empty {
-  width: 6px;
-  margin-bottom: 5px;
+  width: 5px;
+  margin-bottom: 2px;
   background: var(--tile-line);
 }
 
@@ -257,7 +257,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-xs);
-  min-height: 38px;
+  min-height: 30px;
 }
 
 .activity-list button::before {
@@ -288,12 +288,12 @@
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-sm);
+  gap: var(--space-xs);
 }
 
 .gauge {
   position: relative;
-  width: min(100%, 260px);
+  width: min(100%, 170px);
 }
 
 .gauge svg {
@@ -319,7 +319,7 @@
 }
 
 .gauge strong {
-  font-size: 48px;
+  font-size: 30px;
   font-weight: var(--font-weight-normal);
   letter-spacing: -0.04em;
   line-height: 1;
@@ -338,7 +338,7 @@
 }
 
 .alert-lead strong {
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
   font-weight: var(--font-weight-medium);
   text-wrap: balance;
 }
@@ -352,8 +352,8 @@
 .alert-pager button {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border: 0;
   border-radius: 50%;

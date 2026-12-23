@@ -1,8 +1,8 @@
 import { applicationStops } from '../../../dashboard/cardData'
 
-const BASE_SIZE = 74
-const SIZE_STEP = 30
-const MAX_SIZE = 168
+const BASE_SIZE = 58
+const SIZE_STEP = 24
+const MAX_SIZE = 124
 
 const bubbleSize = (count) => Math.min(MAX_SIZE, Math.round(BASE_SIZE + SIZE_STEP * Math.sqrt(count)))
 

@@ -117,7 +117,7 @@ export function TodoWidget({ tasks, setTasks, formatDate }) {
                   disabled={isBusy}
                   onClick={() => handleToggle(task)}
                 >
-                  {task.completed && <Check size={14} strokeWidth={3} />}
+                  {task.completed && <Check size={12} strokeWidth={3} />}
                 </button>
                 <span className="dashboard-todo-title">{task.title}</span>
                 {task.dueDate && (
@@ -150,7 +150,7 @@ export function TodoWidget({ tasks, setTasks, formatDate }) {
           disabled={!draftTitle.trim() || submitting}
           aria-label="Add task"
         >
-          <Plus size={18} />
+          <Plus size={16} />
         </button>
       </form>
     </div>

@@ -1,7 +1,7 @@
 # Stride Context & Project Map
 
 Living snapshot + file index for AI agents. Permanent rules live in `AGENTS.md`; build/deploy/security live in `docs/OPERATIONS.md`.
-Last updated: 2026-12-23 — Dashboard widgets are animated charts in their section's color (`pages/dashboard/cards/`, `dashboard/cardData.js`); Eve chats live at `/app/eve/chat/<id>` and a running reply survives reloads and dropped connections (`services/eve/live_runs.py`, `lib/eveStream.js`); the Calls page is split into dialer, Eve, recent and scheduled cards.
+Last updated: 2026-12-24 — Dashboard widgets are compact animated charts in their section's color, packed into full-width rows with empty ones last (`pages/dashboard/cards/`, `dashboard/{cardData,packTiles}.js`); Eve chats live at `/app/eve/chat/<id>` and a running reply survives reloads and dropped connections (`services/eve/live_runs.py`, `lib/eveStream.js`); the Calls page is split into dialer, Eve, recent and scheduled cards.
 
 ---
 
@@ -55,7 +55,7 @@ stride/
 | `/`, `/login`, `/onboarding`, `/privacy`, `/terms` | Public pages | `LandingPage` (Loopsii + Lenis/GSAP), `AuthPage`, `OnboardingPage`, legal pages |
 | `/app/scheduler` | `SchedulerPage` | Default home: Day/Week timetable, AI Auto-Plan, Task Queue, Triage Inbox & Quick Drop |
 | `/app/sources` | `SourcesPage` | Connected channels, ICS feeds, Notion/Slack/Discord & signed webhooks |
-| `/app/dashboard` | `DashboardPage` | Chart tiles (`dashboardConfig` v4, `pages/dashboard/cards/`), `HeadlineStats` totals, inline `TodoWidget` |
+| `/app/dashboard` | `DashboardPage` | Chart tiles (`dashboardConfig` v4, `packTiles` rows, `pages/dashboard/cards/`), `HeadlineStats` totals, inline `TodoWidget` |
 | `/app/projects`, `/app/projects/:id` | `ProjectsPage` → `ProjectDetailPage` | Lifecycle phases |
 | `/app/jobs` | `JobsPage` | Application timeline chart |
 | `/app/hackathons`, `/app/hackathons/:id` | `HackathonsPage` → `HackathonDetailPage` | Sources + manual entry |

@@ -10,7 +10,9 @@ import {
 import { EmptyState, PageTemplate } from '../components/ui'
 import { useDashboardPreferences } from './dashboard/useDashboardPreferences'
 import { calendarDateKey } from '../utils/calendarEvents'
-import { sortDayEvents, upcomingDays } from '../dashboard/cardData'
+import { sortDayEvents, timelineRows, upcomingDays } from '../dashboard/cardData'
+import { DASHBOARD_SECTIONS } from '../dashboard/dashboardConfig'
+import { packTiles } from '../dashboard/packTiles'
 import { WidgetCard } from './dashboard/WidgetCard'
 import { HeadlineStats } from './dashboard/HeadlineStats'
 import { ActivityCard } from './dashboard/cards/ActivityCard'
@@ -162,50 +164,47 @@ export function DashboardPage({
     },
     projects: {
       total: projects.length,
+      isEmpty: !projects.length,
       body: <ProjectsCard projects={projects} onOpenProject={(id) => onNavigate('project-detail', id)} />,
     },
     calendar: {
+      isEmpty: !nextDays.length,
       body: <UpcomingCard days={nextDays} now={now} onOpenEvent={openEvent} />,
     },
     jobs: {
       total: jobs.length,
+      isEmpty: !jobs.length,
       body: <ApplicationsCard jobs={jobs} onOpen={() => onNavigate('jobs')} />,
     },
     'competitive-coding': {
       total: contests.length,
+      isEmpty: !contests.length,
       body: <ContestsCard contests={contests} now={now} onOpen={() => onNavigate('compete')} />,
     },
     hackathons: {
       total: hackathons.length,
+      isEmpty: !timelineRows(hackathons, now).rows.length,
       body: <HackathonsCard hackathons={hackathons} now={now} onOpenHackathon={(id) => onNavigate('hackathon-detail', id)} />,
     },
     documents: {
+      isEmpty: !activityFeed.length,
       body: <ActivityCard entries={activityFeed} now={now} onNavigate={onNavigate} />,
     },
     notifications: {
       total: unreadCount,
+      isEmpty: !notifications.length,
       body: <AlertsCard notifications={notifications} onOpen={onOpenNotifications} />,
     },
   }
 
-  const visibleBySection = (section) =>
-    widgetLayout.filter((widget) => widget.section === section && !hiddenWidgetIds.includes(widget.id))
-
-  const focusWidgets = visibleBySection('focus')
-  const mainWidgets = visibleBySection('main')
-  const railWidgets = visibleBySection('rail')
-  const hasVisibleWidgets = focusWidgets.length > 0 || mainWidgets.length > 0 || railWidgets.length > 0
-
-  const renderWidget = (definition, spanClass = '') => (
-    <WidgetCard
-      key={definition.id}
-      definition={definition}
-      className={definition.width ? `dashboard-span-${definition.width}` : spanClass}
-      total={widgetContent[definition.id].total}
-      onOpen={() => (definition.id === 'notifications' ? onOpenNotifications() : onNavigate(definition.destination))}
-    >
-      {widgetContent[definition.id].body}
-    </WidgetCard>
+  const tiles = packTiles(
+    DASHBOARD_SECTIONS.flatMap(({ id }) => widgetLayout.filter((widget) => widget.section === id))
+      .filter(({ id }) => !hiddenWidgetIds.includes(id))
+      .map((definition) => ({
+        ...definition,
+        width: definition.width ?? (definition.id === 'today' ? 'wide' : undefined),
+        isEmpty: Boolean(widgetContent[definition.id].isEmpty),
+      })),
   )
 
   return (
@@ -263,7 +262,7 @@ export function DashboardPage({
         />
       }
     >
-      {!hasVisibleWidgets ? (
+      {tiles.length === 0 ? (
         <EmptyState
           icon={LayoutGrid}
           title="All dashboard cards are hidden"
@@ -272,21 +271,18 @@ export function DashboardPage({
         />
       ) : (
         <div className="dashboard-bento">
-          {focusWidgets.length > 0 && (
-            <section className={`dashboard-band dashboard-band-focus ${focusWidgets.length === 1 ? 'is-single' : ''}`} aria-label="Today's focus">
-              {focusWidgets.map((definition) => renderWidget(definition, definition.id === 'today' ? 'dashboard-span-wide' : 'dashboard-span-narrow'))}
-            </section>
-          )}
-          {mainWidgets.length > 0 && (
-            <section className={`dashboard-band dashboard-band-main ${mainWidgets.length === 1 ? 'is-single' : ''}`} aria-label="Work and schedule">
-              {mainWidgets.map((definition) => renderWidget(definition, definition.id === 'projects' ? 'dashboard-span-wide' : 'dashboard-span-narrow'))}
-            </section>
-          )}
-          {railWidgets.length > 0 && (
-            <section className="dashboard-band dashboard-band-rail" aria-label="Radar and activity">
-              {railWidgets.map((definition) => renderWidget(definition))}
-            </section>
-          )}
+          <div className="dashboard-tiles">
+            {tiles.map((tile) => (
+              <WidgetCard
+                key={tile.id}
+                definition={tile}
+                total={widgetContent[tile.id].total}
+                onOpen={() => (tile.id === 'notifications' ? onOpenNotifications() : onNavigate(tile.destination))}
+              >
+                {widgetContent[tile.id].body}
+              </WidgetCard>
+            ))}
+          </div>
         </div>
       )}
     </PageTemplate>
