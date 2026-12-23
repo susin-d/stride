@@ -12,6 +12,7 @@ IDE, hackathons, competitive programming, and the EVE AI assistant.
 | `AGENTS.md` | Permanent agent rules, layering, canonical modules, and checklists |
 | `context.md` | Current implementation state, route/page/file map, and verification commands |
 | `docs/OPERATIONS.md` | Android/Desktop/OTA builds, Docker/VM/Vercel deployment, security, and speech providers |
+| `todo.md` | Planned feature additions (items removed once implemented) |
 
 ## Stack
 

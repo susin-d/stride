@@ -1,7 +1,7 @@
 # Stride Context & Project Map
 
 Living snapshot + file index for AI agents. Permanent rules live in `AGENTS.md`; build/deploy/security live in `docs/OPERATIONS.md`.
-Last updated: 2026-12-23 — Removed all ADR files and consolidated rules/docs into `README.md`, `AGENTS.md`, `context.md`, and `docs/OPERATIONS.md`.
+Last updated: 2026-12-23 — Added empty `todo.md` for feature additions (remove items once implemented).
 
 ---
 
@@ -21,6 +21,7 @@ stride/
 ├── AGENTS.md                 Permanent agent rules & architecture boundaries
 ├── context.md                This file — current state + file/route index
 ├── README.md                 Human onboarding & local setup
+├── todo.md                   Planned feature additions (remove once implemented)
 ├── opencode.json             Preloads AGENTS.md + context.md
 ├── docker-compose*.yml       Local & VM Docker stacks
 └── vercel.json               SPA rewrites + cron (*/15 * * * * → /api/v1/cron/execute-schedules)

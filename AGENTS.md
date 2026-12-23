@@ -10,6 +10,7 @@ Use `context.md` for the current state and file index, and `docs/OPERATIONS.md` 
 - **Read selectively**: Use `context.md` to locate 1–2 target files, then targeted `Grep` (with file filters) and `Read`. Never brute-scan the whole tree.
 - **Direct execution**: Do not delegate work to sub-agents unless the user explicitly asks for them.
 - **Keep `context.md` current**: When changing routes, pages, services, repositories, schema, env vars, or architecture, update `context.md` (with a one-line `Last updated` header) in the same commit. Keep it under 15k chars.
+- **Maintain `todo.md`**: Track planned feature additions in `todo.md` and remove an item once it is implemented.
 - **Ask when unsure**: Clarify ambiguous requirements or schema/design decisions instead of guessing.
 - **Never delete secrets**: Never delete, clear, or commit `.env` files, API keys, credentials, or service account JSON files.
 - **No mock/demo UI data**: Production pages and components must use real API data or explicit `LoadingState`/`EmptyState`. Keep fixtures/mocks in `tests/` or `*.mock.*` / `*.fixture.*`.
