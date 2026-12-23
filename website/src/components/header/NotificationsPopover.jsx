@@ -212,8 +212,12 @@ export function NotificationsPopover({
           </div>
         )}
 
-        {error && <Alert variant="error" onDismiss={() => setError('')}>{error}</Alert>}
-        {removed && <UndoAction key={removed.id} title={`Dismissed “${removed.title}”`} onUndo={undoDismissal} onDismiss={() => setRemoved(null)} />}
+        {(error || removed) && (
+          <div className="notification-feedback">
+            {error && <Alert variant="error" onDismiss={() => setError('')}>{error}</Alert>}
+            {removed && <UndoAction key={removed.id} title={`Dismissed “${removed.title}”`} onUndo={undoDismissal} onDismiss={() => setRemoved(null)} />}
+          </div>
+        )}
         <div className="notification-list">
           {visibleNotifications.length === 0 ? (
             <div className="notification-empty">

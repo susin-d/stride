@@ -222,6 +222,51 @@
   opacity: 0.86;
 }
 
+/* Inline feedback & undo banner inside popover */
+.notification-feedback {
+  display: grid;
+  gap: var(--space-2xs);
+  padding: var(--space-xs) var(--space-xs) 0;
+}
+
+.notification-feedback .alert {
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  font-size: var(--text-xs);
+  box-shadow: none;
+}
+
+.notification-feedback .alert-icon {
+  margin-top: 0;
+}
+
+.notification-feedback .alert-content {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2xs);
+  min-width: 0;
+}
+
+.notification-feedback .alert-title {
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.notification-feedback .alert-body {
+  flex: 0 0 auto;
+}
+
+.notification-feedback .alert-body button {
+  min-height: 28px;
+  padding: 4px 10px;
+  font-size: var(--text-xs);
+}
+
 /* Notification List */
 .notification-list {
   flex: 1;
