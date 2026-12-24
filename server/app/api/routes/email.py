@@ -173,6 +173,7 @@ def request_email_verification(
 def confirm_email_verification(
     payload: VerifyEmailRequest,
     database: SqlClient = Depends(get_db_client),
+    user: dict = Depends(get_current_user),
 ):
     try:
         data = email_token_serializer().loads(payload.token, max_age=86400)
@@ -185,6 +186,9 @@ def confirm_email_verification(
         raise bad_request("Invalid token payload.")
 
     uid = data["uid"]
+    # Otherwise the owner of an address could confirm an account that a stranger made with it
+    if uid != user["uid"]:
+        raise forbidden("Sign in to the account you want to verify, then open the link again.")
     success = mark_email_verified(database, uid)
     if not success:
         raise not_found("User record not found.")

@@ -1,5 +1,7 @@
 """Accounts with the same email, linked accounts, verification and deletion."""
 
+from datetime import datetime, timezone
+
 import pytest
 from sqlalchemy import select
 
@@ -15,11 +17,11 @@ from app.repositories.account_deletion import delete_user_account
 from app.repositories.integration_accounts import IntegrationAccounts
 from app.repositories.settings import save_setting
 from app.repositories.users import (
-    create_user_with_password,
+    create_password_user,
     get_or_create_google_user,
     get_user_by_email,
     get_user_by_id,
-    update_user_password,
+    reset_user_password,
 )
 from tests.support.auth import headers_for
 from tests.support.db import get_sql_client, seed_user
@@ -34,17 +36,18 @@ def _add_twin(uid, **values):
 
 
 def test_a_google_account_gains_a_password_only_through_a_reset(db):
-    """Signing up proves nothing about the address, so it must not touch an existing account."""
     seed_user(uid="g", email=EMAIL, google_auth=True)
     with pytest.raises(ValueError, match="already exists"):
-        create_user_with_password(get_sql_client(), EMAIL, "securepassword123")
-    assert update_user_password(get_sql_client(), "g", "securepassword123")
+        create_password_user(get_sql_client(), EMAIL, "hash", "salt")
+    assert reset_user_password(get_sql_client(), "g", "securepassword123")
     user = get_user_by_id(get_sql_client(), "g")
     assert (user["google_auth"], bool(user["password_hash"])) == (True, True)
 
 
 def test_a_password_account_gains_google(db):
-    seed_user(uid="p", email=EMAIL, password_hash="hash", password_salt="salt")
+    seed_user(
+        uid="p", email=EMAIL, password_hash="hash", password_salt="salt", email_verified_at=datetime.now(timezone.utc)
+    )
     user = get_or_create_google_user(get_sql_client(), EMAIL, name="G", picture="https://example.com/p.png")
     assert (user["uid"], user["google_auth"], user["password_hash"]) == ("p", True, "hash")
     assert get_user_by_id(get_sql_client(), "p")["avatar_url"] == "https://example.com/p.png"
@@ -88,7 +91,7 @@ def test_a_verified_email_stays_verified(client):
     headers = headers_for({"uid": "v", "email": "v@example.com"})
     assert client.get("/api/v1/auth/me", headers=headers).json()["emailVerified"] is False
     token = email_token_serializer().dumps({"uid": "v", "email": "v@example.com", "action": "verify_email"})
-    assert client.post("/api/v1/email/verify-email/confirm", json={"token": token}).status_code == 200
+    assert client.post("/api/v1/email/verify-email/confirm", json={"token": token}, headers=headers).status_code == 200
     assert client.get("/api/v1/auth/me", headers=headers).json()["emailVerified"] is True
 
 

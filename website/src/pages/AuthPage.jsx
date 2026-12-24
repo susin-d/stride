@@ -8,9 +8,10 @@ import {
   beginGoogleOAuth,
   loginWithEmail,
   resetPassword,
-  signupWithEmail,
+  startSignup,
 } from '../lib/authApi'
 import { AuthShell } from '../components/auth/AuthShell'
+import { SignupCodeForm } from '../components/auth/SignupCodeForm'
 
 export function AuthPage({ mode, onNavigate, onAuthenticate, resetToken }) {
   const signup = mode === 'signup'
@@ -20,6 +21,9 @@ export function AuthPage({ mode, onNavigate, onAuthenticate, resetToken }) {
   const [error, setError] = useState('')
   const [infoMessage, setInfoMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  // Set while a sign-up waits for the emailed code
+  const [pendingSignup, setPendingSignup] = useState(null)
+  const confirming = signup && pendingSignup
 
   const finishAuthentication = (user, isNew) => {
     onAuthenticate(user, isNew)
@@ -60,13 +64,11 @@ export function AuthPage({ mode, onNavigate, onAuthenticate, resetToken }) {
     try {
       const email = form.get('email')
       const password = form.get('password')
-      let user
       if (signup) {
-        user = await signupWithEmail(email, password)
+        setPendingSignup({ email, password, signupToken: await startSignup(email, password) })
       } else {
-        user = await loginWithEmail(email, password)
+        finishAuthentication(await loginWithEmail(email, password), false)
       }
-      finishAuthentication(user, signup)
     } catch (authError) {
       setError(authError.message || 'Unable to continue. Please try again.')
     } finally {
@@ -110,8 +112,8 @@ export function AuthPage({ mode, onNavigate, onAuthenticate, resetToken }) {
     <AuthShell backLabel="Back home" onBack={() => onNavigate('/')} onHome={() => onNavigate('/')} panel={panel}>
           <div className="auth-heading">
             <p>{resetting ? 'Reset your password' : signup ? 'Create an account' : 'Welcome back'}</p>
-            <h2>{resetting ? 'Set a new password' : signup ? 'Build your workspace' : 'Log in to Stride'}</h2>
-            <span>{resetting ? 'Enter a new password for your account.' : signup ? 'Set up your account in a few seconds.' : 'Enter your details to continue.'}</span>
+            <h2>{resetting ? 'Set a new password' : confirming ? 'Check your email' : signup ? 'Build your workspace' : 'Log in to Stride'}</h2>
+            <span>{resetting ? 'Enter a new password for your account.' : confirming ? 'Enter the 6-digit code we sent you to finish.' : signup ? 'Set up your account in a few seconds.' : 'Enter your details to continue.'}</span>
           </div>
 
           {resetting ? (
@@ -137,6 +139,12 @@ export function AuthPage({ mode, onNavigate, onAuthenticate, resetToken }) {
                 {!submitting && <ArrowRight size={17} />}
               </button>
             </form>
+          ) : confirming ? (
+            <SignupCodeForm
+              {...pendingSignup}
+              onEdit={() => setPendingSignup(null)}
+              onVerified={(user) => finishAuthentication(user, true)}
+            />
           ) : (
             <>
               <button className="auth-google" type="button" onClick={signInWithGoogle} disabled={submitting}>

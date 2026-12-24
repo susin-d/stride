@@ -78,9 +78,13 @@ export function setupNativeOAuthListeners() {
             }
           }).catch(() => {})
         }).catch(() => {})
-      } catch {}
+      } catch (error) {
+        console.debug('Could not read the link that opened the app:', error)
+      }
     }
-  } catch {}
+  } catch (error) {
+    console.warn('Could not listen for app links:', error)
+  }
   // Tauri deep-link
   try {
     if (window.__TAURI__ || navigator.userAgent.includes('Tauri')) {
@@ -99,14 +103,18 @@ export function setupNativeOAuthListeners() {
       // Fallback: also check current URL for token (tauri://localhost?token=...)
       if (window.location.href.includes('token=')) consumeAuthTokenFromUrl(window.location.href)
     }
-  } catch {}
+  } catch (error) {
+    console.warn('Could not listen for desktop links:', error)
+  }
   // Also check current location on web for native scheme passthrough (e.g. after redirect)
   try {
     if (window.location.href.includes('token=')) {
       // For web reuse of consume
       consumeAuthTokenFromHash()
     }
-  } catch {}
+  } catch (error) {
+    console.warn('Could not read a sign-in from the address:', error)
+  }
 
   // Popup postMessage listener for web OAuth popup flows
   try {
@@ -119,7 +127,9 @@ export function setupNativeOAuthListeners() {
         window.dispatchEvent(new Event('stride:auth-change'))
       }
     })
-  } catch {}
+  } catch (error) {
+    console.warn('Could not listen for the sign-in window:', error)
+  }
 }
 
 function request(path, options = {}) {
@@ -136,10 +146,20 @@ function request(path, options = {}) {
   })
 }
 
-export async function signupWithEmail(email, password) {
+/** Emails a code and returns the token to confirm it with. There is no account before that. */
+export async function startSignup(email, password) {
   const result = await request('/auth/signup', {
     method: 'POST',
     body: JSON.stringify({ email, password }),
+    authRequired: false,
+  })
+  return result.signup_token
+}
+
+export async function verifySignup(token, code) {
+  const result = await request('/auth/signup/verify', {
+    method: 'POST',
+    body: JSON.stringify({ token, code }),
     authRequired: false,
   })
   setStoredAuthToken(result.token, result.user)
@@ -322,6 +342,8 @@ export function revokeOtherSessions() {
 if (typeof window !== 'undefined') {
   try {
     // Defer to next tick so Capacitor bridge is ready
-    setTimeout(() => { try { setupNativeOAuthListeners() } catch {} }, 0)
-  } catch {}
+    setTimeout(() => { try { setupNativeOAuthListeners() } catch (error) { console.warn('Could not set up app sign-in:', error) } }, 0)
+  } catch (error) {
+    console.warn('Could not plan app sign-in:', error)
+  }
 }

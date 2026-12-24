@@ -3,14 +3,16 @@ import '../styles/pages/auth-forms.css'
 import '../styles/pages/auth-onboarding.css'
 import '../styles/pages/auth-recovery.css'
 import { ArrowRight, CheckCircle2, Eye, EyeOff, LockKeyhole, Mail, RefreshCw } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { requestPasswordReset, resetPassword, verifyResetCode } from '../lib/authApi'
 import { AuthShell } from '../components/auth/AuthShell'
+import { CodeField } from '../components/auth/CodeField'
+import { EMPTY_CODE } from '../components/auth/emptyCode'
 
 export function ForgotPasswordPage({ onNavigate }) {
   const [step, setStep] = useState(1)
   const [email, setEmail] = useState('')
-  const [codeDigits, setCodeDigits] = useState(['', '', '', '', '', ''])
+  const [codeDigits, setCodeDigits] = useState(EMPTY_CODE)
   const [showPassword, setShowPassword] = useState(false)
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -19,8 +21,6 @@ export function ForgotPasswordPage({ onNavigate }) {
   const [infoMessage, setInfoMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [resendCountdown, setResendCountdown] = useState(0)
-
-  const otpRefs = useRef([])
 
   useEffect(() => {
     if (resendCountdown <= 0) return
@@ -51,30 +51,6 @@ export function ForgotPasswordPage({ onNavigate }) {
     } finally {
       setSubmitting(false)
     }
-  }
-
-  const handleDigitChange = (index, value) => {
-    if (!/^\d*$/.test(value)) return
-    const nextDigits = [...codeDigits]
-    nextDigits[index] = value.slice(-1)
-    setCodeDigits(nextDigits)
-    if (value && index < 5) otpRefs.current[index + 1]?.focus()
-  }
-
-  const handleDigitKeyDown = (index, event) => {
-    if (event.key === 'Backspace' && !codeDigits[index] && index > 0) {
-      otpRefs.current[index - 1]?.focus()
-    }
-  }
-
-  const handleDigitPaste = (event) => {
-    event.preventDefault()
-    const pasted = event.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6)
-    if (!pasted) return
-    const nextDigits = [...codeDigits]
-    for (let i = 0; i < pasted.length; i++) nextDigits[i] = pasted[i]
-    setCodeDigits(nextDigits)
-    otpRefs.current[Math.min(pasted.length, 5)]?.focus()
   }
 
   const handleVerifyCode = async (event) => {
@@ -109,7 +85,7 @@ export function ForgotPasswordPage({ onNavigate }) {
       if (response?.token) setResetToken(response.token)
       setInfoMessage('A new verification code has been sent to your email.')
       setResendCountdown(30)
-      setCodeDigits(['', '', '', '', '', ''])
+      setCodeDigits(EMPTY_CODE)
     } catch (err) {
       setError(err.message || 'Could not resend verification code.')
     } finally {
@@ -239,27 +215,7 @@ export function ForgotPasswordPage({ onNavigate }) {
             </button>
           </div>
 
-          <label>
-            6-Digit Security Code
-            <div className="auth-otp-group" onPaste={handleDigitPaste}>
-              {codeDigits.map((digit, idx) => (
-                <input
-                  key={idx}
-                  ref={(el) => (otpRefs.current[idx] = el)}
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={1}
-                  value={digit}
-                  onChange={(e) => handleDigitChange(idx, e.target.value)}
-                  onKeyDown={(e) => handleDigitKeyDown(idx, e)}
-                  className="auth-otp-field"
-                  aria-label={`Digit ${idx + 1}`}
-                  required
-                  autoFocus={idx === 0}
-                />
-              ))}
-            </div>
-          </label>
+          <CodeField label="6-Digit Security Code" digits={codeDigits} onChange={setCodeDigits} />
 
           <div className="auth-resend-row">
             <button

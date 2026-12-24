@@ -115,6 +115,27 @@ def send_verification_email(to_email: str, user_name: str, verification_token: s
     return send_email(to_email, subject, body_html, body_text)
 
 
+def send_signup_code_email(to_email: str, code: str) -> bool:
+    subject = "Your Stride sign-up code"
+    body_html = render_template("signup_code.html", {"code": code})
+    body_text = (
+        f"Your Stride sign-up code is: {code}\n\nType it on the page where you signed up. "
+        "If you did not sign up, ignore this email and do not share the code."
+    )
+    return send_email(to_email, subject, body_html, body_text)
+
+
+def send_account_exists_email(to_email: str) -> bool:
+    subject = "You already have a Stride account"
+    login_url = f"{settings.frontend_url}/login"
+    body_html = render_template("account_exists.html", {"login_url": login_url})
+    body_text = (
+        f"Someone tried to sign up to Stride with this address, which already has an account. Log in at {login_url}, "
+        "or choose Forgot password there to set a new password. If this was not you, you can ignore this email."
+    )
+    return send_email(to_email, subject, body_html, body_text)
+
+
 def send_password_reset_email(to_email: str, reset_token: str, otp_code: str = "") -> bool:
     reset_url = f"{settings.frontend_url}/#reset-token={reset_token}"
     subject = "Password Reset Request - Stride"

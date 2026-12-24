@@ -8,7 +8,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from itsdangerous import BadSignature
 
 from app.api.routes.auth._shared import _send_welcome_email_best_effort, state_serializer
-from app.core.auth import create_session_token
+from app.core.auth import create_session_token, forget_session_checks
 from app.core.config import settings
 from app.core.cors import is_trusted_origin
 from app.core.errors import bad_request, service_unavailable
@@ -16,6 +16,7 @@ from app.core.http import create_async_client
 from app.core.script_json import script_json
 from app.core.threads import run_slow
 from app.db import SqlClient, get_db_client
+from app.repositories.user_sessions import revoke_all_sessions
 from app.repositories.users import get_or_create_google_user
 
 router = APIRouter(prefix="/auth")
@@ -202,6 +203,9 @@ async def google_callback(
     user_record = await asyncio.to_thread(
         get_or_create_google_user, database=database, email=email, name=name, picture=google_user.get("picture")
     )
+    if user_record.get("password_dropped"):
+        await asyncio.to_thread(revoke_all_sessions, user_record["uid"])
+        await asyncio.to_thread(forget_session_checks)
     user = {
         "uid": user_record["uid"],
         "email": user_record["email"],

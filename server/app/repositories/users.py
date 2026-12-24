@@ -73,28 +73,23 @@ def _display_name(name: str | None, email: str) -> str:
     return (name or "").strip() or email.split("@")[0]
 
 
-def create_user_with_password(
-    database: SqlClient,
-    email: str,
-    password: str,
-    name: str | None = None,
+def create_password_user(
+    database: SqlClient, email: str, password_hash: str, password_salt: str, name: str | None = None
 ) -> dict:
-    normalized_email = email.lower().strip()
-    # Nobody has proven yet that this address is theirs, so an account made with Google must not get
-    # a password here. Its owner can add one with "Forgot password", which goes through their inbox.
-    if get_user_by_email(database, normalized_email):
+    """For somebody who has proven that the address is theirs. Raises ValueError when it has an account."""
+    # An account made with Google must not get a password here; its owner can add one with "Forgot password".
+    if get_user_by_email(database, email):
         raise ValueError(
             "An account already exists for this email. Log in, or use Forgot password to set a password."
         )
-
-    pwd_hash, pwd_salt = hash_password(password)
     return create_user(
         database,
         {
-            "password_hash": pwd_hash,
-            "password_salt": pwd_salt,
-            "email": normalized_email,
-            "display_name": _display_name(name, normalized_email),
+            "password_hash": password_hash,
+            "password_salt": password_salt,
+            "email": email,
+            "display_name": _display_name(name, email),
+            "email_verified_at": datetime.now(timezone.utc),
         },
     )
 
@@ -105,7 +100,11 @@ def get_or_create_google_user(
     name: str | None = None,
     picture: str | None = None,
 ) -> dict:
-    """A new account also has ``is_new``."""
+    """The account of an address that Google has verified. A new one also has ``is_new``.
+
+    Old accounts may have a password from a time when signing up did not check the address, so a stranger
+    could have set it. It is dropped, and ``password_dropped`` tells to end the sessions made with it.
+    """
     normalized_email = email.lower().strip()
     values: dict[str, Any] = {"google_auth": True}
     existing = get_user_by_email(database, normalized_email)
@@ -114,9 +113,19 @@ def get_or_create_google_user(
             values["avatar_url"] = picture
         if not existing["display_name"]:
             values["display_name"] = _display_name(name, normalized_email)
-        return update_user(database, existing["uid"], values)
+        if not existing["email_verified"]:
+            values["email_verified_at"] = datetime.now(timezone.utc)
+        password_dropped = bool(
+            existing["password_hash"] and not existing["email_verified"] and not existing["google_auth"]
+        )
+        if password_dropped:
+            values.update(password_hash=None, password_salt=None)
+        return {**update_user(database, existing["uid"], values), "password_dropped": password_dropped}
     values.update(
-        email=normalized_email, display_name=_display_name(name, normalized_email), avatar_url=picture or None
+        email=normalized_email,
+        display_name=_display_name(name, normalized_email),
+        avatar_url=picture or None,
+        email_verified_at=datetime.now(timezone.utc),
     )
     return {**create_user(database, values), "is_new": True}
 
@@ -125,9 +134,11 @@ def mark_email_verified(database: SqlClient, uid: str) -> bool:
     return update_user(database, uid, {"email_verified_at": datetime.now(timezone.utc)}) is not None
 
 
-def update_user_password(database: SqlClient, uid: str, new_password: str) -> bool:
+def reset_user_password(database: SqlClient, uid: str, new_password: str) -> bool:
+    """After a code or link from the inbox, which also proves that the address is theirs."""
     pwd_hash, pwd_salt = hash_password(new_password)
-    return update_user(database, uid, {"password_hash": pwd_hash, "password_salt": pwd_salt}) is not None
+    changes = {"password_hash": pwd_hash, "password_salt": pwd_salt, "email_verified_at": datetime.now(timezone.utc)}
+    return update_user(database, uid, changes) is not None
 
 
 def update_user_profile(database: SqlClient, uid: str, display_name: str, email: str | None = None) -> dict:

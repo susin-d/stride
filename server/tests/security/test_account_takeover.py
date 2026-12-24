@@ -4,9 +4,10 @@ import httpx
 import pytest
 
 from app.api.routes.auth._shared import state_serializer
-from app.models import User
-from tests.support.auth import override_settings
-from tests.support.db import get_sql_client, seed_user
+from app.api.routes.email import email_token_serializer
+from app.repositories.password import hash_password
+from tests.support.auth import headers_for, override_settings
+from tests.support.db import seed_user
 
 VICTIM = "victim@example.com"
 PASSWORD = "supersecret123"
@@ -36,15 +37,6 @@ def google_profile(monkeypatch):
 def _google_callback(client, origin="http://localhost:5173"):
     state = state_serializer().dumps({"action": "google-auth", "origin": origin})
     return client.get("/api/v1/auth/google/callback", params={"code": "c", "state": state})
-
-
-def test_signing_up_cannot_set_a_password_on_a_google_account(client):
-    seed_user(uid="victim", email=VICTIM, google_auth=True)
-    response = client.post("/api/v1/auth/signup", json={"email": VICTIM, "password": PASSWORD})
-    assert response.status_code == 400
-    assert "token" not in response.json()
-    with get_sql_client().transaction() as session:
-        assert session.get(User, "victim").password_hash is None
 
 
 def test_google_login_ignores_an_email_google_has_not_verified(client, google_profile):
@@ -80,3 +72,25 @@ def test_an_oauth_error_cannot_inject_a_script(client, integration):
         f"/api/v1/integrations/{integration}/callback", params={"error": "</script><script>alert(1)</script>"}
     )
     assert "<script>alert(1)" not in page.text
+
+
+def test_google_drops_a_password_nobody_proved_to_own(client, google_profile):
+    """A stranger could have set it, back when signing up did not check the address."""
+    password_hash, password_salt = hash_password(PASSWORD)
+    seed_user(uid="victim", email=VICTIM, password_hash=password_hash, password_salt=password_salt)
+    login = {"email": VICTIM, "password": PASSWORD}
+    stranger = client.post("/api/v1/auth/login", json=login).json()["token"]
+    headers = {"Authorization": f"Bearer {stranger}"}
+    assert client.get("/api/v1/auth/me", headers=headers).status_code == 200
+
+    assert _google_callback(client).status_code == 200
+    assert client.post("/api/v1/auth/login", json=login).status_code == 401
+    assert client.get("/api/v1/auth/me", headers=headers).status_code == 401
+
+
+def test_a_verification_link_only_works_for_the_account_that_is_signed_in(client):
+    seed_user(uid="stranger", email=VICTIM)
+    token = email_token_serializer().dumps({"uid": "stranger", "email": VICTIM, "action": "verify_email"})
+    confirm = {"url": "/api/v1/email/verify-email/confirm", "json": {"token": token}}
+    assert client.post(**confirm).status_code == 401
+    assert client.post(**confirm, headers=headers_for({"uid": "victim", "email": VICTIM})).status_code == 403

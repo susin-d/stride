@@ -72,3 +72,13 @@ def test_a_reset_signs_every_device_out(client, post, mail):
     post("forgot-password", email=EMAIL)
     post("reset-password", token=mail["token"], password=NEW_PASSWORD)
     assert client.get("/api/v1/auth/me", headers=headers).status_code == 401
+
+
+def test_the_answers_do_not_tell_whether_there_is_an_account(post, mail):
+    """Neither by the text, nor by the number of guesses."""
+    answers = {}
+    for email in (EMAIL, "ghost@example.com"):
+        asked = post("forgot-password", email=email)
+        checks = [post("verify-reset-code", email=email, code="000000") for _ in range(12)]
+        answers[email] = [(answer.status_code, answer.json()) for answer in (asked, *checks)]
+    assert answers[EMAIL] == answers["ghost@example.com"]

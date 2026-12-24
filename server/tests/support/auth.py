@@ -51,3 +51,19 @@ def override_settings(**values):
     finally:
         for key, value in originals.items():
             object.__setattr__(settings, key, value)
+
+
+def sign_up(client, email: str, password: str, name: str | None = None):
+    """Sign up and type the emailed code; returns the answer to the second step."""
+    from unittest.mock import patch
+
+    codes = []
+    with (
+        override_settings(smtp_host="mail.test"),
+        patch("app.services.signup.send_signup_code_email", lambda to_email, code: codes.append(code)),
+    ):
+        started = client.post("/api/v1/auth/signup", json={"email": email, "password": password, "name": name})
+    assert started.status_code == 200, started.text
+    return client.post(
+        "/api/v1/auth/signup/verify", json={"token": started.json()["signup_token"], "code": codes[-1]}
+    )

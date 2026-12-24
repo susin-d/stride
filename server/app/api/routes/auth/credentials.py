@@ -1,4 +1,4 @@
-"""Email/password credential authentication: signup and login."""
+"""Email/password credential authentication: signup (in two steps, see ``services/signup.py``) and login."""
 
 import logging
 import uuid
@@ -9,9 +9,11 @@ from pydantic import BaseModel, EmailStr
 
 from app.api.routes.auth._shared import _send_welcome_email_best_effort
 from app.core.auth import create_session_token
-from app.core.errors import bad_request, internal, unauthorized
+from app.core.errors import bad_gateway, bad_request, internal, service_unavailable, unauthorized
 from app.repositories.password import hash_password, needs_rehash, verify_password
-from app.repositories.users import create_user_with_password, get_user_by_email, update_user
+from app.repositories.users import get_user_by_email, update_user
+from app.services.email import EmailDeliveryError
+from app.services.signup import SignupUnavailableError, finish_signup, start_signup
 
 router = APIRouter(prefix="/auth")
 logger = logging.getLogger(__name__)
@@ -23,26 +25,41 @@ class SignupRequest(BaseModel):
     name: str | None = None
 
 
+class VerifySignupRequest(BaseModel):
+    token: str
+    code: str
+
+
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str
 
 
 @router.post("/signup")
-def signup(
-    payload: SignupRequest,
+def signup(payload: SignupRequest, database: SqlClient = Depends(get_db_client)):
+    """Emails a code. There is no account until ``/signup/verify`` gets it."""
+    try:
+        token = start_signup(database, payload.email, payload.password, payload.name)
+    except SignupUnavailableError as exc:
+        raise service_unavailable(str(exc)) from None
+    except EmailDeliveryError as exc:
+        logger.warning("Sign-up email could not be delivered: %s", exc)
+        raise bad_gateway("The email with your code could not be sent. Please try again later.") from None
+    except ValueError as exc:
+        raise bad_request(str(exc)) from None
+    return {"signup_token": token, "message": "We sent a 6-digit code to your email address."}
+
+
+@router.post("/signup/verify")
+def verify_signup(
+    payload: VerifySignupRequest,
     request: Request,
     database: SqlClient = Depends(get_db_client),
     x_device_id: str | None = Header(default=None, alias="X-Device-Id"),
     x_device_name: str | None = Header(default=None, alias="X-Device-Name"),
 ):
     try:
-        user_record = create_user_with_password(
-            database=database,
-            email=payload.email,
-            password=payload.password,
-            name=payload.name,
-        )
+        user_record = finish_signup(database, payload.token, payload.code)
     except ValueError as exc:
         raise bad_request(str(exc)) from None
 
@@ -92,6 +109,7 @@ def login(
 
     if not user_record or not user_record.get("password_hash") or not user_record.get("password_salt"):
         logger.warning("Login failed for %s: Account record or password credentials missing.", clean_email)
+        hash_password(payload.password)  # takes as long as a check, or the time would tell that there is no account
         raise unauthorized("The email or password is incorrect.") from None
 
     try:

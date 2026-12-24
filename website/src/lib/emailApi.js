@@ -23,6 +23,5 @@ export function confirmEmailVerification(token) {
   return request('/verify-email/confirm', {
     method: 'POST',
     body: JSON.stringify({ token }),
-    authRequired: false,
   })
 }
