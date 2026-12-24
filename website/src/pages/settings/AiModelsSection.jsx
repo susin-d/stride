@@ -125,7 +125,7 @@ export function AiModelsSection() {
     }
   }, [selectedProvider, isDefault, apiKey, liveModels])
 
-  // Live fetch models via provider API when user types a new key (uses /settings/ai-models/models/{provider}?api_key=...)
+  // Live fetch models via provider API when user types a new key (POST /settings/ai-models/models/{provider}, key in the body)
   useEffect(() => {
     if (isDefault) {
       setLiveError('')

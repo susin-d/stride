@@ -8,7 +8,7 @@ from app.core.errors import not_found, service_unavailable, unprocessable
 from app.core.cache import CACHE_TTL_LONG, cache_invalidate_prefix, cached
 from app.core.config import settings
 from app.repositories.settings import save_setting
-from app.schemas.ai_models import AiModelsResponse, AiModelPreferenceUpdate
+from app.schemas.ai_models import AiModelsResponse, AiModelPreferenceUpdate, ProviderModelsRequest
 from app.services.ai_models import (
     AI_MODELS_SETTINGS_DOC,
     AI_PROVIDERS,
@@ -78,32 +78,38 @@ async def get_ai_models(
     }
 
 
+async def _provider_models_payload(provider: str, api_key: str | None) -> dict:
+    """List a provider's live models, or its static ones when there is no key or no answer."""
+    if provider not in AI_PROVIDERS:
+        raise not_found("Unknown provider")
+    static = AI_PROVIDERS[provider]["models"]
+    if not api_key:
+        return {"provider": provider, "models": static}
+    models = await fetch_provider_models(provider, api_key)
+    if not models:
+        return {"provider": provider, "models": static, "fallback": True}
+    return {"provider": provider, "models": models}
+
+
 @router.get("/models/{provider}")
 async def list_provider_models(
     provider: str,
-    api_key: str | None = None,
     database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     preference = await asyncio.to_thread(load_ai_preference, database, user["uid"])
     user_keys = _extract_user_keys(preference)
-    # Use provided api_key if present, else stored user key / env key
-    effective_key = api_key or user_keys.get(provider)
-    if not effective_key:
-        # Fall back to the server env-configured key for this provider
-        effective_key = effective_api_key(provider, user_keys)
-    if provider not in AI_PROVIDERS:
-        raise not_found("Unknown provider")
-    if not effective_key:
-        # No key available — return static fallback list
-        static = AI_PROVIDERS[provider]["models"]
-        return {"provider": provider, "models": static}
-    models = await fetch_provider_models(provider, effective_key, user_keys)
-    if not models:
-        # API returned empty — fallback to static so UI still usable
-        static = AI_PROVIDERS[provider]["models"]
-        return {"provider": provider, "models": static, "fallback": True}
-    return {"provider": provider, "models": models}
+    return await _provider_models_payload(provider, effective_api_key(provider, user_keys))
+
+
+@router.post("/models/{provider}")
+async def list_provider_models_for_key(
+    provider: str,
+    payload: ProviderModelsRequest,
+    _user: dict = Depends(get_current_user),
+):
+    """List models for a key that is not saved yet. It comes in the body because proxies log URLs."""
+    return await _provider_models_payload(provider, payload.api_key.get_secret_value())
 
 
 @router.put("", response_model=AiModelsResponse)

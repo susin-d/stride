@@ -1,7 +1,7 @@
 # Stride Context & Project Map
 
 Living snapshot + file index for AI agents. Permanent rules live in `AGENTS.md`; build/deploy/security live in `docs/OPERATIONS.md`.
-Last updated: 2026-12-24 — Users' own AI provider keys are encrypted in `user_settings`; old plain keys still work and are encrypted on the next save.
+Last updated: 2026-12-25 — A typed AI provider key is sent in a POST body for live model listing, never in the URL.
 
 ---
 
