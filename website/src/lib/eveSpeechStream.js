@@ -52,7 +52,9 @@ export async function streamEveSpeech({ text, language, voice, rate, pitch, pref
       stop: () => {
         try {
           audio.pause()
-        } catch {}
+        } catch (error) {
+          console.debug('Could not pause the speech:', error)
+        }
         cleanup()
       },
     }
@@ -70,20 +72,28 @@ export async function streamEveSpeech({ text, language, voice, rate, pitch, pref
     const cleanup = () => {
       try {
         URL.revokeObjectURL(audioUrl)
-      } catch {}
+      } catch (error) {
+        console.debug('Could not free the speech:', error)
+      }
     }
 
     const stop = () => {
       aborted = true
       try {
         reader?.cancel()
-      } catch {}
+      } catch (error) {
+        console.debug('Could not cancel the speech:', error)
+      }
       try {
         audio.pause()
-      } catch {}
+      } catch (error) {
+        console.debug('Could not pause the speech:', error)
+      }
       try {
         if (mediaSource.readyState === 'open') mediaSource.endOfStream()
-      } catch {}
+      } catch (error) {
+        console.debug('Could not end the speech stream:', error)
+      }
       cleanup()
     }
 
@@ -133,7 +143,9 @@ export async function streamEveSpeech({ text, language, voice, rate, pitch, pref
         if (queue.length === 0 && aborted) {
           try {
             if (mediaSource.readyState === 'open') mediaSource.endOfStream()
-          } catch {}
+          } catch (error) {
+            console.debug('Could not end the speech stream:', error)
+          }
         }
       })
 
@@ -148,7 +160,9 @@ export async function streamEveSpeech({ text, language, voice, rate, pitch, pref
               if (queue.length === 0 && !appending && !sourceBuffer.updating) {
                 try {
                   if (mediaSource.readyState === 'open') mediaSource.endOfStream()
-                } catch {}
+                } catch (error) {
+                  console.debug('Could not end the speech stream:', error)
+                }
                 return
               }
               setTimeout(waitDrain, 50)
@@ -165,7 +179,9 @@ export async function streamEveSpeech({ text, language, voice, rate, pitch, pref
           if (!aborted) {
             try {
               if (mediaSource.readyState === 'open') mediaSource.endOfStream()
-            } catch {}
+            } catch (error) {
+              console.debug('Could not end the speech stream:', error)
+            }
             reject(e)
           }
         }

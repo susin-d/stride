@@ -54,7 +54,9 @@ export function EveUiBanner() {
       if (res?.preferences) {
         try {
           localStorage.setItem(UI_CACHE_KEY, JSON.stringify(res.preferences))
-        } catch {}
+        } catch (error) {
+          console.debug('Could not keep the restored look:', error)
+        }
         window.dispatchEvent(new CustomEvent('eve-ui-update', { detail: { preferences: res.preferences } }))
         setVisible(false)
       }

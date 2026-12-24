@@ -4,7 +4,9 @@ export const isNativeAndroid = () => {
   try {
     const cap = window.Capacitor
     if (cap?.isNativePlatform?.()) return cap.getPlatform?.() === 'android'
-  } catch {}
+  } catch (error) {
+    console.debug('Could not ask Capacitor for the platform:', error)
+  }
   // Fallback UA check for WebView
   if (typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent)) return true
   return false

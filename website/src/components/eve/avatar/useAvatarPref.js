@@ -18,14 +18,18 @@ function readLocalPrefs() {
   try {
     const raw = localStorage.getItem(AVATAR_STORAGE_KEY)
     if (raw) return JSON.parse(raw)
-  } catch {}
+  } catch (error) {
+    console.warn('Could not read the avatar settings:', error)
+  }
   return null
 }
 
 function writeLocalPrefs(next) {
   try {
     localStorage.setItem(AVATAR_STORAGE_KEY, JSON.stringify(next))
-  } catch {}
+  } catch (error) {
+    console.warn('Could not keep the avatar settings:', error)
+  }
 }
 
 function sanitizePrefs(input) {
@@ -93,7 +97,7 @@ export function useAvatarPref({ uiPrefs } = {}) {
         }
       }
       bcRef.current = ch
-      return () => { try { ch.close() } catch {} }
+      return () => { try { ch.close() } catch (error) { console.debug('Could not close the avatar channel:', error) } }
     } catch { return undefined }
   }, [])
 
@@ -105,7 +109,9 @@ export function useAvatarPref({ uiPrefs } = {}) {
       try {
         bcRef.current?.postMessage({ type: 'avatar-pref', prefs: merged })
         window.dispatchEvent(new CustomEvent('stride:avatar-pref', { detail: merged }))
-      } catch {}
+      } catch (error) {
+        console.debug('Could not tell other tabs about the avatar:', error)
+      }
       return merged
     })
   }, [])

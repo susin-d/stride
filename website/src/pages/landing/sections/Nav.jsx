@@ -38,7 +38,9 @@ export function Nav({ onNavigate, reducedMotion, compact, darkBand, activeSectio
     try {
       const saved = localStorage.getItem(CUSTOM_THEME_KEY)
       if (saved) currentConfig = JSON.parse(saved) || {}
-    } catch { /* ignore */ }
+    } catch (error) {
+      console.debug('Could not read the saved look:', error)
+    }
     const nextState = { ...currentConfig, mode: nextMode }
     document.documentElement.classList.remove('void-theme')
     applyTheme(nextState)
@@ -46,7 +48,9 @@ export function Nav({ onNavigate, reducedMotion, compact, darkBand, activeSectio
     try {
       localStorage.setItem(THEME_MODE_KEY, nextMode)
       localStorage.setItem(CUSTOM_THEME_KEY, JSON.stringify(nextState))
-    } catch { /* ignore */ }
+    } catch (error) {
+      console.debug('Could not keep the look:', error)
+    }
     window.dispatchEvent(new CustomEvent('stride:theme-change', { detail: nextState }))
   }
 

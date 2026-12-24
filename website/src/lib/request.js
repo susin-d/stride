@@ -279,7 +279,9 @@ export async function apiRequest(
         try {
           clearAuthSession()
           window.dispatchEvent(new CustomEvent('stride:session-revoked'))
-        } catch {}
+        } catch (error) {
+          console.warn('Could not end the session here:', error)
+        }
       }
       const detailMessage = formatErrorDetail(failure?.detail, errorMessage)
       throw requestError(detailMessage, categoryForStatus(response.status), {

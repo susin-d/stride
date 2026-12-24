@@ -57,8 +57,8 @@ export function openOAuthPopup(url, title = 'google-oauth-popup') {
       if (broadcastChannel) {
         try {
           broadcastChannel.close()
-        } catch {
-          // Ignore
+        } catch (error) {
+          console.debug('Could not close the sign-in channel:', error)
         }
       }
     }
@@ -77,7 +77,9 @@ export function openOAuthPopup(url, title = 'google-oauth-popup') {
       try {
         const apiUrl = API_URL || ''
         if (apiUrl.startsWith('http')) return [new URL(apiUrl).origin]
-      } catch {}
+      } catch (error) {
+        console.warn('Could not read the API address:', error)
+      }
       return []
     })()
     const handleMessage = (event) => {
@@ -98,8 +100,8 @@ export function openOAuthPopup(url, title = 'google-oauth-popup') {
           if (parsed?.payload?.type === 'STRIDE_OAUTH_CALLBACK') {
             processOAuthData(parsed.payload)
           }
-        } catch {
-          // Ignore parse errors
+        } catch (error) {
+          console.warn('Could not read the answer of the sign-in window:', error)
         }
       }
     }

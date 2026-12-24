@@ -52,7 +52,7 @@ export function useAuth() {
       mounted = false
       window.removeEventListener('stride:auth-change', handleAuthChange)
       window.removeEventListener('storage', handleStorage)
-      try { bc?.close() } catch {}
+      try { bc?.close() } catch (error) { console.debug('Could not close the sign-in channel:', error) }
     }
   }, [])
 

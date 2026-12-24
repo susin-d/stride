@@ -68,7 +68,9 @@ function readCachedPrefs() {
   try {
     const cached = localStorage.getItem(CACHE_KEY)
     if (cached) return JSON.parse(cached)
-  } catch {}
+  } catch (error) {
+    console.debug('Could not read the saved look:', error)
+  }
   return null
 }
 
@@ -97,7 +99,9 @@ export function CustomUIProvider({ children }) {
     applySnapshot(nextPrefs, activePageRef.current)
     try {
       localStorage.setItem(CACHE_KEY, JSON.stringify(nextPrefs))
-    } catch {}
+    } catch (error) {
+      console.debug('Could not keep the look:', error)
+    }
   }, [])
 
   const refresh = useCallback(async ({ force = false } = {}) => {
@@ -158,7 +162,7 @@ export function useCustomUI() {
     (nextPrefs) => {
       prefsRef.current = nextPrefs
       applySnapshot(nextPrefs, activePage)
-      try { localStorage.setItem(CACHE_KEY, JSON.stringify(nextPrefs)) } catch {}
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify(nextPrefs)) } catch (error) { console.debug('Could not keep the look:', error) }
     },
     [activePage],
   )

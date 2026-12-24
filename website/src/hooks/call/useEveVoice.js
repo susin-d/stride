@@ -47,7 +47,9 @@ export function useEveVoice({ isEveCall, phase, muted, localStreamRef, phaseRef 
       if (eveAudioRef.current) {
         try {
           eveAudioRef.current.pause()
-        } catch {}
+        } catch (error) {
+          console.debug('Could not pause Eve:', error)
+        }
         eveAudioRef.current = null
       }
       isEveSpeakingRef.current = true
@@ -125,16 +127,22 @@ export function useEveVoice({ isEveCall, phase, muted, localStreamRef, phaseRef 
     if (eveAudioRef.current) {
       try {
         eveAudioRef.current.pause()
-      } catch {}
+      } catch (error) {
+        console.debug('Could not pause Eve:', error)
+      }
       try {
         eveAudioRef.current.src = ''
-      } catch {}
+      } catch (error) {
+        console.debug('Could not unload the voice of Eve:', error)
+      }
       eveAudioRef.current = null
     }
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try {
         window.speechSynthesis.cancel()
-      } catch {}
+      } catch (error) {
+        console.debug('Could not stop the browser voice:', error)
+      }
     }
   }, [])
 
@@ -269,7 +277,9 @@ export function useEveVoice({ isEveCall, phase, muted, localStreamRef, phaseRef 
         if (eveAudioRef.current) {
           try {
             eveAudioRef.current.pause()
-          } catch {}
+          } catch (error) {
+            console.debug('Could not pause Eve:', error)
+          }
           eveAudioRef.current = null
         }
         isEveSpeakingRef.current = false
@@ -292,13 +302,17 @@ export function useEveVoice({ isEveCall, phase, muted, localStreamRef, phaseRef 
     if (recognitionRef.current) {
       try {
         recognitionRef.current.stop()
-      } catch {}
+      } catch (error) {
+        console.debug('Could not stop listening:', error)
+      }
       recognitionRef.current = null
     }
     if (mediaRecorderRef.current) {
       try {
         mediaRecorderRef.current.stop()
-      } catch {}
+      } catch (error) {
+        console.debug('Could not stop the recording:', error)
+      }
       mediaRecorderRef.current = null
     }
     audioStreamRef.current?.getTracks().forEach((track) => track.stop())
@@ -306,7 +320,9 @@ export function useEveVoice({ isEveCall, phase, muted, localStreamRef, phaseRef 
     if (eveAudioRef.current) {
       try {
         eveAudioRef.current.pause()
-      } catch {}
+      } catch (error) {
+        console.debug('Could not pause Eve:', error)
+      }
       eveAudioRef.current = null
     }
     permissionBlockedRef.current = false

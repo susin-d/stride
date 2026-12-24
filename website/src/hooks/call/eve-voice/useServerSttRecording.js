@@ -77,7 +77,9 @@ export function useServerSttRecording({ localStreamRef, speechPrefsRef, mediaRec
     if (recorder && recorder.state !== 'inactive') {
       try {
         recorder.stop()
-      } catch {}
+      } catch (error) {
+        console.debug('Could not stop the recording:', error)
+      }
     }
     mediaRecorderRef.current = null
   }, [mediaRecorderRef])

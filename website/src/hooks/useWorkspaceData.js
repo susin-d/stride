@@ -233,7 +233,9 @@ export function useWorkspaceData(currentUser, activePage, refreshKey = 0) {
         try {
           if (typeof idleGcal === 'number' && window.cancelIdleCallback) window.cancelIdleCallback(idleGcal)
           else window.clearTimeout(idleGcal)
-        } catch { /* ignore */ }
+        } catch (error) {
+          console.debug('Could not cancel the calendar load:', error)
+        }
       }
     }
 

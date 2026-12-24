@@ -66,8 +66,8 @@ export function WhatsAppSummaryModal({
       await navigator.clipboard.writeText(summary)
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
-    } catch {
-      // Fallback
+    } catch (error) {
+      console.warn('Could not copy the summary:', error)
     }
   }
 

@@ -24,14 +24,7 @@ export function EveGlobalCompanionHost() {
 
   const handleToggleRenderer = () => {
     const next = prefs?.renderer === 'vrm' ? 'live2d' : prefs?.renderer === 'live2d' ? 'auto' : 'vrm'
-    // persist via uiPreferencesApi eventually; for now local
-    setPrefs({ renderer: next })
-    // also try server persist (fire-and-forget)
-    try {
-      import('../../../lib/eveAvatarApi').then(({ saveAvatarPreferences }) => {
-        saveAvatarPreferences({ ...prefs, renderer: next }).catch(() => {})
-      })
-    } catch {}
+    handlePrefsChange({ renderer: next })
   }
 
   const handleOpenSettings = () => {
@@ -41,11 +34,9 @@ export function EveGlobalCompanionHost() {
 
   const handlePrefsChange = (patch) => {
     setPrefs(patch)
-    try {
-      import('../../../lib/eveAvatarApi').then(({ saveAvatarPreferences }) => {
-        saveAvatarPreferences({ ...prefs, ...patch }).catch(() => {})
-      })
-    } catch {}
+    import('../../../lib/eveAvatarApi')
+      .then(({ saveAvatarPreferences }) => saveAvatarPreferences({ ...prefs, ...patch }))
+      .catch((error) => console.warn('Could not save the avatar settings:', error))
   }
 
   // On Tauri desktop, the overlay window takes over floating companion duties.

@@ -57,9 +57,9 @@ export function useAutoUpdater() {
 
   const dismiss = useCallback(() => {
     if (update?.info?.latestVersion) {
-      try { localStorage.setItem(`${DISMISS_KEY_PREFIX}${update.info.latestVersion}`, '1') } catch {}
+      try { localStorage.setItem(`${DISMISS_KEY_PREFIX}${update.info.latestVersion}`, '1') } catch (error) { console.debug('Could not remember the dismissed update:', error) }
     } else if (update?.info?.version) {
-      try { localStorage.setItem(`${DISMISS_KEY_PREFIX}${update.info.version}`, '1') } catch {}
+      try { localStorage.setItem(`${DISMISS_KEY_PREFIX}${update.info.version}`, '1') } catch (error) { console.debug('Could not remember the dismissed update:', error) }
     }
     setUpdate(null)
   }, [update])
@@ -84,12 +84,14 @@ export function useAutoUpdater() {
       if (cap?.addListener) {
         cap.addListener('resume', () => checkNow({ silent: true })).then(s => { capSub = s })
       }
-    } catch {}
+    } catch (error) {
+      console.debug('Could not watch for the app to come back:', error)
+    }
     return () => {
       clearTimeout(t)
       clearInterval(timerRef.current)
       document.removeEventListener('visibilitychange', onVisible)
-      try { capSub?.remove?.() } catch {}
+      try { capSub?.remove?.() } catch (error) { console.debug('Could not stop watching the app:', error) }
     }
   }, [checkNow])
 

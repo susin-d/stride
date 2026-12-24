@@ -22,12 +22,14 @@ export function useLipSync({ isSpeaking = false, audioRef = null, enabled = true
       analyser.connect(ctx.destination)
       analyserRef.current = analyser
       sourceRef.current = src
-    } catch {}
+    } catch (error) {
+      console.debug('Could not follow the voice for lip sync:', error)
+    }
   }, [enabled])
 
   const detach = useCallback(() => {
-    try { sourceRef.current?.disconnect() } catch {}
-    try { analyserRef.current?.disconnect() } catch {}
+    try { sourceRef.current?.disconnect() } catch (error) { console.debug('Could not disconnect the voice:', error) }
+    try { analyserRef.current?.disconnect() } catch (error) { console.debug('Could not disconnect the lip sync:', error) }
     analyserRef.current = null
     sourceRef.current = null
   }, [])

@@ -53,8 +53,8 @@ export function stopRingtone() {
   try {
     ringOscillator?.stop()
     ringContext?.close()
-  } catch {
-    // ignore
+  } catch (error) {
+    console.debug('Could not stop the ring tone:', error)
   }
   ringOscillator = null
   ringContext = null

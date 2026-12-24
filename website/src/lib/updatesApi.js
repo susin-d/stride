@@ -28,7 +28,9 @@ export function getAppVersion() {
   try {
     // eslint-disable-next-line no-undef
     if (typeof __APP_VERSION__ !== 'undefined' && __APP_VERSION__) return String(__APP_VERSION__)
-  } catch {}
+  } catch (error) {
+    console.debug('Could not read the app version:', error)
+  }
   // Fallback: package.json version at build time or DOM meta
   const meta = typeof document !== 'undefined' ? document.querySelector('meta[name="app-version"]')?.content : null
   if (meta) return meta

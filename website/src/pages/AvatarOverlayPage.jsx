@@ -11,7 +11,9 @@ function readSavedPosition() {
   try {
     const raw = localStorage.getItem(OVERLAY_POSITION_KEY)
     if (raw) return JSON.parse(raw)
-  } catch {}
+  } catch (error) {
+    console.debug('Could not read the overlay position:', error)
+  }
   return null
 }
 
@@ -24,7 +26,9 @@ async function tauriInvoke(cmd, args) {
   try {
     const { invoke } = await import("@tauri-apps/api/core")
     return invoke(cmd, args)
-  } catch {}
+  } catch (error) {
+    console.warn('Could not reach the desktop app:', error)
+  }
 }
 
 export function AvatarOverlayPage() {
@@ -71,7 +75,9 @@ export function AvatarOverlayPage() {
         winY = pos.y
         winPos.current = { x: winX, y: winY }
       }
-    } catch {}
+    } catch (error) {
+      console.debug('Could not read the window position:', error)
+    }
 
     dragStart.current = {
       mouseX: event.screenX,
@@ -94,7 +100,7 @@ export function AvatarOverlayPage() {
       isDragging.current = false
       dragStart.current = null
       // Persist final position
-      try { localStorage.setItem(OVERLAY_POSITION_KEY, JSON.stringify(winPos.current)) } catch {}
+      try { localStorage.setItem(OVERLAY_POSITION_KEY, JSON.stringify(winPos.current)) } catch (error) { console.debug('Could not keep the overlay position:', error) }
       window.removeEventListener("pointermove", onMove)
       window.removeEventListener("pointerup", onUp)
     }
@@ -126,7 +132,9 @@ export function AvatarOverlayPage() {
       const bc = new BroadcastChannel(AVATAR_OVERLAY_BC_CHANNEL)
       bc.postMessage({ type: "overlay-hidden" })
       bc.close()
-    } catch {}
+    } catch (error) {
+      console.debug('Could not tell the main window:', error)
+    }
   }
 
   const handleClose = async () => {
@@ -136,7 +144,9 @@ export function AvatarOverlayPage() {
       const bc = new BroadcastChannel(AVATAR_OVERLAY_BC_CHANNEL)
       bc.postMessage({ type: "overlay-disabled" })
       bc.close()
-    } catch {}
+    } catch (error) {
+      console.debug('Could not tell the main window:', error)
+    }
     await tauriInvoke("close_overlay")
   }
 

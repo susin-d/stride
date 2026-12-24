@@ -16,7 +16,9 @@ export function detectNativeApp() {
       if (navigator.userAgent.includes('Capacitor') || navigator.userAgent.includes('Tauri')) return true
       if (window.location.protocol === 'capacitor:' || window.location.protocol === 'tauri:') return true
     }
-  } catch {}
+  } catch (error) {
+    console.debug('Could not detect the native app:', error)
+  }
   return false
 }
 

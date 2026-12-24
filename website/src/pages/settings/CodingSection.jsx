@@ -107,8 +107,8 @@ export function CodingSection({ user, onContestSitesChange }) {
         ENABLED_PLATFORMS_KEY,
         JSON.stringify(nextEnabled),
       )
-    } catch {
-      // ignore
+    } catch (error) {
+      console.warn('Could not keep the chosen contest sites:', error)
     }
 
     const platformName =

@@ -344,7 +344,7 @@ export function useCallCenter({ user }) {
         }
       }
     } catch { return undefined }
-    return () => { try { ch?.close() } catch {} }
+    return () => { try { ch?.close() } catch (error) { console.debug('Could not close the call channel:', error) } }
   }, [])
 
   const userUid = user?.uid
@@ -358,7 +358,9 @@ export function useCallCenter({ user }) {
           ch.postMessage(event)
           ch.close()
         }
-      } catch {}
+      } catch (error) {
+        console.debug('Could not tell other tabs about the call:', error)
+      }
       if (event.type === 'incoming_call') {
         const ringing = event.call
         // E: ring on ALL devices — even if busy, still surface if not same id

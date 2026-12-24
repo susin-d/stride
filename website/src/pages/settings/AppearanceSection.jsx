@@ -24,7 +24,9 @@ export function AppearanceSection() {
       // history is also embedded in prefs.history; prefer dedicated endpoint
       if (histRes?.history?.length) setHistory(histRes.history)
       else if (ctxPrefs?.history) setHistory(ctxPrefs.history)
-    } catch {}
+    } catch (error) {
+      console.warn('Could not load earlier versions of the look:', error)
+    }
   }, [ctxPrefs])
 
   useEffect(() => {

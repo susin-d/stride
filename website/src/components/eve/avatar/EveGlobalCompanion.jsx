@@ -40,7 +40,9 @@ export function EveGlobalCompanion({
     setExpanded(next)
     try {
       localStorage.setItem(COMPANION_EXPANDED_KEY, String(next))
-    } catch {}
+    } catch (error) {
+      console.debug('Could not remember the companion size:', error)
+    }
   }
 
   // Auto-minimize when other inline avatars are visible in viewport (e.g. settings page).

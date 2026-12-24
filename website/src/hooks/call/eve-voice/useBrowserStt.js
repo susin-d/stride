@@ -8,7 +8,9 @@ export function useBrowserStt({ isEveCall, phase, muted, sttSupported, sttProvid
       if (recognitionRef.current) {
         try {
           recognitionRef.current.stop()
-        } catch {}
+        } catch (error) {
+          console.debug('Could not stop listening:', error)
+        }
         recognitionRef.current = null
       }
       setSttStatus(sttProvider === 'groq' || sttSupported ? 'idle' : 'unsupported')
@@ -74,21 +76,27 @@ export function useBrowserStt({ isEveCall, phase, muted, sttSupported, sttProvid
         if (phaseRef.current === 'active' && recognitionRef.current && !permissionBlockedRef.current) {
           try {
             rec.start()
-          } catch {}
+          } catch (error) {
+            console.debug('Could not go on listening:', error)
+          }
         }
       }
 
       recognitionRef.current = rec
       try {
         rec.start()
-      } catch {}
+      } catch (error) {
+        console.debug('Could not start listening:', error)
+      }
     }
 
     return () => {
       if (recognitionRef.current) {
         try {
           recognitionRef.current.stop()
-        } catch {}
+        } catch (error) {
+          console.debug('Could not stop listening:', error)
+        }
         recognitionRef.current = null
       }
     }

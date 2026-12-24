@@ -24,7 +24,9 @@ export function useWebRTC({ callIdRef }) {
         pc.onicecandidate = null
         pc.onconnectionstatechange = null
         pc.close()
-      } catch {}
+      } catch (error) {
+        console.debug('Could not close the call connection:', error)
+      }
       pcRef.current = null
     }
   }, [])

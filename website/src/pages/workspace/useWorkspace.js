@@ -24,8 +24,8 @@ export function useWorkspace() {
     activeWorkspaceIdRef.current = activeWorkspaceId
     try {
       localStorage.setItem(ACTIVE_WORKSPACE_STORAGE_KEY, activeWorkspaceId)
-    } catch {
-      // Ignore localStorage failure
+    } catch (error) {
+      console.debug('Could not remember the open workspace:', error)
     }
   }, [activeWorkspaceId])
 
