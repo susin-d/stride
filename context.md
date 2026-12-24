@@ -1,6 +1,6 @@
 # Stride Context & Project Map
 
-File index for AI agents. Rules: `AGENTS.md`; build/deploy/security: `docs/OPERATIONS.md`.
+Rules: `AGENTS.md`; build/deploy/security: `docs/OPERATIONS.md`.
 Last updated: 2026-12-25 — Sign-up needs an emailed code; generated Postgres/Redis passwords; Live2D zips can be shown.
 
 ---
@@ -98,7 +98,7 @@ stride/
 
 ## 4. Key Runtime Behavior & Snapshot Notes
 
-- **EVE latency & streaming**: Memory extraction runs post-`done` on a daemon thread; 30s RAG cache, `MAX_INJECTED_MEMORIES=15`, 5-min session cache, `asyncio.Queue` SSE bridge. `openai_compat` caps `max_tokens` per provider. Voice fast-path (`voice_fast.py`) uses Groq 8b-instant + `POST /eve/voice/stream` + Twilio `ConversationRelay`.
+- **EVE latency & streaming**: Memory extraction runs post-`done` on a daemon thread; 30s RAG cache, `MAX_INJECTED_MEMORIES=15`, 5-min session cache, `asyncio.Queue` SSE bridge. `openai_compat` caps `max_tokens` per provider. Voice (`voice_fast.py`) uses Groq 8b-instant + `POST /eve/voice/stream` + Twilio `ConversationRelay`.
 - **Eve live replies**: `POST /eve/chat/stream` saves the user's message, sends `{type: session}` first, and runs in a background thread (`live_runs.py`, in-process: one server worker). `GET /eve/chat/stream/{id}?after=N` rejoins it, `POST …/{id}/stop` ends it.
 - **WhatsApp data flow**: `whatsapp_chats`/`whatsapp_messages` use `(user_id, id)` keys. `services/whatsapp/`: `incoming.py` (webhook events), `outbound.py` (`store_and_send`; status `sent`/`failed`, retry route), `worker_client.py`, `mapping.py`. Message lists carry only thumbnails; files come from `GET …/messages/{id}/media`. Worker: `internal/webhook/queue.go` sends events in order per user. Read-only routes use `sessions.Existing`. `WHATSAPP_WORKER_SECRET` (from `server/.env`, read by both containers) signs webhooks and is the Bearer token for the worker's `/session/*` routes.
 - **Scheduler**: change tasks and blocks through `services/scheduler/task_blocks.py`, which keeps both in step. Working hours, weekdays and all AI-read times use `SchedulerPreferences.zone` (`services/user_time.py`). Eve's calendar events are timetable blocks without a task (`services/eve/calendar_events.py`).
@@ -106,7 +106,7 @@ stride/
 - **Source syncs**: calendar events are matched by UID (`services/intake/feed_events.py`), in their own zones (`ics_timezones.py`); chat sources keep the ids they have read (`connectors/seen_messages.py`).
 - **Stale lists**: after writing outside a route call `forget_cached_records` (`services/workspace_cache.py`); the app uses `lib/workspaceCache.js`.
 - **Approvals**: Eve never messages a contact or dials a number herself. Her tools and `@eve` replies only add a row to `whatsapp_approvals` / `call_approvals` (`services/whatsapp/approvals.py`, `services/twilio/approvals.py`); it goes out when the user approves it (`components/approvals/ApprovalsCard.jsx`). Calls inside the browser ring right away.
-- **WhatsApp Eve reply gate**: `services/whatsapp_trigger.py:should_eve_reply` is the sole authority — real chats are answered only on a bounded `@eve` token; in-app `eve` chat answers incoming only, never herself.
+- **WhatsApp Eve reply gate**: `services/whatsapp_trigger.py:should_eve_reply` is the sole authority — real chats are answered only on a bounded `@eve` token; in-app `eve` chat answers incoming only.
 - **Caching & Health**: Database reads use `asyncio.to_thread` (`IO_THREADS=32`); anything that waits on AI, Twilio, git or mail uses `run_slow` (`SLOW_THREADS=16`). DB pool `DB_POOL_SIZE=10` + `DB_MAX_OVERFLOW=5`, connections pinged after 5s idle (`db/idle_ping.py`); when it stays full, requests get a 503 with `Retry-After`. SWR snapshots refresh in the background; cold misses block on the loader. An unreachable Redis is skipped for 30s (`note_redis_error`). `/health/ready` is zero-I/O liveness.
 - **Read-only Eve**: replies that a WhatsApp contact triggers only get `READ_ONLY_TOOL_NAMES` and save no memories.
 - **401 means the Stride session ended**: the website signs out on any 401, so problems with Google or an AI key answer 400.
@@ -118,10 +118,10 @@ stride/
 ## 5. Known Limitations
 
 - Creating or editing Google Calendar events is not implemented.
-- Mail attachments, forwarding, rich-text composition, and drafts are not implemented.
+- Mail attachments, forwarding, rich text and drafts are not implemented.
 - Calls use STUN only; strict NAT needs a TURN relay.
 - Terminal commands of the code workspace run as the server's user (`STUDIO_COMMANDS_ENABLED=false` turns them off).
-- Before public production release on `stride.susindran.in`, ensure DNS + TLS, Google/GitHub OAuth redirect URIs, Vercel Primary domain and native deep-link schemes are provisioned.
+- Before public production release on `stride.susindran.in`, ensure DNS + TLS, Google/GitHub OAuth redirect URIs, Vercel Primary domain and deep-link schemes are set up.
 
 ---
 
