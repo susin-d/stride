@@ -17,7 +17,10 @@ def contact_to_dict(c: Contact) -> dict[str, Any]:
         "phone": c.phone,
         "company": c.company,
         "role": c.role,
+        "category": c.category,
         "notes": c.notes,
+        "avatar_url": c.avatar_url,
+        "starred": c.starred,
         "deleted": c.deleted,
         "deleted_at": c.deleted_at.isoformat() if c.deleted_at else None,
         "created_at": c.created_at.isoformat() if c.created_at else "",
@@ -30,7 +33,7 @@ CONTACTS = Table(
     contact_to_dict,
     writable=frozenset(
         {
-            "name", "email", "phone", "company", "role", "notes",
+            "name", "email", "phone", "company", "role", "category", "notes", "avatar_url", "starred",
         }
     ),
 )

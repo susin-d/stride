@@ -19,6 +19,8 @@ def job_to_dict(j: Job) -> dict[str, Any]:
         "work_type": j.work_type,
         "salary": j.salary,
         "applied_date": j.applied_date,
+        "interview_date": j.interview_date,
+        "deadline": j.deadline,
         "resume_id": j.resume_id,
         "job_url": j.job_url,
         "notes": j.notes,
@@ -34,8 +36,8 @@ JOBS = Table(
     job_to_dict,
     writable=frozenset(
         {
-            "company", "role", "status", "location", "work_type", "salary", "applied_date", "resume_id",
-            "job_url", "notes",
+            "company", "role", "status", "location", "work_type", "salary", "applied_date",
+            "interview_date", "deadline", "resume_id", "job_url", "notes",
         }
     ),
 )

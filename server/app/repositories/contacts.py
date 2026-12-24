@@ -31,7 +31,7 @@ def get_contact(database: SqlClient, user_id: str, contact_id: str) -> ContactRe
 
 
 def create_contact(database: SqlClient, user_id: str, contact: ContactCreate) -> ContactResponse:
-    return ContactResponse(**{**contact.model_dump(), **_rows(database, user_id).create(contact.model_dump())})
+    return ContactResponse(**_rows(database, user_id).create(contact.model_dump()))
 
 
 def update_contact(

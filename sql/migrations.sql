@@ -81,6 +81,18 @@ ALTER TABLE hackathons ADD COLUMN IF NOT EXISTS team_size VARCHAR(32);
 ALTER TABLE hackathons ADD COLUMN IF NOT EXISTS tags JSON DEFAULT '[]';
 
 -- ---------------------------------------------------------------------------
+-- contacts, jobs and projects fields the API accepted but did not store
+-- ---------------------------------------------------------------------------
+
+ALTER TABLE contacts ADD COLUMN IF NOT EXISTS category VARCHAR(50) NOT NULL DEFAULT 'general';
+ALTER TABLE contacts ADD COLUMN IF NOT EXISTS avatar_url TEXT;
+ALTER TABLE contacts ADD COLUMN IF NOT EXISTS starred BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS interview_date VARCHAR(64);
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS deadline VARCHAR(64);
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS github_url TEXT;
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS live_url TEXT;
+
+-- ---------------------------------------------------------------------------
 -- notifications display-time backfill
 -- ---------------------------------------------------------------------------
 

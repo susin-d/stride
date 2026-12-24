@@ -41,6 +41,7 @@ export function useContactForm({ setContacts, setError, setSuccessMessage }) {
       role: contact.role || '',
       category: contact.category || 'general',
       notes: contact.notes || '',
+      avatarUrl: contact.avatarUrl || '',
       starred: Boolean(contact.starred),
     })
     setIsModalOpen(true)

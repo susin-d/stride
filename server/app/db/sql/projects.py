@@ -18,6 +18,8 @@ def project_to_dict(p: Project) -> dict[str, Any]:
         "progress": p.progress,
         "members": p.members,
         "technologies": p.technologies or [],
+        "github_url": p.github_url or "",
+        "live_url": p.live_url or "",
         "lifecycle_phase": p.lifecycle_phase,
         "deleted": p.deleted,
         "deleted_at": p.deleted_at.isoformat() if p.deleted_at else None,
@@ -31,7 +33,8 @@ PROJECTS = Table(
     project_to_dict,
     writable=frozenset(
         {
-            "name", "description", "status", "progress", "members", "technologies", "lifecycle_phase",
+            "name", "description", "status", "progress", "members", "technologies", "github_url",
+            "live_url", "lifecycle_phase",
         }
     ),
 )
