@@ -18,6 +18,7 @@ LIMITS: dict[str, tuple[int, int]] = {
     "/api/v1/auth/google": (60, 10),  # a sign-in takes two requests, and an office shares one address
     "/api/v1/eve": (60, 20),
     "/api/v1/cron": (60, 10),
+    "/api/v1/email": (60, 10),
     "/api/v1/calls/twilio": (60, 30),
     # The editor saves after every pause in typing and reloads all open files when one changes
     "/api/v1/workspace-files": (60, 100),
@@ -106,7 +107,7 @@ class RateLimitMiddleware:
         if (
             scope["type"] != "http"
             or scope["method"] == "OPTIONS"
-            or getattr(settings, "app_env", "development") != "production"
+            or settings.app_env != "production"
         ):
             await self.app(scope, receive, send)
             return

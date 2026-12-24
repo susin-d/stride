@@ -19,6 +19,7 @@ from app.api.routes import (
     eve_speech,
     eve_stream,
     gmail,
+    gmail_schedule,
     google_calendar,
     google_contacts,
     google_drive,
@@ -61,6 +62,7 @@ api_router.include_router(eve_memory_settings.router, tags=["Eve memory settings
 api_router.include_router(eve_speech.router, tags=["Eve speech settings"])
 api_router.include_router(eve_avatar.router, tags=["Eve avatar"])
 api_router.include_router(gmail.router, tags=["Gmail integration"])
+api_router.include_router(gmail_schedule.router, tags=["Gmail integration"])
 api_router.include_router(
     competitive_coding_profile.router,
     tags=["competitive coding settings"],

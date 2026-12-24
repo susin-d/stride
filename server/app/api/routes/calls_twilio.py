@@ -33,7 +33,7 @@ router = APIRouter(prefix="/calls")
 def _twilio_base() -> str:
     base = (settings.twilio_callback_base_url or "").rstrip("/")
     if not base:
-        base = f"http://127.0.0.1:8000"
+        base = "http://127.0.0.1:8000"
     return base
 
 
@@ -100,8 +100,8 @@ async def trigger_eve_twilio_call(payload: EveTwilioCallRequest, database: SqlCl
     try:
         await asyncio.to_thread(repo.append_message, call["id"], {"id": "eve-prompt", "from_uid": "eve-bot", "type": "say", "payload": prompt[:500], "created_at": call["created_at"]})
         call["messages"] = [{"id": "eve-prompt", "from_uid": "eve-bot", "type": "say", "payload": prompt[:500], "created_at": call["created_at"]}]
-    except Exception:
-        pass
+    except Exception as error:  # noqa: BLE001 - the call works without its greeting
+        logger.warning("Could not save the greeting of an Eve call: %s", error)
     twiml_url = f"{_twilio_base()}/api/v1/calls/twilio/relay-twiml/{call['id']}"
     status_cb = f"{_twilio_base()}/api/v1/calls/twilio/status"
     try:
@@ -152,8 +152,8 @@ async def twilio_status_callback(request: Request, database: SqlClient = Depends
             body = await request.json()
             sid = body.get("CallSid") or body.get("sid") or sid
             status = body.get("CallStatus") or body.get("status") or status
-        except Exception:
-            pass
+        except ValueError:  # neither a form nor JSON: nothing to update
+            logger.warning("A Twilio status callback had no call id")
     if sid and status:
         internal = map_twilio_status(status)
         # Find call by external_sid

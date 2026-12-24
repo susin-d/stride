@@ -1,6 +1,6 @@
 /**
  * Shared Eve action & resource-refresh dispatcher used across EveAssistantPanel,
- * EveAssistantModal, and EvePage so every Eve surface can drive the entire site.
+ * and EvePage so every Eve surface can drive the entire site.
  */
 
 const WORKSPACE_FILES_RESOURCE = 'workspace-files'

@@ -5,6 +5,7 @@ relevant memories; otherwise fall back to recent chronological. Keeps 1-10 users
 no extra RAM, HNSW index on postgres, in-process dict cache with short TTLs.
 """
 
+import logging
 import hashlib
 import time
 
@@ -12,6 +13,8 @@ from app.db import SqlClient
 
 from app.repositories.eve import list_memories, search_memories
 from app.services.eve.instructions import EVE_INSTRUCTIONS
+
+logger = logging.getLogger(__name__)
 
 # Chronological fallback cache: user_id -> (expiry, memories)
 _memories_cache: dict[str, tuple[float, list[dict]]] = {}
@@ -85,8 +88,8 @@ def build_memory_instructions(database: SqlClient, user_id: str, query: str | No
                     + memory_lines
                     + "\n\nAlso you may reference other memories if relevant."
                 )
-        except Exception:
-            pass
+        except Exception as error:  # noqa: BLE001 - the list below is the fallback
+            logger.warning("Memory lookup failed, using all memories: %s", error)
     # Chronological fallback path
     cached = get_cached_memories(database, user_id)
     if cached is not None:

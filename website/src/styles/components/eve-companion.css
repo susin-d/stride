@@ -1,0 +1,237 @@
+/* Global companion — transparent background 3D overlay on all apps */
+.eve-global-companion {
+  position: fixed;
+  z-index: 999;
+  width: 280px;
+  max-width: 280px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+  user-select: none;
+  transition: opacity var(--transition-fast);
+}
+
+.eve-global-companion.is-docked {
+  width: auto;
+  max-width: none;
+}
+
+.eve-global-companion.is-dragging {
+  cursor: grabbing;
+}
+
+/* Ensure interactive child elements capture pointer events */
+.eve-global-companion .eve-global-header,
+.eve-global-companion .eve-global-docked-btn,
+.eve-global-companion .eve-vrm-mount,
+.eve-global-companion .eve-live2d-mount {
+  pointer-events: auto;
+}
+
+.eve-global-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  padding: var(--space-3xs) var(--space-xs);
+  border-radius: var(--radius-full);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-md);
+  cursor: grab;
+  user-select: none;
+  transition: background var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.eve-global-header:active {
+  cursor: grabbing;
+}
+
+.eve-global-header:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--border-heavy);
+  box-shadow: var(--shadow-lg);
+}
+
+.eve-global-drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-full);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+}
+
+.eve-global-title {
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+
+.eve-global-actions {
+  margin-left: 6px;
+  display: flex;
+  gap: 4px;
+}
+
+.eve-global-icon-btn {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--bg-secondary) 80%, transparent);
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: color var(--transition-fast), border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.eve-global-icon-btn:hover {
+  border-color: var(--border-heavy);
+  color: var(--text-primary);
+  background: var(--bg-card);
+}
+
+.eve-global-body {
+  position: relative;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.eve-global-docked-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  padding: var(--space-3xs) var(--space-xs);
+  border-radius: var(--radius-full);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-md);
+  color: var(--text-primary);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  pointer-events: auto;
+  transition: transform var(--transition-fast), background var(--transition-fast), border-color var(--transition-fast);
+}
+
+.eve-global-docked-btn:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--border-heavy);
+  transform: translateY(-1px);
+}
+
+.eve-global-docked-orb {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-full);
+  background: var(--eve-avatar-accent, var(--color-primary));
+  animation: eve-avatar-pulse 1.6s ease-in-out infinite;
+}
+
+.eve-global-docked-label {
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* ── 3D Transparent Background Character Overrides ── */
+.eve-global-companion .eve-avatar,
+.eve-global-companion .eve-global-character {
+  width: 260px !important;
+  max-width: 260px !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.eve-global-companion .eve-avatar-card {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  border-radius: 0 !important;
+  overflow: visible !important;
+}
+
+.eve-global-companion .eve-avatar-card-header,
+.eve-global-companion .eve-avatar-card-footer,
+.eve-global-companion .eve-avatar-canvas-overlay {
+  display: none !important;
+}
+
+.eve-global-companion .eve-avatar-canvas {
+  width: 260px !important;
+  height: 320px !important;
+  min-height: 280px !important;
+  aspect-ratio: auto !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  overflow: visible !important;
+  box-shadow: none !important;
+  margin: 0 auto !important;
+}
+
+.eve-global-companion .eve-vrm-real,
+.eve-global-companion .eve-live2d-real,
+.eve-global-companion .eve-vrm-mount,
+.eve-global-companion .eve-live2d-mount {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  overflow: visible !important;
+}
+
+.eve-global-companion .eve-vrm-real .eve-vrm-fallback,
+.eve-global-companion .eve-live2d-real .eve-live2d-fallback {
+  background: transparent !important;
+  border: none !important;
+}
+
+.eve-global-companion .eve-vrm-mount canvas,
+.eve-global-companion .eve-live2d-mount canvas {
+  width: 100% !important;
+  height: 100% !important;
+  background: transparent !important;
+}
+
+.eve-global-companion .eve-vrm-badge,
+.eve-global-companion .eve-live2d-badge {
+  display: none !important;
+}
+
+/* Floating speech bubble */
+.eve-global-speech {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 240px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-md);
+  padding: var(--space-2xs) var(--space-xs);
+  border-radius: var(--radius-lg);
+  font-size: var(--text-xs);
+  color: var(--text-primary);
+  line-height: 1.4;
+  pointer-events: none;
+  z-index: 1000;
+  animation: eve-avatar-pulse 1.8s ease-in-out infinite;
+}
+
+.eve-global-speech p {
+  margin: 0;
+  word-break: break-word;
+}

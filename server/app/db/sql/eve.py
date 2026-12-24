@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.db.sql.table import Table
@@ -96,6 +96,16 @@ def list_due_schedules(session: Session, now: datetime, limit: int) -> list[dict
         .limit(limit)
     )
     return [eve_schedule_to_dict(schedule) for schedule in session.scalars(stmt)]
+
+
+def claim_due_schedule(session: Session, schedule_id: str, now: datetime, changes: dict[str, Any]) -> bool:
+    """Write the changes if the schedule is still due, in one statement so that only one caller succeeds."""
+    stmt = (
+        update(EveSchedule)
+        .where(EveSchedule.id == schedule_id, EveSchedule.enabled, EveSchedule.next_run_at <= now)
+        .values(**changes, updated_at=now)
+    )
+    return session.execute(stmt).rowcount == 1
 
 
 def _cosine_sim(a: list[float], b: list[float]) -> float:

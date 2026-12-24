@@ -58,5 +58,7 @@ export async function notifyAppReady() {
   try {
     const mod = await import('@capgo/capacitor-updater')
     await mod?.CapacitorUpdater?.notifyAppReady?.()
-  } catch {}
+  } catch (error) {
+    console.warn('The app could not confirm its update and may go back to the old version:', error)
+  }
 }

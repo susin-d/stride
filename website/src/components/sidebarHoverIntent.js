@@ -17,11 +17,6 @@ export const COLLAPSE_DELAY_MS = 260
 /** Rail hover behavior is desktop-only; ≤900px uses the drawer. */
 export const RAIL_MEDIA_QUERY = '(max-width: 900px)'
 
-export const SIDEBAR_TIMERS = {
-  hoverIntent: HOVER_INTENT_MS,
-  collapse: COLLAPSE_DELAY_MS,
-}
-
 /**
  * Whether the rail should currently render expanded.
  *

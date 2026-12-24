@@ -38,8 +38,8 @@ async def check_database() -> dict:
             with sync_engine.connect() as conn:
                 row = conn.execute(text("SELECT extname FROM pg_extension WHERE extname='vector'")).fetchone()
                 vector_detail = "vector extension present" if row else "vector extension missing (eve_memories will fail on fresh DB)"
-        except Exception:
-            pass
+        except Exception as exc:  # noqa: BLE001 - this check reports, it does not fail
+            vector_detail = f"vector extension check failed: {type(exc).__name__}"
         detail = f"postgres SELECT 1 ok; {tables_detail}"
         if vector_detail:
             detail += f"; {vector_detail}"

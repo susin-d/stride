@@ -26,13 +26,6 @@ export function getGoogleChatAccounts() {
   return request('/accounts')
 }
 
-export function saveGoogleChatAccount(accessToken) {
-  return request('/accounts', {
-    method: 'POST',
-    body: JSON.stringify({ access_token: accessToken }),
-  })
-}
-
 export function disconnectGoogleChatAccount(accountId) {
   return request(`/accounts/${encodeURIComponent(accountId)}`, { method: 'DELETE' })
 }

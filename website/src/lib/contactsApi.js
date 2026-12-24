@@ -48,11 +48,6 @@ export async function listContacts() {
   return (data || []).map(fromApi)
 }
 
-export async function getContact(contactId) {
-  const data = await authenticatedRequest(`/${encodeURIComponent(contactId)}`)
-  return fromApi(data)
-}
-
 export async function createContact(payload) {
   const data = await authenticatedRequest('', {
     method: 'POST',

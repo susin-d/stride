@@ -188,8 +188,3 @@ export async function streamEveSpeech({ text, language, voice, rate, pitch, pref
     audio.addEventListener('ended', cleanup, { once: true })
   })
 }
-
-/** One-shot helper for Settings preview — streams and auto-cleans. */
-export function previewStreamEveSpeech(params) {
-  return streamEveSpeech(params)
-}

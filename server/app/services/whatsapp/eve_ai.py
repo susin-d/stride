@@ -35,8 +35,9 @@ def _format_history(database: SqlClient, user_id: str, chat_id: str, limit: int)
 
 
 async def handle_eve_response(
-    database: SqlClient, user_id: str, chat_id: str, user_prompt: str
+    database: SqlClient, user_id: str, chat_id: str, user_prompt: str, from_owner: bool = False
 ) -> None:
+    """``from_owner`` is whether the user wrote the message; anybody else only gets Eve to look things up."""
     recent_messages = await asyncio.to_thread(
         whatsapp_repo.list_whatsapp_messages, database, user_id, chat_id, limit=10
     )
@@ -49,7 +50,7 @@ async def handle_eve_response(
 
     is_error = False
     try:
-        eve_reply_text = await _ask_eve(database, user_id, eve_conversation, session_id=None)
+        eve_reply_text = await _ask_eve(database, user_id, eve_conversation, read_only=not from_owner)
         if (
             not eve_reply_text
             or "could not generate a response" in eve_reply_text.lower()
@@ -111,7 +112,7 @@ async def generate_draft(
     history = await asyncio.to_thread(_format_history, database, user_id, chat_id, limit=10)
     prompt = whatsapp_draft_prompt(history, instruction)
     try:
-        draft = await _ask_eve(database, user_id, [{"role": "user", "content": prompt}])
+        draft = await _ask_eve(database, user_id, [{"role": "user", "content": prompt}], read_only=True)
         if not draft or "could not generate a response" in draft.lower():
             logger.error("[Eve Draft Error] Could not generate draft reply for user %s in chat %s: %s", user_id, chat_id, draft)
             return ""
@@ -125,7 +126,7 @@ async def summarize_chat(database: SqlClient, user_id: str, chat_id: str) -> str
     history = await asyncio.to_thread(_format_history, database, user_id, chat_id, limit=30)
     prompt = whatsapp_summary_prompt(history)
     try:
-        summary = await _ask_eve(database, user_id, [{"role": "user", "content": prompt}])
+        summary = await _ask_eve(database, user_id, [{"role": "user", "content": prompt}], read_only=True)
         if not summary or "could not generate a response" in summary.lower():
             logger.error("[Eve Summary Error] Could not generate summary for user %s in chat %s: %s", user_id, chat_id, summary)
             return ""
@@ -173,4 +174,4 @@ async def chat_about_summary(
         return await _ask_eve(database, user_id, eve_messages)
     except Exception as err:
         logger.exception("[Eve Summary Chat Error] Failed for user %s on chat %s: %s", user_id, chat_id, err)
-        return f"I ran into an issue answering your question: {err}"
+        return "I ran into an issue answering your question. Please try again."

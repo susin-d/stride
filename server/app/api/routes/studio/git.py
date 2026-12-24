@@ -91,11 +91,11 @@ async def push_github(
 ):
     """Commit everything and push to the connected GitHub repo (uses stored OAuth token)."""
     require_non_serverless()
-    commit = await run_slow(
-        git_ops.commit_all, user["uid"], workspace_id, "Sync from Stride Studio"
-    )
     token = await asyncio.to_thread(_get_github_token, database, user["uid"])
     try:
+        commit = await run_slow(
+            git_ops.commit_all, user["uid"], workspace_id, "Sync from Stride Studio"
+        )
         result = await run_slow(git_ops.push, user["uid"], workspace_id, token)
     except git_ops.GitUnavailableError as error:
         raise bad_request(str(error)) from error

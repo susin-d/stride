@@ -3,19 +3,26 @@ from dataclasses import dataclass
 
 from dotenv import load_dotenv
 
-app_env = os.getenv("APP_ENV", "development").lower()
-if app_env == "production" and os.path.exists(".env.prod"):
+
+def _app_env() -> str:
+    return os.getenv("APP_ENV", "development").strip().lower()
+
+
+if _app_env() == "production" and os.path.exists(".env.prod"):
     load_dotenv(".env.prod", override=True)
 elif os.path.exists(".env"):
     load_dotenv(".env", override=True)
 else:
     load_dotenv()
 
+# Read again: the file may be what says that this is production, where the development secrets below are refused
+app_env = _app_env()
+
 
 @dataclass(frozen=True)
 class Settings:
     app_name: str = os.getenv("APP_NAME", "Stride API")
-    app_env: str = os.getenv("APP_ENV", "development")
+    app_env: str = app_env
     api_v1_prefix: str = os.getenv("API_V1_PREFIX", "/api/v1")
     cors_origins_raw: str = os.getenv(
         "CORS_ORIGINS",
@@ -151,6 +158,8 @@ class Settings:
         "",
     )
     studio_command_timeout: int = int(os.getenv("STUDIO_COMMAND_TIMEOUT", "300"))
+    # Commands run as the server's own system user, so everybody with an account could read what it can read
+    studio_commands_enabled: bool = os.getenv("STUDIO_COMMANDS_ENABLED", "true").strip().lower() == "true"
     whatsapp_gateway_url: str = os.getenv(
         "WHATSAPP_GATEWAY_URL",
         "http://whatsapp-worker:3001" if os.path.exists("/.dockerenv") else "http://127.0.0.1:3001",

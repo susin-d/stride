@@ -1,20 +1,16 @@
 // Single source of truth for Eve avatar — tokens, limits, catalog.
-import { AVATAR_PREFS_KEY, UI_CACHE_KEY } from '../../../lib/storageKeys'
+import { AVATAR_PREFS_KEY } from '../../../lib/storageKeys'
+import { API_URL } from '../../../lib/request'
 export const AVATAR_STORAGE_KEY = AVATAR_PREFS_KEY
 export const AVATAR_BC_CHANNEL = 'stride-avatar'
 export const AVATAR_OVERLAY_BC_CHANNEL = 'stride-avatar-overlay'
-export const AVATAR_CACHE_KEY = UI_CACHE_KEY
-export const AVATAR_DEFAULT_PAINT_COLOR = '#262626'
-
-export const AVATAR_EMOTIONS = ['idle', 'listening', 'thinking', 'speaking', 'tool', 'error']
-
 export const AVATAR_RENDERERS = {
   AUTO: 'auto',
   VRM: 'vrm',
   LIVE2D: 'live2d',
 }
 
-export const AVATAR_MOTION = {
+const AVATAR_MOTION = {
   AUTO: 'auto',
   ON: 'on',
   REDUCED: 'reduced',
@@ -51,8 +47,6 @@ export const AVATAR_DEFAULTS = {
   overlaySize: { w: 320, h: 480 },
 }
 
-export const ALLOWED_EXTS = ['.vrm', '.glb', '.gltf', '.model3.json', '.zip']
-
 // Bundled — one entry per unique model file (procedural + heavy anime opt-ins)
 export const AVATAR_CATALOG = [
   {
@@ -88,14 +82,6 @@ export function findModel(modelId) {
   return AVATAR_CATALOG.find((m) => m.id === modelId) || AVATAR_CATALOG[0]
 }
 
-export function isVrmUrl(url) {
-  return typeof url === 'string' && url.toLowerCase().endsWith('.vrm')
-}
-
-export function isLive2DUrl(url) {
-  return typeof url === 'string' && url.toLowerCase().endsWith('.model3.json')
-}
-
 export function clampScale(value) {
   const n = Number(value)
   if (Number.isNaN(n)) return AVATAR_DEFAULTS.scale
@@ -118,4 +104,9 @@ export function clampUserPan(pan) {
   const x = Math.min(AVATAR_LIMITS.PAN_MAX, Math.max(AVATAR_LIMITS.PAN_MIN, Number(pan?.x ?? AVATAR_DEFAULTS.userPan.x)))
   const y = Math.min(AVATAR_LIMITS.PAN_MAX, Math.max(AVATAR_LIMITS.PAN_MIN, Number(pan?.y ?? AVATAR_DEFAULTS.userPan.y)))
   return { x, y }
+}
+
+/** Uploaded models are on the API server, and the ones that come with Stride on this site. */
+export function avatarModelUrl(url) {
+  return url?.startsWith('/api/') ? new URL(url, new URL(API_URL, window.location.href)).href : url
 }

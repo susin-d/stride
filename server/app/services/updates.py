@@ -13,6 +13,7 @@ Manifests:
 
 from __future__ import annotations
 
+import logging
 import json
 import os
 import re
@@ -20,28 +21,16 @@ from pathlib import Path
 
 from app.core.config import settings
 
-# Resolve updates dir: env UPDATES_DIR > WORKSPACE_STORAGE_PATH sibling > server/static/updates
-_ENV_DIR = os.getenv("UPDATES_DIR") or os.getenv("STATIC_UPDATES_DIR")
-if _ENV_DIR:
-    UPDATES_DIR = Path(_ENV_DIR)
-else:
-    # Default: server/static/updates (repo-relative)
-    UPDATES_DIR = Path(__file__).resolve().parents[2] / "static" / "updates"
+logger = logging.getLogger(__name__)
 
-# Allow override via settings if needed
-try:
-    _cfg_dir = getattr(settings, "updates_dir", None)
-    if _cfg_dir:
-        UPDATES_DIR = Path(_cfg_dir)
-except Exception:
-    pass
+UPDATES_DIR = Path(settings.updates_dir or Path(__file__).resolve().parents[2] / "static" / "updates")
 
 
 def _ensure_dir() -> None:
     try:
         UPDATES_DIR.mkdir(parents=True, exist_ok=True)
-    except Exception:
-        pass
+    except OSError as error:
+        logger.warning("Could not create the updates folder %s: %s", UPDATES_DIR, error)
 
 
 def _read_json(path: Path) -> dict | None:

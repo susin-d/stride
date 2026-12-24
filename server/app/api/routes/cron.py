@@ -9,12 +9,8 @@ from app.db import get_db_client, SqlClient
 from app.core.config import settings
 from app.core.errors import internal, unauthorized
 from app.repositories.calls import CallRepository
-from app.repositories.eve_schedules import list_all_due_schedules
-from app.repositories.users import get_user_by_id
-from app.schemas.call import CallUser
-from app.services.eve import chat_with_eve
-from app.services.eve_schedules import mark_executed
-from app.services.notifications import cleanup_old_read_notifications, send_call_notification
+from app.services.eve.schedule_runner import run_due_schedules
+from app.services.notifications import cleanup_old_read_notifications
 
 logger = logging.getLogger(__name__)
 
@@ -25,77 +21,17 @@ def _verify_cron_secret(
     authorization: str | None = Header(None),
     secret: str | None = Query(None),
 ):
-    expected_secret = getattr(settings, "cron_secret", None)
+    expected_secret = settings.cron_secret
     if not expected_secret:
         raise internal("Cron secret not configured.")
     provided = secret or (authorization.removeprefix("Bearer ").strip() if authorization else None) or ""
-    if not hmac.compare_digest(provided, expected_secret):
+    if not hmac.compare_digest(provided.encode(), expected_secret.encode()):
         raise unauthorized("Invalid or missing cron authorization.")
     return True
 
 
-def run_eve_schedules_job(database: SqlClient) -> dict[str, Any]:
-    """Job 1: Execute all due Eve schedules and voice calls."""
-    due = list_all_due_schedules(database)
-    executed_count = 0
-    errors = []
-
-    for schedule in due:
-        user_id = schedule.get("user_id")
-        schedule_id = schedule.get("id")
-        if not user_id or not schedule_id:
-            continue
-
-        user_record = get_user_by_id(database, user_id) or {
-            "uid": user_id,
-            "display_name": "User",
-            "email": "",
-        }
-        action_type = schedule.get("action_type", "chat_prompt")
-        prompt = schedule.get("prompt", "Scheduled action execution")
-        title = schedule.get("title", "Automated Schedule")
-
-        try:
-            if action_type == "voice_call":
-                call_repo = CallRepository(database)
-                caller = CallUser(uid="eve-bot", name="Eve AI Assistant", email="eve@stride.app")
-                callee = CallUser(
-                    uid=user_id,
-                    name=user_record.get("display_name") or "User",
-                    email=user_record.get("email") or "",
-                )
-                call = call_repo.create(caller=caller, callee=callee, mode="audio")
-                send_call_notification(
-                    database=database,
-                    target_user_id=user_id,
-                    title=f"Incoming Eve Call ({title})",
-                    message=prompt,
-                    notification_type="call_incoming",
-                    call_id=call["id"],
-                )
-            else:
-                chat_with_eve(
-                    database=database,
-                    user=user_record,
-                    messages=[{"role": "user", "content": f"[Automated Schedule: {title}] {prompt}"}],
-                )
-
-            mark_executed(database, user_id, schedule_id)
-            executed_count += 1
-        except Exception as err:
-            logger.error("Failed to execute schedule %s: %s", schedule_id, err)
-            errors.append({"schedule_id": schedule_id, "error": str(err)})
-
-    return {
-        "job": "eve_schedules",
-        "due_count": len(due),
-        "executed_count": executed_count,
-        "errors": errors,
-    }
-
-
 def run_stale_calls_cleanup_job(database: SqlClient) -> dict[str, Any]:
-    """Job 2: Mark calls nobody answered as missed."""
+    """Mark calls nobody answered as missed."""
     cleaned_count = 0
     errors = []
     try:
@@ -112,7 +48,7 @@ def run_stale_calls_cleanup_job(database: SqlClient) -> dict[str, Any]:
 
 
 def run_daily_maintenance_job(database: SqlClient) -> dict[str, Any]:
-    """Job 3: General daily workspace maintenance and cleanup. Bounded 500."""
+    """General daily workspace maintenance and cleanup. Bounded 500."""
     cleaned_notifications = 0
     errors = []
     try:
@@ -141,7 +77,7 @@ def process_all_serverless_jobs(
     and daily maintenance) inside one single invocation to comply with Vercel Hobby
     plan daily cron job limits.
     """
-    schedules_result = run_eve_schedules_job(database)
+    schedules_result = run_due_schedules(database)
     calls_result = run_stale_calls_cleanup_job(database)
     maintenance_result = run_daily_maintenance_job(database)
 

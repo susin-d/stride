@@ -52,7 +52,7 @@ def put_tokens(payload: UiUpdateTokensRequest, db: DbClient, user_id: CurrentUse
     try:
         prefs = save_tokens(db, user_id, payload.tokens, payload.page, payload.reason)
     except ValueError as exc:
-        raise bad_request(str(exc))
+        raise bad_request(str(exc)) from exc
     _invalidate_ui_prefs(user_id)
     return {"preferences": prefs, "available_pages": list(WORKSPACE_PAGES)}
 
@@ -62,7 +62,7 @@ def put_css(payload: UiUpdateCssRequest, db: DbClient, user_id: CurrentUserId):
     try:
         prefs = save_css(db, user_id, payload.css, payload.page)
     except ValueError as exc:
-        raise bad_request(str(exc))
+        raise bad_request(str(exc)) from exc
     _invalidate_ui_prefs(user_id)
     return {"preferences": prefs, "available_pages": list(WORKSPACE_PAGES)}
 
@@ -72,7 +72,7 @@ def put_visibility(payload: UiVisibilityRequest, db: DbClient, user_id: CurrentU
     try:
         prefs = save_visibility(db, user_id, payload.target, payload.visible, payload.page)
     except ValueError as exc:
-        raise bad_request(str(exc))
+        raise bad_request(str(exc)) from exc
     _invalidate_ui_prefs(user_id)
     return {"preferences": prefs, "available_pages": list(WORKSPACE_PAGES)}
 
@@ -82,7 +82,7 @@ def post_reset(payload: UiResetRequest, db: DbClient, user_id: CurrentUserId):
     try:
         prefs = reset_preferences(db, user_id, payload.page, payload.version)
     except ValueError as exc:
-        raise bad_request(str(exc))
+        raise bad_request(str(exc)) from exc
     _invalidate_ui_prefs(user_id)
     return {"preferences": prefs, "available_pages": list(WORKSPACE_PAGES)}
 
@@ -92,7 +92,7 @@ def post_restore(payload: UiRestoreRequest, db: DbClient, user_id: CurrentUserId
     try:
         prefs = reset_preferences(db, user_id, None, payload.version)
     except ValueError as exc:
-        raise bad_request(str(exc))
+        raise bad_request(str(exc)) from exc
     _invalidate_ui_prefs(user_id)
     return {"preferences": prefs, "available_pages": list(WORKSPACE_PAGES)}
 

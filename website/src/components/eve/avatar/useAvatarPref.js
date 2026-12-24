@@ -4,6 +4,7 @@ import {
   AVATAR_CATALOG,
   AVATAR_DEFAULTS,
   AVATAR_STORAGE_KEY,
+  avatarModelUrl,
   clampPosition,
   clampScale,
   clampUserPan,
@@ -53,15 +54,6 @@ function sanitizePrefs(input) {
     // allow custom url for uploads
     modelUrl: typeof input.modelUrl === 'string' ? input.modelUrl : null,
   }
-}
-
-export function prefsToUiPreferencesDoc(prefs) {
-  return prefs
-}
-
-export function uiPreferencesToPrefs(doc) {
-  if (!doc) return null
-  return sanitizePrefs(doc)
 }
 
 export function useAvatarPref({ uiPrefs } = {}) {
@@ -119,7 +111,7 @@ export function useAvatarPref({ uiPrefs } = {}) {
   }, [])
 
   const activeModel = useMemo(() => {
-    if (prefs.modelUrl) return { id: prefs.modelId, url: prefs.modelUrl, renderer: prefs.renderer }
+    if (prefs.modelUrl) return { id: prefs.modelId, url: avatarModelUrl(prefs.modelUrl), renderer: prefs.renderer }
     const found = findModel(prefs.modelId)
     return found
   }, [prefs.modelId, prefs.modelUrl, prefs.renderer])

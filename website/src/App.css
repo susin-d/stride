@@ -45,6 +45,8 @@
 
 /* Component Styles — Avatar (glass, must load before page overrides) */
 @import './styles/components/eve-avatar.css';
+@import './styles/components/eve-companion.css';
+@import './styles/components/eve-avatar-motion.css';
 
 /* Page Styles — now per-route code-split: each page imports its own CSS
    (App.css keeps only global tokens/components; page CSS is lazy via JS imports) */

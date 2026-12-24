@@ -44,11 +44,7 @@ def signup(
             name=payload.name,
         )
     except ValueError as exc:
-        raise bad_request(str(exc),
-        ) from None
-    except Exception as exc:
-        raise bad_request(str(exc),
-        ) from None
+        raise bad_request(str(exc)) from None
 
     _send_welcome_email_best_effort(
         to_email=user_record["email"],

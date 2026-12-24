@@ -104,12 +104,16 @@ export function useCallCenter({ user }) {
           try {
             await pc.setRemoteDescription({ type: 'answer', sdp: message.payload })
             answered.value = true
-          } catch {}
+          } catch (error) {
+            console.warn('The answer to the call could not be used:', error)
+          }
         } else if (message.type === 'ice-candidate') {
           if (pc && pc.remoteDescription) {
             try {
               await pc.addIceCandidate(JSON.parse(message.payload))
-            } catch {}
+            } catch (error) {
+              console.warn('A network route of the call could not be used:', error)
+            }
           } else {
             pendingCandidatesRef.current.push(message.payload)
           }
@@ -161,7 +165,9 @@ export function useCallCenter({ user }) {
       if (phaseRef.current === 'dialing' && callIdRef.current) {
         try {
           await updateCallStatus(callIdRef.current, 'missed')
-        } catch {}
+        } catch (error) {
+          console.warn('The call could not be marked as missed:', error)
+        }
         teardown('missed')
       }
     }, RING_TIMEOUT_MS)
@@ -294,7 +300,9 @@ export function useCallCenter({ user }) {
     if (!callId) return
     try {
       await updateCallStatus(callId, 'declined')
-    } catch {}
+    } catch (error) {
+      console.warn('The call could not be declined:', error)
+    }
     teardown('declined')
   }, [teardown])
 
@@ -303,7 +311,9 @@ export function useCallCenter({ user }) {
     if (!callId) return
     try {
       await updateCallStatus(callId, 'ended')
-    } catch {}
+    } catch (error) {
+      console.warn('The call could not be ended:', error)
+    }
     teardown('ended')
   }, [teardown])
 

@@ -3,11 +3,24 @@ import asyncio
 from fastapi import APIRouter, Depends, Query, Response, status
 
 from app.core.auth import get_current_user
-from app.core.cache import cache_delete, cache_get, cache_set
+from app.core.cache import cache_delete, cache_get, cache_invalidate_prefix, cache_set
 from app.core.config import settings
 from app.core.sync import broadcast_invalidate
 from app.core.errors import bad_request, not_found, service_unavailable
 from app.repositories import workspace_files
+from app.schemas.workspace_files import (
+    WorkspaceCreateRequest,
+    WorkspaceFileReadResponse,
+    WorkspaceFileWriteRequest,
+    WorkspaceItem,
+    WorkspaceListResponse,
+    WorkspaceRenameRequest,
+    WorkspaceSyncRequest,
+    WorkspaceSyncResponse,
+    WorkspaceTreeResponse,
+)
+
+router = APIRouter(prefix="/workspace-files")
 
 _TREE_TTL = 3  # seconds
 _TREE_PREFIX = "ws:tree"
@@ -29,21 +42,7 @@ def _invalidate_tree_cache(user_id: str, workspace_id: str | None = None):
     if workspace_id:
         cache_delete(_tree_cache_key(user_id, workspace_id))
     else:
-        from app.core.cache import cache_invalidate_prefix
         cache_invalidate_prefix(f"{_TREE_PREFIX}:{user_id}")
-from app.schemas.workspace_files import (
-    WorkspaceCreateRequest,
-    WorkspaceFileReadResponse,
-    WorkspaceFileWriteRequest,
-    WorkspaceItem,
-    WorkspaceListResponse,
-    WorkspaceRenameRequest,
-    WorkspaceSyncRequest,
-    WorkspaceSyncResponse,
-    WorkspaceTreeResponse,
-)
-
-router = APIRouter(prefix="/workspace-files")
 
 
 def _require_non_serverless():
@@ -76,7 +75,7 @@ async def create_workspace(
         await broadcast_invalidate(user["uid"], "workspace_files", {"workspace_id": created.get("id")})
         return WorkspaceItem(**created)
     except ValueError as error:
-        raise bad_request(str(error))
+        raise bad_request(str(error)) from error
 
 
 @router.patch("/workspaces/{workspace_id}", response_model=WorkspaceItem)
@@ -91,9 +90,9 @@ async def rename_workspace(
         _invalidate_tree_cache(user["uid"], workspace_id)
         return WorkspaceItem(**updated)
     except FileNotFoundError:
-        raise not_found("Workspace not found.")
+        raise not_found("Workspace not found.") from None
     except ValueError as error:
-        raise bad_request(str(error))
+        raise bad_request(str(error)) from error
 
 
 @router.delete("/workspaces/{workspace_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -134,9 +133,9 @@ async def read_file(
     try:
         content, size = await asyncio.to_thread(workspace_files.read_file, user["uid"], file_path, workspace_id)
     except FileNotFoundError:
-        raise not_found("File not found.")
+        raise not_found("File not found.") from None
     except ValueError as error:
-        raise bad_request(str(error))
+        raise bad_request(str(error)) from error
     return WorkspaceFileReadResponse(path=file_path, content=content, size=size)
 
 
@@ -153,7 +152,7 @@ async def write_file(
         _invalidate_tree_cache(user["uid"], workspace_id)
         await broadcast_invalidate(user["uid"], "workspace_files", {"workspace_id": workspace_id})
     except ValueError as error:
-        raise bad_request(str(error))
+        raise bad_request(str(error)) from error
     return {"path": file_path, "size": size, "written": True}
 
 
@@ -171,7 +170,7 @@ async def delete_file(
         _invalidate_tree_cache(user["uid"], workspace_id)
         await broadcast_invalidate(user["uid"], "workspace_files", {"workspace_id": workspace_id})
     except ValueError as error:
-        raise bad_request(str(error))
+        raise bad_request(str(error)) from error
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -190,19 +189,17 @@ async def sync_files(
     total_bytes = sum(len((e.content or "").encode("utf-8")) for e in body.files)
     if total_bytes > MAX_SYNC_BYTES:
         raise bad_request(f"Sync payload too large: {total_bytes} bytes > {MAX_SYNC_BYTES}.")
-    import asyncio as _asyncio
-
-    sem = _asyncio.Semaphore(5)
+    sem = asyncio.Semaphore(5)
 
     async def _write(entry):
         async with sem:
             try:
-                await _asyncio.to_thread(workspace_files.write_file, user["uid"], entry.path, entry.content, entry.encoding, workspace_id)
+                await asyncio.to_thread(workspace_files.write_file, user["uid"], entry.path, entry.content, entry.encoding, workspace_id)
                 return (True, None)
             except (ValueError, OSError) as error:
                 return (False, f"{entry.path}: {error}")
 
-    results = await _asyncio.gather(*[_write(e) for e in body.files])
+    results = await asyncio.gather(*[_write(e) for e in body.files])
     synced = sum(1 for ok, _ in results if ok)
     errors = [err for ok, err in results if not ok and err]
     if synced:

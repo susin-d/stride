@@ -21,8 +21,10 @@ import threading
 from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
 
 from app.core.config import settings
+from app.core.ws_manager import call_ws_manager
 from app.db import get_db_client
-from app.repositories.calls import CallRepository
+from app.repositories.calls import TERMINAL_STATUSES, CallRepository
+from app.repositories.users import get_user_by_id
 from app.services.eve.voice_fast import VOICE_INSTRUCTIONS, resolve_voice_config
 from app.services.twilio.twiml import split_text_tokens
 
@@ -35,24 +37,16 @@ NO_REPLY = "Sorry, I didn't catch that."
 
 
 def _resolve_user_record(database, call_id: str) -> dict | None:
-    """Resolve the human participant of a relayed call for Eve context."""
-    try:
-        call = CallRepository(database).get(call_id)
-    except Exception:
-        return None
-    if not call:
+    """The user a relayed call belongs to, or None when there is no such call or it is over."""
+    call = CallRepository(database).get(call_id)
+    if not call or call["status"] in TERMINAL_STATUSES:
         return None
     callee_uid = (call.get("callee") or {}).get("uid")
     caller_uid = (call.get("caller") or {}).get("uid")
     uid = callee_uid if callee_uid and callee_uid != "eve-bot" else caller_uid
     if not uid or uid == "eve-bot":
         return None
-    try:
-        from app.repositories.users import get_user_by_id
-
-        return get_user_by_id(database, uid) or {"uid": uid, "display_name": "User", "email": ""}
-    except Exception:
-        return {"uid": uid, "display_name": "User", "email": ""}
+    return get_user_by_id(database, uid) or {"uid": uid, "display_name": "User", "email": ""}
 
 
 async def _send_text_turn(websocket: WebSocket, prompt_text: str, user_record: dict | None) -> None:
@@ -118,7 +112,7 @@ async def twilio_relay_ws(
     websocket: WebSocket,
     call_id: str = Query(default=""),
 ) -> None:
-    # Basic auth: require valid call_id and optional token check; Twilio relay should be internal
+    # Twilio cannot send a login token here. The random id of a running call is what grants access.
     if not call_id or len(call_id) > 128:
         await websocket.close(code=4001)
         return
@@ -126,23 +120,20 @@ async def twilio_relay_ws(
     database = get_db_client()
     user_record = await asyncio.to_thread(_resolve_user_record, database, call_id)
     if not user_record:
-        # Unknown call — don't stream but keep socket to avoid info leak timing
-        pass
+        logger.warning("[Twilio Relay] Refused a connection for a call that is unknown or over")
+        await websocket.close(code=4004)
+        return
 
     # Mark the PSTN call active as soon as Twilio connects the media session.
-    if call_id:
-        try:
-            repo = CallRepository(database)
-            current = await asyncio.to_thread(repo.get, call_id)
-            if current and current.get("status") == "ringing":
-                updated = await asyncio.to_thread(repo.update_status, call_id, "active")
-
-                from app.core.ws_manager import call_ws_manager
-
-                for uid in {(updated.get("caller") or {}).get("uid"), (updated.get("callee") or {}).get("uid")} - {None}:
-                    await call_ws_manager.send(uid, {"type": "call_updated", "call": updated})
-        except Exception as error:
-            logger.warning(f"[Twilio Relay] status activation failed for call {call_id}: {error}")
+    try:
+        repo = CallRepository(database)
+        current = await asyncio.to_thread(repo.get, call_id)
+        if current and current.get("status") == "ringing":
+            updated = await asyncio.to_thread(repo.update_status, call_id, "active")
+            for uid in {(updated.get("caller") or {}).get("uid"), (updated.get("callee") or {}).get("uid")} - {None}:
+                await call_ws_manager.send(uid, {"type": "call_updated", "call": updated})
+    except Exception as error:
+        logger.warning(f"[Twilio Relay] status activation failed for call {call_id}: {error}")
 
     generate_task: asyncio.Task | None = None
 

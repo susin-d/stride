@@ -5,7 +5,8 @@ import shlex
 import shutil
 import subprocess
 
-from app.repositories.workspace_files import _workspace_root
+from app.core.config import settings
+from app.repositories.workspace_files import workspace_root
 from app.services.studio.constants import (
     ALLOWED_COMMAND_BASENAMES,
     DEFAULT_COMMAND_TIMEOUT_SECONDS,
@@ -96,6 +97,35 @@ def validate_command_chain(command: str) -> list[list[str]]:
     return validated
 
 
+def _command_env() -> dict[str, str]:
+    """Only what programs need to start: the server's own variables hold its passwords and keys."""
+    return {
+        "PATH": os.environ.get("PATH", ""),
+        "CI": "1",
+        "NO_COLOR": "1",
+        "HOME": os.environ.get("HOME", ""),
+        "TMPDIR": os.environ.get("TMPDIR", "/tmp"),
+        "LANG": os.environ.get("LANG", "C.UTF-8"),
+        "NODE_ENV": "development",
+    }
+
+
+def _restricted(argv: list[str]) -> list[str]:
+    """Refuse inline code, and keep package managers from running the scripts of what they install."""
+    program, arguments = argv[0], argv[1:]
+    base = os.path.splitext(os.path.basename(program).lower())[0]
+    if base in {"python", "python3", "node"} and {"-c", "-e"} & set(arguments):
+        raise CommandNotAllowedError("Interpreter -c/-e execution is not allowed.")
+    # Options come before the arguments: behind them they would go to the script or tool that is run
+    if base in {"npm", "npx", "yarn"}:
+        return [program, "--ignore-scripts", *arguments]
+    if base == "pnpm" and arguments and arguments[0] in {"add", "i", "install", "update"}:
+        return [program, arguments[0], "--ignore-scripts", *arguments[1:]]
+    if base in {"pip", "pip3"} and "install" in arguments:
+        return [*argv, "--no-build-isolation"]
+    return argv
+
+
 def run_workspace_command(
     user_id: str,
     workspace_id: str,
@@ -107,8 +137,10 @@ def run_workspace_command(
     Chained segments (``a && b``) run sequentially and stop at the first failure.
     """
     timeout = min(max(timeout_seconds, 5), MAX_COMMAND_TIMEOUT_SECONDS)
-    chain = validate_command_chain(command)
-    cwd = _workspace_root(user_id, workspace_id)
+    if not settings.studio_commands_enabled:
+        raise CommandNotAllowedError("Running commands is turned off on this server.")
+    chain = [_restricted(argv) for argv in validate_command_chain(command)]
+    cwd = workspace_root(user_id, workspace_id)
     os.makedirs(cwd, exist_ok=True)
 
     stdout_parts: list[str] = []
@@ -118,37 +150,13 @@ def run_workspace_command(
 
     for argv in chain:
         try:
-            # Minimal env — prevent leaking DATABASE_URL / AUTH_SECRET_KEY / etc via python -c
-            safe_env = {
-                "PATH": os.environ.get("PATH", ""),
-                "CI": "1",
-                "NO_COLOR": "1",
-                "HOME": os.environ.get("HOME", ""),
-                "TMPDIR": os.environ.get("TMPDIR", "/tmp"),
-                "LANG": os.environ.get("LANG", "C.UTF-8"),
-                "NODE_ENV": "development",
-            }
-            # Block dangerous interpreter escapes: `python -c` / `node -e`
-            base = os.path.splitext(os.path.basename(argv[0]).lower())[0]
-            if base in {"python", "python3", "node"}:
-                if any(flag in argv for flag in ("-c", "-e")):
-                    raise CommandNotAllowedError("Interpreter -c/-e execution is not allowed.")
-            # Prevent npm/pip arbitrary script execution (pip setup.py / npm postinstall)
-            if base in {"npm", "yarn"} and "--ignore-scripts" not in argv:
-                argv = argv + ["--ignore-scripts"]
-            elif base in {"pip", "pip3"} and "--no-build-isolation" not in argv:
-                # Force no build isolation to reduce arbitrary code, require --ignore-scripts equivalent
-                if "--ignore-scripts" not in argv and "install" in argv:
-                    argv = argv + ["--no-build-isolation"]
-            elif base in {"npx", "pnpm"} and "--ignore-scripts" not in argv and "--no-scripts" not in argv:
-                argv = argv + ["--ignore-scripts"]
             result = subprocess.run(
                 argv,
                 cwd=cwd,
                 capture_output=True,
                 text=True,
                 timeout=timeout,
-                env=safe_env,
+                env=_command_env(),
             )
         except subprocess.TimeoutExpired as error:
             timed_out = True

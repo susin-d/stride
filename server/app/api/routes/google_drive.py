@@ -114,7 +114,7 @@ async def google_drive_callback(
         _drive_cache_invalidate(user_id)
     except Exception as error:
         logger.error("Google Drive OAuth callback error: %s", error, exc_info=True)
-        reason = quote(format_oauth_error(error))
+        reason = format_oauth_error(error)
         return oauth_callback_html(settings.frontend_url, "drive", error_reason=reason)
     return oauth_callback_html(settings.frontend_url, "drive")
 

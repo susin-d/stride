@@ -13,7 +13,8 @@ class AIServiceError(RuntimeError):
     """Raised when an AI provider cannot complete a request.
 
     `kind` distinguishes user-actionable error classes so routes can return
-    distinct HTTP status + messages (rate_limit → 429, auth → 401, etc.)
+    distinct HTTP status + messages (rate_limit → 429, model_not_found → 404, etc.).
+    A refused provider key is 400: clients take 401 as the end of the Stride session.
     while keeping the provider-agnostic tool loop intact.
     """
 
@@ -91,7 +92,7 @@ def classify_provider_error(error: Exception, provider: str, model: str | None =
         return AIServiceError(msg, kind="quota", status_code=429, provider=provider)
     if is_auth:
         msg = f"{label} authentication failed. Please check your API key in Settings > AI Models or the server env ({provider.upper()}_API_KEY)."
-        return AIServiceError(msg, kind="auth", status_code=401, provider=provider)
+        return AIServiceError(msg, kind="auth", status_code=400, provider=provider)
     if is_notfound:
         mid = f" '{model}'" if model else ""
         msg = f"Model{mid} not found for {label}. Please pick an available model in Settings > AI Models."

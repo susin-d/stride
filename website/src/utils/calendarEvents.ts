@@ -1,4 +1,4 @@
-export type CalendarEventType =
+type CalendarEventType =
   | 'task'
   | 'contest'
   | 'hackathon'
@@ -7,28 +7,28 @@ export type CalendarEventType =
   | 'google-calendar'
   | 'ics-calendar'
 
-export type TaskRecord = {
+type TaskRecord = {
   id: number
   title: string
   completed: boolean
   dueDate: string
 }
 
-export type ContestRecord = {
+type ContestRecord = {
   id: string
   name: string
   startsAt: string
   duration: string
 }
 
-export type ContestSiteRecord = {
+type ContestSiteRecord = {
   id: string
   name: string
   shortName: string
   contests: ContestRecord[]
 }
 
-export type HackathonRecord = {
+type HackathonRecord = {
   id: string
   title: string
   organizer: string
@@ -38,7 +38,7 @@ export type HackathonRecord = {
   teamSize: string
 }
 
-export type ProjectRecord = {
+type ProjectRecord = {
   id: string
   name: string
   updatedAt: string
@@ -46,7 +46,7 @@ export type ProjectRecord = {
   progress: number
 }
 
-export type JobRecord = {
+type JobRecord = {
   id: string
   company: string
   role: string
@@ -56,16 +56,16 @@ export type JobRecord = {
   deadline: string
 }
 
-export type IndexedJobRecord = JobRecord & {
+type IndexedJobRecord = JobRecord & {
   calendarKind: 'Applied' | 'Interview' | 'Deadline'
 }
 
-export type IndexedContestRecord = ContestRecord & {
+type IndexedContestRecord = ContestRecord & {
   siteName: string
   siteShortName: string
 }
 
-export type GoogleCalendarRecord = {
+type GoogleCalendarRecord = {
   id: string
   googleEventId?: string
   accountEmail?: string

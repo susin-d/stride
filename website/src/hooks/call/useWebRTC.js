@@ -82,7 +82,9 @@ export function useWebRTC({ callIdRef }) {
     for (const candidate of waiting) {
       try {
         await pc.addIceCandidate(JSON.parse(candidate))
-      } catch {}
+      } catch (error) {
+        console.warn('A network route of the call could not be used:', error)
+      }
     }
   }, [])
 
@@ -109,6 +111,7 @@ export function useWebRTC({ callIdRef }) {
   const resetWebRTC = useCallback(() => {
     cleanupPeer()
     stopLocalMedia()
+    remoteStreamRef.current = null
     setRemoteStream(null)
     setMuted(false)
     setVideoOff(false)

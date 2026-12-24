@@ -1,0 +1,205 @@
+/* ── 4. Bauhaus Color-Blocked Feature Matrix (#features) ── */
+.lp-matrix-section {
+  padding: clamp(72px, 8vw, 120px) 0;
+  background: var(--lp-grey);
+}
+
+.lp-matrix-head {
+  text-align: center;
+  max-width: 720px;
+  margin: 0 auto 64px;
+}
+
+.lp-chapter {
+  display: grid;
+  grid-template-columns: minmax(200px, 280px) minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+  margin-bottom: 56px;
+}
+
+.lp-chapter:last-child { margin-bottom: 0; }
+
+.lp-chapter__aside {
+  position: sticky;
+  top: 96px;
+}
+
+.lp-chapter__pill {
+  display: inline-flex;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--lp-black);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+
+.lp-chapter__cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.lp-bauhaus-card {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 20px;
+  padding: 22px;
+  color: #000000;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lp-bauhaus-card:hover { transform: translateY(-4px); }
+
+.lp-bauhaus-card--lime { background: var(--lp-lime); }
+.lp-bauhaus-card--sky { background: var(--lp-sky); }
+.lp-bauhaus-card--sage { background: var(--lp-sage); }
+.lp-bauhaus-card--coral { background: var(--lp-coral); }
+.lp-bauhaus-card--apricot { background: var(--lp-apricot); }
+.lp-bauhaus-card--steel { background: var(--lp-steel); }
+
+.lp-bauhaus-card__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(20px, 1.8vw, 26px);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  color: #000000;
+}
+
+.lp-bauhaus-card__note {
+  display: block;
+  margin-top: 6px;
+  font-family: var(--font-hand);
+  font-size: 20px;
+  color: rgba(0, 0, 0, 0.72);
+}
+
+.lp-bauhaus-card__glyph {
+  width: 96px;
+  height: 96px;
+  color: #000000;
+  flex-shrink: 0;
+}
+
+/* ── 5. FAQ Accordion on Pink Graph Paper (#faq) ── */
+.lp-faq-section {
+  padding: clamp(72px, 8vw, 120px) 0;
+}
+
+.lp-faq-split {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 48px;
+  align-items: start;
+}
+
+.lp-faq-list { border-top: 1px solid var(--lp-hairline); }
+
+.lp-faq-item { border-bottom: 1px solid var(--lp-hairline); }
+
+.lp-faq-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 0;
+  background: transparent;
+  border: none;
+  color: var(--lp-black);
+  font-family: var(--font-display);
+  font-size: clamp(17px, 1.4vw, 21px);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lp-faq-answer {
+  margin: 0 0 20px;
+  font-size: 15.5px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+  max-width: 60ch;
+}
+
+/* ── 6. Sky-Blue Halftone Outro & Compact White Footer Bar ── */
+.lp-outro {
+  position: relative;
+  padding: clamp(64px, 8vw, 110px) var(--lp-gut) 28px;
+  background-color: var(--lp-sky);
+  background-image: radial-gradient(rgba(255, 255, 255, 0.55) 1.5px, transparent 1.5px);
+  background-size: 14px 14px;
+  color: #000000;
+}
+
+.lp-outro__card {
+  position: relative;
+  max-width: 680px;
+  margin: 0 auto 36px;
+  padding: clamp(56px, 8vw, 110px) clamp(24px, 4vw, 56px);
+  border-radius: 32px;
+  border: 1px solid rgba(0, 0, 0, 0.28);
+  background: rgba(188, 230, 250, 0.72);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.lp-outro__card .lp-dot { background: #000000; }
+
+.lp-outro__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(32px, 4vw, 54px);
+  font-weight: 600;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  color: #000000;
+}
+
+.lp-outro__sub {
+  margin: 0 0 12px;
+  font-family: var(--font-hand);
+  font-size: clamp(22px, 2.2vw, 30px);
+  color: #000000;
+}
+
+.lp-footer-bar {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 20px 26px;
+  border-radius: 22px;
+  background: #FFFFFF;
+  color: #000000;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 24px;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.lp-footer-bar__group { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.lp-footer-bar__group--right { justify-content: flex-end; }
+
+.lp-footer-bar__link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #000000;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.lp-footer-bar__link:hover { text-decoration: underline; }

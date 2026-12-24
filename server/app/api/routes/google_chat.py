@@ -1,7 +1,6 @@
 import asyncio
 import logging
 import uuid
-from urllib.parse import quote
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -11,7 +10,7 @@ from pydantic import BaseModel, Field
 
 from app.core.auth import get_current_user
 from app.core.config import settings
-from app.core.errors import bad_gateway, bad_request, not_found, service_unavailable, unauthorized
+from app.core.errors import bad_gateway, bad_request, not_found, service_unavailable
 from app.core.http import create_async_client
 from app.repositories.integration_accounts import IntegrationAccounts
 from app.services.oauth import (
@@ -145,7 +144,7 @@ async def google_chat_callback(
         )
     except Exception as error:
         logger.error("Google Chat OAuth callback error: %s", error, exc_info=True)
-        reason = quote(format_oauth_error(error))
+        reason = format_oauth_error(error)
         return oauth_callback_html(settings.frontend_url, "chat", error_reason=reason)
     return oauth_callback_html(settings.frontend_url, "chat")
 
@@ -360,7 +359,7 @@ async def send_google_chat_message(
     account = accounts[0]
     token = await resolve_chat_access_token(account)
     if not token:
-        raise unauthorized("Account access token is missing.")
+        raise bad_request("Account access token is missing.")
 
     async with create_async_client(timeout=15) as client:
         res = await client.post(

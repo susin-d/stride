@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, Response
 from app.db import get_db_client, SqlClient
 
-from app.api.routes.studio._shared import not_found, require_non_serverless
+from app.api.routes.studio._shared import require_non_serverless
 from app.core.auth import get_current_user
 from app.core.errors import bad_request, forbidden, not_found
 from app.schemas.studio import StudioPreviewResponse

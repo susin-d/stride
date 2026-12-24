@@ -15,21 +15,6 @@ function request(path, options = {}) {
   })
 }
 
-export function fetchEmailStatus() {
-  return request('/status')
-}
-
-export function sendTestEmail(toEmail = null) {
-  return request('/send-test', {
-    method: 'POST',
-    body: JSON.stringify({ to_email: toEmail }),
-  })
-}
-
-export function resendWelcomeEmail() {
-  return request('/resend-welcome', { method: 'POST' })
-}
-
 export function sendVerificationEmail() {
   return request('/send-verification', { method: 'POST' })
 }
@@ -39,18 +24,5 @@ export function confirmEmailVerification(token) {
     method: 'POST',
     body: JSON.stringify({ token }),
     authRequired: false,
-  })
-}
-
-export function sendReminderEmail({ title, type = 'Task Reminder', dueTime = 'Today', description = '', toEmail = null }) {
-  return request('/send-reminder', {
-    method: 'POST',
-    body: JSON.stringify({
-      reminder_title: title,
-      reminder_type: type,
-      due_time: dueTime,
-      description,
-      to_email: toEmail,
-    }),
   })
 }

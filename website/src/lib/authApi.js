@@ -1,4 +1,4 @@
-import { apiRequest } from './request'
+import { API_URL, apiRequest } from './request'
 import { clearAuthSession, getStoredAuthToken, getStoredUser, setStoredAuthToken } from './authStorage'
 
 // Pure storage/device helpers live in ./authStorage so request.js can use
@@ -14,21 +14,14 @@ export {
   setStoredAuthToken,
 } from './authStorage'
 
+// Only a parameter that is called exactly `token` is a login. Links to reset a password, verify an
+// address or combine accounts carry tokens too, as `#reset-token=…` or `#verify-email?token=…`.
+function loginTokenIn(parameters) {
+  return new URLSearchParams(parameters.replace(/^[#?]/, '')).get('token')?.trim() || null
+}
+
 export function consumeAuthTokenFromHash() {
-  const hash = window.location.hash || ''
-  const search = window.location.search || ''
-  let token = null
-
-  if (hash.startsWith('#token=')) {
-    token = decodeURIComponent(hash.slice('#token='.length)).trim()
-  } else if (hash.includes('token=')) {
-    const parts = hash.split('token=')
-    token = decodeURIComponent(parts[1]?.split('&')[0] || '').trim()
-  } else if (search.includes('token=')) {
-    const params = new URLSearchParams(search)
-    token = params.get('token')?.trim()
-  }
-
+  const token = loginTokenIn(window.location.hash || '')
   if (!token) return false
 
   setStoredAuthToken(token, undefined)
@@ -40,32 +33,21 @@ function nativeOAuthDestination(url) {
   return new URL(url).searchParams.get('onboarding') === '1' ? '/onboarding' : '/app/dashboard'
 }
 
+/** For the deep links that open the Android and desktop apps. */
 export function consumeAuthTokenFromUrl(url) {
-  if (!url) return false
+  let target
   try {
-    const u = new URL(url)
-    let token = u.searchParams.get('token')
-    if (!token && u.hash) {
-      const hp = new URLSearchParams(u.hash.slice(1))
-      token = hp.get('token')
-      if (!token && u.hash.includes('token=')) {
-        const parts = u.hash.split('token=')
-        token = decodeURIComponent(parts[1]?.split('&')[0] || '').trim()
-      }
-    }
-    if (token) {
-      const decoded = decodeURIComponent(token).trim()
-      if (decoded) {
-        setStoredAuthToken(decoded, undefined)
-        // Close Capacitor Browser if open
-        try {
-          import('@capacitor/browser').then(({ Browser }) => Browser.close().catch(() => {})).catch(() => {})
-        } catch {}
-        return true
-      }
-    }
-  } catch {}
-  return false
+    target = new URL(url)
+  } catch {
+    return false
+  }
+  const token = loginTokenIn(target.search) || loginTokenIn(target.hash)
+  if (!token) return false
+
+  setStoredAuthToken(token, undefined)
+  // The Android app shows the login page in its own browser window
+  import('@capacitor/browser').then(({ Browser }) => Browser.close()).catch(() => {})
+  return true
 }
 
 let _nativeOAuthSetup = false
@@ -128,7 +110,10 @@ export function setupNativeOAuthListeners() {
 
   // Popup postMessage listener for web OAuth popup flows
   try {
+    const apiOrigin = new URL(API_URL, window.location.href).origin
     window.addEventListener('message', (event) => {
+      // Any page can send messages: from elsewhere this could log the user in to somebody else's account
+      if (event.origin !== apiOrigin && event.origin !== window.location.origin) return
       if (event.data?.type === 'STRIDE_AUTH_SUCCESS' && event.data.data?.token) {
         setStoredAuthToken(event.data.data.token, event.data.data.user)
         window.dispatchEvent(new Event('stride:auth-change'))
@@ -195,6 +180,16 @@ export function resetPassword(token, password) {
   })
 }
 
+/** Signs out at once. The server ends the session too, so that a copied token stops working. */
+export function logout() {
+  if (getStoredAuthToken()) {
+    request('/auth/logout', { method: 'POST' }).catch((error) => {
+      console.warn('The server could not end this session:', error)
+    })
+  }
+  clearAuthSession()
+}
+
 export function deleteAccount() {
   return request('/auth/account', { method: 'DELETE' })
 }
@@ -224,16 +219,6 @@ export async function updateUserProfile(displayName) {
   const newUser = { ...current, displayName: updatedUser?.displayName || displayName }
   setStoredAuthToken(getStoredAuthToken(), newUser)
   return newUser
-}
-
-export async function updateCurrentUserProfile(profileData) {
-  const user = await request('/auth/me', {
-    method: 'PUT',
-    body: JSON.stringify(profileData),
-  })
-  const token = getStoredAuthToken()
-  if (token) setStoredAuthToken(token, user)
-  return user
 }
 
 export async function beginGoogleOAuth() {

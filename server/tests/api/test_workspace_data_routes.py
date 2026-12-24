@@ -315,16 +315,9 @@ class TestCodingStatsRoutes:
     def test_stats_route_uses_saved_settings(self, auth_client, monkeypatch):
         from app.api.routes import coding_stats as stats_module
 
-        captured = {}
-
-        async def fake_load(settings):
-            captured.update(settings)
-            return {"codeforces": {"handle": captured.get("codeforces")}}
-
         async def fake_platform(platform, handle):
             return {"platform": platform, "handle": handle}
 
-        monkeypatch.setattr(stats_module, "load_coding_stats", fake_load)
         monkeypatch.setattr(stats_module, "load_platform_coding_stats", fake_platform)
 
         from app.repositories.coding_profile import save_coding_profile

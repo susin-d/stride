@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Bell, Bot, Menu, Moon, Search, Sun } from 'lucide-react'
-import { clearAuthSession } from '../lib/authApi'
+import { logout } from '../lib/authApi'
 import { getNotificationPermission, requestNotificationPermission } from '../utils/browserNotifications'
 import { HUB_TABS, navigationItems, resolveHubTab, resolveNavId } from '../config/navigation'
 import { TabNav } from './ui'
@@ -47,7 +47,7 @@ export function Header({
   const handleSignOut = () => {
     setProfileMenuOpen(false)
     if (onSignOut) onSignOut()
-    else clearAuthSession()
+    else logout()
   }
 
   const handleToggleNotifications = () => {

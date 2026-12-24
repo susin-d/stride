@@ -16,5 +16,5 @@ class TestServerBackgroundWorker(unittest.TestCase):
         worker = ServerBackgroundWorker(interval_seconds=1)
         worker.database = MagicMock()
         # Mock list_all_due_schedules to return empty list
-        with unittest.mock.patch("app.core.worker.list_all_due_schedules", return_value=[]):
+        with unittest.mock.patch("app.services.eve.schedule_runner.list_all_due_schedules", return_value=[]):
             worker.tick()

@@ -27,7 +27,7 @@ def handle_read_workspace_file(database: SqlClient, user_id: str, arguments: dic
     try:
         content, size = ws_repo.read_file(user_id, arguments["path"], workspace_id=ws_id)
     except FileNotFoundError:
-        raise ValueError(f"File not found: {arguments['path']}")
+        raise ValueError(f"File not found: {arguments['path']}") from None
     return {"path": arguments["path"], "content": content, "size": size}, None, None
 
 
@@ -45,7 +45,7 @@ def handle_delete_workspace_file(database: SqlClient, user_id: str, arguments: d
     ws_id = arguments.get("workspace_id", "default")
     deleted = ws_repo.delete_file(user_id, arguments["path"], workspace_id=ws_id)
     if not deleted:
-        raise ValueError(f"File not found: {arguments['path']}")
+        raise ValueError(f"File not found: {arguments['path']}") from None
     return {"path": arguments["path"], "deleted": True}, "workspace-files", None
 
 

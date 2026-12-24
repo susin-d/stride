@@ -1,23 +1,19 @@
-"""Gmail OAuth integration routes: authorize, callback, inbox, send, modify, trash, labels, schedule actions."""
+"""Gmail OAuth integration routes: authorize, callback, inbox, send, modify, trash, labels."""
 
 import asyncio
 import logging
-from datetime import date
 from typing import Any
 
 import httpx
-from fastapi import APIRouter, Depends, Query
+from cryptography.fernet import InvalidToken
+from fastapi import APIRouter, Depends, HTTPException, Query
 from app.db import get_db_client, SqlClient
 
 from app.core.auth import get_current_user
-from app.core.cache import cache_invalidate_prefix
 from app.core.config import settings
 from app.core.dependencies import CurrentUserId, DbClient
-from app.core.errors import bad_request, not_found, service_unavailable, unauthorized, unprocessable
-from app.core.sync import broadcast_data_change
-from app.repositories import todos as todos_repo
+from app.core.errors import bad_gateway, bad_request, not_found, service_unavailable
 from app.repositories.integration_accounts import IntegrationAccounts
-from app.schemas.eve_schedule import EveScheduleCreate
 from app.schemas.gmail import (
     GmailLabelItem,
     GmailMessageDetail,
@@ -25,11 +21,7 @@ from app.schemas.gmail import (
     GmailMessagesResponse,
     GmailModifyRequest,
     GmailSendRequest,
-    ScheduleEveFromGmailRequest,
-    ScheduleTodoFromGmailRequest,
 )
-from app.schemas.todo import TodoCreate
-from app.services.eve_schedules import create_schedule
 from app.services.google_gmail import (
     GOOGLE_GMAIL_SCOPES,
     fetch_gmail_labels,
@@ -87,30 +79,45 @@ async def _get_valid_access_token(database: SqlClient, user_id: str, account_id:
     return access_token, enc_refresh, account["id"]
 
 
+def _gmail_error(error: httpx.HTTPError) -> HTTPException:
+    """What to tell the user about a failed call to Gmail. Never 401: clients take that as the end of their session."""
+    status = error.response.status_code if isinstance(error, httpx.HTTPStatusError) else None
+    if status == 401:
+        return bad_request("Gmail session expired. Please reconnect your Gmail account.")
+    if status == 404:
+        return not_found("Gmail could not find this message.")
+    logger.warning("Gmail request failed: %s", error)
+    return bad_gateway("Gmail could not complete the request. Please try again.")
+
+
+async def _refresh_access_token(database: SqlClient, user_id: str, account_id: str, enc_refresh: str) -> str:
+    try:
+        access_token = await refresh_google_token(decrypt_google_token(enc_refresh))
+    except (httpx.HTTPStatusError, InvalidToken, ValueError) as error:
+        logger.warning("Gmail token refresh failed for user %s: %s", user_id, error)
+        raise bad_request("Gmail session expired. Please reconnect your Gmail account.") from None
+    await asyncio.to_thread(
+        _accounts(database, user_id).update, account_id, {"access_token": encrypt_google_token(access_token)}
+    )
+    return access_token
+
+
 async def _call_gmail_with_refresh(gmail_coro_factory, database: SqlClient, user_id: str, account_id: str | None):
     """
     Call a Gmail API coroutine; on 401 attempt refresh, retry once.
     Returns the API result.
     """
     access_token, enc_refresh, linked_id = await _get_valid_access_token(database, user_id, account_id)
-
     try:
-        return await gmail_coro_factory(access_token)
-    except httpx.HTTPStatusError as exc:
-        if exc.response.status_code != 401 or not enc_refresh:
-            raise
         try:
-            refresh_token = decrypt_google_token(enc_refresh)
-            new_access = await refresh_google_token(refresh_token)
-            await asyncio.to_thread(
-                _accounts(database, user_id).update,
-                linked_id,
-                {"access_token": encrypt_google_token(new_access)},
-            )
-            return await gmail_coro_factory(new_access)
-        except Exception as refresh_err:
-            logger.warning("Gmail token refresh failed for user %s: %s", user_id, refresh_err)
-            raise unauthorized("Gmail session expired. Please reconnect your Gmail account.") from None
+            return await gmail_coro_factory(access_token)
+        except httpx.HTTPStatusError as error:
+            if error.response.status_code != 401 or not enc_refresh:
+                raise
+        access_token = await _refresh_access_token(database, user_id, linked_id, enc_refresh)
+        return await gmail_coro_factory(access_token)
+    except httpx.HTTPError as error:
+        raise _gmail_error(error) from error
 
 
 # ---------------------------------------------------------------------------
@@ -348,88 +355,3 @@ async def list_labels(
         user["uid"],
         account_id,
     )
-
-
-# ---------------------------------------------------------------------------
-# Schedule actions (replaces schedulable_mail schedule endpoints)
-# ---------------------------------------------------------------------------
-
-
-@router.post("/schedule-todo", response_model=dict)
-async def schedule_todo_from_gmail(
-    payload: ScheduleTodoFromGmailRequest,
-    database: SqlClient = Depends(get_db_client),
-    user: dict = Depends(get_current_user),
-):
-    """Create a Todo or calendar-dated Todo from a Gmail message."""
-    parsed_due: date | None = None
-    if payload.due_date:
-        try:
-            parsed_due = date.fromisoformat(payload.due_date[:10])
-        except ValueError as exc:
-            raise bad_request("Invalid due_date format. Expected YYYY-MM-DD.") from exc
-    elif payload.target == "calendar":
-        parsed_due = date.today()
-
-    title = (payload.title or payload.subject or "Gmail Task").strip()[:300]
-    created_todo = await asyncio.to_thread(
-        todos_repo.create_todo,
-        database,
-        user["uid"],
-        TodoCreate(title=title, completed=False, due_date=parsed_due),
-    )
-    cache_invalidate_prefix(f"todos:{user['uid']}")
-    cache_invalidate_prefix(f"workspace:overview:{user['uid']}")
-    await broadcast_data_change(user["uid"], "todos", "create", created_todo.id)
-
-    return {"todo": created_todo, "gmail_message_id": payload.gmail_message_id}
-
-
-@router.post("/schedule-eve", response_model=dict)
-async def schedule_eve_from_gmail(
-    payload: ScheduleEveFromGmailRequest,
-    database: SqlClient = Depends(get_db_client),
-    user: dict = Depends(get_current_user),
-):
-    """Create an Eve schedule from a Gmail message."""
-    title = (payload.title or payload.subject or "Gmail Follow-up").strip()[:120]
-    prompt = (
-        payload.prompt
-        or f"Follow up on email from {payload.sender}: {payload.subject}\n\n{payload.snippet[:1000]}"
-    ).strip()[:2000]
-
-    schedule = EveScheduleCreate(
-        title=title,
-        prompt=prompt,
-        schedule_type=payload.schedule_type,
-        action_type=payload.action_type,
-        execute_at=payload.execute_at,
-        cron_expression=payload.cron_expression,
-        enabled=True,
-    )
-    try:
-        created_schedule = await asyncio.to_thread(create_schedule, database, user["uid"], schedule)
-    except ValueError as error:
-        raise unprocessable(str(error)) from error
-    return {"schedule": created_schedule, "gmail_message_id": payload.gmail_message_id}
-
-
-@router.post("/scan-schedule")
-async def scan_gmail_schedule(
-    account_id: str | None = Query(None),
-    max_messages: int = Query(default=8, ge=1, le=20),
-    database: SqlClient = Depends(get_db_client),
-    user: dict = Depends(get_current_user),
-):
-    """Scan recent Gmail inbox messages into the AI Scheduler triage queue."""
-    from app.services.intake.sources_scan import scan_gmail_for_intake
-
-    items = await scan_gmail_for_intake(
-        database,
-        user["uid"],
-        account_id=account_id,
-        max_messages=max_messages,
-    )
-    if items:
-        await broadcast_data_change(user["uid"], "intake", "gmail_scan", None)
-    return {"extracted": len(items), "items": items}

@@ -1,11 +1,15 @@
+import logging
 import re
+import time
 import urllib.parse
 from typing import Any
 
 import httpx
 from bs4 import BeautifulSoup
 
-from app.services.http_requests import GUARD_HOOKS, HttpRequestError, _assert_public_url
+from app.core.http import create_sync_client
+from app.core.public_http import HttpRequestError, create_public_client
+from app.services.http_requests import assert_public_url
 
 DEFAULT_USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -20,12 +24,11 @@ DEFAULT_SEARCH_RESULTS = 5
 MAX_PAGE_CHARS = 30000
 DEFAULT_PAGE_CHARS = 12000
 
-# Simple in-memory TTL caches to avoid repeated external scrapes
-import time as _time
+# Results are kept for a while, so the same search or page is not fetched again and again
+_CACHE_TTL_S = 600
+_MAX_CACHED = 200
 _search_cache: dict[str, tuple[float, dict]] = {}
 _page_cache: dict[str, tuple[float, dict]] = {}
-_SEARCH_TTL = 600  # 10 minutes
-_PAGE_TTL = 600
 
 UNWANTED_HTML_TAGS = [
     "script",
@@ -43,6 +46,15 @@ UNWANTED_HTML_TAGS = [
     "select",
     "textarea",
 ]
+
+
+logger = logging.getLogger(__name__)
+
+
+def _remember(cache: dict[str, tuple[float, dict]], key: str, result: dict) -> None:
+    cache[key] = (time.monotonic() + _CACHE_TTL_S, result)
+    if len(cache) > _MAX_CACHED:
+        cache.pop(next(iter(cache)))
 
 
 def _clean_text(text: str) -> str:
@@ -106,8 +118,8 @@ def _search_duckduckgo_html(client: httpx.Client, query: str, num_results: int) 
                     })
                     if len(results) >= num_results:
                         break
-    except Exception:
-        pass
+    except Exception as error:  # noqa: BLE001 - the next search endpoint is tried instead
+        logger.warning("DuckDuckGo (html) search failed: %s", error)
     return results
 
 
@@ -146,8 +158,8 @@ def _search_duckduckgo_api(client: httpx.Client, query: str, num_results: int) -
                     })
                     if len(results) >= num_results:
                         break
-    except Exception:
-        pass
+    except Exception as error:  # noqa: BLE001 - the next search endpoint is tried instead
+        logger.warning("DuckDuckGo (api) search failed: %s", error)
     return results
 
 
@@ -182,8 +194,8 @@ def _search_duckduckgo_lite(client: httpx.Client, query: str, num_results: int) 
                     current_url = ""
                     if len(results) >= num_results:
                         break
-    except Exception:
-        pass
+    except Exception as error:  # noqa: BLE001 - the next search endpoint is tried instead
+        logger.warning("DuckDuckGo (lite) search failed: %s", error)
     return results
 
 
@@ -196,10 +208,10 @@ def search_web(query: str, num_results: int = DEFAULT_SEARCH_RESULTS) -> dict[st
     num_results = max(1, min(int(num_results), MAX_SEARCH_RESULTS))
     cache_key = f"{query}:{num_results}"
     cached = _search_cache.get(cache_key)
-    if cached and cached[0] > _time.monotonic():
+    if cached and cached[0] > time.monotonic():
         return cached[1]
 
-    with httpx.Client(timeout=SEARCH_TIMEOUT, follow_redirects=True) as client:
+    with create_sync_client(timeout=SEARCH_TIMEOUT) as client:
         # Try primary HTML endpoint
         results = _search_duckduckgo_html(client, query, num_results)
 
@@ -217,10 +229,7 @@ def search_web(query: str, num_results: int = DEFAULT_SEARCH_RESULTS) -> dict[st
         "total": len(results),
         "message": f"Found {len(results)} results for '{query}'." if results else f"No web search results found for '{query}'.",
     }
-    _search_cache[cache_key] = (_time.monotonic() + _SEARCH_TTL, result)
-    # cap cache
-    if len(_search_cache) > 200:
-        _search_cache.pop(next(iter(_search_cache)))
+    _remember(_search_cache, cache_key, result)
     return result
 
 
@@ -237,14 +246,14 @@ def fetch_web_page(url: str, max_chars: int = DEFAULT_PAGE_CHARS) -> dict[str, A
     if not parsed.netloc:
         raise ValueError(f"Invalid web URL: {url}")
     try:
-        _assert_public_url(url)
+        assert_public_url(url)
     except HttpRequestError as exc:
         raise ValueError(str(exc)) from exc
 
     max_chars = max(500, min(int(max_chars), MAX_PAGE_CHARS))
     cache_key = f"{url}:{max_chars}"
     cached = _page_cache.get(cache_key)
-    if cached and cached[0] > _time.monotonic():
+    if cached and cached[0] > time.monotonic():
         return cached[1]
 
     headers = {
@@ -254,18 +263,14 @@ def fetch_web_page(url: str, max_chars: int = DEFAULT_PAGE_CHARS) -> dict[str, A
     }
 
     try:
-        with httpx.Client(timeout=FETCH_TIMEOUT, follow_redirects=True, event_hooks=GUARD_HOOKS) as client:
+        with create_public_client(timeout=FETCH_TIMEOUT) as client:
             response = client.get(url, headers=headers)
             response.raise_for_status()
             final_url = str(response.url)
-            try:
-                _assert_public_url(final_url)
-            except HttpRequestError as exc:
-                raise ValueError(f"Redirect to private address blocked: {final_url}: {exc}") from exc
     except httpx.TimeoutException:
-        raise ValueError(f"Request to {url} timed out.")
+        raise ValueError(f"Request to {url} timed out.") from None
     except httpx.HTTPStatusError as e:
-        raise ValueError(f"HTTP error {e.response.status_code} while fetching {url}.")
+        raise ValueError(f"HTTP error {e.response.status_code} while fetching {url}.") from None
     except ValueError:
         raise
     except Exception as e:
@@ -273,32 +278,21 @@ def fetch_web_page(url: str, max_chars: int = DEFAULT_PAGE_CHARS) -> dict[str, A
 
     content_type = response.headers.get("content-type", "").lower()
 
-    if "application/json" in content_type:
-        text = response.text[:max_chars]
-        is_truncated = len(response.text) > max_chars
+    plain_title = (
+        "JSON Document" if "application/json" in content_type
+        else "Plain Text Document" if "text/plain" in content_type or "text/markdown" in content_type
+        else None
+    )
+    if plain_title:
         result = {
             "url": final_url,
-            "title": "JSON Document",
+            "title": plain_title,
             "description": "",
-            "content": text,
-            "truncated": is_truncated,
+            "content": response.text[:max_chars],
+            "truncated": len(response.text) > max_chars,
             "content_type": content_type,
         }
-        _page_cache[cache_key] = (_time.monotonic() + _PAGE_TTL, result)
-        return result
-
-    if "text/plain" in content_type or "text/markdown" in content_type:
-        text = response.text[:max_chars]
-        is_truncated = len(response.text) > max_chars
-        result = {
-            "url": final_url,
-            "title": "Plain Text Document",
-            "description": "",
-            "content": text,
-            "truncated": is_truncated,
-            "content_type": content_type,
-        }
-        _page_cache[cache_key] = (_time.monotonic() + _PAGE_TTL, result)
+        _remember(_page_cache, cache_key, result)
         return result
 
     # HTML parsing
@@ -349,9 +343,7 @@ def fetch_web_page(url: str, max_chars: int = DEFAULT_PAGE_CHARS) -> dict[str, A
         "truncated": is_truncated,
         "content_type": content_type,
     }
-    _page_cache[cache_key] = (_time.monotonic() + _PAGE_TTL, result)
-    if len(_page_cache) > 200:
-        _page_cache.pop(next(iter(_page_cache)))
+    _remember(_page_cache, cache_key, result)
     return result
 
 

@@ -29,7 +29,7 @@ export async function ensureLive2D() {
     const mod = await import('pixi-live2d-display/cubism4')
     Live2DFactory = mod.Live2DModel
     if (typeof Live2DFactory.registerTicker === 'function' && PIXI?.Ticker) {
-      try { Live2DFactory.registerTicker(PIXI.Ticker) } catch {}
+      Live2DFactory.registerTicker(PIXI.Ticker)
     }
     return Live2DFactory
   } catch (err) {

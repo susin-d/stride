@@ -42,7 +42,7 @@ export const SCHEDULER_VIEW_KEY = 'stride.scheduler.view'
 export const SCHEDULER_GUIDE_PREFIX = 'stride:scheduler:guide:'
 
 export const ACTIVE_WORKSPACE_KEY = 'stride.workspace.active_id'
-export const BROWSER_URL_BASE = 'stride.workspace.browser-url'
+const BROWSER_URL_BASE = 'stride.workspace.browser-url'
 
 export function workspaceBrowserKey(workspaceId) {
   return `${BROWSER_URL_BASE}:${workspaceId || 'default'}`
@@ -58,15 +58,12 @@ export const CONTESTS_PLATFORM_KEY = 'stride.contests.platform'
 export const CONTESTS_TIMEFRAME_KEY = 'stride.contests.timeframe'
 export const CONTESTS_SORT_KEY = 'stride.contests.sort'
 
-export const LOCAL_NOTIFICATIONS_KEY = 'stride.local_notifications'
 export const EVE_VOICE_PREFS_KEY = 'stride.eve_voice_prefs'
 export const OAUTH_EVENT_KEY = 'stride_oauth_event'
 
 export const JOBS_STATUS_KEY = 'stride.jobs.status'
 export const JOBS_WORK_TYPE_KEY = 'stride.jobs.work-type'
 export const JOBS_SORT_KEY = 'stride.jobs.sort'
-export const MAIL_FOLDER_KEY = 'stride.mail.folder'
-export const MAIL_INBOX_TAB_KEY = 'stride.mail.inbox-tab'
 export const PROJECTS_VIEW_KEY = 'stride.projects.view_mode'
 export const PROJECTS_STATUS_KEY = 'stride.projects.status'
 export const PROJECTS_SORT_KEY = 'stride.projects.sort'

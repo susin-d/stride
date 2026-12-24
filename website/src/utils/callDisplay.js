@@ -17,14 +17,7 @@ export function participantInitials(person) {
   return parts.slice(0, 2).map((part) => part[0]).join('').toUpperCase() || 'SW'
 }
 
-export function formatCallTime(isoString) {
-  if (!isoString) return ''
-  const date = new Date(isoString)
-  if (Number.isNaN(date.getTime())) return ''
-  return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-}
-
-export function formatCallDate(isoString) {
+function formatCallDate(isoString) {
   if (!isoString) return ''
   const date = new Date(isoString)
   if (Number.isNaN(date.getTime())) return ''

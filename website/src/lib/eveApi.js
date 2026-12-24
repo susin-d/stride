@@ -46,13 +46,6 @@ export function deleteEveSession(sessionId) {
   return request(`/eve/sessions/${encodeURIComponent(sessionId)}`, { method: 'DELETE' })
 }
 
-export function deleteEveRecord(resource, recordId) {
-  return request('/eve/delete', {
-    method: 'POST',
-    body: JSON.stringify({ resource, record_id: recordId }),
-  })
-}
-
 export function listEveMemories() {
   return request('/eve/memories')
 }

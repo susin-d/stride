@@ -24,7 +24,7 @@ function tokensToCss(tokens) {
   return `:root { ${decl} }`
 }
 
-export function applySnapshot(prefs, activePage) {
+function applySnapshot(prefs, activePage) {
   const globalEl = ensureStyleTag(GLOBAL_STYLE_ID)
   const globalTokensCss = tokensToCss(prefs?.global_tokens)
   const globalCss = prefs?.global_css ? `\n${prefs.global_css}` : ''
@@ -168,7 +168,9 @@ export function useCustomUI() {
     try {
       const res = await getUiPreferences()
       if (res?.preferences) fallbackApplyPrefs(res.preferences)
-    } catch {}
+    } catch (error) {
+      console.warn('Could not load the interface settings:', error)
+    }
   }, [activePage, fallbackApplyPrefs])
   useEffect(() => { if (!ctx) fallbackRefresh() }, [ctx, fallbackRefresh])
   useEffect(() => { if (!ctx && prefsRef.current) applySnapshot(prefsRef.current, activePage) }, [ctx, activePage])

@@ -19,6 +19,7 @@ from app.repositories.users import (
     get_or_create_google_user,
     get_user_by_email,
     get_user_by_id,
+    update_user_password,
 )
 from tests.support.auth import headers_for
 from tests.support.db import get_sql_client, seed_user
@@ -32,12 +33,14 @@ def _add_twin(uid, **values):
         session.add(User(id=uid, email=f" {EMAIL.upper()}", **values))
 
 
-def test_a_google_account_gains_a_password(db):
+def test_a_google_account_gains_a_password_only_through_a_reset(db):
+    """Signing up proves nothing about the address, so it must not touch an existing account."""
     seed_user(uid="g", email=EMAIL, google_auth=True)
-    user = create_user_with_password(get_sql_client(), EMAIL, "securepassword123")
-    assert (user["uid"], user["google_auth"], bool(user["password_hash"])) == ("g", True, True)
     with pytest.raises(ValueError, match="already exists"):
-        create_user_with_password(get_sql_client(), EMAIL, "another-password")
+        create_user_with_password(get_sql_client(), EMAIL, "securepassword123")
+    assert update_user_password(get_sql_client(), "g", "securepassword123")
+    user = get_user_by_id(get_sql_client(), "g")
+    assert (user["google_auth"], bool(user["password_hash"])) == (True, True)
 
 
 def test_a_password_account_gains_google(db):

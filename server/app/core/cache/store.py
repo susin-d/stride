@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json as _json
 import logging
+import threading
 import time as _time
 from typing import Any
 
@@ -24,6 +25,7 @@ _SCAN_BATCH = 1000
 _redis_client = None
 _REDIS_RETRY_S = 30
 _redis_retry_at = 0.0
+_counter_lock = threading.Lock()
 
 CACHE_TTL_SHORT = 30
 CACHE_TTL_MEDIUM = 60
@@ -117,6 +119,29 @@ def cache_set(key: str, value: Any, ttl: int = 60) -> None:
     if len(_local_cache) >= _MAX_LOCAL:
         _local_cache.pop(next(iter(_local_cache)), None)
     _local_cache[key] = (_time.monotonic() + ttl, storable)
+
+
+def cache_increment(key: str, ttl: int) -> int:
+    """Count up and return the new count; it starts over ``ttl`` seconds after the first one.
+
+    Unlike reading and writing the value, two callers at the same moment never get the same count.
+    """
+    r = _get_redis()
+    if r is not None:
+        try:
+            pipe = r.pipeline()
+            pipe.set(key, 0, ex=ttl, nx=True)
+            pipe.incr(key)
+            return int(pipe.execute()[1])
+        except Exception as error:
+            note_redis_error(error)
+    with _counter_lock:
+        now = _time.monotonic()
+        expires, count = _local_cache.get(key, (now, 0))
+        if expires <= now:
+            expires, count = now + ttl, 0
+        _local_cache[key] = (expires, count + 1)
+        return count + 1
 
 
 def cache_delete(key: str) -> None:

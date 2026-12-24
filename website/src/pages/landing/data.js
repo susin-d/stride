@@ -1,24 +1,3 @@
-import {
-  Bot,
-  CalendarClock,
-  CalendarDays,
-  Code2,
-  FileUp,
-  Mail,
-  MessageCircle,
-  PhoneCall,
-  Sparkles,
-  Workflow,
-} from 'lucide-react'
-
-export const navLinks = [
-  { label: 'Intake', href: '#intake' },
-  { label: 'Timetable', href: '#timetable' },
-  { label: 'Eve AI', href: '#eve' },
-  { label: 'Sources', href: '#sources' },
-  { label: 'FAQ', href: '#faq' },
-]
-
 export const heroSourcePresets = [
   {
     id: 'all',
@@ -102,61 +81,10 @@ export const triageInitialItems = [
   },
 ]
 
-export const timetableBaseSlots = [
-  { id: 's1', time: '09:00-10:30', title: 'Deep Work: Scheduler API', tag: 'Locked', open: false },
-  { id: 's2', time: '10:40-11:40', title: 'Algorithms Lecture', tag: 'Recurring', open: false },
-  { id: 's3', time: '13:00-13:45', title: 'Open window (45m)', slottedTitle: 'Review Job Follow-ups', tag: 'AI-slotted', open: true },
-  { id: 's4', time: '14:00-15:00', title: 'Open window (60m)', slottedTitle: 'Compiler Lab Submission', tag: 'AI-slotted', open: true },
-  { id: 's5', time: '16:00-17:00', title: 'Product Sync', tag: 'Google Cal', open: false },
-]
-
 export const queuedTasks = [
   { id: 'q1', title: 'Review Job Follow-ups', meta: '45m · Afternoon' },
   { id: 'q2', title: 'Compiler Lab Submission', meta: '60m · High' },
   { id: 'q3', title: 'Refactor OAuth token refresh', meta: '30m · Morning' },
-]
-
-export const eveTerminalLines = [
-  'find_free_slots({ date: "2026-12-07" })',
-  'plan_timetable({ days: 7, dry_run: true })',
-  'rebalance_timetable({ days: 7 })',
-  'create_eve_schedule({ cron: "0 9 * * 1", action: "call" })',
-]
-
-export const eveDemoMessages = [
-  { from: 'you', text: 'Scan my Gmail and WhatsApp, then pack tomorrow morning for deep work.' },
-  { from: 'eve', text: 'Extracted 3 items. Staged 1 meeting in Triage and slotted 2 tasks into 09:00-11:30.' },
-  { from: 'you', text: 'The 2pm sync ran long. Move my remaining tasks to Thursday.' },
-  { from: 'eve', text: 'Moved 2 unlocked tasks into Thursday open slots with 10m buffers.' },
-]
-
-export const eveCapabilities = [
-  {
-    icon: Sparkles,
-    title: 'Normalize seven channels',
-    desc: 'One intake pipeline for Gmail, WhatsApp, Google Chat, calls, Quick Drop PDFs, ICS, and webhooks.',
-  },
-  {
-    icon: CalendarClock,
-    title: 'Pack around locked blocks',
-    desc: 'Places queued tasks into open slots around classes and meetings while keeping buffers intact.',
-  },
-  {
-    icon: PhoneCall,
-    title: 'Call with morning briefings',
-    desc: 'Eve calls in-app or over Twilio PSTN with overdue tasks and today’s timetable.',
-  },
-]
-
-export const capabilityMatrix = [
-  { icon: Mail, title: 'Gmail Intake', desc: 'Scan inbox threads for interviews, deadlines, and follow-ups.' },
-  { icon: MessageCircle, title: 'WhatsApp Bridge', desc: 'Extract tasks and meeting times from chats and self-notes.' },
-  { icon: FileUp, title: 'Quick Drop', desc: 'Parse syllabus PDFs, .ics exports, and timetable screenshots.' },
-  { icon: CalendarDays, title: 'Google Calendar', desc: 'Read external busy blocks and push Stride slots when opted in.' },
-  { icon: Workflow, title: 'GitHub, Notion & Slack', desc: 'Connect token adapters, Canvas ICS feeds, and signed webhooks.' },
-  { icon: CalendarClock, title: 'Hourly Timetable', desc: 'Day, Week, and Month views with recurring routines and alerts.' },
-  { icon: Code2, title: 'Builder Signals', desc: 'Jobs, hackathons, Codeforces contests, and project deadlines sync in.' },
-  { icon: Bot, title: 'Eve AI Planner', desc: 'Chat or call Eve to inspect free windows and rebalance your week.' },
 ]
 
 export const faqs = [

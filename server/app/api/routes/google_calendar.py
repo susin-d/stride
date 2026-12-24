@@ -1,11 +1,9 @@
 import asyncio
 import logging
-from urllib.parse import quote
 
 import httpx
 from fastapi import APIRouter, Depends, Query
 from app.db import get_db_client, SqlClient
-from itsdangerous import URLSafeTimedSerializer
 
 from app.core.auth import get_current_user
 from app.core.cache import CACHE_TTL_LONG, cache_invalidate_prefix, snapshot_read
@@ -127,7 +125,7 @@ async def google_calendar_callback(
         _invalidate_calendar_cache(user_id)
     except Exception as error:
         logger.error("Google Calendar OAuth callback error: %s", error, exc_info=True)
-        reason = quote(format_oauth_error(error))
+        reason = format_oauth_error(error)
         return oauth_callback_html(settings.frontend_url, "calendar", error_reason=reason)
     return oauth_callback_html(settings.frontend_url, "calendar")
 

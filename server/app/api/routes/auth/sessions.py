@@ -2,33 +2,29 @@
 
 import asyncio
 
-from fastapi import APIRouter, Header
+from fastapi import APIRouter, status
 
-from app.core.auth import _validate_token_payload
-from app.core.cache import cache_invalidate_prefix
+from app.core.auth import forget_session_checks
 from app.core.dependencies import CurrentUser
 from app.core.errors import bad_request, not_found
+from app.core.whatsapp_ws_manager import whatsapp_ws_manager
 from app.repositories import user_sessions
 
 router = APIRouter(prefix="/auth/sessions", tags=["auth"])
+logout_router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-def _current_jti(authorization: str | None = Header(default=None)) -> str | None:
-    if not authorization or not authorization.startswith("Bearer "):
-        return None
-    token = authorization.removeprefix("Bearer ").strip()
-    data = _validate_token_payload(token)
-    if data and isinstance(data.get("jti"), str):
-        return data["jti"]
-    return None
+@logout_router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+def logout(user: CurrentUser):
+    """End the session of the token that makes this request."""
+    if jti := user.get("jti"):
+        user_sessions.end_session(user["uid"], jti)
+        forget_session_checks()
 
 
 @router.get("", response_model=dict)
-async def list_sessions(
-    user: CurrentUser,
-    authorization: str | None = Header(default=None),
-):
-    jti = _current_jti(authorization)
+async def list_sessions(user: CurrentUser):
+    jti = user.get("jti")
     rows = await asyncio.to_thread(user_sessions.list_sessions, user["uid"])
     for row in rows:
         row["is_current"] = bool(jti and row.get("token_jti") == jti)
@@ -50,7 +46,6 @@ async def rename_session(
     ok = await asyncio.to_thread(user_sessions.rename_session, user["uid"], session_id, name)
     if not ok:
         raise not_found("Session not found.")
-    cache_invalidate_prefix("session_revoked:")
     return {"ok": True}
 
 
@@ -58,9 +53,8 @@ async def rename_session(
 async def revoke_session(
     session_id: str,
     user: CurrentUser,
-    authorization: str | None = Header(default=None),
 ):
-    jti = _current_jti(authorization)
+    jti = user.get("jti")
     outcome, revoked_jti = await asyncio.to_thread(
         user_sessions.revoke_session, user["uid"], session_id, jti
     )
@@ -68,37 +62,21 @@ async def revoke_session(
         raise not_found("Session not found.")
     if outcome == "self":
         raise bad_request("Cannot revoke current session via this endpoint. Use logout.")
-    cache_invalidate_prefix("session_revoked:")
-    # Notify other devices via WS — best effort
-    try:
-        from app.core.whatsapp_ws_manager import whatsapp_ws_manager
-
-        await whatsapp_ws_manager.broadcast_to_user(
-            user["uid"], {"type": "session_revoked", "jti": revoked_jti}
-        )
-    except Exception:
-        pass
+    forget_session_checks()
+    await whatsapp_ws_manager.broadcast_to_user(user["uid"], {"type": "session_revoked", "jti": revoked_jti})
     return {"ok": True, "revoked_jti": revoked_jti}
 
 
 @router.post("/revoke-others", response_model=dict)
-async def revoke_others(
-    user: CurrentUser,
-    authorization: str | None = Header(default=None),
-):
-    jti = _current_jti(authorization)
+async def revoke_others(user: CurrentUser):
+    jti = user.get("jti")
     if not jti:
         raise bad_request("Current session has no jti — please re-login.")
 
     count = await asyncio.to_thread(user_sessions.revoke_other_sessions, user["uid"], jti)
-    cache_invalidate_prefix("session_revoked:")
+    forget_session_checks()
     if count:
-        try:
-            from app.core.whatsapp_ws_manager import whatsapp_ws_manager
-
-            await whatsapp_ws_manager.broadcast_to_user(
-                user["uid"], {"type": "sessions_revoked_others", "keep_jti": jti}
-            )
-        except Exception:
-            pass
+        await whatsapp_ws_manager.broadcast_to_user(
+            user["uid"], {"type": "sessions_revoked_others", "keep_jti": jti}
+        )
     return {"revoked_count": count}

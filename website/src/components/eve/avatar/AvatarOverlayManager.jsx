@@ -11,8 +11,10 @@ function isTauri() {
 async function tauriInvoke(cmd, args) {
   try {
     const { invoke } = await import("@tauri-apps/api/core")
-    return invoke(cmd, args)
-  } catch {}
+    return await invoke(cmd, args)
+  } catch (error) {
+    console.warn('The desktop avatar window did not respond:', error)
+  }
 }
 
 function readSavedPosition() {

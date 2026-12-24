@@ -60,11 +60,7 @@ def update_schedule(
     return updated
 
 
-def mark_executed(database: SqlClient, user_id: str, schedule_id: str) -> dict[str, Any] | None:
-    repository = EveScheduleRepository(database, user_id)
-    schedule = repository.get(schedule_id)
-    if schedule is None:
-        return None
+def _after_run(database: SqlClient, user_id: str, schedule: dict[str, Any]) -> dict[str, Any]:
     changes: dict[str, Any] = {"last_run_at": datetime.now(timezone.utc), "enabled": False, "next_run_at": None}
     if schedule["schedule_type"] != "one_time":
         try:
@@ -72,8 +68,25 @@ def mark_executed(database: SqlClient, user_id: str, schedule_id: str) -> dict[s
             changes.update(enabled=schedule["enabled"], next_run_at=next_run)
         except ValueError as error:
             # Left due, it would run again on every check
-            logger.warning("Eve schedule %s is turned off: %s", schedule_id, error)
-    updated = repository.update(schedule_id, changes)
+            logger.warning("Eve schedule %s is turned off: %s", schedule["id"], error)
+    return changes
+
+
+def claim_due(database: SqlClient, schedule: dict[str, Any]) -> bool:
+    """Move a due schedule on to its next time; False when another process already did."""
+    user_id = schedule["user_id"]
+    changes = _after_run(database, user_id, schedule)
+    claimed = EveScheduleRepository(database, user_id).claim(schedule["id"], changes)
+    forget_cached_records(user_id, "eve_schedules")
+    return claimed
+
+
+def mark_executed(database: SqlClient, user_id: str, schedule_id: str) -> dict[str, Any] | None:
+    repository = EveScheduleRepository(database, user_id)
+    schedule = repository.get(schedule_id)
+    if schedule is None:
+        return None
+    updated = repository.update(schedule_id, _after_run(database, user_id, schedule))
     forget_cached_records(user_id, "eve_schedules")
     return updated
 

@@ -1,11 +1,15 @@
 """Service for AI usage logging and aggregation — business logic + heuristics."""
 
+import logging
+
 from typing import Any
 
-from sqlalchemy.orm import Session
 
+from app.core.cache import cache_invalidate_prefix
 from app.db.session import sync_engine
 from app.repositories import usage as usage_repo
+
+logger = logging.getLogger(__name__)
 
 
 def _estimate_tokens(text: str | None) -> int:
@@ -58,8 +62,8 @@ def extract_usage_from_response(raw: Any, fallback_text: str | None = None) -> t
                 t = raw.get("total_tokens") or raw.get("totalTokens") or (p + c)
                 if t or p or c:
                     return int(p or 0), int(c or 0), int(t or (p + c))
-    except Exception:
-        pass
+    except Exception as error:  # noqa: BLE001 - an estimate is good enough
+        logger.warning("Could not read the token usage of a reply, estimating it: %s", error)
     est = _estimate_tokens(fallback_text)
     return est, 0, est
 
@@ -80,12 +84,7 @@ def log_usage(
         with Session(sync_engine) as session:
             usage_repo.create_usage(session, user_id, provider, model, kind, prompt, completion, total)
         # Invalidate per-user usage caches so next summary/logs GET reflects fresh tokens
-        try:
-            from app.core.cache import cache_invalidate_prefix
-
-            cache_invalidate_prefix(f"usage:summary:{user_id}")
-            cache_invalidate_prefix(f"usage:logs:{user_id}")
-        except Exception:
-            pass
-    except Exception:
-        pass
+        cache_invalidate_prefix(f"usage:summary:{user_id}")
+        cache_invalidate_prefix(f"usage:logs:{user_id}")
+    except Exception as error:  # noqa: BLE001 - counting tokens must not fail the reply
+        logger.warning("Could not save AI usage of user %s: %s", user_id, error)

@@ -1,5 +1,7 @@
 """WhatsApp send / retry / media / reaction / star / pin / delete routes."""
 
+import asyncio
+
 from fastapi import APIRouter, BackgroundTasks, Depends, Response, status
 from pydantic import BaseModel, Field
 from app.db import get_db_client, SqlClient
@@ -80,6 +82,8 @@ def pin_message_endpoint(chat_id: str, message_id: str, payload: PinPayload, cur
 
 @router.delete(_MESSAGE_PATH)
 async def delete_message_endpoint(chat_id: str, message_id: str, current_user: dict = Depends(get_current_user), database: SqlClient = Depends(get_db_client)):
-    whatsapp_repo.delete_whatsapp_message(database, current_user["uid"], chat_id, message_id)
+    await asyncio.to_thread(
+        whatsapp_repo.delete_whatsapp_message, database, current_user["uid"], chat_id, message_id
+    )
     await whatsapp_ws_manager.broadcast_to_user(current_user["uid"], {"type": "message_deleted", "chat_id": chat_id, "message_id": message_id})
     return {"status": "ok"}

@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { CheckCircle2, Clock, Link2, LogOut, Mail, Pencil, ShieldCheck, Trash2, User } from 'lucide-react'
 import { Modal } from './ui'
 import {
-  clearAuthSession,
   fetchCombinedAccounts,
+  logout,
   requestAccountCombine,
   unlinkCombinedAccount,
   updateUserProfile,
@@ -20,7 +20,7 @@ export function ProfileCard({ user, onProfileUpdated, onSignOut }) {
     if (onSignOut) {
       onSignOut()
     } else {
-      clearAuthSession()
+      logout()
     }
   }
 

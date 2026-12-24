@@ -7,6 +7,9 @@ Playwright is imported lazily so the server still boots without it installed.
 
 import logging
 
+from app.core.public_http import HttpRequestError
+from app.services.http_requests import assert_public_url
+
 logger = logging.getLogger(__name__)
 
 DEFAULT_TIMEOUT_MS = 15000
@@ -40,12 +43,25 @@ def _ensure_browser():
     return _browser
 
 
+def _only_public(route) -> None:
+    """Redirects, links and scripts of a page must not reach the server's own network either."""
+    url = route.request.url
+    try:
+        if url.startswith(("http:", "https:")):
+            assert_public_url(url)
+    except HttpRequestError:
+        route.abort("blockedbyclient")
+        return
+    route.continue_()
+
+
 def _get_page(user_id: str):
     page = _pages.get(user_id)
     if page and not page.is_closed():
         return page
     page = _ensure_browser().new_page()
     page.set_default_timeout(DEFAULT_TIMEOUT_MS)
+    page.route("**/*", _only_public)
     _pages[user_id] = page
     return page
 
@@ -57,11 +73,9 @@ def close_user_page(user_id: str) -> None:
 
 
 def browser_navigate(user_id: str, url: str) -> dict:
-    from app.services.http_requests import HttpRequestError, _assert_public_url
-
     # Block SSRF to private ranges / metadata before navigating
     try:
-        _assert_public_url(url)
+        assert_public_url(url)
     except HttpRequestError as exc:
         raise BrowserAutomationError(str(exc)) from exc
     page = _get_page(user_id)

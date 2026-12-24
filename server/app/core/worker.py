@@ -7,12 +7,8 @@ from app.db import get_db_client, SqlClient
 
 from app.core.cache import _get_redis, note_redis_error
 from app.repositories.calls import CallRepository
-from app.repositories.eve_schedules import list_all_due_schedules
-from app.repositories.users import get_user_by_id
-from app.schemas.call import CallUser
-from app.services.eve import chat_with_eve
-from app.services.eve_schedules import mark_executed
-from app.services.notifications import cleanup_old_read_notifications, send_call_notification
+from app.services.eve.schedule_runner import run_due_schedules
+from app.services.notifications import cleanup_old_read_notifications
 
 logger = logging.getLogger(__name__)
 
@@ -41,56 +37,7 @@ class EveSchedulesBackgroundJob:
 
     def run(self, database: SqlClient, stop_event: threading.Event):
         self.last_run_ts = time.time()
-        due = list_all_due_schedules(database)
-        if not due:
-            return
-
-        for schedule in due:
-            if stop_event.is_set():
-                break
-            user_id = schedule.get("user_id")
-            schedule_id = schedule.get("id")
-            if not user_id or not schedule_id:
-                continue
-
-            user_record = get_user_by_id(database, user_id) or {
-                "uid": user_id,
-                "display_name": "User",
-                "email": "",
-            }
-            action_type = schedule.get("action_type", "chat_prompt")
-            prompt = schedule.get("prompt", "Scheduled action execution")
-            title = schedule.get("title", "Automated Schedule")
-
-            try:
-                if action_type == "voice_call":
-                    call_repo = CallRepository(database)
-                    caller = CallUser(uid="eve-bot", name="Eve AI Assistant", email="eve@stride.app")
-                    callee = CallUser(
-                        uid=user_id,
-                        name=user_record.get("display_name") or "User",
-                        email=user_record.get("email") or "",
-                    )
-                    call = call_repo.create(caller=caller, callee=callee, mode="audio")
-                    send_call_notification(
-                        database=database,
-                        target_user_id=user_id,
-                        title=f"Incoming Eve Call ({title})",
-                        message=prompt,
-                        notification_type="call_incoming",
-                        call_id=call["id"],
-                    )
-                else:
-                    chat_with_eve(
-                        database=database,
-                        user=user_record,
-                        messages=[{"role": "user", "content": f"[Automated Schedule: {title}] {prompt}"}],
-                    )
-
-                mark_executed(database, user_id, schedule_id)
-                logger.info("GCP Worker executed schedule '%s' (%s) for user %s.", title, schedule_id, user_id)
-            except Exception as err:
-                logger.error("GCP Worker failed to execute schedule %s: %s", schedule_id, err)
+        run_due_schedules(database, stop_event)
 
 
 class StaleCallsBackgroundJob:

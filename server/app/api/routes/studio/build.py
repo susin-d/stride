@@ -91,11 +91,14 @@ async def run_command(
 ):
     """Run an allowlisted command inside the studio workspace."""
     require_non_serverless()
-    result = await run_slow(
-        studio_commands.run_workspace_command,
-        user["uid"],
-        workspace_id,
-        body.command,
-        body.timeout_seconds,
-    )
+    try:
+        result = await run_slow(
+            studio_commands.run_workspace_command,
+            user["uid"],
+            workspace_id,
+            body.command,
+            body.timeout_seconds,
+        )
+    except studio_commands.CommandNotAllowedError as error:
+        raise bad_request(str(error)) from error
     return StudioCommandResponse(**result)

@@ -4,17 +4,18 @@ over the provider tool loop with session persistence."""
 import logging
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Generator, Iterator
 from typing import Any
 
 from app.db import SqlClient
 
 from app.repositories import eve_sessions
-from app.services.ai_models import PROVIDER_CLIENTS, any_provider_available, has_server_key, run_tool_loop_stream
-from app.services.ai_models.config import build_ai_config
+from app.services.ai_models import AIServiceError, any_provider_available, run_tool_loop_stream
+from app.services.ai_models.contracts import AiConfig, ProviderClient
 from app.services.eve.auto_memory import extract_and_save_memories
-from app.services.eve.chat_context import resolve_chat_context
-from app.services.eve.tools import EVE_TOOLS
+from app.services.eve.chat import UNEXPECTED_ERROR
+from app.services.eve.chat_context import ChatContext, resolve_chat_context
+from app.services.eve.failover import other_models
 
 logger = logging.getLogger(__name__)
 
@@ -46,9 +47,6 @@ def _session_cache_add(user_id: str, session_id: str) -> None:
         _session_cache[user_id] = (entry[0], ids)
     else:
         _session_cache[user_id] = (now + _SESSION_CACHE_TTL, {session_id})
-
-
-_FALLBACK_ORDER = ["openrouter", "openai", "anthropic", "gemini", "groq", "ollama", "opencode"]
 
 
 _CONTEXT_LINE_PREFIX = "[Context]"
@@ -112,6 +110,60 @@ def stream_chat_with_eve(
         raise
 
 
+def _error_event(prefix: str, error: Exception) -> dict[str, Any]:
+    known = isinstance(error, AIServiceError)
+    return {
+        "type": "error",
+        "detail": f"{prefix}: {error}" if known else UNEXPECTED_ERROR,
+        "code": error.kind if known else "provider_error",
+        "status": error.status_code if known else 502,
+        "retry_after": error.retry_after if known else None,
+    }
+
+
+def _model_events(context: ChatContext, client: ProviderClient, config: AiConfig) -> Generator[dict, None, dict | None]:
+    """Yield what one model says and does; returns its closing event."""
+    for event in run_tool_loop_stream(
+        client,
+        config,
+        context.instructions,
+        context.conversation,
+        context.tools,
+        context.run_tool,
+        usage_user_id=context.user_id,
+        usage_kind="chat",
+    ):
+        if event.get("type") == "done":
+            return dict(event)
+        yield event
+    return None
+
+
+def _answer_events(context: ChatContext) -> Generator[dict, None, dict | None]:
+    """The chosen model's events, or another one's when that has a temporary problem.
+
+    Returns the closing event, or None after an error event.
+    """
+    config = context.config
+    try:
+        return (yield from _model_events(context, context.client, config))
+    except Exception as error:  # noqa: BLE001 - every failure must reach the client as an event
+        logger.error(
+            "[Eve Chat Stream] %s/%s failed for user %s: %s: %s",
+            config.provider, config.model, context.user_id, type(error).__name__, error, exc_info=True,
+        )
+        for client, other in other_models(context, error):
+            try:
+                done = yield from _model_events(context, client, other)
+            except Exception as next_error:  # noqa: BLE001 - the first error is the one to report
+                logger.warning("[Eve Chat Stream] %s/%s failed too: %s", other.provider, other.model, next_error)
+                continue
+            if done is not None:
+                return done
+        yield _error_event(f"Eve AI service error ({config.provider}/{config.model})", error)
+        return None
+
+
 def _stream_turn(
     database: SqlClient,
     user: dict,
@@ -172,15 +224,7 @@ def _stream_turn(
             "[Eve Chat Stream] AI config error for user %s: %s: %s",
             user_id, type(error).__name__, error, exc_info=True,
         )
-        kind = getattr(error, "kind", "provider_error")
-        code = getattr(error, "status_code", 502)
-        yield {
-            "type": "error",
-            "detail": f"Eve AI service error: {error}",
-            "code": kind,
-            "status": code,
-            "retry_after": getattr(error, "retry_after", None),
-        }
+        yield _error_event("Eve AI service error", error)
         return
 
     visible_history = _visible_history(messages)
@@ -188,134 +232,7 @@ def _stream_turn(
     if session_id:
         yield {"type": "session", "session_id": session_id}
 
-    done_event: dict[str, Any] | None = None
-    try:
-        for event in run_tool_loop_stream(
-            context.client,
-            context.config,
-            context.instructions,
-            context.conversation,
-            EVE_TOOLS,
-            context.run_tool,
-            usage_user_id=user_id,
-            usage_kind="chat",
-        ):
-            if event.get("type") == "done":
-                done_event = dict(event)
-            else:
-                yield event
-    except Exception as error:
-        logger.error(
-            "[Eve Chat Stream] Stream failed with provider='%s', model='%s' for user %s: %s: %s",
-            context.config.provider, context.config.model, user_id, type(error).__name__, error,
-            exc_info=True,
-        )
-        kind = getattr(error, "kind", "provider_error")
-        code = getattr(error, "status_code", 502)
-        # Fallback for transient server/quota errors -- try next available provider once
-        if kind in ("server", "quota"):
-            fallback_done: dict[str, Any] | None = None
-            # For quota, first try same provider with default/free model
-            if kind == "quota":
-                try:
-                    default_config = build_ai_config(context.config.provider, None)
-                    if default_config.model != context.config.model and has_server_key(default_config.provider):
-                        fallback_client = PROVIDER_CLIENTS[default_config.provider](default_config.client_options)
-                        logger.warning(
-                            "[Eve Chat Stream] Quota fallback %s/%s -> %s/%s (same provider default)",
-                            context.config.provider, context.config.model,
-                            default_config.provider, default_config.model,
-                        )
-                        for fb_event in run_tool_loop_stream(
-                            fallback_client, default_config,
-                            context.instructions, context.conversation,
-                            EVE_TOOLS, context.run_tool,
-                            usage_user_id=user_id, usage_kind="chat",
-                        ):
-                            if fb_event.get("type") == "done":
-                                fallback_done = dict(fb_event)
-                            else:
-                                yield fb_event
-                        if fallback_done is not None:
-                            done_event = fallback_done
-                except Exception as fb_err:
-                    logger.warning("[Eve Chat Stream] Same-provider fallback failed: %s", fb_err)
-                if (
-                    fallback_done is None
-                    and context.config.provider == "openrouter"
-                    and context.config.model != "openrouter/free"
-                ):
-                    try:
-                        if has_server_key("openrouter"):
-                            free_config = build_ai_config("openrouter", "openrouter/free")
-                            fallback_client = PROVIDER_CLIENTS["openrouter"](free_config.client_options)
-                            logger.warning("[Eve Chat Stream] Quota fallback to openrouter/free after %s", error)
-                            for fb_event in run_tool_loop_stream(
-                                fallback_client, free_config,
-                                context.instructions, context.conversation,
-                                EVE_TOOLS, context.run_tool,
-                                usage_user_id=user_id, usage_kind="chat",
-                            ):
-                                if fb_event.get("type") == "done":
-                                    fallback_done = dict(fb_event)
-                                else:
-                                    yield fb_event
-                            if fallback_done is not None:
-                                done_event = fallback_done
-                    except Exception as fb_err:
-                        logger.warning("[Eve Chat Stream] openrouter/free fallback failed: %s", fb_err)
-            if fallback_done is None:
-                for fallback_provider in _FALLBACK_ORDER:
-                    if fallback_provider == context.config.provider:
-                        continue
-                    if not has_server_key(fallback_provider):
-                        continue
-                    try:
-                        fallback_config = build_ai_config(fallback_provider, None)
-                        fallback_client = PROVIDER_CLIENTS[fallback_provider](fallback_config.client_options)
-                        logger.warning(
-                            "[Eve Chat Stream] Fallback %s/%s -> %s/%s after %s: %s",
-                            context.config.provider, context.config.model,
-                            fallback_provider, fallback_config.model,
-                            kind, error,
-                        )
-                        for fb_event in run_tool_loop_stream(
-                            fallback_client, fallback_config,
-                            context.instructions, context.conversation,
-                            EVE_TOOLS, context.run_tool,
-                            usage_user_id=user_id, usage_kind="chat",
-                        ):
-                            if fb_event.get("type") == "done":
-                                fallback_done = dict(fb_event)
-                            else:
-                                yield fb_event
-                        if fallback_done is not None:
-                            done_event = fallback_done
-                            break
-                    except Exception as fb_err:
-                        logger.warning("[Eve Chat Stream] Fallback %s failed: %s", fallback_provider, fb_err)
-                        continue
-            if done_event is not None:
-                pass  # fallback succeeded -- continue to persistence
-            else:
-                yield {
-                    "type": "error",
-                    "detail": f"Eve AI service error ({context.config.provider}/{context.config.model}): {error}",
-                    "code": kind,
-                    "status": code,
-                    "retry_after": getattr(error, "retry_after", None),
-                }
-                return
-        else:
-            yield {
-                "type": "error",
-                "detail": f"Eve AI service error ({context.config.provider}/{context.config.model}): {error}",
-                "code": kind,
-                "status": code,
-                "retry_after": getattr(error, "retry_after", None),
-            }
-            return
-
+    done_event = yield from _answer_events(context)
     if done_event is None:
         return
 

@@ -89,7 +89,7 @@ class TestWebBrowsing(unittest.TestCase):
         with self.assertRaises(ValueError):
             fetch_web_page("not a url at all ::::")
 
-    @patch("app.services.web_browsing._assert_public_url")
+    @patch("app.services.web_browsing.assert_public_url")
     @patch("httpx.Client.get")
     def test_fetch_web_page_html(self, mock_get, mock_assert):
         html_content = """
@@ -133,7 +133,7 @@ class TestWebBrowsing(unittest.TestCase):
         self.assertNotIn("Navigation links", data["content"])
         self.assertNotIn("Footer links", data["content"])
 
-    @patch("app.services.web_browsing._assert_public_url")
+    @patch("app.services.web_browsing.assert_public_url")
     @patch("httpx.Client.get")
     def test_fetch_web_page_json(self, mock_get, mock_assert):
         mock_response = MagicMock()

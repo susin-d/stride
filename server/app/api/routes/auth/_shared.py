@@ -5,7 +5,7 @@ import logging
 from fastapi import Header
 from itsdangerous import URLSafeTimedSerializer
 
-from app.core.auth import create_serializer, try_get_user_from_token
+from app.core.auth import bearer_token, create_serializer, try_get_user_from_token
 from app.services.email import EmailDeliveryError, send_welcome_email
 
 logger = logging.getLogger(__name__)
@@ -29,7 +29,5 @@ def combine_token_serializer() -> URLSafeTimedSerializer:
 def get_current_user_optional(
     authorization: str | None = Header(default=None),
 ) -> dict | None:
-    if not authorization or not authorization.startswith("Bearer "):
-        return None
-    token = authorization.removeprefix("Bearer ").strip()
-    return try_get_user_from_token(token)
+    token = bearer_token(authorization)
+    return try_get_user_from_token(token) if token else None

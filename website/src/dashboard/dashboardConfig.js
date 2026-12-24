@@ -14,7 +14,7 @@ import { DASHBOARD_KEY } from '../lib/storageKeys'
 export const DASHBOARD_STORAGE_KEY = DASHBOARD_KEY
 export const DASHBOARD_SCHEMA_VERSION = 4
 
-export const dashboardWidgets = [
+const dashboardWidgets = [
   { id: 'today', title: 'Today', icon: Gauge, destination: 'calendar', section: 'focus' },
   { id: 'todo', title: 'Tasks', icon: CheckSquare2, destination: 'todo', section: 'focus' },
   { id: 'projects', title: 'Projects', icon: FolderKanban, destination: 'projects', section: 'main' },

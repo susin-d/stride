@@ -10,6 +10,7 @@ from pydantic import ValidationError
 
 from app.services.ai_models.catalog import MAX_TOOL_ROUNDS
 from app.services.ai_models.contracts import AIServiceError, AiConfig, ProviderClient, ProviderResponse
+from app.services.usage import log_usage
 
 logger = logging.getLogger(__name__)
 
@@ -61,12 +62,7 @@ def run_tool_loop(
     for _round_idx in range(MAX_TOOL_ROUNDS):
         response = client.call(config.model, instructions, conversation, tools)
         if usage_user_id:
-            try:
-                from app.services.usage import log_usage
-
-                log_usage(usage_user_id, config.provider, config.model, usage_kind, response.raw, response.text)
-            except Exception:
-                pass
+            log_usage(usage_user_id, config.provider, config.model, usage_kind, response.raw, response.text)
         if not response.tool_calls:
             return (
                 response.text or _NO_RESPONSE_FALLBACK,
@@ -114,12 +110,7 @@ def run_tool_loop_stream(
             raise AIServiceError("Provider stream ended without a final response.")
         response = final_response
         if usage_user_id:
-            try:
-                from app.services.usage import log_usage
-
-                log_usage(usage_user_id, config.provider, config.model, usage_kind, response.raw, response.text)
-            except Exception:
-                pass
+            log_usage(usage_user_id, config.provider, config.model, usage_kind, response.raw, response.text)
         if not response.tool_calls:
             yield {
                 "type": "done",
