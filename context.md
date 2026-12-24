@@ -1,7 +1,7 @@
 # Stride Context & Project Map
 
 File index for AI agents. Rules: `AGENTS.md`; build/deploy/security: `docs/OPERATIONS.md`.
-Last updated: 2026-12-25 — Merged the scheduler fixes and the quality audit; due Eve schedules are claimed before they run.
+Last updated: 2026-12-25 — Sign-up needs an emailed code; generated Postgres/Redis passwords; Live2D zips can be shown.
 
 ---
 
@@ -87,7 +87,7 @@ stride/
 | Path | Contents |
 |---|---|
 | `api/router.py` & `api/routes/` | `auth/` (oauth, credentials, password, account, combine, sessions + logout), `workspace/` (jobs, hackathons, projects, notifications, contests, calendar), `whatsapp/` (status, chats, messages, settings, webhook), `eve.py`, `eve_stream.py`, `calls.py`, `calls_twilio.py`, `calls_ws.py`, `whatsapp_ws.py`, `workspace_files.py`, `ai_models.py`, `eve_speech.py`, `gmail.py`, `gmail_schedule.py`, `google_calendar.py`, `google_chat.py`, `google_contacts.py`, `google_drive.py`, `github.py`, `updates.py`, `cron.py`, `health.py`, scheduler/sources routes |
-| `core/` | `config.py`, `auth.py` (Bearer `itsdangerous` + 30d/10-LRU `user_sessions`), `errors.py`, `http.py`, `public_http.py` (addresses users name: public only), `dependencies.py`, `pagination.py`, `cache/` (Redis/LRU + SWR snapshots, `flight.py` one load per key), `threads.py` (`run_slow`), `rate_limit.py`, `security_headers.py`, `worker.py`, `rls.py`, `app_logging.py` (7-day Docker rotation / serverless stdout), `ws/` |
+| `core/` | `config.py`, `auth.py` (Bearer `itsdangerous` + 30d/10-LRU `user_sessions`), `errors.py`, `http.py`, `public_http.py` & `public_proxy.py` (addresses users name: public only; the proxy is for the headless browser), `one_time_code.py` (emailed codes), `dependencies.py`, `pagination.py`, `cache/` (Redis/LRU + SWR snapshots, `flight.py` one load per key), `threads.py` (`run_slow`), `rate_limit.py`, `security_headers.py`, `worker.py`, `rls.py`, `app_logging.py` (7-day Docker rotation / serverless stdout), `ws/` |
 | `db/` & `models/` | `db/session.py`, `db/migrations/` (automatic migrations: `runner`, `schema_sync`, `indexes`, `steps`), `db/sql/` (`table.py` ownership, soft delete and paging for all tables; one file per entity); `models/` SQLAlchemy models + mixins |
 | `repositories/` | One per entity (`users`, `projects`, `jobs`, `todos`, `milestones`, `documents`, `contacts`, `calls`, `eve`, `eve_sessions`, `workspace_files/`, `whatsapp`, `account_deletion`, etc.); `user_rows.py` (shared CRUD + RLS), `settings.py`, `integration_accounts.py` |
 | `schemas/` | Pydantic request/response models mirroring route groups |
@@ -98,19 +98,20 @@ stride/
 
 ## 4. Key Runtime Behavior & Snapshot Notes
 
-- **EVE latency & streaming**: Memory extraction runs post-`done` on a daemon thread; 30s RAG cache, `MAX_INJECTED_MEMORIES=15`, 5-min session cache, `asyncio.Queue` SSE bridge. `openai_compat` caps `max_tokens` per provider, retries halved on quota, then falls back. Voice fast-path (`voice_fast.py`) uses Groq 8b-instant + `POST /eve/voice/stream` + Twilio `ConversationRelay`.
+- **EVE latency & streaming**: Memory extraction runs post-`done` on a daemon thread; 30s RAG cache, `MAX_INJECTED_MEMORIES=15`, 5-min session cache, `asyncio.Queue` SSE bridge. `openai_compat` caps `max_tokens` per provider. Voice fast-path (`voice_fast.py`) uses Groq 8b-instant + `POST /eve/voice/stream` + Twilio `ConversationRelay`.
 - **Eve live replies**: `POST /eve/chat/stream` saves the user's message, sends `{type: session}` first, and runs in a background thread (`live_runs.py`, in-process: one server worker). `GET /eve/chat/stream/{id}?after=N` rejoins it, `POST …/{id}/stop` ends it.
-- **WhatsApp data flow**: `whatsapp_chats`/`whatsapp_messages` use `(user_id, id)` keys. `services/whatsapp/`: `incoming.py` (webhook events), `outbound.py` (`store_and_send`; status `sent`/`failed`, retry route), `worker_client.py`, `mapping.py`. Message lists carry only thumbnails; files come from `GET …/messages/{id}/media`. Worker: `internal/webhook/queue.go` sends events in order per user, with retries. Read-only routes use `sessions.Existing`. `WHATSAPP_WORKER_SECRET` (from `server/.env`, read by both containers) signs webhooks and is the Bearer token for the worker's `/session/*` routes.
-- **Scheduler**: change tasks and blocks through `services/scheduler/task_blocks.py`, which keeps both in step. Working hours, weekdays and all AI-read times use `SchedulerPreferences.zone` (saved by `useSavedTimezone`; `services/user_time.py`). Eve's calendar events are timetable blocks without a task (`services/eve/calendar_events.py`).
-- **Eve schedules**: go through `services/eve_schedules.py`; cron expressions (`core/cron_expression.py`) are in the user's time zone, and a new zone replans them.
-- **Source syncs**: calendar events are matched by UID (`services/intake/feed_events.py`), in their own zones (`ics_timezones.py`, app: `utils/icsTimezones.js`); chat sources keep the ids they have read (`connectors/seen_messages.py`).
+- **WhatsApp data flow**: `whatsapp_chats`/`whatsapp_messages` use `(user_id, id)` keys. `services/whatsapp/`: `incoming.py` (webhook events), `outbound.py` (`store_and_send`; status `sent`/`failed`, retry route), `worker_client.py`, `mapping.py`. Message lists carry only thumbnails; files come from `GET …/messages/{id}/media`. Worker: `internal/webhook/queue.go` sends events in order per user. Read-only routes use `sessions.Existing`. `WHATSAPP_WORKER_SECRET` (from `server/.env`, read by both containers) signs webhooks and is the Bearer token for the worker's `/session/*` routes.
+- **Scheduler**: change tasks and blocks through `services/scheduler/task_blocks.py`, which keeps both in step. Working hours, weekdays and all AI-read times use `SchedulerPreferences.zone` (`services/user_time.py`). Eve's calendar events are timetable blocks without a task (`services/eve/calendar_events.py`).
+- **Eve schedules**: go through `services/eve_schedules.py`; cron expressions (`core/cron_expression.py`) are in the user's time zone.
+- **Source syncs**: calendar events are matched by UID (`services/intake/feed_events.py`), in their own zones (`ics_timezones.py`); chat sources keep the ids they have read (`connectors/seen_messages.py`).
 - **Stale lists**: after writing outside a route call `forget_cached_records` (`services/workspace_cache.py`); the app uses `lib/workspaceCache.js`.
-- **Approvals**: Eve never messages a contact or dials a number herself. Her tools and `@eve` replies only add a row to `whatsapp_approvals` / `call_approvals` (`services/whatsapp/approvals.py`, `services/twilio/approvals.py`); it goes out when the user approves it (`POST /whatsapp|calls/approvals/{id}/approve`, card `components/approvals/ApprovalsCard.jsx`). Calls inside the browser ring right away.
+- **Approvals**: Eve never messages a contact or dials a number herself. Her tools and `@eve` replies only add a row to `whatsapp_approvals` / `call_approvals` (`services/whatsapp/approvals.py`, `services/twilio/approvals.py`); it goes out when the user approves it (`components/approvals/ApprovalsCard.jsx`). Calls inside the browser ring right away.
 - **WhatsApp Eve reply gate**: `services/whatsapp_trigger.py:should_eve_reply` is the sole authority — real chats are answered only on a bounded `@eve` token; in-app `eve` chat answers incoming only, never herself.
-- **Caching & Health**: Database reads use `asyncio.to_thread` (`IO_THREADS=32`); anything that waits on AI, Twilio, git or mail uses `run_slow` (`SLOW_THREADS=16`). DB pool `DB_POOL_SIZE=10` + `DB_MAX_OVERFLOW=5`, connections pinged after 5s idle (`db/idle_ping.py`); when it stays full, requests get a 503 with `Retry-After`. SWR snapshots refresh in the background; cold misses block on the loader. An unreachable Redis is skipped for 30s (`note_redis_error`). `/health` runs bounded probes; `/health/ready` is zero-I/O liveness.
+- **Caching & Health**: Database reads use `asyncio.to_thread` (`IO_THREADS=32`); anything that waits on AI, Twilio, git or mail uses `run_slow` (`SLOW_THREADS=16`). DB pool `DB_POOL_SIZE=10` + `DB_MAX_OVERFLOW=5`, connections pinged after 5s idle (`db/idle_ping.py`); when it stays full, requests get a 503 with `Retry-After`. SWR snapshots refresh in the background; cold misses block on the loader. An unreachable Redis is skipped for 30s (`note_redis_error`). `/health/ready` is zero-I/O liveness.
 - **Read-only Eve**: replies that a WhatsApp contact triggers only get `READ_ONLY_TOOL_NAMES` and save no memories.
 - **401 means the Stride session ended**: the website signs out on any 401, so problems with Google or an AI key answer 400.
-- **Auth**: Bearer `itsdangerous` tokens + Google/GitHub OAuth (web popup + native deep-link `com.stride.app://` / `app.stride.workspace://`). Firebase is only used for FCM push notifications, never sessions or storage.
+- **Auth**: Bearer `itsdangerous` tokens + Google/GitHub OAuth (web popup + native deep-link `com.stride.app://` / `app.stride.workspace://`). Firebase is only used for FCM push. Password sign-up (`services/signup.py`) makes the account only after the emailed code; its answers and those of the reset never tell who has an account.
+- **Live2D uploads** stay zipped; `services/avatar_files.py` serves the files in them.
 
 ---
 

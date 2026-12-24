@@ -27,6 +27,8 @@ done
 echo "== Git pull (compose files) =="
 git pull origin main 2>&1 | tail -n 20 || echo "git pull skipped"
 
+bash scripts/docker-secrets.sh
+
 if [[ -n "$TAR" && -f "$TAR" ]]; then
   echo "== Direct load from $TAR =="
   # handle .tar.gz vs .tar

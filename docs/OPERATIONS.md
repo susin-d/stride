@@ -89,13 +89,18 @@ cd ~/stride && TAG=latest bash scripts/vm-deploy.sh
 
 ### GCP e2-micro One-Time Setup & TLS
 - Provision Debian 12 e2-micro (30GB, HTTP/HTTPS allowed), install Docker + Compose plugin, and add **1GB swap** (`/swapfile`).
-- Copy `.env.docker.example` to `server/.env` and set `AUTH_SECRET_KEY`, `CRON_SECRET`, `WHATSAPP_WORKER_SECRET`, `DATABASE_URL`, `CORS_ORIGINS`, `FRONTEND_URL=https://stride.susindran.in`, `REDIS_URL`, `WORKSPACE_STORAGE_PATH`, and AI keys.
+- Copy `.env.docker.example` to `server/.env` and set `AUTH_SECRET_KEY`, `CRON_SECRET`, `WHATSAPP_WORKER_SECRET`, `SMTP_*` (without a mail server nobody can sign up with a password), `CORS_ORIGINS`, `FRONTEND_URL=https://stride.susindran.in`, `WORKSPACE_STORAGE_PATH`, and AI keys.
 - Point DNS `A` record `api.stride.susindran.in → <VM_EXTERNAL_IP>`, then issue TLS:
   ```bash
   mkdir -p certbot/www certbot/certs
   EMAIL=you@susindran.in ./scripts/init-letsencrypt.sh
   ./scripts/enable-https.sh
   ```
+
+### Postgres & Redis Passwords
+- `scripts/docker-secrets.sh` (Windows: `docker-secrets.ps1`) creates `POSTGRES_PASSWORD` and `REDIS_PASSWORD` in `.env` next to `docker-compose.yml`. `vm-deploy.sh` and `start*.bat` run it; existing values stay. Compose refuses to start without them and builds `DATABASE_URL` and `REDIS_URL` for the server.
+- The `postgres-password` service gives an existing database the password from `.env` on every start, then ends. To change a password, edit `.env` (letters and digits only) and run `docker compose up -d` again.
+- Programs outside Docker need the password from `.env`, for example `DATABASE_URL` in `server/.env` for a local API.
 
 ### Vercel Frontend
 - Set `VITE_API_URL=https://api.stride.susindran.in/api/v1` in Vercel Project Settings.

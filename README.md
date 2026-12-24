@@ -29,7 +29,7 @@ Firebase is **not** used for sessions or storage; `FIREBASE_*` credentials are o
 
 ## Local Setup
 
-Prerequisites: Node.js 20.19+ or 22.12+, Python 3.12+, and (for full stack) Docker with Compose v2.20+.
+Prerequisites: Node.js 22.12+ or 24+, Python 3.12+, and (for full stack) Docker with Compose v2.20+.
 
 ### 1. Backend & Database
 
@@ -45,7 +45,7 @@ Set at minimum in `server/.env` (never commit `.env` files):
 
 ```dotenv
 APP_ENV=development
-DATABASE_URL=postgresql+asyncpg://stride:stride_password@localhost:5432/stride
+DATABASE_URL=postgresql+asyncpg://stride:<POSTGRES_PASSWORD from .env>@localhost:5432/stride
 AUTH_SECRET_KEY=<openssl rand -base64 48>
 CRON_SECRET=<openssl rand -hex 32>
 OPENROUTER_API_KEY=            # default EVE provider is openrouter/free
@@ -54,7 +54,8 @@ OPENROUTER_API_KEY=            # default EVE provider is openrouter/free
 Start PostgreSQL and Redis (or use local instances):
 
 ```powershell
-docker compose up -d postgres redis
+.\scripts\docker-secrets.ps1       # creates POSTGRES_PASSWORD and REDIS_PASSWORD in .env, once
+docker compose up -d postgres postgres-password redis
 ```
 
 Run the API from `server/`:
@@ -80,6 +81,7 @@ npm run dev
 
 ```powershell
 Copy-Item .env.docker.example server/.env
+.\scripts\docker-secrets.ps1       # Linux: bash scripts/docker-secrets.sh
 docker compose up --build -d
 curl -i http://localhost/health
 ```

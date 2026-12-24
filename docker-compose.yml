@@ -1,4 +1,6 @@
 
+# POSTGRES_PASSWORD and REDIS_PASSWORD come from the .env file next to this one. scripts/docker-secrets.sh
+# (Windows: scripts/docker-secrets.ps1) creates them once.
 services:
   postgres:
     image: pgvector/pgvector:0.8.0-pg16
@@ -18,12 +20,14 @@ services:
       -c log_min_duration_statement=1000
     environment:
       POSTGRES_USER: stride
-      POSTGRES_PASSWORD: stride_password
+      # Only used to create a new database; postgres-password below changes an existing one
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run scripts/docker-secrets.sh first}
       POSTGRES_DB: stride
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
+      - postgres-socket:/var/run/postgresql
     networks:
       - stride-network
     healthcheck:
@@ -32,6 +36,30 @@ services:
       timeout: 5s
       retries: 5
       start_period: 5s
+
+  # Gives the database the password from .env and ends. It connects through the socket, which needs no
+  # password, so databases from before the password was changeable keep working too.
+  postgres-password:
+    image: pgvector/pgvector:0.8.0-pg16
+    container_name: stride-postgres-password
+    restart: "no"
+    environment:
+      NEW_PASSWORD: ${POSTGRES_PASSWORD:?run scripts/docker-secrets.sh first}
+    entrypoint: ["sh", "-ec"]
+    command:
+      - |
+        psql -h /var/run/postgresql -U stride -d stride -v ON_ERROR_STOP=1 -q <<'SQL'
+        \getenv password NEW_PASSWORD
+        SET log_min_duration_statement = -1;
+        SET log_min_error_statement = panic;
+        ALTER ROLE stride PASSWORD :'password';
+        SQL
+    network_mode: none
+    volumes:
+      - postgres-socket:/var/run/postgresql
+    depends_on:
+      postgres:
+        condition: service_healthy
 
   server:
     build:
@@ -45,9 +73,11 @@ services:
     environment:
       - APP_ENV=production
       - PORT=8000
-      - DATABASE_URL=postgresql+asyncpg://stride:stride_password@postgres:5432/stride
+      - DATABASE_URL=postgresql+asyncpg://stride:${POSTGRES_PASSWORD}@postgres:5432/stride
       - WHATSAPP_GATEWAY_URL=http://whatsapp-worker:3001
-      - REDIS_URL=redis://redis:6379/0
+      # The account above owns the tables, so migrations need no other one
+      - MIGRATION_DATABASE_URL=
+      - REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379/0
       - WORKSPACE_STORAGE_PATH=/app/workspaces
       - LOG_DIR=/app/logs
       - LOG_LEVEL=INFO
@@ -70,6 +100,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      postgres-password:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
     healthcheck:
@@ -109,7 +141,10 @@ services:
     image: redis:7-alpine
     container_name: stride-redis
     restart: unless-stopped
-    command: redis-server --maxmemory 96mb --maxmemory-policy allkeys-lru --save 900 1 --save 300 10 --dir /data
+    environment:
+      # For redis-cli in the health check
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?run scripts/docker-secrets.sh first}
+    command: redis-server --requirepass ${REDIS_PASSWORD} --maxmemory 96mb --maxmemory-policy allkeys-lru --save 900 1 --save 300 10 --dir /data
     volumes:
       - redis-data:/data
     networks:
@@ -188,6 +223,8 @@ networks:
 
 volumes:
   postgres-data:
+    driver: local
+  postgres-socket:
     driver: local
   redis-data:
     driver: local

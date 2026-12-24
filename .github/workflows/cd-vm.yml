@@ -132,6 +132,12 @@ jobs:
             export TAG="${{ inputs.tag || needs.build.outputs.sha_tag || 'latest' }}"
             export GITHUB_TOKEN='${{ secrets.GITHUB_TOKEN }}'
             export GHCR_USER='${{ github.actor }}'
+            # Update first: a running script would go on with its old steps after pulling a newer one.
+            # Enabling HTTPS changes this file, and vm-deploy.sh does it again.
+            git checkout -- nginx/conf.d/default.backend.conf
+            git fetch origin main
+            git checkout main
+            git pull --ff-only origin main
             bash scripts/vm-deploy.sh
 
       - name: Deployment summary

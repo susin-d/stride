@@ -29,6 +29,9 @@ if [ -f "certbot/certs/live/api.stride.susindran.in/fullchain.pem" ]; then
   bash scripts/enable-https.sh
 fi
 
+echo "== Database passwords =="
+bash scripts/docker-secrets.sh
+
 echo "== GHCR login =="
 GHCR_USER="${GHCR_USER:-susin-d}"
 if [ -n "${GITHUB_TOKEN:-}" ]; then
