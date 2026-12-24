@@ -127,6 +127,18 @@ func (sm *SessionManager) Delete(userID string) {
 	}
 }
 
+// DisconnectAll closes every connection to WhatsApp and keeps the accounts linked. WhatsApp holds
+// messages back from then on and delivers them after the restart.
+func (sm *SessionManager) DisconnectAll() {
+	sm.lock.RLock()
+	defer sm.lock.RUnlock()
+	for _, sess := range sm.sessions {
+		if sess.Client != nil {
+			sess.Client.Disconnect()
+		}
+	}
+}
+
 func (sm *SessionManager) databasePath(userID string) string {
 	return filepath.Join(sm.dataDir, databasePrefix+userID+databaseSuffix)
 }

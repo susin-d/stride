@@ -13,7 +13,8 @@ from fastapi.responses import PlainTextResponse
 from app.core.auth import get_current_user
 from app.core.errors import bad_gateway, service_unavailable
 from app.core.config import settings
-from app.db import SERVER_TIMESTAMP, SqlClient, get_firestore
+from app.core.threads import run_slow
+from app.db import SqlClient, get_firestore
 from app.repositories.calls import CallRepository
 from app.repositories.users import get_user_by_id
 from app.schemas.call import CallResponse, CallUser, EveTwilioCallRequest, TwilioCallCreate
@@ -61,7 +62,7 @@ async def create_twilio_call(payload: TwilioCallCreate, database: SqlClient = De
     caller = CallUser(uid=user["uid"], name=user.get("name") or user.get("display_name") or "", email=user.get("email") or "")
     # For PSTN, callee is synthetic phone identity
     callee = CallUser(uid=f"phone:{payload.phone_number}", name=payload.phone_number, email="")
-    call = repo.create(caller=caller, callee=callee, mode=payload.mode, provider="twilio", phone_number=payload.phone_number)
+    call = await asyncio.to_thread(repo.create, caller=caller, callee=callee, mode=payload.mode, provider="twilio", phone_number=payload.phone_number)
     # ConversationRelay: Twilio opens /ws/twilio-relay?call_id=... and we stream text tokens
     twiml_url = f"{_twilio_base()}/api/v1/calls/twilio/relay-twiml/{call['id']}"
     status_cb = f"{_twilio_base()}/api/v1/calls/twilio/status"
@@ -69,18 +70,18 @@ async def create_twilio_call(payload: TwilioCallCreate, database: SqlClient = De
     if payload.message:
         call["messages"] = [{"id": "twilio-say", "from_uid": user["uid"], "type": "say", "payload": payload.message[:500], "created_at": call["created_at"]}]
     try:
-        tw = initiate_twilio_call(payload.phone_number, twiml_url, status_cb)
+        tw = await run_slow(initiate_twilio_call, payload.phone_number, twiml_url, status_cb)
         sid = tw.get("sid") or tw.get("sid", "")
         if sid:
-            repo.set_external_sid(call["id"], sid)
+            await asyncio.to_thread(repo.set_external_sid, call["id"], sid)
             call["external_sid"] = sid
     except TwilioError as e:
         logger.error(f"Twilio initiate failed for {payload.phone_number}: {e}")
         # mark call as missed/failed but still return record for UI
-        repo.update_status(call["id"], "missed")
+        await asyncio.to_thread(repo.update_status, call["id"], "missed")
         call["status"] = "missed"
         raise bad_gateway(str(e)) from e
-    send_call_notification(database=database, target_user_id=user["uid"], title="Twilio Call Initiated", message=f"Calling {payload.phone_number} via Twilio", notification_type="call_incoming", call_id=call["id"])
+    await asyncio.to_thread(send_call_notification, database=database, target_user_id=user["uid"], title="Twilio Call Initiated", message=f"Calling {payload.phone_number} via Twilio", notification_type="call_incoming", call_id=call["id"])
     return call
 
 
@@ -89,31 +90,31 @@ async def trigger_eve_twilio_call(payload: EveTwilioCallRequest, database: SqlCl
     if not is_twilio_configured():
         raise service_unavailable("Twilio not configured.")
     repo = CallRepository(database)
-    user_rec = get_user_by_id(database, user["uid"]) or user
+    user_rec = await asyncio.to_thread(get_user_by_id, database, user["uid"]) or user
     callee = CallUser(uid=user["uid"], name=user_rec.get("display_name") or user_rec.get("name") or "User", email=user_rec.get("email") or "")
     eve = CallUser(uid="eve-bot", name="Eve AI Assistant", email="eve@stride.app")
-    call = repo.create(caller=eve, callee=callee, mode=payload.mode, provider="twilio", phone_number=payload.phone_number)
+    call = await asyncio.to_thread(repo.create, caller=eve, callee=callee, mode=payload.mode, provider="twilio", phone_number=payload.phone_number)
     # prompt stored as Say text
     prompt = payload.prompt or DEFAULT_CALL_GREETING
     # Update call with say payload so twiml can render it
     try:
-        repo.append_message(call["id"], {"id": "eve-prompt", "from_uid": "eve-bot", "type": "say", "payload": prompt[:500], "created_at": call["created_at"]})
+        await asyncio.to_thread(repo.append_message, call["id"], {"id": "eve-prompt", "from_uid": "eve-bot", "type": "say", "payload": prompt[:500], "created_at": call["created_at"]})
         call["messages"] = [{"id": "eve-prompt", "from_uid": "eve-bot", "type": "say", "payload": prompt[:500], "created_at": call["created_at"]}]
     except Exception:
         pass
     twiml_url = f"{_twilio_base()}/api/v1/calls/twilio/relay-twiml/{call['id']}"
     status_cb = f"{_twilio_base()}/api/v1/calls/twilio/status"
     try:
-        tw = initiate_twilio_call(payload.phone_number, twiml_url, status_cb)
+        tw = await run_slow(initiate_twilio_call, payload.phone_number, twiml_url, status_cb)
         sid = tw.get("sid") or ""
         if sid:
-            repo.set_external_sid(call["id"], sid)
+            await asyncio.to_thread(repo.set_external_sid, call["id"], sid)
             call["external_sid"] = sid
     except TwilioError as e:
         logger.error(f"Eve Twilio failed for {payload.phone_number}: {e}")
-        repo.update_status(call["id"], "missed")
+        await asyncio.to_thread(repo.update_status, call["id"], "missed")
         raise bad_gateway(str(e)) from e
-    send_call_notification(database=database, target_user_id=user["uid"], title="Incoming Eve Call (Twilio)", message=f"Eve is calling your phone {payload.phone_number}", notification_type="call_incoming", call_id=call["id"])
+    await asyncio.to_thread(send_call_notification, database=database, target_user_id=user["uid"], title="Incoming Eve Call (Twilio)", message=f"Eve is calling your phone {payload.phone_number}", notification_type="call_incoming", call_id=call["id"])
     return call
 
 
@@ -126,7 +127,7 @@ async def twilio_relay_twiml(call_id: str):
     # Greeting comes from the call record when present (Eve prompt / say text).
     greeting = None
     try:
-        call = CallRepository(get_firestore()).get(call_id)
+        call = await asyncio.to_thread(CallRepository(get_firestore()).get, call_id)
         for message in (call or {}).get("messages") or []:
             if message.get("type") == "say":
                 greeting = message.get("payload")
@@ -157,21 +158,11 @@ async def twilio_status_callback(request: Request, database: SqlClient = Depends
         internal = map_twilio_status(status)
         # Find call by external_sid
         try:
-            # Use streaming query to find matching call
-            found = None
-            try:
-                q = database.collection("calls").where("external_sid", "==", sid).limit(1).stream()
-                for doc in q:
-                    found = doc.id
-                    break
-            except Exception:
-                # fallback brute force scan of recent calls (e2-micro bounded)
-                pass
+            repo = CallRepository(database)
+            found = await asyncio.to_thread(repo.find_by_external_sid, sid)
             if found:
-                repo = CallRepository(database)
-                repo.update_status(found, internal)
+                call = await asyncio.to_thread(repo.update_status, found, internal)
                 # push WS to participants
-                call = repo.get(found)
                 if call:
                     from app.core.ws_manager import call_ws_manager
                     for uid in set([call.get("caller", {}).get("uid"), call.get("callee", {}).get("uid")] ) - {None}:

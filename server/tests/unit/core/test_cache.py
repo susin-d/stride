@@ -12,11 +12,11 @@ def _local_only(monkeypatch):
     """Force the in-memory path and reset cache state around each test."""
     monkeypatch.setattr(cache, "_get_redis", lambda: None)
     cache._local_cache.clear()
-    cache._refresh_tasks.clear()
+    cache._loads.clear()
     cache._local_refresh_locks.clear()
     yield
     cache._local_cache.clear()
-    cache._refresh_tasks.clear()
+    cache._loads.clear()
     cache._local_refresh_locks.clear()
 
 

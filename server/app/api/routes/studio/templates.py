@@ -7,6 +7,7 @@ from app.db import SqlClient, get_firestore
 
 from app.api.routes.studio._shared import bad_request, not_found, require_non_serverless
 from app.core.auth import get_current_user
+from app.core.threads import run_slow
 from app.schemas.studio import (
     StudioMessageResponse,
     StudioProjectResponse,
@@ -78,7 +79,7 @@ async def publish_template(
 ):
     require_non_serverless()
     try:
-        result = await asyncio.to_thread(
+        result = await run_slow(
             studio_projects.publish_template, user["uid"], workspace_id
         )
     except FileNotFoundError as error:
@@ -98,7 +99,7 @@ async def remix_template(
 ):
     require_non_serverless()
     try:
-        project = await asyncio.to_thread(
+        project = await run_slow(
             studio_projects.remix_template, user["uid"], template_id, new_name.strip()
         )
     except (ValueError, FileNotFoundError) as error:

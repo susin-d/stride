@@ -7,6 +7,7 @@ from app.db import SqlClient, get_firestore
 
 from app.api.routes.studio._shared import bad_request, not_found, require_non_serverless
 from app.core.auth import get_current_user
+from app.core.threads import run_slow
 from app.schemas.studio import (
     StudioBuildPlanPayload,
     StudioCommandRequest,
@@ -90,7 +91,7 @@ async def run_command(
 ):
     """Run an allowlisted command inside the studio workspace."""
     require_non_serverless()
-    result = await asyncio.to_thread(
+    result = await run_slow(
         studio_commands.run_workspace_command,
         user["uid"],
         workspace_id,

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import or_, select
@@ -49,6 +50,29 @@ def call_snapshot(call: Call, session: Session) -> dict[str, Any]:
         "created_at": call.created_at.isoformat() if call.created_at else "",
         "updated_at": call.updated_at.isoformat() if call.updated_at else "",
     }
+
+
+def _load_participants(session: Session, calls: list[Call]) -> list[User]:
+    """Fetch everyone in these calls at once. ``session.get`` then finds them without a query each.
+
+    The session only remembers users somebody still refers to, so the caller has to keep the result.
+    """
+    ids = {uid for call in calls for uid in (call.caller_id, call.receiver_id)} - {EVE_BOT_UID}
+    return list(session.scalars(select(User).where(User.id.in_(ids)))) if ids else []
+
+
+def append_message(session: Session, call_id: str, message: dict[str, Any], keep: int) -> dict[str, Any] | None:
+    """Add a message, keeping only the newest ``keep``; returns the call, or None when it does not exist.
+
+    The row is locked: both participants send network candidates at the same time.
+    """
+    call = session.scalar(select(Call).where(Call.id == call_id).with_for_update())
+    if not call:
+        return None
+    call.messages = [*(call.messages or []), message][-keep:]
+    call.updated_at = datetime.now(timezone.utc)
+    session.flush()
+    return call_snapshot(call, session)
 
 
 def get_call_doc(session: Session, doc_id: str) -> SqlSnapshot:
@@ -120,11 +144,20 @@ def query_calls(session: Session, query: SqlQuery) -> list[SqlSnapshot]:
     for field, op, val in query.filters:
         if field == "status" and op in ("==", "="):
             stmt = stmt.where(Call.status == val)
+        elif field == "external_sid" and op in ("==", "="):
+            stmt = stmt.where(Call.external_sid == val)
         elif field in ("participants", "caller_id", "receiver_id") and op == "array_contains":
             stmt = stmt.where(or_(Call.caller_id == val, Call.receiver_id == val))
+        else:
+            # Ignoring a filter would return, and let callers change, somebody else's call.
+            raise ValueError(f"Unsupported call filter: {field} {op}")
     if query._order_by in ("updated_at", "created_at"):
         stmt = stmt.order_by(Call.updated_at.desc() if query._direction == "DESC" else Call.updated_at.asc())
+    elif query._limit:
+        # A limit without an order would cut off any calls, not the oldest.
+        stmt = stmt.order_by(Call.updated_at.desc())
     if query._limit:
         stmt = stmt.limit(query._limit)
     calls = session.scalars(stmt).all()
+    _participants = _load_participants(session, calls)
     return [SqlSnapshot(c.id, call_snapshot(c, session)) for c in calls]

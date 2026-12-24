@@ -99,11 +99,6 @@ def get_user_by_email(database: SqlClient, email: str) -> dict | None:
         return merged_list[0] if merged_list else None
 
     if not docs:
-        for doc in get_users_collection(database).limit(100).stream():
-            d = doc.to_dict() or {}
-            if (d.get("email") or "").lower().strip() == normalized_email:
-                d["uid"] = doc.id
-                return d
         return None
     data = docs[0].to_dict()
     data["uid"] = docs[0].id

@@ -55,6 +55,13 @@ func (q *userQueues) add(userID string, build func() []byte) <-chan struct{} {
 	return event.done
 }
 
+// busyUsers counts the users with an event waiting or on its way.
+func (q *userQueues) busyUsers() int {
+	q.lock.Lock()
+	defer q.lock.Unlock()
+	return len(q.waiting)
+}
+
 // run exists only while the user has events waiting.
 func (q *userQueues) run(userID string) {
 	for {

@@ -1,5 +1,4 @@
 import logging
-from datetime import datetime, timezone
 from typing import Any
 
 from fastapi import APIRouter, Depends, Query
@@ -143,9 +142,9 @@ async def import_google_contacts(
     collection_ref = accounts_collection(database, user_uid)
 
     if account_id:
-        doc = collection_ref.document(account_id).get()
+        doc = await asyncio.to_thread(collection_ref.document(account_id).get)
     else:
-        docs = list(collection_ref.limit(1).stream())
+        docs = await asyncio.to_thread(collection_ref.limit(1).stream)
         doc = docs[0] if docs else None
 
     if not doc or not doc.exists:
@@ -196,10 +195,10 @@ async def import_google_contacts(
             try:
                 refresh_token = decrypt_google_token(enc_refresh)
                 access_token = await refresh_google_token(refresh_token)
-                doc.reference.update({
-                    "access_token": encrypt_google_token(access_token),
-                    "updated_at": SERVER_TIMESTAMP,
-                })
+                await asyncio.to_thread(
+                    collection_ref.document(doc.id).update,
+                    {"access_token": encrypt_google_token(access_token), "updated_at": SERVER_TIMESTAMP},
+                )
                 raw_contacts = await fetch_google_people_connections(access_token)
             except Exception as refresh_err:
                 logger.warning("Token refresh or retry failed during Google Contacts import: %s", refresh_err)
@@ -215,14 +214,22 @@ async def import_google_contacts(
         else:
             raise unauthorized(f"Could not load contacts from Google: {initial_err}") from None
 
-    # Existing contacts for deduplication
-    existing_contacts = contacts_repo.list_contacts(database, user_uid)
+    imported_count = await asyncio.to_thread(_save_new_contacts, database, user_uid, raw_contacts)
+    return {
+        "imported_count": imported_count,
+        "total_found": len(raw_contacts),
+    }
+
+
+def _save_new_contacts(database: SqlClient, user_uid: str, raw_contacts: list[dict]) -> int:
+    """Store the contacts the user does not have yet; returns how many."""
+    # All of them: with only the first page, every import would add the others again
+    existing_contacts = contacts_repo.list_contacts(database, user_uid, limit=None)
     existing_emails = {c.email.lower().strip() for c in existing_contacts if c.email}
     existing_phones = {c.phone.replace(" ", "").replace("-", "").strip() for c in existing_contacts if c.phone}
     existing_names = {c.name.lower().strip() for c in existing_contacts if c.name}
 
     imported_count = 0
-    now = datetime.now(timezone.utc).isoformat()
     contacts_collection = contacts_repo.collection(database, user_uid)
 
     for item in raw_contacts:
@@ -266,10 +273,7 @@ async def import_google_contacts(
             existing_names.add(name_clean)
         imported_count += 1
 
-    return {
-        "imported_count": imported_count,
-        "total_found": len(raw_contacts),
-    }
+    return imported_count
 
 
 @router.post("/disconnect")

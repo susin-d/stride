@@ -141,34 +141,6 @@ class TestCallEndpoints(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["status"], "active")
 
-    def test_send_call_signal_mocked(self):
-        collection = mock_db.collection.return_value
-        collection.document.return_value.get.return_value.exists = True
-        collection.document.return_value.get.return_value.id = "call-1"
-        collection.document.return_value.get.return_value.to_dict.return_value = {
-            "caller": {"uid": "test-user-123", "name": "Me", "email": "test@example.com"},
-            "callee": {"uid": "callee-456", "name": "Callee User", "email": "callee@example.com"},
-            "participants": ["test-user-123", "callee-456"],
-            "mode": "video",
-            "status": "ringing",
-            "messages": [
-                {
-                    "id": "sig-1",
-                    "from_uid": "test-user-123",
-                    "type": "offer",
-                    "payload": "fake-sdp",
-                    "created_at": "2026-08-12T10:00:00+00:00",
-                }
-            ],
-        }
-
-        response = self.client.post(
-            "/api/v1/calls/call-1/signals",
-            json={"type": "answer", "payload": "fake-answer"},
-        )
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["messages"][0]["type"], "offer")
-
     def test_list_recent_calls_mocked(self):
         collection = mock_db.collection.return_value
         collection.where.return_value.limit.return_value.stream.return_value = [
@@ -250,24 +222,6 @@ class TestCallEndpoints(unittest.TestCase):
             if c.args[0].get("status") == "missed"
         ]
         self.assertEqual(len(update_calls), 0)
-
-    def test_prune_messages_keeps_bounded_array(self):
-        from app.repositories.calls import MAX_SIGNAL_MESSAGES, CallRepository
-
-        repository = CallRepository(mock_db)
-        collection = mock_db.collection.return_value
-        existing = [{"id": f"m{i}", "type": "ice-candidate"} for i in range(MAX_SIGNAL_MESSAGES + 50)]
-        document = collection.document.return_value
-        document.get.return_value.exists = True
-        document.get.return_value.to_dict.return_value = {"messages": existing}
-
-        repository.prune_messages("call-big")
-
-        self.assertTrue(document.update.called)
-        pruned = document.update.call_args.args[0]["messages"]
-        self.assertEqual(len(pruned), MAX_SIGNAL_MESSAGES)
-        self.assertEqual(pruned[0]["id"], "m50")
-        self.assertEqual(pruned[-1]["id"], f"m{MAX_SIGNAL_MESSAGES + 49}")
 
     def test_expire_stale_ringing_skips_recent_and_non_ringing(self):
         from datetime import datetime, timedelta, timezone

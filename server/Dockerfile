@@ -41,4 +41,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
 # Single async worker — handles thousands of concurrent WebSocket connections
 # via the event loop. Multi-worker support requires a Redis Pub/Sub adapter
 # in CallWSManager so that all workers share connection state.
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
+# Keep-alive outlasts nginx's 60 seconds, so nginx never reuses a connection that is just being closed.
+# Open streams and WebSockets get 8 seconds to finish on shutdown; Docker kills the container after 10.
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", \
+     "--timeout-keep-alive", "75", "--timeout-graceful-shutdown", "8", "--no-access-log"]

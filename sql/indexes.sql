@@ -10,6 +10,7 @@
 -- ---------------------------------------------------------------------------
 
 CREATE UNIQUE INDEX IF NOT EXISTS ix_users_email ON users (email);
+CREATE INDEX IF NOT EXISTS ix_users_email_normalized ON users (lower(trim(email)));
 
 CREATE INDEX IF NOT EXISTS ix_jobs_user_id ON jobs (user_id);
 CREATE INDEX IF NOT EXISTS ix_projects_user_id ON projects (user_id);

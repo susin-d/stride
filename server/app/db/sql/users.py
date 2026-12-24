@@ -81,7 +81,8 @@ def query_users(session: Session, query: SqlQuery) -> list[SqlSnapshot]:
     stmt = select(User)
     for field, op, val in query.filters:
         if field == "email" and op in ("==", "="):
-            stmt = stmt.where(func.lower(User.email) == str(val).lower().strip())
+            # Same expression as the index ix_users_email_normalized, or every login reads the whole table
+            stmt = stmt.where(func.lower(func.trim(User.email)) == str(val).lower().strip())
     if query._limit:
         stmt = stmt.limit(query._limit)
     users = session.scalars(stmt).all()

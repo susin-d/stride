@@ -5,7 +5,7 @@ from typing import Any
 import httpx
 from bs4 import BeautifulSoup
 
-from app.services.http_requests import HttpRequestError, _assert_public_url
+from app.services.http_requests import GUARD_HOOKS, HttpRequestError, _assert_public_url
 
 DEFAULT_USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -254,7 +254,7 @@ def fetch_web_page(url: str, max_chars: int = DEFAULT_PAGE_CHARS) -> dict[str, A
     }
 
     try:
-        with httpx.Client(timeout=FETCH_TIMEOUT, follow_redirects=True) as client:
+        with httpx.Client(timeout=FETCH_TIMEOUT, follow_redirects=True, event_hooks=GUARD_HOOKS) as client:
             response = client.get(url, headers=headers)
             response.raise_for_status()
             final_url = str(response.url)

@@ -9,8 +9,10 @@ document; both participants poll ``GET /calls/{call_id}`` for new messages.
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from app.db import ArrayUnion, Query, SERVER_TIMESTAMP, SqlClient
+from sqlalchemy.orm import Session
 
+from app.db import SqlClient
+from app.db.sql import calls as calls_sql
 from app.schemas.call import CallUser
 
 CALL_STATUSES = {"ringing", "active", "declined", "ended", "missed"}
@@ -55,13 +57,21 @@ class CallRepository:
     def set_external_sid(self, call_id: str, sid: str) -> None:
         self._document(call_id).update({"external_sid": sid, "updated_at": _now_iso()})
 
+    def find_by_external_sid(self, sid: str) -> str | None:
+        """The id of the call Twilio knows as ``sid``."""
+        matches = self.collection.where("external_sid", "==", sid).limit(1).stream()
+        return matches[0].id if matches else None
+
     def set_phone_number(self, call_id: str, phone: str) -> None:
         self._document(call_id).update({"phone_number": phone, "updated_at": _now_iso()})
 
     def append_message(self, call_id: str, message: dict) -> None:
         """Append an arbitrary message (e.g. Twilio Say prompt) to the call."""
-        self._document(call_id).update({"messages": ArrayUnion([message]), "updated_at": _now_iso()})
-        self.prune_messages(call_id)
+        self._append(call_id, message)
+
+    def _append(self, call_id: str, message: dict) -> dict | None:
+        with Session(self.database._sync_engine) as session, session.begin():
+            return calls_sql.append_message(session, call_id, message, keep=MAX_SIGNAL_MESSAGES)
 
     def get(self, call_id: str) -> dict | None:
         doc = self._document(call_id).get()
@@ -78,11 +88,9 @@ class CallRepository:
         signal_type: str,
         payload: str,
     ) -> dict | None:
+        """Add a WebRTC signal; returns the call with all its messages."""
         if signal_type not in SIGNAL_TYPES:
             raise ValueError(f"Unknown signal type '{signal_type}'.")
-        reference = self._document(call_id)
-        if not reference.get().exists:
-            return None
         message = {
             "id": uuid.uuid4().hex,
             "from_uid": from_uid,
@@ -90,30 +98,7 @@ class CallRepository:
             "payload": payload,
             "created_at": _now_iso(),
         }
-        reference.update(
-            {
-                "messages": ArrayUnion([message]),
-                "updated_at": _now_iso(),
-            },
-        )
-        self.prune_messages(call_id)
-        return message
-
-    def prune_messages(self, call_id: str) -> None:
-        """Drop the oldest signaling messages so the array stays bounded."""
-        reference = self._document(call_id)
-        snapshot = reference.get()
-        if not snapshot.exists:
-            return
-        messages = snapshot.to_dict().get("messages") or []
-        if len(messages) <= MAX_SIGNAL_MESSAGES:
-            return
-        reference.update(
-            {
-                "messages": messages[-MAX_SIGNAL_MESSAGES:],
-                "updated_at": _now_iso(),
-            },
-        )
+        return self._append(call_id, message)
 
     def expire_stale_ringing(self, uid: str) -> None:
         """Server-side guard: auto-miss ringing calls a responder never picked up."""

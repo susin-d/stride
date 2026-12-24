@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, Header, Request, Response, status
 from app.core.auth import get_current_user
 from app.core.errors import bad_request, not_found, unauthorized
 from app.core.sync import broadcast_data_change
+from app.core.threads import run_slow
 from app.db import SqlClient, get_firestore
 from app.models import SchedulerSource
 from app.repositories import sources as sources_repo
@@ -127,7 +128,7 @@ async def receive_scheduler_webhook(
     except Exception:
         text = raw_text
 
-    candidates = await asyncio.to_thread(
+    candidates = await run_slow(
         extract_candidates,
         database,
         user_id,

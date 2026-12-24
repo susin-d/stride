@@ -5,6 +5,9 @@ from app.db import ArrayUnion, Query, SERVER_TIMESTAMP, SqlClient
 from app.schemas.document import DocumentResponse, DocumentUpsert
 
 
+LIST_LIMIT = 100
+
+
 def _collection(database: SqlClient, user_id: str):
     return database.collection("users").document(user_id).collection("documents")
 
@@ -23,21 +26,9 @@ def _from_snapshot(snapshot) -> DocumentResponse:
 
 
 def list_documents(database: SqlClient, user_id: str) -> list[DocumentResponse]:
-    # Legacy capped to 100 for e2-micro safety
-    query = _collection(database, user_id).order_by(
-        "modified_at",
-        direction=Query.DESCENDING,
-    )
-    results = []
-    count = 0
-    for snapshot in query.stream():
-        if count >= 100:
-            break
-        data = snapshot.to_dict() or {}
-        if not data.get("deleted"):
-            results.append(_from_snapshot(snapshot))
-            count += 1
-    return results
+    """The newest documents, at most LIST_LIMIT; prefer the paginated endpoint."""
+    query = _collection(database, user_id).order_by("modified_at", direction=Query.DESCENDING).limit(LIST_LIMIT)
+    return [_from_snapshot(snapshot) for snapshot in query.stream()]
 
 
 def list_documents_page(database: SqlClient, user_id: str, cursor: str | None, limit: int):

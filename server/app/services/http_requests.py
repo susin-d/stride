@@ -4,12 +4,15 @@ import ipaddress
 import socket
 from urllib.parse import urlparse
 
+import httpx
+
 from app.core.http import create_sync_client
 
 ALLOWED_METHODS = ("GET", "POST", "PUT", "PATCH", "DELETE")
 MAX_RESPONSE_CHARS = 30000
 REQUEST_TIMEOUT_SECONDS = 30
 BLOCKED_HOSTNAME = "localhost"
+MAX_DOWNLOAD_BYTES = 10 * 1024 * 1024
 
 
 class HttpRequestError(ValueError):
@@ -42,6 +45,21 @@ def _assert_public_url(url: str) -> None:
             raise HttpRequestError("Requests to private or reserved addresses are not allowed.")
 
 
+def check_request(request: httpx.Request) -> None:
+    """httpx request hook: runs for the first address and for every redirect, before connecting."""
+    _assert_public_url(str(request.url))
+
+
+def check_response_size(response: httpx.Response) -> None:
+    """httpx response hook: refuses a file that would fill the memory, before downloading it."""
+    size = response.headers.get("content-length", "")
+    if size.isdigit() and int(size) > MAX_DOWNLOAD_BYTES:
+        raise HttpRequestError("The response is too large.")
+
+
+GUARD_HOOKS = {"request": [check_request], "response": [check_response_size]}
+
+
 def perform_request(
     method: str,
     url: str,
@@ -55,6 +73,7 @@ def perform_request(
     _assert_public_url(url)
     try:
         with create_sync_client(follow_redirects=False) as http:
+            http.event_hooks = GUARD_HOOKS
             response = http.request(
                 method,
                 url,

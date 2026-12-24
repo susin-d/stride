@@ -9,6 +9,7 @@ from app.core.auth import get_current_user
 from app.core.cache import cache_invalidate_prefix
 from app.core.errors import bad_request, not_found
 from app.core.sync import broadcast_data_change
+from app.core.threads import run_slow
 from app.db import SqlClient, get_firestore
 from app.repositories import intake as intake_repo
 from app.schemas.intake import IntakeApproveRequest, IntakeItemResponse, QuickDropTextRequest
@@ -52,7 +53,7 @@ async def quick_drop_text(
     if "BEGIN:VEVENT" in text:
         candidates = parse_ics_events(text)
     else:
-        candidates = await asyncio.to_thread(
+        candidates = await run_slow(
             extract_candidates,
             database,
             user["uid"],
@@ -100,7 +101,7 @@ async def quick_drop_file(
     elif lower.endswith(".pdf") or mime == "application/pdf":
         text = await asyncio.to_thread(extract_pdf_text, raw)
         excerpt = text[:500] or filename
-        candidates = await asyncio.to_thread(
+        candidates = await run_slow(
             extract_candidates,
             database,
             user["uid"],
@@ -112,7 +113,7 @@ async def quick_drop_file(
     elif mime.startswith("image/") or lower.endswith((".png", ".jpg", ".jpeg", ".webp")):
         b64 = base64.b64encode(raw).decode("ascii")
         img_mime = mime if mime.startswith("image/") else "image/png"
-        candidates = await asyncio.to_thread(
+        candidates = await run_slow(
             extract_candidates,
             database,
             user["uid"],
@@ -125,7 +126,7 @@ async def quick_drop_file(
     else:
         text = raw.decode("utf-8", errors="replace")
         excerpt = text[:500]
-        candidates = await asyncio.to_thread(
+        candidates = await run_slow(
             extract_candidates,
             database,
             user["uid"],

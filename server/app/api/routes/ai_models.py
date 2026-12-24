@@ -1,3 +1,5 @@
+import asyncio
+
 from fastapi import APIRouter, Depends
 from app.db import ArrayUnion, SERVER_TIMESTAMP, SqlClient, get_firestore
 
@@ -61,7 +63,7 @@ async def get_ai_models(
     database: SqlClient = Depends(get_firestore),
     user: dict = Depends(get_current_user),
 ):
-    preference = load_ai_preference(database, user["uid"])
+    preference = await asyncio.to_thread(load_ai_preference, database, user["uid"])
     user_keys = _extract_user_keys(preference)
     default_model = AI_PROVIDERS.get(DEFAULT_PROVIDER, {}).get("default_model", settings.openai_model)
     return {
@@ -79,7 +81,7 @@ async def list_provider_models(
     database: SqlClient = Depends(get_firestore),
     user: dict = Depends(get_current_user),
 ):
-    preference = load_ai_preference(database, user["uid"])
+    preference = await asyncio.to_thread(load_ai_preference, database, user["uid"])
     user_keys = _extract_user_keys(preference)
     # Use provided api_key if present, else stored user key / env key
     effective_key = api_key or user_keys.get(provider)
@@ -109,7 +111,7 @@ async def save_ai_models(
     if not validate_preference(payload.provider, payload.model):
         raise unprocessable("Unknown AI provider or model.")
 
-    current_pref = load_ai_preference(database, user["uid"])
+    current_pref = await asyncio.to_thread(load_ai_preference, database, user["uid"])
     user_keys = _extract_user_keys(current_pref)
     is_default = payload.provider == "default"
     provider_descriptor = AI_PROVIDERS.get(payload.provider, {})
@@ -136,7 +138,7 @@ async def save_ai_models(
     }
 
     reference = _reference(database, user["uid"])
-    reference.set(update_payload, merge=True)
+    await asyncio.to_thread(reference.set, update_payload, merge=True)
     # Invalidate cached AI config so next chat uses new provider/model
     try:
         invalidate_ai_config_cache(user["uid"])

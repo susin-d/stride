@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.db.sql._shared import coerce_model_value
@@ -126,3 +126,13 @@ def query_notifications(session: Session, user_id: str, query: SqlQuery) -> list
         stmt = stmt.limit(query._limit)
     notifs = session.scalars(stmt).all()
     return [SqlSnapshot(n.id, notification_to_dict(n)) for n in notifs]
+
+
+def mark_all_read(session: Session, user_id: str) -> int:
+    """Returns how many notifications were unread."""
+    statement = (
+        update(Notification)
+        .where(Notification.user_id == user_id, Notification.read.is_(False), Notification.deleted.is_(False))
+        .values(read=True)
+    )
+    return session.execute(statement).rowcount

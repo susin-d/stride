@@ -11,6 +11,7 @@ logger = logging.getLogger(__name__)
 
 # Sorted or partial indexes tuned for specific queries, on top of those declared on the models.
 _QUERY_INDEXES = {
+    "ix_users_email_normalized": "users(lower(trim(email)))",
     "ix_jobs_user_deleted_created": "jobs(user_id, deleted, created_at DESC, id DESC)",
     "ix_projects_user_deleted_created": "projects(user_id, deleted, created_at DESC, id DESC)",
     "ix_hackathons_user_deleted_created": "hackathons(user_id, deleted, created_at DESC, id DESC)",
@@ -59,6 +60,9 @@ def create_missing_indexes(conn: Connection, metadata: MetaData) -> list[str]:
     existing = {
         index["name"] for indexes in inspect(conn).get_multi_indexes().values() for index in indexes
     }
+    if conn.dialect.name == "sqlite":
+        # SQLAlchemy leaves out SQLite's indexes on expressions
+        existing.update(conn.scalars(text("SELECT name FROM sqlite_master WHERE type = 'index'")))
     created = []
     for name, definition in _QUERY_INDEXES.items():
         table_name = definition.partition("(")[0]

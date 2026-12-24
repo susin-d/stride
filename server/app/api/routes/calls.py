@@ -15,6 +15,7 @@ from app.core.auth import get_current_user
 from app.core.errors import bad_request, forbidden, not_found
 from app.core.cache import cache_invalidate_prefix, cached
 from app.core.ws_manager import call_ws_manager
+from app.core.threads import run_slow
 from app.repositories.calls import CallRepository
 from app.repositories.users import get_user_by_email, get_user_by_id
 from app.schemas.call import (
@@ -110,12 +111,14 @@ async def trigger_eve_call(
     user: dict = Depends(get_current_user),
 ):
     repository = CallRepository(database)
-    call = repository.create(
+    call = await asyncio.to_thread(
+        repository.create,
         caller=CallUser(uid=EVE_BOT_USER["uid"], name=EVE_BOT_USER["display_name"], email=EVE_BOT_USER["email"]),
         callee=_person(user),
         mode=mode,
     )
-    send_call_notification(
+    await asyncio.to_thread(
+        send_call_notification,
         database=database,
         target_user_id=user["uid"],
         title="Incoming Eve Call",
@@ -139,17 +142,19 @@ async def create_call(
     database: SqlClient = Depends(get_firestore),
     user: dict = Depends(get_current_user),
 ):
-    callee_record = _resolve_callee(database, payload.callee_identifier, user)
+    callee_record = await asyncio.to_thread(_resolve_callee, database, payload.callee_identifier, user)
     repository = CallRepository(database)
-    call = repository.create(
+    call = await asyncio.to_thread(
+        repository.create,
         caller=_person(user),
         callee=_person(callee_record),
         mode=payload.mode,
     )
     if callee_record["uid"] == EVE_BOT_USER["uid"]:
-        call = repository.update_status(call["id"], "active")
+        call = await asyncio.to_thread(repository.update_status, call["id"], "active")
     else:
-        send_call_notification(
+        await asyncio.to_thread(
+            send_call_notification,
             database=database,
             target_user_id=callee_record["uid"],
             title="Incoming Call",
@@ -190,13 +195,14 @@ async def update_call_status(
     user: dict = Depends(get_current_user),
 ):
     repository = CallRepository(database)
-    _require_participant(repository.get(call_id), user["uid"])
-    call = repository.update_status(call_id, payload.status)
+    _require_participant(await asyncio.to_thread(repository.get, call_id), user["uid"])
+    call = await asyncio.to_thread(repository.update_status, call_id, payload.status)
     if payload.status == "missed":
         caller_name = call.get("caller", {}).get("name", "Someone")
         callee_uid = call.get("callee", {}).get("uid")
         if callee_uid:
-            send_call_notification(
+            await asyncio.to_thread(
+                send_call_notification,
                 database=database,
                 target_user_id=callee_uid,
                 title="Missed Call",
@@ -208,7 +214,8 @@ async def update_call_status(
         callee_name = call.get("callee", {}).get("name", "User")
         caller_uid = call.get("caller", {}).get("uid")
         if caller_uid:
-            send_call_notification(
+            await asyncio.to_thread(
+                send_call_notification,
                 database=database,
                 target_user_id=caller_uid,
                 title="Call Declined",
@@ -235,9 +242,11 @@ async def send_call_signal(
     user: dict = Depends(get_current_user),
 ):
     repository = CallRepository(database)
-    _require_participant(repository.get(call_id), user["uid"])
-    repository.append_signal(call_id, user["uid"], payload.type, payload.payload)
-    call = _serialize(repository.get(call_id))
+    _require_participant(await asyncio.to_thread(repository.get, call_id), user["uid"])
+    call = await asyncio.to_thread(repository.append_signal, call_id, user["uid"], payload.type, payload.payload)
+    if call is None:
+        raise not_found("Call not found.")
+    call = _serialize(call)
     # Push the updated call document to the other participant so they receive
     # the new signal (offer / answer / ice-candidate) without polling.
     caller_uid = call.get("caller", {}).get("uid")
@@ -260,6 +269,6 @@ async def extract_call_schedule(
     """Extract tasks and follow-ups from a call's transcript into the AI Scheduler intake queue."""
     from app.services.intake.sources_scan import extract_call_for_intake
 
-    _require_participant(CallRepository(database).get(call_id), user["uid"])
-    items = await asyncio.to_thread(extract_call_for_intake, database, user["uid"], call_id)
+    _require_participant(await asyncio.to_thread(CallRepository(database).get, call_id), user["uid"])
+    items = await run_slow(extract_call_for_intake, database, user["uid"], call_id)
     return {"extracted": len(items), "items": items}

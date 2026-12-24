@@ -52,6 +52,9 @@ services:
       - LOG_DIR=/app/logs
       - LOG_LEVEL=INFO
       - LOG_RETENTION_DAYS=7
+      # Trust the visitor's address and scheme from nginx, which is in Docker's private network. Without
+      # this every visitor looks like nginx, and all of them together share one rate limit.
+      - FORWARDED_ALLOW_IPS=127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
     expose:
       - "8000"
     ports:

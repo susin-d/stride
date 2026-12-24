@@ -22,10 +22,9 @@ async def calendar_data(
         for name in ("projects", "jobs", "hackathons"):
             records = user_collection(database, user["uid"], name).stream()
             result[name] = [{"id": item.id, **(item.to_dict() or {})} for item in records]
-        return result
+        return result, hackathon_settings_reference(database, user["uid"]).get().to_dict() or {}
 
-    result = await asyncio.to_thread(load_collections)
-    settings = hackathon_settings_reference(database, user["uid"]).get().to_dict() or {}
+    result, settings = await asyncio.to_thread(load_collections)
     result["hackathons"] = [
         {"id": item["id"], "source": "manual", **item}
         for item in result["hackathons"]

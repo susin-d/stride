@@ -15,6 +15,7 @@ from app.core.auth import create_session_token
 from app.core.config import settings
 from app.core.cors import is_allowed_origin as _is_allowed_origin
 from app.core.errors import bad_request, service_unavailable
+from app.core.threads import run_slow
 from app.repositories.users import get_or_create_google_user
 
 router = APIRouter(prefix="/auth")
@@ -132,7 +133,8 @@ async def google_callback(
     if not email:
         raise bad_request("Google account did not return an email address.")
 
-    user_record = get_or_create_google_user(
+    user_record = await asyncio.to_thread(
+        get_or_create_google_user,
         database=database,
         email=email,
         name=name,
@@ -141,7 +143,7 @@ async def google_callback(
 
     is_new = bool(user_record.get("is_new"))
     if is_new:
-        await asyncio.to_thread(
+        await run_slow(
             _send_welcome_email_best_effort,
             user_record["email"],
             user_record.get("display_name") or name,
@@ -150,7 +152,8 @@ async def google_callback(
     # Restore device context from state if present
     did = state_data.get("did") if isinstance(state_data, dict) else None
     dname = state_data.get("dname") if isinstance(state_data, dict) else None
-    token = create_session_token(
+    token = await asyncio.to_thread(
+        create_session_token,
         {
             "uid": user_record["uid"],
             "email": user_record["email"],

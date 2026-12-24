@@ -24,6 +24,17 @@ LIMITS: dict[str, tuple[int, int]] = {
 
 # In-memory fallback buckets: key -> deque[timestamps]
 _mem_buckets: dict[str, deque] = defaultdict(deque)
+# Every visitor's address gets a bucket, so without a limit they would fill the memory
+_MAX_BUCKETS = 10_000
+
+
+def _drop_idle_buckets(now: float) -> None:
+    longest = max(window for window, _ in LIMITS.values())
+    for key in [key for key, times in _mem_buckets.items() if not times or times[-1] <= now - longest]:
+        del _mem_buckets[key]
+    while len(_mem_buckets) >= _MAX_BUCKETS:
+        del _mem_buckets[next(iter(_mem_buckets))]
+
 
 def _group_for_path(path: str) -> tuple[int, int] | None:
     for prefix, lim in LIMITS.items():
@@ -51,6 +62,8 @@ def _is_allowed(key: str, window: int, limit: int) -> bool:
     except Exception as error:
         note_redis_error(error)
     # In-memory fallback (single worker, good enough)
+    if key not in _mem_buckets and len(_mem_buckets) >= _MAX_BUCKETS:
+        _drop_idle_buckets(now)
     dq = _mem_buckets[key]
     # purge old
     while dq and dq[0] <= now - window:

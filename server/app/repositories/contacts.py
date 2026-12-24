@@ -6,6 +6,9 @@ from app.db import ArrayUnion, Query, SERVER_TIMESTAMP, SqlClient
 from app.schemas.contact import ContactCreate, ContactResponse, ContactUpdate
 
 
+LIST_LIMIT = 100
+
+
 def collection(database: SqlClient, user_id: str):
     return database.collection("users").document(user_id).collection("contacts")
 
@@ -41,22 +44,12 @@ def from_snapshot(snapshot) -> ContactResponse:
     )
 
 
-def list_contacts(database: SqlClient, user_id: str) -> list[ContactResponse]:
-    # Legacy capped to 100
-    query = collection(database, user_id).order_by(
-        "name",
-        direction=Query.ASCENDING,
-    )
-    results = []
-    count = 0
-    for snapshot in query.stream():
-        if count >= 100:
-            break
-        data = snapshot.to_dict() or {}
-        if not data.get("deleted"):
-            results.append(from_snapshot(snapshot))
-            count += 1
-    return results
+def list_contacts(database: SqlClient, user_id: str, limit: int | None = LIST_LIMIT) -> list[ContactResponse]:
+    """Contacts by name; ``limit=None`` returns all of them."""
+    query = collection(database, user_id).order_by("name", direction=Query.ASCENDING)
+    if limit is not None:
+        query = query.limit(limit)
+    return [from_snapshot(snapshot) for snapshot in query.stream()]
 
 
 def list_contacts_page(database: SqlClient, user_id: str, cursor: str | None, limit: int):

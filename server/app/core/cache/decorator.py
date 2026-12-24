@@ -8,6 +8,7 @@ import json as _json
 from functools import wraps
 from typing import Any, Callable
 
+from app.core.cache.flight import load_once
 from app.core.cache.store import (
     CACHE_TTL_SHORT,
     cache_get,
@@ -83,10 +84,7 @@ def cached(ttl: int = CACHE_TTL_SHORT, prefix: str | None = None):
                     _cache_status.set("HIT")
                     return hit
                 _cache_status.set("MISS")
-                result = await func(*args, **kwargs)
-                if result is not None:
-                    cache_set(key, result, ttl=ttl)
-                return result
+                return await load_once(key, lambda: func(*args, **kwargs), lambda result: cache_set(key, result, ttl=ttl))
 
             return async_wrapper
 

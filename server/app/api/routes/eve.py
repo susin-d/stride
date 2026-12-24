@@ -10,6 +10,7 @@ logger = logging.getLogger(__name__)
 from app.core.auth import get_current_user
 from app.core.cache import CACHE_TTL_MEDIUM, CACHE_TTL_SHORT, cache_invalidate_prefix, cached
 from app.core.errors import bad_gateway, bad_request, not_found, unprocessable
+from app.core.threads import run_slow
 from app.repositories import eve_sessions
 from app.repositories.eve import add_memory, delete_memory, list_memories, search_memories
 from app.schemas.eve import (
@@ -74,7 +75,7 @@ async def transcribe(
         raise unprocessable("No server speech-to-text provider is configured. Select a server STT provider or use browser voice.")
     audio_bytes = await file.read()
     try:
-        text = await asyncio.to_thread(
+        text = await run_slow(
             transcriber,
             audio_bytes,
             file.content_type,
@@ -135,7 +136,7 @@ async def synthesize_stream(
     # Google: no true streaming — buffer then stream as single chunk so callers
     # get a uniform streaming interface regardless of provider.
     try:
-        audio_bytes, media_type = await asyncio.to_thread(
+        audio_bytes, media_type = await run_slow(
             synthesize_speech,
             payload.text,
             payload.language,
@@ -166,7 +167,7 @@ async def chat(
     # Offload heavy LLM + tool loop to thread to keep event loop responsive; LLM calls are sync httpx
     messages = [item.model_dump() for item in payload.messages]
     try:
-        result = await asyncio.to_thread(
+        result = await run_slow(
             chat_with_eve,
             database,
             user,
@@ -253,7 +254,7 @@ async def search_eve_memories_route(
 ):
     if limit < 1 or limit > 20:
         raise bad_request("limit must be 1..20")
-    memories = await asyncio.to_thread(search_memories, database, user["uid"], q, limit)
+    memories = await run_slow(search_memories, database, user["uid"], q, limit)
     return {"memories": memories}
 
 
@@ -263,7 +264,7 @@ async def create_memory(
     database: SqlClient = Depends(get_firestore),
     user: dict = Depends(get_current_user),
 ):
-    memory = await asyncio.to_thread(add_memory, database, user["uid"], payload.content)
+    memory = await run_slow(add_memory, database, user["uid"], payload.content)
     # Invalidate handled inside service, but also refresh list via thread
     memories = await asyncio.to_thread(list_memories, database, user["uid"])
     invalidate_eve_cache(user["uid"])

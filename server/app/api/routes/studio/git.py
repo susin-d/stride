@@ -7,6 +7,7 @@ from app.db import SqlClient, get_firestore
 
 from app.api.routes.studio._shared import bad_request, not_found, require_non_serverless
 from app.core.auth import get_current_user
+from app.core.threads import run_slow
 from app.schemas.studio import (
     StudioGitCommitRequest,
     StudioGitConnectRequest,
@@ -62,7 +63,7 @@ async def git_commit(
 ):
     require_non_serverless()
     try:
-        result = await asyncio.to_thread(
+        result = await run_slow(
             git_ops.commit_all, user["uid"], workspace_id, body.message.strip()
         )
     except git_ops.GitUnavailableError as error:
@@ -99,12 +100,12 @@ async def push_github(
 ):
     """Commit everything and push to the connected GitHub repo (uses stored OAuth token)."""
     require_non_serverless()
-    commit = await asyncio.to_thread(
+    commit = await run_slow(
         git_ops.commit_all, user["uid"], workspace_id, "Sync from Stride Studio"
     )
     token = await asyncio.to_thread(_get_github_token, database, user["uid"])
     try:
-        result = await asyncio.to_thread(git_ops.push, user["uid"], workspace_id, token)
+        result = await run_slow(git_ops.push, user["uid"], workspace_id, token)
     except git_ops.GitUnavailableError as error:
         raise bad_request(str(error)) from error
     detail = result["detail"]

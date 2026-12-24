@@ -6,6 +6,9 @@ from app.repositories.helpers import dict_to_snapshot, restore_payload, soft_del
 from app.schemas.todo import TodoCreate, TodoResponse, TodoUpdate
 
 
+LIST_LIMIT = 100
+
+
 def collection(database: SqlClient, user_id: str):
     return database.collection("users").document(user_id).collection("todos")
 
@@ -27,21 +30,9 @@ def values_for_firestore(values: dict) -> dict:
 
 
 def list_todos(database: SqlClient, user_id: str) -> list[TodoResponse]:
-    # Legacy: full fetch capped to 100 for safety; prefer paginated endpoint
-    query = collection(database, user_id).order_by(
-        "created_at",
-        direction=Query.DESCENDING,
-    )
-    results = []
-    count = 0
-    for snapshot in query.stream():
-        if count >= 100:
-            break
-        data = snapshot.to_dict() or {}
-        if not data.get("deleted"):
-            results.append(from_snapshot(snapshot))
-            count += 1
-    return results
+    """The newest todos, at most LIST_LIMIT; prefer the paginated endpoint."""
+    query = collection(database, user_id).order_by("created_at", direction=Query.DESCENDING).limit(LIST_LIMIT)
+    return [from_snapshot(snapshot) for snapshot in query.stream()]
 
 
 def list_todos_page(database: SqlClient, user_id: str, cursor: str | None, limit: int):

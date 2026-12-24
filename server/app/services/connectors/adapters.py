@@ -6,6 +6,7 @@ import asyncio
 from typing import Any
 
 from app.core.http import create_async_client
+from app.core.threads import run_slow
 from app.db import SqlClient
 from app.repositories import sources as sources_repo
 from app.services.connectors.ics_feed import sync_ics_url_source
@@ -54,7 +55,7 @@ async def sync_notion_source(database: SqlClient, user_id: str, source_doc: dict
         return []
 
     text = "\n".join(lines)
-    candidates = await asyncio.to_thread(
+    candidates = await run_slow(
         extract_candidates,
         database,
         user_id,
@@ -98,7 +99,7 @@ async def sync_slack_source(database: SqlClient, user_id: str, source_doc: dict[
     text = "\n".join(m.get("text", "") for m in messages if m.get("text")).strip()
     if not text:
         return []
-    candidates = await asyncio.to_thread(
+    candidates = await run_slow(
         extract_candidates,
         database,
         user_id,
@@ -139,7 +140,7 @@ async def sync_discord_source(database: SqlClient, user_id: str, source_doc: dic
     text = "\n".join(m.get("content", "") for m in messages if m.get("content")).strip()
     if not text:
         return []
-    candidates = await asyncio.to_thread(
+    candidates = await run_slow(
         extract_candidates,
         database,
         user_id,

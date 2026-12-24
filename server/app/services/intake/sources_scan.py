@@ -8,6 +8,7 @@ from typing import Any
 import httpx
 
 from app.core.http import create_async_client
+from app.core.threads import run_slow
 from app.db import SqlClient
 from app.repositories import intake as intake_repo
 from app.repositories.calls import CallRepository
@@ -56,7 +57,7 @@ async def scan_gmail_for_intake(
         detail = await get_gmail_message_body(token, msg_id)
         body_text = detail.bodyText or msg.snippet or ""
         combined = f"From: {detail.from_}\nSubject: {detail.subject}\nDate: {detail.date}\n\n{body_text}"
-        candidates = await asyncio.to_thread(
+        candidates = await run_slow(
             extract_candidates,
             database,
             user_id,
@@ -124,7 +125,7 @@ async def scan_google_chat_for_intake(
                 if await asyncio.to_thread(intake_repo.find_by_source_ref, database, user_id, "google_chat", msg_id):
                     continue
                 label = sp.get("displayName") or "Google Chat"
-                candidates = await asyncio.to_thread(
+                candidates = await run_slow(
                     extract_candidates,
                     database,
                     user_id,

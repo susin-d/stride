@@ -1,6 +1,5 @@
 """WhatsApp auto-scheduling — extracts todos, jobs, hackathons, and Eve schedules from incoming messages."""
 
-import asyncio
 import json
 import logging
 import re
@@ -11,6 +10,7 @@ from pydantic import ValidationError
 
 from app.core.cache import cache_invalidate_prefix
 from app.core.whatsapp_ws_manager import whatsapp_ws_manager
+from app.core.threads import run_slow
 from app.db import SqlClient
 from app.repositories import NotificationRepository, todos as todos_repo
 from app.repositories import whatsapp as whatsapp_repo
@@ -344,7 +344,7 @@ async def process_message_for_scheduling(
 ) -> list[dict[str, str]]:
     """Analyze an incoming WhatsApp message in the background, schedule extracted items, and notify."""
     try:
-        created_items, notification = await asyncio.to_thread(
+        created_items, notification = await run_slow(
             _extract_and_schedule_sync,
             database,
             user_id,

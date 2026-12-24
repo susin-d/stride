@@ -1,6 +1,7 @@
 """Eve AI integration for WhatsApp: auto-replies, drafts, and summaries."""
 
 import asyncio
+from app.core.threads import run_slow
 import logging
 from datetime import datetime, timezone
 from typing import List, Optional
@@ -20,7 +21,7 @@ async def _ask_eve(database: SqlClient, user_id: str, messages: List[dict], **op
     """Eve's answer. She can take many seconds, so she never runs on the event loop."""
     from app.services.eve import chat_with_eve
 
-    text, _, _ = await asyncio.to_thread(
+    text, _, _ = await run_slow(
         chat_with_eve, database=database, user={"uid": user_id}, messages=messages, **options
     )
     return (text or "").strip()

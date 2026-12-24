@@ -20,6 +20,7 @@ _MEM_TTL = 60  # seconds
 # P1: RAG semantic-search cache keyed by (user_id, query_hash).
 # 30 s TTL - short enough to stay fresh, long enough to absorb rapid follow-ups.
 _RAG_CACHE_TTL = 30  # seconds
+_RAG_CACHE_MAX = 500
 _rag_cache: dict[str, tuple[float, list[dict]]] = {}
 
 # P9: Cap injected memories to reduce provider input token cost per turn.
@@ -39,7 +40,12 @@ def _rag_get(user_id: str, query: str) -> list[dict] | None:
 
 
 def _rag_set(user_id: str, query: str, memories: list[dict]) -> None:
-    _rag_cache[_rag_key(user_id, query)] = (time.monotonic() + _RAG_CACHE_TTL, memories)
+    now = time.monotonic()
+    if len(_rag_cache) >= _RAG_CACHE_MAX:
+        # Nearly every message is a new query, so old answers would pile up.
+        for key in [key for key, (expires, _) in _rag_cache.items() if expires <= now]:
+            _rag_cache.pop(key, None)
+    _rag_cache[_rag_key(user_id, query)] = (now + _RAG_CACHE_TTL, memories)
 
 
 def get_cached_memories(database: SqlClient, user_id: str) -> list[dict] | None:

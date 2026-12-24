@@ -2,8 +2,10 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any
 
-from app.db import ArrayUnion, Query, SERVER_TIMESTAMP, SqlClient
+from sqlalchemy.orm import Session
 
+from app.db import SERVER_TIMESTAMP, SqlClient
+from app.db.sql import notifications as notifications_sql
 from app.repositories.pagination import paginate_collection, user_collection
 from app.schemas.workspace import NotificationUpdate
 
@@ -89,15 +91,5 @@ class NotificationRepository:
         return True
 
     def mark_all_read(self) -> int:
-        batch = self.database.batch()
-        count = 0
-        for item in self.collection.where("unread", "==", True).stream():
-            # SqlSnapshot exposes no .reference; address the doc via its id.
-            batch.update(self.collection.document(item.id), {
-                "unread": False,
-                "updated_at": SERVER_TIMESTAMP,
-            })
-            count += 1
-        if count:
-            batch.commit()
-        return count
+        with Session(self.database._sync_engine) as session, session.begin():
+            return notifications_sql.mark_all_read(session, self.user_id)
