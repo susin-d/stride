@@ -31,6 +31,7 @@ import {
 
 import { MessageReader } from './mail/MessageReader'
 import { formatDate, parseSenderName } from './mail/mailPresentation'
+import { toDateKey } from './todo/taskUtils'
 
 export function MailsPage() {
   // Connection
@@ -57,7 +58,7 @@ export function MailsPage() {
   const [toast, setToast] = useState('')
   const [trashRequested, setTrashRequested] = useState(null)
   const [undoAction, setUndoAction] = useState(null)
-  const [dueDate, setDueDate] = useState(() => new Date().toISOString().slice(0, 10))
+  const [dueDate, setDueDate] = useState(() => toDateKey(new Date()))
   const [eveScheduleAt, setEveScheduleAt] = useState('')
 
   // Compose / reply
