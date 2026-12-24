@@ -8,6 +8,7 @@ Playwright is imported lazily so the server still boots without it installed.
 import logging
 
 from app.core.public_http import HttpRequestError
+from app.core.public_proxy import start_public_proxy
 from app.services.http_requests import assert_public_url
 
 logger = logging.getLogger(__name__)
@@ -19,6 +20,9 @@ EXTRACT_MAX_CHARS = 12000
 _pages: dict[str, object] = {}
 _playwright = None
 _browser = None
+_proxy_url: str | None = None
+# Web pages can open direct connections for calls, which would go past the proxy
+_BROWSER_ARGS = ["--force-webrtc-ip-handling-policy=disable_non_proxied_udp"]
 
 
 class BrowserAutomationError(RuntimeError):
@@ -26,7 +30,7 @@ class BrowserAutomationError(RuntimeError):
 
 
 def _ensure_browser():
-    global _playwright, _browser
+    global _playwright, _browser, _proxy_url
     if _browser and _browser.is_connected():
         return _browser
     try:
@@ -36,15 +40,21 @@ def _ensure_browser():
             "Playwright is not installed on the server. Run `pip install playwright && playwright install chromium`."
         ) from exc
     try:
+        _proxy_url = _proxy_url or start_public_proxy()
         _playwright = sync_playwright().start()
-        _browser = _playwright.chromium.launch(headless=True)
+        # Without this bypass rule Chromium would contact addresses of this computer directly
+        proxy = {"server": _proxy_url, "bypass": "<-loopback>"}
+        _browser = _playwright.chromium.launch(headless=True, proxy=proxy, args=_BROWSER_ARGS)
     except Exception as exc:
         raise BrowserAutomationError(f"Could not launch headless Chromium: {exc}") from exc
     return _browser
 
 
 def _only_public(route) -> None:
-    """Redirects, links and scripts of a page must not reach the server's own network either."""
+    """Redirects, links and scripts of a page must not reach the server's own network either.
+
+    This gives a clear refusal early. The proxy is what a changed DNS answer cannot get around.
+    """
     url = route.request.url
     try:
         if url.startswith(("http:", "https:")):
