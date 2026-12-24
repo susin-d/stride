@@ -7,7 +7,7 @@ Covers the user's requested shape:
 Uses live endpoints (no scraping):
   - OpenAI GET /v1/models (Bearer)
   - Anthropic GET /v1/models (x-api-key)
-  - Gemini GET /v1beta/models?key=...
+  - Gemini GET /v1beta/models (x-goog-api-key)
   - Groq GET /openai/v1/models (Bearer, OpenAI-compatible)
   - OpenRouter GET /api/v1/models (Bearer) — richest: pricing, context_length, architecture, supported_parameters
 """
@@ -22,7 +22,7 @@ import httpx
 from app.core.config import settings
 from app.services.ai_models.catalog import AI_PROVIDERS, _format_model_label
 from app.services.ai_models.config import effective_api_key
-from app.services.ai_models.discovery import _get_models_json, _live_cache_get, _live_cache_set
+from app.services.ai_models.discovery import _get_models_json, get_gemini_models_json, key_fingerprint
 
 logger = logging.getLogger(__name__)
 
@@ -130,7 +130,7 @@ async def _fetch_anthropic_unified(api_key: str) -> list[dict[str, Any]]:
 
 
 async def _fetch_gemini_unified(api_key: str) -> list[dict[str, Any]]:
-    data = await _get_models_json("Gemini", f"https://generativelanguage.googleapis.com/v1beta/models?key={api_key}")
+    data = await get_gemini_models_json(api_key)
     if data is None:
         return []
     out: list[dict[str, Any]] = []
@@ -254,7 +254,7 @@ async def discover_all_models(user_keys: dict[str, str] | None = None, include_f
     (their static fallback is not included — use provider_catalog for that).
     """
     keys = user_keys or {}
-    cache_key = f"unified:{'|'.join(sorted(f'{k}:{v[:4]}' for k, v in keys.items()))}:{include_free_only}"
+    cache_key = f"unified:{'|'.join(sorted(f'{k}:{key_fingerprint(v)}' for k, v in keys.items()))}:{include_free_only}"
     entry = _unified_cache.get(cache_key)
     if entry and entry[0] > time.monotonic():
         return entry[1]

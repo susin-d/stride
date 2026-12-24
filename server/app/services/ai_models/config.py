@@ -10,6 +10,7 @@ from app.repositories.settings import load_setting
 from app.core.config import settings
 from app.services.ai_models.catalog import AI_PROVIDERS, AI_MODELS_SETTINGS_DOC, DEFAULT_PROVIDER, PROVIDER_DEFAULT_BASE_URLS
 from app.services.ai_models.contracts import AiConfig
+from app.services.ai_models.key_encryption import decrypt_user_key, encrypt_user_key, is_encrypted_key
 
 _AI_CACHE_TTL = 60  # seconds
 _ai_config_cache: dict[str, tuple[float, AiConfig]] = {}
@@ -155,8 +156,8 @@ def load_ai_preference(database: SqlClient, user_uid: str) -> dict[str, Any] | N
     return load_setting(database, user_uid, AI_MODELS_SETTINGS_DOC)
 
 
-def extract_user_keys(preference: dict[str, Any] | None) -> dict[str, str]:
-    """Single implementation of stored user API keys incl. legacy `api_key` (ADR 0046)."""
+def _stored_user_keys(preference: dict[str, Any] | None) -> dict[str, str]:
+    """The keys as saved (encrypted, or plain when old), incl. the legacy `api_key`."""
     if not preference:
         return {}
     keys: dict[str, str] = {}
@@ -168,6 +169,26 @@ def extract_user_keys(preference: dict[str, Any] | None) -> dict[str, str]:
     if legacy_key and saved_provider and saved_provider not in keys:
         keys[saved_provider] = str(legacy_key)
     return keys
+
+
+def extract_user_keys(preference: dict[str, Any] | None) -> dict[str, str]:
+    """Single implementation of the user's own API keys, decrypted (ADR 0046)."""
+    decrypted = {provider: decrypt_user_key(provider, value) for provider, value in _stored_user_keys(preference).items()}
+    return {provider: key for provider, key in decrypted.items() if key}
+
+
+def encrypted_key_fields(preference: dict[str, Any] | None, new_keys: dict[str, str]) -> dict[str, Any]:
+    """The setting's key fields to save: ``new_keys`` plus those already saved, all encrypted.
+
+    Saved values that are already encrypted are kept as they are, even if unreadable now.
+    """
+    saved = {
+        provider: value if is_encrypted_key(value) else encrypt_user_key(value)
+        for provider, value in _stored_user_keys(preference).items()
+    }
+    added = {provider: encrypt_user_key(key) for provider, key in new_keys.items()}
+    # Saving merges fields, so the legacy plain key has to be cleared explicitly.
+    return {"api_keys": {**saved, **added}, "api_key": None}
 
 
 def _cache_get(user_uid: str) -> AiConfig | None:
@@ -223,13 +244,7 @@ def resolve_ai_config(
         return cfg
 
     model = preference.get("model")
-    user_api_key = None
-    api_keys = preference.get("api_keys") or {}
-    if isinstance(api_keys, dict) and chosen_provider in api_keys:
-        user_api_key = api_keys.get(chosen_provider)
-    elif preference.get("api_key") and preference.get("provider") == chosen_provider:
-        user_api_key = preference.get("api_key")
-
+    user_api_key = extract_user_keys(preference).get(chosen_provider)
     cfg = build_ai_config(chosen_provider, model, user_api_key=user_api_key)
     _cache_set(user_uid, cfg)
     return cfg

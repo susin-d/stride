@@ -9,6 +9,7 @@ from app.services.ai_models.catalog import (
 from app.services.ai_models.config import (
     any_provider_available,
     effective_api_key,
+    encrypted_key_fields,
     extract_user_keys,
     has_server_key,
     invalidate_ai_config_cache,
@@ -18,6 +19,7 @@ from app.services.ai_models.config import (
 from app.services.ai_models.contracts import AIServiceError, AiConfig, ProviderClient
 from app.services.ai_models.discovery import fetch_provider_models, provider_catalog
 from app.services.ai_models.gemini import GeminiProviderClient
+from app.services.ai_models.key_encryption import AiKeyEncryptionError
 from app.services.ai_models.loop import run_tool_loop, run_tool_loop_stream
 from app.services.ai_models.openai import OpenAiProviderClient
 from app.services.ai_models.openai_compat import OpenAiCompatibleClient
@@ -46,12 +48,14 @@ __all__ = [
     "AI_PROVIDERS",
     "AIServiceError",
     "AiConfig",
+    "AiKeyEncryptionError",
     "DEFAULT_PROVIDER",
     "MAX_TOOL_ROUNDS",
     "PROVIDER_CLIENTS",
     "ProviderClient",
     "any_provider_available",
     "effective_api_key",
+    "encrypted_key_fields",
     "extract_user_keys",
     "fetch_provider_models",
     "get_provider_client",
