@@ -3,7 +3,6 @@
 import json
 import logging
 import re
-from datetime import datetime, timezone
 from typing import Any
 
 from pydantic import ValidationError
@@ -23,6 +22,7 @@ from app.schemas.workspace import HackathonCreate, JobCreate
 from app.services.ai_models import PROVIDER_CLIENTS, any_provider_available, resolve_ai_config
 from app.services.notifications import send_multicast_notification
 from app.services.prompts import whatsapp_schedule_extraction_prompt
+from app.services.user_time import describe_now, user_zone, with_readable_utc_times
 from app.services.workspace_cache import forget_cached_records
 
 logger = logging.getLogger(__name__)
@@ -31,6 +31,7 @@ MAX_SCHEDULED_ITEMS = 3
 MIN_MESSAGE_CHARS = 8
 MAX_MESSAGE_CHARS = 2000
 _RESOURCES = {"todo": "todos", "job": "jobs", "hackathon": "hackathons", "eve_schedule": "eve_schedules"}
+_TIME_FIELDS = ("execute_at", "starts_at", "ends_at")
 
 
 def parse_scheduled_items(raw: str | None) -> list[dict[str, Any]]:
@@ -258,12 +259,12 @@ def _extract_and_schedule_sync(
 
     config = resolve_ai_config(database, user_id)
     client = PROVIDER_CLIENTS[config.provider](config.client_options)
-    current_date = datetime.now(timezone.utc).date().isoformat()
+    zone = user_zone(database, user_id)
     instructions = whatsapp_schedule_extraction_prompt(
         sender_name=sender_name,
         chat_name=chat_name,
         is_group=is_group,
-        current_date_iso=current_date,
+        local_now=describe_now(zone),
         max_items=MAX_SCHEDULED_ITEMS,
     )
     response = client.call(
@@ -278,7 +279,8 @@ def _extract_and_schedule_sync(
 
     created_items: list[dict[str, str]] = []
     for candidate in candidates:
-        created = _create_scheduled_item(database, user_id, candidate, sender_name)
+        item = with_readable_utc_times(candidate, _TIME_FIELDS, zone)
+        created = _create_scheduled_item(database, user_id, item, sender_name)
         if created:
             created_items.append(created)
 

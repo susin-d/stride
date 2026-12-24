@@ -20,8 +20,11 @@ from app.schemas.workspace import HackathonCreate, HackathonUpdate, JobCreate, J
 from app.services.eve import calendar_events
 from app.services.eve.constants import MAX_RECORDS_PER_READ, SUPPORTED_RESOURCES
 from app.services.scheduler import delete_task, restore_task, update_task
+from app.services.user_time import user_zone, with_utc_times
 
 logger = logging.getLogger(__name__)
+
+_HACKATHON_TIMES = ("starts_at", "ends_at")
 
 def _list_records(database: SqlClient, user_id: str, resource: str) -> list[dict[str, Any]]:
     if resource == "todos":
@@ -108,6 +111,7 @@ def _create_record(database: SqlClient, user_id: str, resource: str, data: dict[
     if resource == "jobs":
         return JobRepository(database, user_id).create(JobCreate.model_validate(data))
     if resource == "hackathons":
+        data = with_utc_times(data, _HACKATHON_TIMES, user_zone(database, user_id))
         return HackathonRepository(database, user_id).create(HackathonCreate.model_validate(data))
     if resource == "documents":
         document_id = str(data.pop("id", "") or uuid4())
@@ -135,6 +139,7 @@ def _update_record(
             record_id, JobUpdate.model_validate(changes).model_dump(exclude_unset=True)
         )
     elif resource == "hackathons":
+        changes = with_utc_times(changes, _HACKATHON_TIMES, user_zone(database, user_id))
         result = HackathonRepository(database, user_id).update(record_id, HackathonUpdate.model_validate(changes))
     elif resource == "documents":
         existing = next((item for item in _list_records(database, user_id, resource) if item["id"] == record_id), None)

@@ -1,6 +1,7 @@
 """Schedule handlers — single responsibility: Eve automated schedules."""
 
 from app.db import SqlClient
+from app.services.user_time import user_zone, with_utc_times
 from app.services.workspace_cache import forget_cached_records
 
 
@@ -8,6 +9,7 @@ def handle_create_eve_schedule(database: SqlClient, user_id: str, arguments: dic
     from app.repositories.eve_schedules import EveScheduleRepository
     from app.schemas.eve_schedule import EveScheduleCreate
 
+    arguments = with_utc_times(arguments, ("execute_at",), user_zone(database, user_id))
     payload = EveScheduleCreate(
         title=arguments["title"],
         prompt=arguments["prompt"],

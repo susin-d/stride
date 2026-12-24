@@ -6,7 +6,6 @@ import { usePersistentState } from '../hooks/usePersistentState'
 import { SCHEDULER_GUIDE_PREFIX, SCHEDULER_VIEW_KEY } from '../lib/storageKeys'
 import { formatMessage } from '../lib/messages'
 import { calendarDateKey } from '../utils/calendarEvents'
-import { browserTimezone } from '../utils/timezones'
 import { schedulerMessages as messages } from './scheduler/schedulerMessages'
 import {
   approveIntakeItem,
@@ -98,15 +97,6 @@ export function SchedulerPage({ onTasksChanged, userId }) {
       if (revision === loadRevision.current) setLoading(false)
     }
   }, [visibleDays])
-
-  // The planner needs to know where the working hours are; the user can change it in the settings
-  const savedPreferences = overview?.preferences
-  useEffect(() => {
-    if (!savedPreferences || savedPreferences.timezone) return
-    saveSchedulerPreferences({ ...savedPreferences, timezone: browserTimezone() })
-      .then((preferences) => setOverview((current) => current && { ...current, preferences }))
-      .catch((failure) => setError(failure.message || 'Could not save your time zone.'))
-  }, [savedPreferences])
 
   useEffect(() => {
     loadOverview()
