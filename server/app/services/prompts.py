@@ -352,7 +352,7 @@ WHATSAPP_DESCRIPTIONS = {
 
 # --- WORKSPACE (services/eve/tools/workspace.py) ---
 WORKSPACE_DESCRIPTIONS = {
-    "list_workspace_records": "List the current user's records for a supported workspace resource.",
+    "list_workspace_records": "List the current user's records for a supported workspace resource, at most 100 with the total. Use search_workspace to find a specific record.",
     "create_workspace_record": "Create a record for the current user. data must use the API field names for the selected resource.",
     "update_workspace_record": "Update one existing record owned by the current user. changes must use the API field names for the selected resource.",
     "delete_workspace_record": "Soft delete a workspace record owned by the current user. The record remains recoverable for 7 days before permanent deletion.",

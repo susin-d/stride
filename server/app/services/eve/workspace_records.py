@@ -27,24 +27,35 @@ logger = logging.getLogger(__name__)
 _HACKATHON_TIMES = ("starts_at", "ends_at")
 
 def _list_records(database: SqlClient, user_id: str, resource: str) -> list[dict[str, Any]]:
+    """All of them; ``first_records`` cuts what is sent to the model."""
     if resource == "todos":
-        return [todo.model_dump(mode="json") for todo in todos.list_todos(database, user_id)]
+        return [todo.model_dump(mode="json") for todo in todos.list_todos(database, user_id, limit=None)]
     if resource == "projects":
-        items, _, _ = ProjectRepository(database, user_id).list_page(None, MAX_RECORDS_PER_READ)
-        return items
+        return ProjectRepository(database, user_id).list()
     if resource == "jobs":
-        items, _, _ = JobRepository(database, user_id).list_page(None, MAX_RECORDS_PER_READ)
-        return items
+        return JobRepository(database, user_id).list()
     if resource == "hackathons":
-        return HackathonRepository(database, user_id).list(limit=MAX_RECORDS_PER_READ)
+        return HackathonRepository(database, user_id).list()
     if resource == "documents":
-        return [document.model_dump(mode="json") for document in documents.list_documents(database, user_id)]
+        return [document.model_dump(mode="json") for document in documents.list_documents(database, user_id, limit=None)]
     if resource == "notifications":
-        items, _, _ = NotificationRepository(database, user_id).list_page(None, MAX_RECORDS_PER_READ)
-        return items
+        return NotificationRepository(database, user_id).list()
     if resource == "calendar_events":
         return calendar_events.list_events(database, user_id)
     raise ValueError("Unsupported workspace resource.")
+
+
+def first_records(records: list[dict[str, Any]], name: str = "records") -> dict[str, Any]:
+    """As many as the model should read at once, and how many there are."""
+    result = {name: records[:MAX_RECORDS_PER_READ], "total": len(records)}
+    if len(records) > MAX_RECORDS_PER_READ:
+        result["note"] = f"Only the first {MAX_RECORDS_PER_READ} are listed. Use search_workspace to find others."
+    return result
+
+
+def open_first(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Finished tasks behind the others, so that a cut list does not hide open ones."""
+    return sorted(records, key=lambda record: bool(record.get("completed")))
 
 
 def _all_records(database: SqlClient, user_id: str) -> dict[str, list[dict[str, Any]]]:

@@ -1,6 +1,7 @@
 """Eve service constants — single responsibility: workspace limits and enumerations."""
 
-MAX_RECORDS_PER_READ = 50
+# How many records of a kind are sent to the model at once; searches and counts cover all of them
+MAX_RECORDS_PER_READ = 100
 SUPPORTED_RESOURCES = ("todos", "projects", "jobs", "hackathons", "documents", "notifications", "calendar_events")
 WRITABLE_RESOURCES = ("todos", "projects", "jobs", "hackathons", "documents", "calendar_events")
 WORKSPACE_PAGES = (

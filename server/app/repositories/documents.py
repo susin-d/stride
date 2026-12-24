@@ -13,9 +13,9 @@ def _rows(database: SqlClient, user_id: str) -> UserRows:
     return UserRows(database, DOCUMENTS, user_id)
 
 
-def list_documents(database: SqlClient, user_id: str) -> list[DocumentResponse]:
-    """The newest documents, at most LIST_LIMIT; prefer the paginated endpoint."""
-    return [DocumentResponse(**row) for row in _rows(database, user_id).list(order_by=_NEWEST, limit=LIST_LIMIT)]
+def list_documents(database: SqlClient, user_id: str, limit: int | None = LIST_LIMIT) -> list[DocumentResponse]:
+    """The newest documents, or all without a limit."""
+    return [DocumentResponse(**row) for row in _rows(database, user_id).list(order_by=_NEWEST, limit=limit)]
 
 
 def list_documents_page(database: SqlClient, user_id: str, cursor: str | None, limit: int):

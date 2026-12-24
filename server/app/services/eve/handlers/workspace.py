@@ -17,6 +17,8 @@ from app.services.eve.workspace_records import (
     _search_records,
     _update_record,
     delete_workspace_record,
+    first_records,
+    open_first,
     restore_workspace_record,
 )
 
@@ -99,7 +101,7 @@ def handle_list_workspace_records(database: SqlClient, user_id: str, arguments: 
         return {
             "error": f"Unsupported workspace resource '{raw_resource}'. Supported resources: {', '.join(SUPPORTED_RESOURCES)}."
         }, None, None
-    return {"records": _list_records(database, user_id, resource)}, None, None
+    return first_records(open_first(_list_records(database, user_id, resource))), None, None
 
 
 def handle_create_workspace_record(database: SqlClient, user_id: str, arguments: dict) -> tuple[dict, str | None, None]:

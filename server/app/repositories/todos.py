@@ -14,9 +14,9 @@ def _rows(database: SqlClient, user_id: str) -> UserRows:
     return UserRows(database, TODOS, user_id)
 
 
-def list_todos(database: SqlClient, user_id: str) -> list[TodoResponse]:
-    """The newest todos, at most LIST_LIMIT; prefer the paginated endpoint."""
-    return [TodoResponse(**row) for row in _rows(database, user_id).list(limit=LIST_LIMIT)]
+def list_todos(database: SqlClient, user_id: str, limit: int | None = LIST_LIMIT) -> list[TodoResponse]:
+    """The newest todos, or all without a limit."""
+    return [TodoResponse(**row) for row in _rows(database, user_id).list(limit=limit)]
 
 
 def list_open_todos(database: SqlClient, user_id: str) -> list[TodoResponse]:

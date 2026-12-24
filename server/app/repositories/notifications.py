@@ -15,6 +15,7 @@ class NotificationRepository:
         self._database = database
         self._user_id = user_id
         self._rows = UserRows(database, NOTIFICATIONS, user_id)
+        self.list = self._rows.list
         self.list_page = self._rows.page
         self.count = self._rows.count
         self.get = self._rows.get

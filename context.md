@@ -1,7 +1,7 @@
 # Stride Context & Project Map
 
 File index for AI agents. Rules: `AGENTS.md`; build/deploy/security: `docs/OPERATIONS.md`.
-Last updated: 2026-12-25 — The Tasks page loads every task and draws them 100 at a time.
+Last updated: 2026-12-25 — Eve searches and counts all records; lists sent to her are cut at 100 with a total.
 
 ---
 

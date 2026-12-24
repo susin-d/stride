@@ -8,7 +8,6 @@ from typing import Any
 from app.db import SqlClient
 from app.repositories import timetable as timetable_repo
 from app.schemas.scheduler import SchedulerPreferences, TimetableBlockCreate, TimetableBlockUpdate
-from app.services.eve.constants import MAX_RECORDS_PER_READ
 from app.services.scheduler import create_block, delete_block, parse_dt, update_block
 
 _DEFAULT_LENGTH = timedelta(hours=1)
@@ -61,7 +60,7 @@ def list_events(database: SqlClient, user_id: str) -> list[dict[str, Any]]:
     prefs = timetable_repo.get_preferences(database, user_id)
     since = datetime.now(timezone.utc) - _LISTED_PAST
     blocks = [block for block in timetable_repo.list_blocks(database, user_id, since) if _is_event(block)]
-    return [_to_event(block, prefs) for block in blocks[:MAX_RECORDS_PER_READ]]
+    return [_to_event(block, prefs) for block in blocks]
 
 
 def create_event(database: SqlClient, user_id: str, data: dict[str, Any]) -> dict[str, Any]:
