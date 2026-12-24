@@ -64,6 +64,11 @@
   box-shadow: var(--shadow-sm);
 }
 
+.todo-show-more {
+  display: flex;
+  margin: var(--space-xs) auto;
+}
+
 .todo-item {
   min-height: 58px;
   display: flex;

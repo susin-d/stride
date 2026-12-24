@@ -1,7 +1,7 @@
 # Stride Context & Project Map
 
 File index for AI agents. Rules: `AGENTS.md`; build/deploy/security: `docs/OPERATIONS.md`.
-Last updated: 2026-12-25 — Recurring Eve schedules run at the time their cron expression names.
+Last updated: 2026-12-25 — The Tasks page loads every task and draws them 100 at a time.
 
 ---
 

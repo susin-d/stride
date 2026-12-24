@@ -1,11 +1,12 @@
 import { Check, Pencil, Trash2 } from 'lucide-react'
+import { ShowInSteps } from './ShowInSteps'
 import { TaskMeta } from './TaskMeta'
 import { isOverdue } from './taskUtils'
 
 export function TaskList({ tasks, milestoneById, onToggle, onEdit, onDelete }) {
   return (
     <div className="todo-list">
-      {tasks.map((task) => (
+      <ShowInSteps items={tasks} renderItem={(task) => (
         <div
           className={`todo-item ${task.completed ? 'completed' : ''} ${isOverdue(task) ? 'is-overdue' : ''}`}
           data-record-id={task.id}
@@ -32,7 +33,7 @@ export function TaskList({ tasks, milestoneById, onToggle, onEdit, onDelete }) {
             </button>
           </div>
         </div>
-      ))}
+      )} />
     </div>
   )
 }

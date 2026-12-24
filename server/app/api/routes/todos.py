@@ -14,6 +14,8 @@ from app.services.scheduler import delete_task, restore_task, update_task
 router = APIRouter(prefix="/todos")
 
 _TODOS_PREFIX = "todos"
+# The app reads every page to filter and count tasks, so pages are larger than those of other lists
+_MAX_PAGE_SIZE = 200
 
 
 def _invalidate_todos(user_id: str) -> None:
@@ -25,7 +27,7 @@ def _invalidate_todos(user_id: str) -> None:
 @cached(ttl=CACHE_TTL_SHORT, prefix=_TODOS_PREFIX)
 async def list_todos(
     cursor: str | None = None,
-    limit: int | None = Query(default=None, ge=1, le=50),
+    limit: int | None = Query(default=None, ge=1, le=_MAX_PAGE_SIZE),
     database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
