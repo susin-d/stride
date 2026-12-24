@@ -6,7 +6,7 @@ from urllib.parse import urlencode, urlparse
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
-from app.db import SqlClient, get_firestore
+from app.db import get_db_client, SqlClient
 from app.core.http import create_async_client
 from itsdangerous import BadSignature, SignatureExpired
 
@@ -91,7 +91,7 @@ def google_login(
 async def google_callback(
     code: str = Query(...),
     state: str = Query(...),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
 ):
     try:
         state_data = state_serializer().loads(state, max_age=600)

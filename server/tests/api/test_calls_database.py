@@ -1,16 +1,20 @@
 """Calls against the real database: signals, call lists and Twilio's status reports."""
 
+import threading
 from datetime import datetime, timedelta, timezone
 
 import pytest
 from sqlalchemy import event
 from sqlalchemy.orm import Session
 
+from app.api.routes.cron import run_stale_calls_cleanup_job
+from app.core.worker import StaleCallsBackgroundJob
 from app.db import get_db_client
 from app.db.session import sync_engine
 from app.models import Call, User
 from app.repositories import calls as calls_repo
 from app.repositories.calls import CallRepository
+from app.repositories.notifications import NotificationRepository
 from tests.support.auth import TEST_USER, headers_for
 
 ME, FRIEND = TEST_USER["uid"], "friend"
@@ -76,6 +80,49 @@ def test_twilio_status_changes_only_its_own_call(client, calls):
     assert (_status("mine"), _status("other")) == ("ended", "ringing")
 
 
-def test_unknown_filters_are_refused(calls):
-    with pytest.raises(ValueError):
-        get_db_client().collection("calls").where("typo", "==", "x").stream()
+def test_a_twilio_call_is_still_one_when_read_back(auth_client, calls):
+    calls("c", provider="twilio", phone_number="+15550001111", external_sid="CA-1")
+    call = auth_client.get("/api/v1/calls/c").json()
+    assert (call["provider"], call["phone_number"], call["external_sid"]) == ("twilio", "+15550001111", "CA-1")
+
+
+@pytest.mark.parametrize("final", sorted(calls_repo.TERMINAL_STATUSES))
+def test_a_finished_call_keeps_its_status(calls, final):
+    calls("c", status=final)
+    for status in calls_repo.CALL_STATUSES:
+        assert CallRepository(get_db_client()).update_status("c", status)["status"] == final
+
+
+def _missed_notifications(user_id):
+    rows, _, _ = NotificationRepository(get_db_client(), user_id).list_page(None, 10)
+    return [row["title"] for row in rows if row["type"] == "call_missed"]
+
+
+def _run_worker():
+    StaleCallsBackgroundJob().run(get_db_client(), threading.Event())
+
+
+def _run_cron():
+    assert run_stale_calls_cleanup_job(get_db_client()) == {
+        "job": "stale_calls_cleanup", "cleaned_count": 1, "errors": []
+    }
+
+
+@pytest.mark.parametrize("clean_up", [_run_worker, _run_cron])
+def test_calls_nobody_answers_become_missed(calls, clean_up):
+    calls("unanswered", minutes_ago=1)
+    calls("still-ringing", minutes_ago=0)
+    calls("ended", minutes_ago=5, status="ended")
+    calls("phone", minutes_ago=5, provider="twilio")  # Twilio reports these itself
+    clean_up()
+    assert [_status(c) for c in ("unanswered", "still-ringing", "ended", "phone")] == [
+        "missed", "ringing", "ended", "ringing"
+    ]
+    assert _missed_notifications(FRIEND) == ["Missed Call"]
+
+
+def test_an_unanswered_call_is_reported_once(calls):
+    calls("c", minutes_ago=5)
+    repository = CallRepository(get_db_client())
+    assert [repository.expire_stale_ringing(), repository.expire_stale_ringing(FRIEND)] == [1, 0]
+    assert _missed_notifications(FRIEND) == ["Missed Call"]

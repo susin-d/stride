@@ -1,9 +1,10 @@
 from fastapi import APIRouter, Depends
-from app.db import ArrayUnion, SERVER_TIMESTAMP, SqlClient, get_firestore
+from app.db import get_db_client, SqlClient
 
 from app.core.auth import get_current_user
 from app.core.cache import CACHE_TTL_LONG, cache_invalidate_prefix, cached
 from app.core.errors import unprocessable
+from app.repositories.settings import save_setting
 from app.schemas.eve_speech import (
     EveSpeechPreferenceUpdate,
     EveSpeechResponse,
@@ -25,15 +26,6 @@ def _invalidate_eve_speech(user_id: str) -> None:
     cache_invalidate_prefix(f"{_EVE_SPEECH_PREFIX}:{user_id}")
 
 
-def _reference(database: SqlClient, user_id: str):
-    return (
-        database.collection("users")
-        .document(user_id)
-        .collection("settings")
-        .document(SPEECH_SETTINGS_DOC)
-    )
-
-
 def _preference_payload(database: SqlClient, user_id: str) -> dict | None:
     preference = load_speech_preference(database, user_id)
     if not preference:
@@ -49,7 +41,7 @@ def _preference_payload(database: SqlClient, user_id: str) -> dict | None:
 @router.get("", response_model=EveSpeechResponse)
 @cached(ttl=CACHE_TTL_LONG, prefix=_EVE_SPEECH_PREFIX)
 def get_eve_speech(
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     return {
@@ -62,7 +54,7 @@ def get_eve_speech(
 @router.put("", response_model=EveSpeechResponse)
 def save_eve_speech(
     payload: EveSpeechPreferenceUpdate,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     if not validate_speech_preference(
@@ -72,16 +64,16 @@ def save_eve_speech(
         tts_voice=payload.tts_voice,
     ):
         raise unprocessable("Unknown speech provider, model, or voice.")
-    reference = _reference(database, user["uid"])
-    reference.set(
+    save_setting(
+        database,
+        user["uid"],
+        SPEECH_SETTINGS_DOC,
         {
             "stt_provider": payload.stt_provider,
             "stt_model": payload.stt_model,
             "tts_provider": payload.tts_provider,
             "tts_voice": payload.tts_voice,
-            "updated_at": SERVER_TIMESTAMP,
         },
-        merge=True,
     )
     _invalidate_eve_speech(user["uid"])
     return {

@@ -14,7 +14,9 @@ from app.core.threads import run_slow
 from app.db import SqlClient
 from app.repositories import NotificationRepository, todos as todos_repo
 from app.repositories import whatsapp as whatsapp_repo
+from app.repositories.devices import push_tokens
 from app.repositories.eve_schedules import EveScheduleRepository
+from app.repositories.hackathons import HackathonRepository
 from app.repositories.jobs import JobRepository
 from app.schemas.eve_schedule import EveScheduleCreate
 from app.schemas.todo import TodoCreate
@@ -157,9 +159,8 @@ def _create_hackathon_item(database: SqlClient, user_id: str, item: dict[str, An
         ends_at=ends_at,
         mode=str(item.get("mode") or "Online")[:80],
     )
-    ref = database.collection("users").document(user_id).collection("hackathons").document()
-    ref.set(payload.model_dump(mode="python"))
-    return {"kind": "hackathon", "id": ref.id, "label": f"Hackathon: {title}"}
+    created = HackathonRepository(database, user_id).create(payload)
+    return {"kind": "hackathon", "id": created["id"], "label": f"Hackathon: {title}"}
 
 
 def _create_eve_schedule_item(database: SqlClient, user_id: str, item: dict[str, Any]) -> dict[str, str] | None:
@@ -227,8 +228,7 @@ def _notify_scheduled_items(
         logger.warning("[WhatsApp Auto-Schedule] Could not persist notification for %s: %s", user_id, exc)
 
     try:
-        docs = list(database.collection("users").document(user_id).collection("devices").stream())
-        tokens = [doc.to_dict().get("token") for doc in docs if doc.to_dict().get("token")]
+        tokens = push_tokens(database, user_id)
         if tokens:
             send_multicast_notification(
                 device_tokens=tokens,

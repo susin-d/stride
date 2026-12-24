@@ -4,14 +4,14 @@ import logging
 import uuid
 
 from fastapi import APIRouter, Depends, Header, Request
-from app.db import SqlClient, get_firestore
+from app.db import get_db_client, SqlClient
 from pydantic import BaseModel, EmailStr
 
 from app.api.routes.auth._shared import _send_welcome_email_best_effort
 from app.core.auth import create_session_token
 from app.core.errors import bad_request, internal, unauthorized
 from app.repositories.password import hash_password, needs_rehash, verify_password
-from app.repositories.users import create_user_with_password, get_user_by_email
+from app.repositories.users import create_user_with_password, get_user_by_email, update_user
 
 router = APIRouter(prefix="/auth")
 logger = logging.getLogger(__name__)
@@ -32,7 +32,7 @@ class LoginRequest(BaseModel):
 def signup(
     payload: SignupRequest,
     request: Request,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     x_device_id: str | None = Header(default=None, alias="X-Device-Id"),
     x_device_name: str | None = Header(default=None, alias="X-Device-Name"),
 ):
@@ -84,7 +84,7 @@ def signup(
 def login(
     payload: LoginRequest,
     request: Request,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     x_device_id: str | None = Header(default=None, alias="X-Device-Id"),
     x_device_name: str | None = Header(default=None, alias="X-Device-Name"),
 ):
@@ -112,16 +112,11 @@ def login(
     try:
         if needs_rehash(user_record.get("password_salt", "")):
             new_hash, new_salt = hash_password(payload.password)
-            from app.db import SqlClient as _SC  # local to avoid cycle
-            try:
-                database.collection("users").document(user_record["uid"]).update({
-                    "password_hash": new_hash,
-                    "password_salt": new_salt,
-                })
-            except Exception:
-                pass
-    except Exception:
-        pass
+            update_user(
+                database, user_record["uid"], {"password_hash": new_hash, "password_salt": new_salt}
+            )
+    except Exception as exc:
+        logger.warning("Could not strengthen the password hash of %s: %s", user_record["uid"], exc)
 
     try:
         device_id = (x_device_id or uuid.uuid4().hex)[:64]

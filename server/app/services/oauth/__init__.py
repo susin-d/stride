@@ -1,7 +1,7 @@
 """Shared OAuth helpers for Google and GitHub integrations.
 
 ``_shared`` owns provider-agnostic utilities (error formatting, state-serializer
-factories, account-id hashing, Firestore reference builders, and the callback
+factories, account-id hashing, and the callback
 HTML snippet). ``google`` and ``github`` own provider-specific flows.
 """
 
@@ -9,7 +9,6 @@ from app.services.oauth._shared import (
     create_oauth_state_serializer,
     format_oauth_error,
     integration_account_id,
-    integration_accounts_reference,
     oauth_callback_html,
 )
 from app.services.oauth.google import (
@@ -37,7 +36,6 @@ __all__ = [
     "create_oauth_state_serializer",
     "format_oauth_error",
     "integration_account_id",
-    "integration_accounts_reference",
     "oauth_callback_html",
     "build_google_authorize_url",
     "decrypt_google_token",

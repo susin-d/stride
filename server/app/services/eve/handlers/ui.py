@@ -110,15 +110,14 @@ def handle_create_custom_page(database: SqlClient, user_id: str, arguments: dict
   )
 }}"""
     # store via save_tokens path — use a dedicated custom page entry
-    from app.services.ui_preferences import load_raw, _reference
-    from app.db import SERVER_TIMESTAMP
-    import datetime, timezone
+    from app.services.ui_preferences import UI_PREFS_DOC, load_raw
+    from app.repositories.settings import save_setting
 
     raw = load_raw(database, user_id)
     if not raw:
         raw = {"version": 1, "global_tokens": {}, "global_css": "", "pages": {}, "history": []}
     # push history
-    from app.services.ui_preferences import _push_history, _utc_now
+    from app.services.ui_preferences.store import _push_history, _utc_now
 
     _push_history(raw, f"create_custom_page:{slug}")
     pages = dict(raw.get("pages", {}))
@@ -126,16 +125,17 @@ def handle_create_custom_page(database: SqlClient, user_id: str, arguments: dict
     raw["pages"] = pages
     raw["version"] = int(raw.get("version", 1)) + 1
     raw["updated_at"] = _utc_now()
-    _reference(database, user_id).set(
+    save_setting(
+        database,
+        user_id,
+        UI_PREFS_DOC,
         {
             "version": raw["version"],
             "global_tokens": raw.get("global_tokens", {}),
             "global_css": raw.get("global_css", ""),
             "pages": raw.get("pages", {}),
             "history": raw.get("history", []),
-            "updated_at": SERVER_TIMESTAMP,
         },
-        merge=True,
     )
     prefs = get_ui_preferences(database, user_id)
     return (

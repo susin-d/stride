@@ -1,7 +1,7 @@
 # Stride Context & Project Map
 
 Living snapshot + file index for AI agents. Permanent rules live in `AGENTS.md`; build/deploy/security live in `docs/OPERATIONS.md`.
-Last updated: 2026-12-24 — Performance pass: separate pool for slow calls, one load per cache key, fewer call and contact queries, real visitor addresses behind nginx, worker delivers queued events before it stops.
+Last updated: 2026-12-24 — Firestore adapter removed: repositories use SQL directly, linked accounts live in `integration_accounts`, the longest rate-limit prefix applies.
 
 ---
 
@@ -88,8 +88,8 @@ stride/
 |---|---|
 | `api/router.py` & `api/routes/` | `auth/` (oauth, credentials, password, account, combine), `workspace/` (jobs, hackathons, projects, notifications, contests, calendar), `whatsapp/` (status, chats, messages, settings, webhook), `eve.py`, `eve_stream.py`, `calls.py`, `calls_twilio.py`, `calls_ws.py`, `whatsapp_ws.py`, `workspace_files.py`, `ai_models.py`, `eve_speech.py`, `gmail.py`, `google_calendar.py`, `google_chat.py`, `google_contacts.py`, `google_drive.py`, `github.py`, `updates.py`, `cron.py`, `health.py`, scheduler/sources routes |
 | `core/` | `config.py`, `auth.py` (Bearer `itsdangerous` + 30d/10-LRU `user_sessions`), `errors.py`, `http.py`, `dependencies.py`, `pagination.py`, `cache/` (Redis/LRU + SWR snapshots, `flight.py` one load per key), `threads.py` (`run_slow`), `rate_limit.py`, `security_headers.py`, `worker.py`, `rls.py`, `app_logging.py` (7-day Docker rotation / serverless stdout), `ws/` |
-| `db/` & `models/` | `db/session.py`, `db/migrations/` (automatic migrations: `runner`, `schema_sync`, `indexes`, `steps`), `db/sql/` (entity handlers, `registry.py`, `base.py` CRUD + RLS); `models/` SQLAlchemy models + mixins |
-| `repositories/` | One per entity (`users`, `projects`, `jobs`, `todos`, `milestones`, `documents`, `contacts`, `calls`, `eve`, `eve_sessions`, `workspace_files`, `whatsapp`, `account_deletion`, etc.) + `helpers.py` |
+| `db/` & `models/` | `db/session.py`, `db/migrations/` (automatic migrations: `runner`, `schema_sync`, `indexes`, `steps`), `db/sql/` (`table.py` ownership, soft delete and paging for all tables; one file per entity); `models/` SQLAlchemy models + mixins |
+| `repositories/` | One per entity (`users`, `projects`, `jobs`, `todos`, `milestones`, `documents`, `contacts`, `calls`, `eve`, `eve_sessions`, `workspace_files`, `whatsapp`, `account_deletion`, etc.); `user_rows.py` (shared CRUD + RLS), `settings.py`, `integration_accounts.py` |
 | `schemas/` | Pydantic request/response models mirroring route groups |
 | `services/` | `eve/` (chat, stream, tools, handlers, memories, context), `ai_models/` (OpenAI, Anthropic, Gemini, Ollama, OpenRouter, OpenCode + `AIServiceError` / fallback order), `prompts.py`, `speech/` (Groq Whisper, Google TTS, OpenRouter Fish), `twilio/`, `whatsapp/` + `whatsapp_trigger.py`, `oauth/` (google, github), `google_gmail.py`, `web_browsing/`, `embeddings.py` (OpenAI 1536-dim), `ui_preferences.py` |
 | `sql/` (repo root) | `extensions.sql` → `schema.sql` → `migrations.sql` → `indexes.sql` |

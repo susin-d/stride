@@ -1,19 +1,15 @@
-"""SQL handlers for the 'calls' collection (WebRTC calls and Eve AI voice records)."""
+"""Calls between two users, with Eve, or through Twilio."""
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import TYPE_CHECKING, Any
+from datetime import datetime
+from typing import Any
 
-from sqlalchemy import or_, select
+from sqlalchemy import or_, select, update
 from sqlalchemy.orm import Session
 
-from app.db.sql._shared import coerce_model_value
-from app.db.sql.query import SqlSnapshot
+from app.db.sql.values import utc_now
 from app.models import Call, User
-
-if TYPE_CHECKING:
-    from app.db.sql.query import SqlQuery
 
 EVE_BOT_UID = "eve-bot"
 EVE_BOT_IDENTITY = {"uid": EVE_BOT_UID, "name": "Eve AI Assistant", "email": "eve@stride.app"}
@@ -34,7 +30,7 @@ def call_participant_identity(session: Session, uid: str) -> dict[str, Any]:
 
 
 def call_snapshot(call: Call, session: Session) -> dict[str, Any]:
-    """Serialize Call model to full document snapshot dictionary."""
+    """The call as a dictionary, with who is in it."""
     return {
         "id": call.id,
         "caller": call_participant_identity(session, call.caller_id),
@@ -44,6 +40,9 @@ def call_snapshot(call: Call, session: Session) -> dict[str, Any]:
         "status": call.status,
         "call_type": call.call_type,
         "mode": call.call_type,
+        "provider": call.provider,
+        "phone_number": call.phone_number,
+        "external_sid": call.external_sid,
         "duration": call.duration,
         "messages": call.messages or [],
         "participants": [call.caller_id, call.receiver_id],
@@ -70,94 +69,65 @@ def append_message(session: Session, call_id: str, message: dict[str, Any], keep
     if not call:
         return None
     call.messages = [*(call.messages or []), message][-keep:]
-    call.updated_at = datetime.now(timezone.utc)
+    call.updated_at = utc_now()
     session.flush()
     return call_snapshot(call, session)
 
 
-def get_call_doc(session: Session, doc_id: str) -> SqlSnapshot:
-    """Fetch call document by ID."""
-    c = session.get(Call, doc_id)
-    if not c:
-        return SqlSnapshot(doc_id, None, exists=False)
-    return SqlSnapshot(doc_id, call_snapshot(c, session))
+def get_call(session: Session, call_id: str) -> dict[str, Any] | None:
+    call = session.get(Call, call_id)
+    return call_snapshot(call, session) if call else None
 
 
-def set_call_doc(
-    session: Session,
-    doc_id: str,
-    data: dict[str, Any],
-    merge: bool = False,
-) -> None:
-    """Create or update a call document."""
-    c = session.get(Call, doc_id)
-    caller = data.get("caller") or {}
-    callee = data.get("callee") or {}
-    participants = data.get("participants") or []
-    caller_id = caller.get("uid") or data.get("caller_id") or (participants[0] if len(participants) > 0 else "")
-    receiver_id = callee.get("uid") or data.get("receiver_id") or (participants[1] if len(participants) > 1 else "")
-    if not c:
-        c = Call(
-            id=doc_id,
-            caller_id=caller_id,
-            receiver_id=receiver_id,
-            status=data.get("status", "ringing"),
-            call_type=data.get("mode") or data.get("call_type", "voice"),
-            duration=data.get("duration", 0),
-            messages=data.get("messages") or [],
-            provider=data.get("provider") or "in_app",
-            phone_number=data.get("phone_number"),
-        )
-        session.add(c)
-    else:
-        # Calls are not user-scoped via user_id; participants are checked at route level
-        # Restrict mutable fields to prevent IDOR via caller/receiver hijack
-        if "status" in data:
-            c.status = data["status"]
-        if "duration" in data:
-            c.duration = data["duration"]
-        if "messages" in data:
-            c.messages = data["messages"] or []
-        # Allow only safe fields via explicit allowlist (no caller_id/receiver_id rewrite).
-        # created_at/updated_at are round-tripped so backfill-style update() calls
-        # and the stale-ring expirer observe the stored timestamps (Firestore parity).
-        _ALLOWED_CALL = {"status", "duration", "messages", "provider", "external_sid", "phone_number", "created_at", "updated_at"}
-        for k, val in data.items():
-            if k not in _ALLOWED_CALL:
-                continue
-            if hasattr(c, k):
-                setattr(c, k, coerce_model_value(k, val))
-    session.commit()
+def find_call_id_by_external_sid(session: Session, sid: str) -> str | None:
+    """The id of the call Twilio knows as ``sid``."""
+    return session.scalar(select(Call.id).where(Call.external_sid == sid).limit(1))
 
 
-def delete_call_doc(session: Session, doc_id: str) -> None:
-    """Delete a call document by ID."""
-    c = session.get(Call, doc_id)
-    if c:
-        session.delete(c)
-        session.commit()
-
-
-def query_calls(session: Session, query: SqlQuery) -> list[SqlSnapshot]:
-    """Execute query on the calls collection."""
-    stmt = select(Call)
-    for field, op, val in query.filters:
-        if field == "status" and op in ("==", "="):
-            stmt = stmt.where(Call.status == val)
-        elif field == "external_sid" and op in ("==", "="):
-            stmt = stmt.where(Call.external_sid == val)
-        elif field in ("participants", "caller_id", "receiver_id") and op == "array_contains":
-            stmt = stmt.where(or_(Call.caller_id == val, Call.receiver_id == val))
-        else:
-            # Ignoring a filter would return, and let callers change, somebody else's call.
-            raise ValueError(f"Unsupported call filter: {field} {op}")
-    if query._order_by in ("updated_at", "created_at"):
-        stmt = stmt.order_by(Call.updated_at.desc() if query._direction == "DESC" else Call.updated_at.asc())
-    elif query._limit:
-        # A limit without an order would cut off any calls, not the oldest.
-        stmt = stmt.order_by(Call.updated_at.desc())
-    if query._limit:
-        stmt = stmt.limit(query._limit)
-    calls = session.scalars(stmt).all()
+def list_calls_of_user(session: Session, user_id: str, limit: int, **equals: Any) -> list[dict[str, Any]]:
+    """Calls the user made or received, latest first; ``equals`` are columns that must match."""
+    statement = (
+        select(Call)
+        .where(or_(Call.caller_id == user_id, Call.receiver_id == user_id))
+        .filter_by(**equals)
+        .order_by(Call.updated_at.desc(), Call.id.desc())
+        .limit(limit)
+    )
+    calls = list(session.scalars(statement))
     _participants = _load_participants(session, calls)
-    return [SqlSnapshot(c.id, call_snapshot(c, session)) for c in calls]
+    return [call_snapshot(call, session) for call in calls]
+
+
+def change_status(session: Session, call_id: str, status: str, final: set[str]) -> dict[str, Any] | None:
+    """Set the status, unless the call already ended: then it stays as it is."""
+    call = session.scalar(select(Call).where(Call.id == call_id).with_for_update())
+    if call is None:
+        return None
+    if call.status not in final:
+        call.status = status
+        call.updated_at = utc_now()
+        session.flush()
+    return call_snapshot(call, session)
+
+
+def mark_missed(session: Session, unanswered_since: datetime, user_id: str | None, limit: int) -> list[dict[str, Any]]:
+    """End calls that rang too long, and return them. Two callers never get the same call.
+
+    Without a user this covers everybody's calls inside the app. Twilio reports unanswered phone calls itself.
+    """
+    stale = select(Call.id).where(Call.status == "ringing", Call.updated_at < unanswered_since)
+    if user_id is None:
+        stale = stale.where(Call.provider == "in_app")
+    else:
+        stale = stale.where(or_(Call.caller_id == user_id, Call.receiver_id == user_id))
+    statement = (
+        update(Call)
+        .where(Call.id.in_(stale.limit(limit)), Call.status == "ringing")
+        .values(status="missed", updated_at=utc_now())
+        .returning(Call.id)
+        .execution_options(synchronize_session=False)
+    )
+    ids = list(session.scalars(statement))
+    calls = list(session.scalars(select(Call).where(Call.id.in_(ids)))) if ids else []
+    _participants = _load_participants(session, calls)
+    return [call_snapshot(call, session) for call in calls]

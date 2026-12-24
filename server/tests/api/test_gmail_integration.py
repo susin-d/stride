@@ -50,7 +50,7 @@ class TestGmailMessagesAndActions:
 
     def test_messages_and_actions_with_connected_account(self, auth_client, db, monkeypatch):
         from app.api.routes import gmail as gmail_route
-        from app.db import get_firestore
+        from app.db import get_db_client
         from app.services.oauth import google as google_oauth
 
         patched_settings = replace(
@@ -65,12 +65,13 @@ class TestGmailMessagesAndActions:
         # Seed an encrypted Gmail account for the test user
         uid = auth_client.get("/api/v1/auth/me").json()["uid"]
         enc_token = google_oauth.encrypt_google_token("fake-access-token")
-        gmail_route._accounts_collection(get_firestore(), uid).document("acc-1").set(
+        gmail_route._accounts(get_db_client(), uid).save(
+            "acc-1",
             {
                 "email": "me@gmail.com",
                 "name": "Me",
                 "access_token": enc_token,
-            }
+            },
         )
 
         assert len(auth_client.get("/api/v1/integrations/gmail/accounts").json()["accounts"]) == 1

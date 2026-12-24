@@ -4,7 +4,7 @@ import asyncio
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, Response
-from app.db import SqlClient, get_firestore
+from app.db import get_db_client, SqlClient
 
 from app.api.routes.studio._shared import not_found, require_non_serverless
 from app.core.auth import get_current_user
@@ -20,7 +20,7 @@ router = APIRouter(prefix="/studio")
 async def start_preview(
     workspace_id: str,
     user: dict = Depends(get_current_user),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
 ):
     """Return a signed preview URL for the project (build output preferred)."""
     require_non_serverless()

@@ -7,7 +7,7 @@ import secrets
 import time
 
 from fastapi import APIRouter, Depends, HTTPException
-from app.db import SqlClient, get_firestore
+from app.db import get_db_client, SqlClient
 from itsdangerous import BadSignature, SignatureExpired
 from pydantic import BaseModel, EmailStr
 
@@ -59,7 +59,7 @@ class ResetPasswordRequest(BaseModel):
 @router.post("/forgot-password")
 def forgot_password(
     payload: ForgotPasswordRequest,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
 ):
     user_record = get_user_by_email(database, payload.email)
     if user_record:
@@ -94,7 +94,7 @@ def forgot_password(
 @router.post("/verify-reset-code")
 def verify_reset_code(
     payload: VerifyResetCodeRequest,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
 ):
     clean_code = payload.code.strip()
     if len(clean_code) != 6 or not clean_code.isdigit():
@@ -154,7 +154,7 @@ def verify_reset_code(
 @router.post("/reset-password")
 def reset_password(
     payload: ResetPasswordRequest,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
 ):
     if len(payload.password) < 8:
         raise bad_request("Password must be at least 8 characters long.")

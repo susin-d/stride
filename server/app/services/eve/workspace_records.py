@@ -2,18 +2,18 @@
 
 import logging
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime, timezone
 from typing import Any
 from uuid import uuid4
 
 from fastapi import HTTPException, status
-from app.db import ArrayUnion, SERVER_TIMESTAMP, SqlClient
+from app.db import SqlClient
 from pydantic import ValidationError
 
 from app.repositories import documents, eve_sessions, todos
 from app.repositories.jobs import JobRepository
 from app.repositories.notifications import NotificationRepository
 from app.repositories.projects import ProjectRepository
+from app.repositories.hackathons import HackathonRepository
 from app.schemas.document import DocumentUpsert
 from app.schemas.todo import TodoCreate, TodoUpdate
 from app.schemas.workspace import HackathonCreate, HackathonUpdate, JobCreate, JobUpdate, NotificationUpdate, ProjectCreate, ProjectUpdate
@@ -31,15 +31,7 @@ def _list_records(database: SqlClient, user_id: str, resource: str) -> list[dict
         items, _, _ = JobRepository(database, user_id).list_page(None, MAX_RECORDS_PER_READ)
         return items
     if resource == "hackathons":
-        snapshots = (
-            database.collection("users")
-            .document(user_id)
-            .collection("hackathons")
-            .order_by("starts_at")
-            .limit(MAX_RECORDS_PER_READ)
-            .stream()
-        )
-        return [{"id": item.id, **(item.to_dict() or {})} for item in snapshots]
+        return HackathonRepository(database, user_id).list(limit=MAX_RECORDS_PER_READ)
     if resource == "documents":
         return [document.model_dump(mode="json") for document in documents.list_documents(database, user_id)]
     if resource == "notifications":
@@ -112,10 +104,7 @@ def _create_record(database: SqlClient, user_id: str, resource: str, data: dict[
     if resource == "jobs":
         return JobRepository(database, user_id).create(JobCreate.model_validate(data))
     if resource == "hackathons":
-        reference = database.collection("users").document(user_id).collection("hackathons").document()
-        hackathon = HackathonCreate.model_validate(data)
-        reference.set(hackathon.model_dump(mode="python"))
-        return {"id": reference.id, **(reference.get().to_dict() or {})}
+        return HackathonRepository(database, user_id).create(HackathonCreate.model_validate(data))
     if resource == "documents":
         document_id = str(data.pop("id", "") or uuid4())
         return documents.upsert_document(
@@ -140,12 +129,7 @@ def _update_record(
             record_id, JobUpdate.model_validate(changes).model_dump(exclude_unset=True)
         )
     elif resource == "hackathons":
-        reference = database.collection("users").document(user_id).collection("hackathons").document(record_id)
-        if not reference.get().exists:
-            result = None
-        else:
-            reference.update(HackathonUpdate.model_validate(changes).model_dump(exclude_unset=True, mode="python"))
-            result = {"id": reference.id, **(reference.get().to_dict() or {})}
+        result = HackathonRepository(database, user_id).update(record_id, HackathonUpdate.model_validate(changes))
     elif resource == "documents":
         existing = next((item for item in _list_records(database, user_id, resource) if item["id"] == record_id), None)
         if not existing:
@@ -211,15 +195,7 @@ def delete_workspace_record(database: SqlClient, user: dict, resource: str, reco
     elif resource == "jobs":
         deleted = JobRepository(database, user_id).delete(record_id)
     elif resource == "hackathons":
-        reference = database.collection("users").document(user_id).collection("hackathons").document(record_id)
-        snapshot = reference.get()
-        deleted = snapshot.exists
-        if deleted:
-            reference.update({
-                "deleted": True,
-                "deleted_at": datetime.now(timezone.utc).isoformat(),
-                "updated_at": SERVER_TIMESTAMP,
-            })
+        deleted = HackathonRepository(database, user_id).delete(record_id)
     elif resource == "documents":
         deleted = documents.delete_document(database, user_id, record_id)
     elif resource == "notifications":
@@ -243,15 +219,7 @@ def restore_workspace_record(database: SqlClient, user: dict, resource: str, rec
     elif resource == "jobs":
         restored = JobRepository(database, user_id).restore(record_id)
     elif resource == "hackathons":
-        reference = database.collection("users").document(user_id).collection("hackathons").document(record_id)
-        snapshot = reference.get()
-        restored = snapshot.exists
-        if restored:
-            reference.update({
-                "deleted": False,
-                "deleted_at": None,
-                "updated_at": SERVER_TIMESTAMP,
-            })
+        restored = HackathonRepository(database, user_id).restore(record_id)
     elif resource == "documents":
         restored = documents.restore_document(database, user_id, record_id)
     elif resource == "notifications":

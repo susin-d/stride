@@ -1,6 +1,6 @@
 import asyncio
 from fastapi import APIRouter, Depends, Query, Response, status
-from app.db import SqlClient, get_firestore
+from app.db import get_db_client, SqlClient
 
 from app.core.auth import get_current_user
 from app.core.cache import CACHE_TTL_MEDIUM, CACHE_TTL_SHORT, cache_invalidate_prefix, cached
@@ -25,7 +25,7 @@ def _invalidate_todos(user_id: str) -> None:
 async def list_todos(
     cursor: str | None = None,
     limit: int | None = Query(default=None, ge=1, le=50),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     # Paginated when cursor/limit supplied; legacy list capped to 100 otherwise for e2-micro safety
@@ -42,7 +42,7 @@ async def list_todos(
 @cached(ttl=CACHE_TTL_MEDIUM, prefix=_TODOS_PREFIX)
 async def get_todo(
     todo_id: str,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     todo = await asyncio.to_thread(todos.get_todo, database, user["uid"], todo_id)
@@ -54,7 +54,7 @@ async def get_todo(
 @router.post("", response_model=TodoResponse, status_code=status.HTTP_201_CREATED)
 async def create_todo(
     todo: TodoCreate,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     result = await asyncio.to_thread(todos.create_todo, database, user["uid"], todo)
@@ -67,7 +67,7 @@ async def create_todo(
 async def update_todo(
     todo_id: str,
     changes: TodoUpdate,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     todo = await asyncio.to_thread(todos.update_todo, database, user["uid"], todo_id, changes)
@@ -81,7 +81,7 @@ async def update_todo(
 @router.delete("/{todo_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_todo(
     todo_id: str,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     ok = await asyncio.to_thread(todos.delete_todo, database, user["uid"], todo_id)
@@ -95,7 +95,7 @@ async def delete_todo(
 @router.post("/{todo_id}/restore", response_model=TodoResponse)
 async def restore_todo(
     todo_id: str,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     ok = await asyncio.to_thread(todos.restore_todo, database, user["uid"], todo_id)

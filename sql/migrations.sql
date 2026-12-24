@@ -10,7 +10,7 @@
 -- ============================================================================
 
 -- ---------------------------------------------------------------------------
--- calls.messages (Firestore-shaped call transcript documents)
+-- calls.messages
 -- ---------------------------------------------------------------------------
 
 ALTER TABLE calls ADD COLUMN IF NOT EXISTS messages JSON NOT NULL DEFAULT '[]';
@@ -87,7 +87,7 @@ ALTER TABLE hackathons ADD COLUMN IF NOT EXISTS tags JSON DEFAULT '[]';
 ALTER TABLE notifications ADD COLUMN IF NOT EXISTS notification_time VARCHAR(32);
 
 -- ---------------------------------------------------------------------------
--- eve_schedules Firestore-shaped scheduling backfills
+-- eve_schedules scheduling backfills
 -- ---------------------------------------------------------------------------
 
 ALTER TABLE eve_schedules ADD COLUMN IF NOT EXISTS title VARCHAR(255);
@@ -135,6 +135,8 @@ UPDATE todos SET status = 'done' WHERE completed AND status <> 'done';
 ALTER TABLE milestones ADD COLUMN IF NOT EXISTS progress_current FLOAT NOT NULL DEFAULT 0;
 ALTER TABLE milestones ADD COLUMN IF NOT EXISTS progress_target FLOAT;
 ALTER TABLE milestones ADD COLUMN IF NOT EXISTS progress_unit VARCHAR(24);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS pending_combine_requests JSON;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified_at TIMESTAMP WITH TIME ZONE;
 
 -- ---------------------------------------------------------------------------
 -- Row-Level Security (RLS) — defense-in-depth for multi-tenant isolation

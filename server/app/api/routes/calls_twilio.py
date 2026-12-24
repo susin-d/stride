@@ -14,7 +14,7 @@ from app.core.auth import get_current_user
 from app.core.errors import bad_gateway, service_unavailable
 from app.core.config import settings
 from app.core.threads import run_slow
-from app.db import SqlClient, get_firestore
+from app.db import get_db_client, SqlClient
 from app.repositories.calls import CallRepository
 from app.repositories.users import get_user_by_id
 from app.schemas.call import CallResponse, CallUser, EveTwilioCallRequest, TwilioCallCreate
@@ -54,7 +54,7 @@ def twilio_config(user: dict = Depends(get_current_user)):
 
 
 @router.post("/twilio", response_model=CallResponse)
-async def create_twilio_call(payload: TwilioCallCreate, database: SqlClient = Depends(get_firestore), user: dict = Depends(get_current_user)):
+async def create_twilio_call(payload: TwilioCallCreate, database: SqlClient = Depends(get_db_client), user: dict = Depends(get_current_user)):
     if not is_twilio_configured():
         raise service_unavailable("Twilio PSTN calling is not configured on the server. Set TWILIO_* env vars.")
     repo = CallRepository(database)
@@ -86,7 +86,7 @@ async def create_twilio_call(payload: TwilioCallCreate, database: SqlClient = De
 
 
 @router.post("/trigger-eve-twilio", response_model=CallResponse)
-async def trigger_eve_twilio_call(payload: EveTwilioCallRequest, database: SqlClient = Depends(get_firestore), user: dict = Depends(get_current_user)):
+async def trigger_eve_twilio_call(payload: EveTwilioCallRequest, database: SqlClient = Depends(get_db_client), user: dict = Depends(get_current_user)):
     if not is_twilio_configured():
         raise service_unavailable("Twilio not configured.")
     repo = CallRepository(database)
@@ -127,7 +127,7 @@ async def twilio_relay_twiml(call_id: str):
     # Greeting comes from the call record when present (Eve prompt / say text).
     greeting = None
     try:
-        call = await asyncio.to_thread(CallRepository(get_firestore()).get, call_id)
+        call = await asyncio.to_thread(CallRepository(get_db_client()).get, call_id)
         for message in (call or {}).get("messages") or []:
             if message.get("type") == "say":
                 greeting = message.get("payload")
@@ -139,7 +139,7 @@ async def twilio_relay_twiml(call_id: str):
 
 
 @router.post("/twilio/status", response_class=PlainTextResponse)
-async def twilio_status_callback(request: Request, database: SqlClient = Depends(get_firestore)):
+async def twilio_status_callback(request: Request, database: SqlClient = Depends(get_db_client)):
     from app.services.twilio.verify import verify_twilio_request
     await verify_twilio_request(request)
     form = await request.form()

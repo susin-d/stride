@@ -4,7 +4,7 @@ from urllib.parse import quote, unquote
 
 import httpx
 from fastapi import APIRouter, Depends, Header, Query, Request
-from app.db import ArrayUnion, SERVER_TIMESTAMP, SqlClient, get_firestore
+from app.db import get_db_client, SqlClient
 from itsdangerous import URLSafeTimedSerializer
 
 from app.core.auth import get_current_user
@@ -12,6 +12,8 @@ from app.core.cache import CACHE_TTL_LONG, snapshot_read_http
 from app.core.config import settings
 from app.core.errors import bad_gateway, bad_request, conflict, not_found, service_unavailable
 from app.core.http import create_async_client
+from app.repositories import documents
+from app.repositories.settings import delete_integration, load_integration, save_integration
 from app.services.oauth import (
     decrypt_google_token,
     encrypt_google_token,
@@ -28,20 +30,12 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/integrations/google-drive")
 
+PROVIDER = "google_drive"
 GOOGLE_DRIVE_SCOPES = (
     "openid email profile "
     "https://www.googleapis.com/auth/drive.metadata.readonly "
     "https://www.googleapis.com/auth/drive.file"
 )
-
-
-def drive_reference(database: SqlClient, user_id: str):
-    return (
-        database.collection("users")
-        .document(user_id)
-        .collection("integrations")
-        .document("google_drive")
-    )
 
 
 def drive_state_serializer() -> URLSafeTimedSerializer:
@@ -56,11 +50,11 @@ async def access_token(database: SqlClient, user_id: str) -> str:
     cached = _drive_token_cache.get(user_id)
     if cached and cached[0] > time.monotonic():
         return cached[1]
-    snapshot = await asyncio.to_thread(drive_reference(database, user_id).get)
-    if not snapshot.exists:
+    account = await asyncio.to_thread(load_integration, database, user_id, PROVIDER)
+    if account is None:
         raise conflict("Connect Google Drive first.")
     try:
-        refresh_token = decrypt_google_token(snapshot.to_dict()["refresh_token"])
+        refresh_token = decrypt_google_token(account["refresh_token"])
         token = await refresh_google_token(refresh_token)
         _drive_token_cache[user_id] = (time.monotonic() + _DRIVE_TOKEN_TTL, token)
         return token
@@ -86,7 +80,7 @@ def authorize_google_drive(user: dict = Depends(get_current_user)):
 async def google_drive_callback(
     code: str = Query(),
     state: str = Query(),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
 ):
     try:
         user_id = drive_state_serializer().loads(state, max_age=600)["uid"]
@@ -95,7 +89,7 @@ async def google_drive_callback(
             redirect_uri=settings.google_drive_oauth_callback_url,
         )
         profile = await google_profile(token_data["access_token"])
-        existing = (await asyncio.to_thread(drive_reference(database, user_id).get)).to_dict() or {}
+        existing = await asyncio.to_thread(load_integration, database, user_id, PROVIDER) or {}
         refresh_token = token_data.get("refresh_token")
         encrypted_refresh_token = (
             encrypt_google_token(refresh_token)
@@ -105,17 +99,17 @@ async def google_drive_callback(
         if not encrypted_refresh_token:
             raise ValueError("Google did not return durable Drive access.")
         await asyncio.to_thread(
-            lambda: drive_reference(database, user_id).set(
-                {
-                    "subject": profile["sub"],
-                    "email": profile["email"],
-                    "name": profile.get("name") or profile["email"],
-                    "picture": profile.get("picture", ""),
-                    "refresh_token": encrypted_refresh_token,
-                    "updated_at": SERVER_TIMESTAMP,
-                },
-                merge=True,
-            ),
+            save_integration,
+            database,
+            user_id,
+            PROVIDER,
+            {
+                "subject": profile["sub"],
+                "email": profile["email"],
+                "name": profile.get("name") or profile["email"],
+                "picture": profile.get("picture", ""),
+                "refresh_token": encrypted_refresh_token,
+            },
         )
         _drive_cache_invalidate(user_id)
     except Exception as error:
@@ -146,18 +140,17 @@ def _drive_cache_invalidate(uid: str):
 
 @router.get("/status")
 async def google_drive_status(
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     cached = _drive_cache_get(user["uid"])
     if cached is not None:
         return cached
-    snapshot = await asyncio.to_thread(drive_reference(database, user["uid"]).get)
-    if not snapshot.exists:
+    account = await asyncio.to_thread(load_integration, database, user["uid"], PROVIDER)
+    if account is None:
         result = {"connected": False, "account": None}
         _drive_cache_set(user["uid"], result)
         return result
-    account = snapshot.to_dict()
     result = {
         "connected": True,
         "account": {
@@ -172,14 +165,13 @@ async def google_drive_status(
 
 @router.get("/files")
 async def google_drive_files(
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     async def fetch_files():
         # Not-connected is an ordinary state, not an error: the loader raises
         # `conflict` for it, so short-circuit to the empty payload first.
-        integration = await asyncio.to_thread(drive_reference(database, user["uid"]).get)
-        if not integration.exists:
+        if await asyncio.to_thread(load_integration, database, user["uid"], PROVIDER) is None:
             return {"files": []}
         token = await access_token(database, user["uid"])
         async with create_async_client(timeout=30) as client:
@@ -211,18 +203,16 @@ async def google_drive_files(
 @router.get("/editor-url/{document_id}")
 async def google_drive_editor_url(
     document_id: str,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     if "/" in document_id or not document_id.strip():
         raise bad_request("Invalid document ID.")
 
-    document_reference = database.collection("users").document(user["uid"]).collection("documents").document(document_id)
-    snapshot = await asyncio.to_thread(document_reference.get)
-    if not snapshot.exists:
+    document = await asyncio.to_thread(documents.get_document, database, user["uid"], document_id)
+    if document is None:
         raise not_found("Document not found.")
-    document = snapshot.to_dict() or {}
-    drive_file_id = document.get("drive_file_id")
+    drive_file_id = document.drive_file_id
     if not drive_file_id:
         raise conflict("This document is not linked to Google Drive.")
 
@@ -251,7 +241,7 @@ async def google_drive_editor_url(
         raise conflict("This file type does not have a Google Workspace editor.")
     return {
         "id": file["id"],
-        "name": file.get("name", document.get("name", "Untitled document")),
+        "name": file.get("name", document.name),
         "mime_type": file.get("mimeType"),
         "editor_url": editor_template.format(id=quote(file["id"], safe="")),
     }
@@ -262,7 +252,7 @@ async def upload_google_drive_file(
     request: Request,
     x_file_name: str = Header(),
     x_file_type: str = Header(default="application/octet-stream"),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     token = await access_token(database, user["uid"])
@@ -299,8 +289,8 @@ async def upload_google_drive_file(
 
 @router.delete("", status_code=204)
 def disconnect_google_drive(
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
-    drive_reference(database, user["uid"]).delete()
+    delete_integration(database, user["uid"], PROVIDER)
     _drive_cache_invalidate(user["uid"])

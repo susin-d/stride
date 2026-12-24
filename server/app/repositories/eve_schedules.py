@@ -1,11 +1,11 @@
-import uuid
+"""Things Eve does at a set time."""
+
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from sqlalchemy.orm import Session
-
-from app.db import ArrayUnion, Query, SERVER_TIMESTAMP, SqlClient
-from app.db.sql.eve import list_due_schedules
+from app.db import SqlClient
+from app.db.sql.eve import EVE_SCHEDULES, list_due_schedules
+from app.repositories.user_rows import UserRows
 from app.schemas.eve_schedule import EveScheduleCreate, EveScheduleUpdate
 
 MAX_DUE_SCHEDULES = 500
@@ -46,107 +46,40 @@ def _compute_next_run(
 
 class EveScheduleRepository:
     def __init__(self, database: SqlClient, user_id: str):
-        self.database = database
-        self.user_id = user_id
-        self.collection = (
-            database.collection("users")
-            .document(user_id)
-            .collection("eve_schedules")
-        )
+        self._rows = UserRows(database, EVE_SCHEDULES, user_id)
+        self.list = self._rows.list
+        self.get = self._rows.get
+        self.delete = self._rows.delete
 
     def create(self, payload: EveScheduleCreate) -> dict[str, Any]:
-        schedule_id = uuid.uuid4().hex
-        now = datetime.now(timezone.utc).isoformat()
-        next_run = _compute_next_run(
-            payload.schedule_type,
-            payload.execute_at,
-            payload.cron_expression,
-        )
-
-        data = {
-            "id": schedule_id,
-            "user_id": self.user_id,
-            "title": payload.title,
-            "prompt": payload.prompt,
-            "schedule_type": payload.schedule_type,
-            "action_type": payload.action_type,
-            "execute_at": payload.execute_at,
-            "cron_expression": payload.cron_expression,
-            "enabled": payload.enabled,
-            "last_run_at": None,
-            "next_run_at": next_run,
-            "created_at": now,
-            "updated_at": now,
-        }
-        self.collection.document(schedule_id).set(data)
-        return data
-
-    def list(self) -> list[dict[str, Any]]:
-        docs = self.collection.order_by("created_at", direction=Query.DESCENDING).stream()
-        return [{"id": doc.id, **(doc.to_dict() or {})} for doc in docs]
-
-    def get(self, schedule_id: str) -> dict[str, Any] | None:
-        doc = self.collection.document(schedule_id).get()
-        if not doc.exists:
-            return None
-        return {"id": doc.id, **(doc.to_dict() or {})}
+        next_run = _compute_next_run(payload.schedule_type, payload.execute_at, payload.cron_expression)
+        return self._rows.create({**payload.model_dump(), "next_run_at": next_run})
 
     def update(self, schedule_id: str, updates: EveScheduleUpdate) -> dict[str, Any] | None:
-        ref = self.collection.document(schedule_id)
-        doc = ref.get()
-        if not doc.exists:
+        existing = self.get(schedule_id)
+        if existing is None:
             return None
-        clean_data = updates.model_dump(exclude_unset=True)
-        now = datetime.now(timezone.utc).isoformat()
-        clean_data["updated_at"] = now
-
-        existing = doc.to_dict() or {}
-        stype = clean_data.get("schedule_type", existing.get("schedule_type", "one_time"))
-        exec_at = clean_data.get("execute_at", existing.get("execute_at"))
-        cron = clean_data.get("cron_expression", existing.get("cron_expression"))
-        clean_data["next_run_at"] = _compute_next_run(stype, exec_at, cron)
-
-        ref.update(clean_data)
-        return {"id": doc.id, **(ref.get().to_dict() or {})}
-
-    def delete(self, schedule_id: str) -> bool:
-        ref = self.collection.document(schedule_id)
-        if not ref.get().exists:
-            return False
-        ref.delete()
-        return True
+        changes = updates.model_dump(exclude_unset=True)
+        planned = {**existing, **changes}
+        changes["next_run_at"] = _compute_next_run(
+            planned["schedule_type"], planned["execute_at"], planned["cron_expression"]
+        )
+        return self._rows.update(schedule_id, changes)
 
     def mark_executed(self, schedule_id: str) -> dict[str, Any] | None:
-        ref = self.collection.document(schedule_id)
-        doc = ref.get()
-        if not doc.exists:
+        schedule = self.get(schedule_id)
+        if schedule is None:
             return None
-        data = doc.to_dict() or {}
-        now = datetime.now(timezone.utc)
-        now_str = now.isoformat()
-
-        if data.get("schedule_type") == "one_time":
-            updates = {
-                "enabled": False,
-                "last_run_at": now_str,
-                "next_run_at": None,
-                "updated_at": now_str,
-            }
+        changes: dict[str, Any] = {"last_run_at": datetime.now(timezone.utc)}
+        if schedule["schedule_type"] == "one_time":
+            changes.update(enabled=False, next_run_at=None)
         else:
-            next_run = _compute_next_run(
-                data.get("schedule_type", "recurring"),
-                data.get("execute_at"),
-                data.get("cron_expression"),
+            changes["next_run_at"] = _compute_next_run(
+                schedule["schedule_type"], schedule["execute_at"], schedule["cron_expression"]
             )
-            updates = {
-                "last_run_at": now_str,
-                "next_run_at": next_run,
-                "updated_at": now_str,
-            }
-        ref.update(updates)
-        return {"id": doc.id, **(ref.get().to_dict() or {})}
+        return self._rows.update(schedule_id, changes)
 
 
 def list_all_due_schedules(database: SqlClient) -> list[dict[str, Any]]:
-    with Session(database._sync_engine) as session:
+    with database.transaction() as session:
         return list_due_schedules(session, datetime.now(timezone.utc), MAX_DUE_SCHEDULES)

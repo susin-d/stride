@@ -161,22 +161,21 @@ class TestCallsJourney:
     def test_stale_ringing_expiry(self, db):
         from datetime import datetime, timedelta, timezone
 
+        from app.models import Call
+
         database = _db()
         repo = CallRepository(database)
-        old = (datetime.now(timezone.utc) - timedelta(minutes=5)).isoformat()
         call = repo.create(
             caller=CallUser(uid="stale-a", name="A", email=""),
             callee=CallUser(uid="stale-b", name="B", email=""),
             mode="audio",
         )
-        database.collection("calls").document(call["id"]).update({
-            "created_at": old,
-            "updated_at": old,
-        })
+        with database.transaction() as session:
+            session.get(Call, call["id"]).updated_at = datetime.now(timezone.utc) - timedelta(minutes=5)
 
         repo.expire_stale_ringing("stale-b")
         after = repo.get(call["id"])
-        assert after["status"] in ("missed", "ended")
+        assert after["status"] == "missed"
 
 
 def _db():

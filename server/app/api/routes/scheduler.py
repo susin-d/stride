@@ -9,7 +9,7 @@ from app.core.auth import get_current_user
 from app.core.cache import cache_invalidate_prefix
 from app.core.errors import not_found
 from app.core.sync import broadcast_data_change
-from app.db import SqlClient, get_firestore
+from app.db import get_db_client, SqlClient
 from app.repositories import timetable as timetable_repo
 from app.repositories import todos as todos_repo
 from app.schemas.scheduler import (
@@ -39,7 +39,7 @@ def _invalidate_scheduler(user_id: str) -> None:
 async def scheduler_overview(
     start: str | None = Query(default=None),
     end: str | None = Query(default=None),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     return await asyncio.to_thread(get_scheduler_overview, database, user["uid"], start, end)
@@ -49,7 +49,7 @@ async def scheduler_overview(
 async def list_timetable_blocks(
     start: datetime | None = Query(default=None),
     end: datetime | None = Query(default=None),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     return await asyncio.to_thread(timetable_repo.list_blocks, database, user["uid"], start, end)
@@ -58,7 +58,7 @@ async def list_timetable_blocks(
 @router.post("/blocks", response_model=TimetableBlockResponse, status_code=status.HTTP_201_CREATED)
 async def create_timetable_block(
     payload: TimetableBlockCreate,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     created = await asyncio.to_thread(timetable_repo.create_block, database, user["uid"], payload)
@@ -79,7 +79,7 @@ async def create_timetable_block(
 async def update_timetable_block(
     block_id: str,
     changes: TimetableBlockUpdate,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     updated = await asyncio.to_thread(timetable_repo.update_block, database, user["uid"], block_id, changes)
@@ -93,7 +93,7 @@ async def update_timetable_block(
 @router.delete("/blocks/{block_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_timetable_block(
     block_id: str,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     ok = await asyncio.to_thread(timetable_repo.delete_block, database, user["uid"], block_id)
@@ -107,7 +107,7 @@ async def delete_timetable_block(
 @router.post("/plan", response_model=AutoPlanResponse)
 async def auto_plan_schedule(
     payload: AutoPlanRequest,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     result = await asyncio.to_thread(plan_schedule, database, user["uid"], payload)
@@ -120,7 +120,7 @@ async def auto_plan_schedule(
 @router.post("/rebalance", response_model=AutoPlanResponse)
 async def rebalance_user_schedule(
     days: int = Query(default=7, ge=1, le=14),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     result = await asyncio.to_thread(rebalance_schedule, database, user["uid"], days)
@@ -131,7 +131,7 @@ async def rebalance_user_schedule(
 
 @router.get("/preferences", response_model=SchedulerPreferences)
 async def get_scheduler_preferences(
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     return await asyncio.to_thread(timetable_repo.get_preferences, database, user["uid"])
@@ -140,7 +140,7 @@ async def get_scheduler_preferences(
 @router.put("/preferences", response_model=SchedulerPreferences)
 async def update_scheduler_preferences(
     prefs: SchedulerPreferences,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     saved = await asyncio.to_thread(timetable_repo.save_preferences, database, user["uid"], prefs)
@@ -151,23 +151,22 @@ async def update_scheduler_preferences(
 @router.post("/blocks/{block_id}/sync-google")
 async def push_block_to_google_calendar(
     block_id: str,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     """Push a Stride timetable block to the user's primary Google Calendar (opt-in two-way sync)."""
     from app.core.errors import bad_request
+    from app.repositories.integration_accounts import IntegrationAccounts
     from app.services.google_calendar import create_google_calendar_event
-    from app.services.oauth import decrypt_google_token, integration_accounts_reference, refresh_google_token
+    from app.services.oauth import decrypt_google_token, refresh_google_token
 
     block = await asyncio.to_thread(timetable_repo.get_block, database, user["uid"], block_id)
     if not block:
         raise not_found("Timetable block not found.")
 
-    coll = integration_accounts_reference(database, user["uid"], "google_calendar")
-    snaps = await asyncio.to_thread(lambda: list(coll.limit(1).stream()))
-    if not snaps:
+    account = await asyncio.to_thread(IntegrationAccounts(database, user["uid"], "google_calendar").get_or_first)
+    if account is None:
         raise bad_request("No Google Calendar account connected.")
-    account = snaps[0].to_dict() or {}
     if not account.get("write_enabled"):
         raise bad_request("Google Calendar is in read-only mode. Re-authorize with two-way sync enabled.")
 

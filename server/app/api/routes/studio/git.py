@@ -3,11 +3,12 @@
 import asyncio
 
 from fastapi import APIRouter, Depends
-from app.db import SqlClient, get_firestore
+from app.db import get_db_client, SqlClient
 
 from app.api.routes.studio._shared import bad_request, not_found, require_non_serverless
 from app.core.auth import get_current_user
 from app.core.threads import run_slow
+from app.repositories.settings import load_integration
 from app.schemas.studio import (
     StudioGitCommitRequest,
     StudioGitConnectRequest,
@@ -24,30 +25,20 @@ def _get_github_token(database: SqlClient, user_id: str) -> str | None:
     """Best-effort lookup of the user's connected GitHub OAuth token."""
     from app.services.oauth import decrypt_token
 
-    accounts = (
-        database.collection("users")
-        .document(user_id)
-        .collection("integrations")
-        .document("github")
-        .collection("accounts")
-        .limit(1)
-        .stream()
-    )
-    for doc in accounts:
-        encrypted = (doc.to_dict() or {}).get("access_token")
-        if encrypted:
-            try:
-                return decrypt_token(encrypted)
-            except Exception:  # noqa: BLE001 - token decrypt must never break pushes
-                return None
-    return None
+    encrypted = (load_integration(database, user_id, "github") or {}).get("access_token")
+    if not encrypted:
+        return None
+    try:
+        return decrypt_token(encrypted)
+    except Exception:  # noqa: BLE001 - token decrypt must never break pushes
+        return None
 
 
 @router.get("/status", response_model=StudioGitStatusResponse)
 async def git_status(
     workspace_id: str,
     user: dict = Depends(get_current_user),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
 ):
     require_non_serverless()
     status = await asyncio.to_thread(git_ops.status, user["uid"], workspace_id)
@@ -59,7 +50,7 @@ async def git_commit(
     workspace_id: str,
     body: StudioGitCommitRequest,
     user: dict = Depends(get_current_user),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
 ):
     require_non_serverless()
     try:
@@ -76,7 +67,7 @@ async def connect_github(
     workspace_id: str,
     body: StudioGitConnectRequest,
     user: dict = Depends(get_current_user),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
 ):
     """Point the project's origin remote at a GitHub repository URL."""
     require_non_serverless()
@@ -96,7 +87,7 @@ async def connect_github(
 async def push_github(
     workspace_id: str,
     user: dict = Depends(get_current_user),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
 ):
     """Commit everything and push to the connected GitHub repo (uses stored OAuth token)."""
     require_non_serverless()

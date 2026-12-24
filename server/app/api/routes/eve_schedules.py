@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, status
-from app.db import SqlClient, get_firestore
+from app.db import get_db_client, SqlClient
 
 from app.core.auth import get_current_user
 from app.core.cache import CACHE_TTL_SHORT, cache_invalidate_prefix, cached
@@ -28,7 +28,7 @@ def _invalidate_eve_schedules(user_id: str) -> None:
 @router.get("", response_model=EveScheduleListResponse)
 @cached(ttl=CACHE_TTL_SHORT, prefix=_EVE_SCHEDULES_PREFIX)
 def list_schedules(
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     repository = EveScheduleRepository(database, user["uid"])
@@ -38,7 +38,7 @@ def list_schedules(
 @router.post("", response_model=EveScheduleResponse, status_code=status.HTTP_201_CREATED)
 def create_schedule(
     payload: EveScheduleCreate,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     repository = EveScheduleRepository(database, user["uid"])
@@ -51,7 +51,7 @@ def create_schedule(
 def update_schedule(
     schedule_id: str,
     payload: EveScheduleUpdate,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     repository = EveScheduleRepository(database, user["uid"])
@@ -65,7 +65,7 @@ def update_schedule(
 @router.delete("/{schedule_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_schedule(
     schedule_id: str,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     repository = EveScheduleRepository(database, user["uid"])
@@ -77,7 +77,7 @@ def delete_schedule(
 @router.post("/{schedule_id}/run", response_model=EveScheduleResponse)
 def run_schedule_now(
     schedule_id: str,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     repository = EveScheduleRepository(database, user["uid"])

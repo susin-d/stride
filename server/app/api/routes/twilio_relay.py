@@ -21,7 +21,7 @@ import threading
 from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
 
 from app.core.config import settings
-from app.db import get_firestore
+from app.db import get_db_client
 from app.repositories.calls import CallRepository
 from app.services.eve.voice_fast import VOICE_INSTRUCTIONS, resolve_voice_config
 from app.services.twilio.twiml import split_text_tokens
@@ -123,7 +123,7 @@ async def twilio_relay_ws(
         await websocket.close(code=4001)
         return
     await websocket.accept()
-    database = get_firestore()
+    database = get_db_client()
     user_record = await asyncio.to_thread(_resolve_user_record, database, call_id)
     if not user_record:
         # Unknown call — don't stream but keep socket to avoid info leak timing

@@ -9,7 +9,7 @@ that are not yet connected to the WebSocket.
 import asyncio
 
 from fastapi import APIRouter, Depends, Query, status
-from app.db import SqlClient, get_firestore
+from app.db import get_db_client, SqlClient
 
 from app.core.auth import get_current_user
 from app.core.errors import bad_request, forbidden, not_found
@@ -79,11 +79,11 @@ def _newest_incoming(repository: CallRepository, uid: str) -> dict | None:
 @router.get("/incoming", response_model=list[CallResponse])
 @cached(ttl=5, prefix=_CALLS_PREFIX)
 async def list_incoming_calls(
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     repository = CallRepository(database)
-    # Offload sync Firestore call to threadpool so single e2-micro worker stays responsive
+    # Offload sync database call to threadpool so single e2-micro worker stays responsive
     incoming = await asyncio.to_thread(repository.list_incoming, user["uid"])
     return [_serialize(call) for call in incoming]
 
@@ -92,7 +92,7 @@ async def list_incoming_calls(
 @cached(ttl=5, prefix=_CALLS_PREFIX)
 async def list_recent_calls(
     limit: int = Query(default=20, ge=1, le=RECENT_CALL_LIMIT),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     repository = CallRepository(database)
@@ -107,7 +107,7 @@ async def list_recent_calls(
 )
 async def trigger_eve_call(
     mode: str = Query(default="audio"),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     repository = CallRepository(database)
@@ -139,7 +139,7 @@ async def trigger_eve_call(
 )
 async def create_call(
     payload: CallCreate,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     callee_record = await asyncio.to_thread(_resolve_callee, database, payload.callee_identifier, user)
@@ -178,7 +178,7 @@ async def create_call(
 @cached(ttl=5, prefix=_CALLS_PREFIX)
 async def get_call(
     call_id: str,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     repository = CallRepository(database)
@@ -191,7 +191,7 @@ async def get_call(
 async def update_call_status(
     call_id: str,
     payload: CallStatusUpdate,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     repository = CallRepository(database)
@@ -238,7 +238,7 @@ async def update_call_status(
 async def send_call_signal(
     call_id: str,
     payload: SignalCreate,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     repository = CallRepository(database)
@@ -263,7 +263,7 @@ async def send_call_signal(
 @router.post("/{call_id}/extract-schedule")
 async def extract_call_schedule(
     call_id: str,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     """Extract tasks and follow-ups from a call's transcript into the AI Scheduler intake queue."""

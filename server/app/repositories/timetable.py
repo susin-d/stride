@@ -5,26 +5,31 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
 
-from app.db import SERVER_TIMESTAMP, SqlClient
-from app.repositories.helpers import restore_payload, soft_delete_payload
+from app.db import SqlClient
+from app.db.sql.scheduler import TIMETABLE_BLOCKS
+from app.repositories.settings import load_setting, save_setting
+from app.repositories.user_rows import UserRows
 from app.schemas.scheduler import SchedulerPreferences, TimetableBlockCreate, TimetableBlockUpdate
 
-
-def _blocks_collection(database: SqlClient, user_id: str):
-    return database.collection("users").document(user_id).collection("timetable_blocks")
+_PREFERENCES_SETTING = "scheduler"
 
 
-def _settings_doc(database: SqlClient, user_id: str):
-    return database.collection("users").document(user_id).collection("settings").document("scheduler")
+def _rows(database: SqlClient, user_id: str) -> UserRows:
+    return UserRows(database, TIMETABLE_BLOCKS, user_id)
 
 
-def _serialize_payload(values: dict[str, Any]) -> dict[str, Any]:
-    out = dict(values)
-    for key in ("start_at", "end_at"):
-        val = out.get(key)
-        if val is not None and hasattr(val, "isoformat"):
-            out[key] = val.isoformat()
-    return out
+def _as_utc(text: str) -> datetime:
+    moment = datetime.fromisoformat(text)
+    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+
+
+def _overlaps(block: dict[str, Any], start_at: datetime | None, end_at: datetime | None) -> bool:
+    # Recurring blocks are always kept; the service expands them into the period.
+    if block["recurrence_rule"]:
+        return True
+    if end_at and _as_utc(block["start_at"]) >= end_at:
+        return False
+    return not (start_at and _as_utc(block["end_at"]) <= start_at)
 
 
 def list_blocks(
@@ -33,52 +38,16 @@ def list_blocks(
     start_at: datetime | None = None,
     end_at: datetime | None = None,
 ) -> list[dict[str, Any]]:
-    rows = []
-    for snap in _blocks_collection(database, user_id).stream():
-        data = dict(snap.to_dict() or {})
-        if data.get("deleted"):
-            continue
-        data["id"] = snap.id
-        if start_at or end_at:
-            b_start_raw = data.get("start_at")
-            b_end_raw = data.get("end_at")
-            try:
-                b_start = datetime.fromisoformat(str(b_start_raw).replace("Z", "+00:00"))
-                b_end = datetime.fromisoformat(str(b_end_raw).replace("Z", "+00:00"))
-                if b_start.tzinfo is None:
-                    b_start = b_start.replace(tzinfo=timezone.utc)
-                if b_end.tzinfo is None:
-                    b_end = b_end.replace(tzinfo=timezone.utc)
-                # Keep recurring routines regardless of base date so service can expand them
-                if not data.get("recurrence_rule"):
-                    if end_at and b_start >= end_at:
-                        continue
-                    if start_at and b_end <= start_at:
-                        continue
-            except Exception:
-                pass
-        rows.append(data)
-    rows.sort(key=lambda item: str(item.get("start_at") or ""))
-    return rows
+    blocks = _rows(database, user_id).list(order_by="start_at", descending=False)
+    return [block for block in blocks if _overlaps(block, start_at, end_at)]
 
 
 def get_block(database: SqlClient, user_id: str, block_id: str) -> dict[str, Any] | None:
-    snap = _blocks_collection(database, user_id).document(block_id).get()
-    if not snap.exists:
-        return None
-    data = dict(snap.to_dict() or {})
-    if data.get("deleted"):
-        return None
-    data["id"] = snap.id
-    return data
+    return _rows(database, user_id).get(block_id)
 
 
 def create_block(database: SqlClient, user_id: str, payload: TimetableBlockCreate) -> dict[str, Any]:
-    ref = _blocks_collection(database, user_id).document()
-    now = datetime.now(timezone.utc).isoformat()
-    data = _serialize_payload(payload.model_dump(mode="python"))
-    ref.set({**data, "created_at": SERVER_TIMESTAMP, "updated_at": SERVER_TIMESTAMP})
-    return {"id": ref.id, **data, "created_at": now, "updated_at": now}
+    return _rows(database, user_id).create(payload.model_dump())
 
 
 def update_block(
@@ -87,50 +56,24 @@ def update_block(
     block_id: str,
     changes: TimetableBlockUpdate,
 ) -> dict[str, Any] | None:
-    ref = _blocks_collection(database, user_id).document(block_id)
-    snap = ref.get()
-    if not snap.exists:
-        return None
-    existing = snap.to_dict() or {}
-    if existing.get("deleted"):
-        return None
-    data = _serialize_payload(changes.model_dump(exclude_unset=True, mode="python"))
-    ref.update({**data, "updated_at": SERVER_TIMESTAMP})
-    updated = dict(ref.get().to_dict() or {})
-    updated["id"] = block_id
-    return updated
+    return _rows(database, user_id).update(block_id, changes.model_dump(exclude_unset=True))
 
 
 def delete_block(database: SqlClient, user_id: str, block_id: str) -> bool:
-    ref = _blocks_collection(database, user_id).document(block_id)
-    if not ref.get().exists:
-        return False
-    ref.update(soft_delete_payload())
-    return True
+    return _rows(database, user_id).soft_delete(block_id)
 
 
 def restore_block(database: SqlClient, user_id: str, block_id: str) -> bool:
-    ref = _blocks_collection(database, user_id).document(block_id)
-    if not ref.get().exists:
-        return False
-    ref.update(restore_payload())
-    return True
+    return _rows(database, user_id).restore(block_id)
 
 
 def get_preferences(database: SqlClient, user_id: str) -> SchedulerPreferences:
-    snap = _settings_doc(database, user_id).get()
-    if not snap.exists:
-        return SchedulerPreferences()
-    data = snap.to_dict() or {}
     try:
-        return SchedulerPreferences(**data)
-    except Exception:
+        return SchedulerPreferences(**(load_setting(database, user_id, _PREFERENCES_SETTING) or {}))
+    except ValueError:
         return SchedulerPreferences()
 
 
 def save_preferences(database: SqlClient, user_id: str, prefs: SchedulerPreferences) -> SchedulerPreferences:
-    _settings_doc(database, user_id).set(
-        {**prefs.model_dump(mode="python"), "updated_at": SERVER_TIMESTAMP},
-        merge=True,
-    )
+    save_setting(database, user_id, _PREFERENCES_SETTING, prefs.model_dump())
     return prefs

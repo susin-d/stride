@@ -28,6 +28,7 @@ EXPECTED_TABLES = [
     "eve_memories",
     "eve_schedules",
     "user_settings",
+    "integration_accounts",
     "workspace_files",
     "whatsapp_chats",
     "whatsapp_messages",

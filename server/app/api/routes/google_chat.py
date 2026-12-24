@@ -5,7 +5,7 @@ from urllib.parse import quote
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query
-from app.db import ArrayUnion, SERVER_TIMESTAMP, SqlClient, get_firestore
+from app.db import get_db_client, SqlClient
 from itsdangerous import URLSafeTimedSerializer
 from pydantic import BaseModel, Field
 
@@ -13,6 +13,7 @@ from app.core.auth import get_current_user
 from app.core.config import settings
 from app.core.errors import bad_gateway, bad_request, not_found, service_unavailable, unauthorized
 from app.core.http import create_async_client
+from app.repositories.integration_accounts import IntegrationAccounts
 from app.services.oauth import (
     decrypt_google_token,
     encrypt_google_token,
@@ -20,7 +21,6 @@ from app.services.oauth import (
     format_oauth_error,
     google_oauth_state_serializer,
     integration_account_id,
-    integration_accounts_reference,
     oauth_callback_html,
     refresh_google_token,
 )
@@ -42,7 +42,7 @@ async def resolve_chat_access_token(account: dict) -> str | None:
     """Return a usable Google Chat access token for an account.
 
     Prefers refreshing from the stored encrypted refresh token; falls back to
-    the last stored raw access token for token-connect accounts.
+    the last stored access token for token-connect accounts.
     """
     encrypted_refresh = account.get("refresh_token")
     if encrypted_refresh:
@@ -55,7 +55,8 @@ async def resolve_chat_access_token(account: dict) -> str | None:
                 account.get("email"),
                 error,
             )
-    return account.get("access_token")
+    encrypted_access = account.get("access_token")
+    return decrypt_google_token(encrypted_access) if encrypted_access else None
 
 
 class GoogleChatConnection(BaseModel):
@@ -68,8 +69,12 @@ class GoogleChatMessageSend(BaseModel):
     account_email: str | None = None
 
 
-def chat_accounts_collection(database: SqlClient, user_id: str):
-    return integration_accounts_reference(database, user_id, "google_chat")
+def _accounts(database: SqlClient, user_id: str) -> IntegrationAccounts:
+    return IntegrationAccounts(database, user_id, "google_chat")
+
+
+def _connected_accounts(database: SqlClient, user_id: str) -> list[dict]:
+    return [account for account in _accounts(database, user_id).list() if account.get("connected")]
 
 
 def chat_state_serializer() -> URLSafeTimedSerializer:
@@ -94,7 +99,7 @@ def authorize_google_chat(user: dict = Depends(get_current_user)):
 async def google_chat_callback(
     code: str = Query(...),
     state: str = Query(...),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
 ):
     try:
         user_id = chat_state_serializer().loads(state, max_age=600)["uid"]
@@ -117,8 +122,8 @@ async def google_chat_callback(
             raise ValueError("Google account email could not be retrieved.")
 
         doc_id = integration_account_id(email)
-        doc_ref = chat_accounts_collection(database, user_id).document(doc_id)
-        existing = (await asyncio.to_thread(doc_ref.get)).to_dict() or {}
+        accounts = _accounts(database, user_id)
+        existing = await asyncio.to_thread(accounts.get, doc_id) or {}
         refresh_token = token_data.get("refresh_token")
         encrypted_refresh_token = (
             encrypt_google_token(refresh_token)
@@ -127,19 +132,16 @@ async def google_chat_callback(
         )
 
         await asyncio.to_thread(
-            lambda: doc_ref.set(
-                {
-                    "id": doc_id,
-                    "email": email,
-                    "display_name": display_name,
-                    "picture": picture,
-                    "connected": True,
-                    "access_token": token_data["access_token"],
-                    "refresh_token": encrypted_refresh_token,
-                    "updated_at": SERVER_TIMESTAMP,
-                },
-                merge=True,
-            ),
+            accounts.save,
+            doc_id,
+            {
+                "email": email,
+                "display_name": display_name,
+                "picture": picture,
+                "connected": True,
+                "access_token": encrypt_google_token(token_data["access_token"]),
+                "refresh_token": encrypted_refresh_token,
+            },
         )
     except Exception as error:
         logger.error("Google Chat OAuth callback error: %s", error, exc_info=True)
@@ -150,30 +152,21 @@ async def google_chat_callback(
 
 @router.get("/accounts")
 def get_google_chat_accounts(
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
-    docs = chat_accounts_collection(database, user["uid"]).stream()
-    accounts = []
-    for doc in docs:
-        data = doc.to_dict() or {}
-        if data.get("connected"):
-            accounts.append(
-                {
-                    "id": data.get("id", doc.id),
-                    "email": data.get("email"),
-                    "display_name": data.get("display_name"),
-                    "picture": data.get("picture"),
-                    "connected": True,
-                }
-            )
-    return {"accounts": accounts}
+    shown = ("id", "email", "display_name", "picture", "connected")
+    return {
+        "accounts": [
+            {name: account.get(name) for name in shown} for account in _connected_accounts(database, user["uid"])
+        ]
+    }
 
 
 @router.post("/accounts")
 async def connect_google_chat_account(
     connection: GoogleChatConnection,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     async with create_async_client(timeout=20) as client:
@@ -193,20 +186,16 @@ async def connect_google_chat_account(
         raise bad_gateway("Google Chat account verification failed.") from error
 
     doc_id = integration_account_id(email)
-    doc_ref = chat_accounts_collection(database, user["uid"]).document(doc_id)
     await asyncio.to_thread(
-        lambda: doc_ref.set(
-            {
-                "id": doc_id,
-                "email": email,
-                "display_name": display_name,
-                "picture": picture,
-                "connected": True,
-                "access_token": connection.access_token,
-                "updated_at": SERVER_TIMESTAMP,
-            },
-            merge=True,
-        ),
+        _accounts(database, user["uid"]).save,
+        doc_id,
+        {
+            "email": email,
+            "display_name": display_name,
+            "picture": picture,
+            "connected": True,
+            "access_token": encrypt_google_token(connection.access_token),
+        },
     )
     return {
         "connected": True,
@@ -222,26 +211,21 @@ async def connect_google_chat_account(
 @router.delete("/accounts/{account_id}")
 def disconnect_google_chat_account(
     account_id: str,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
-    doc_ref = chat_accounts_collection(database, user["uid"]).document(account_id)
-    if not doc_ref.get().exists:
+    if not _accounts(database, user["uid"]).delete(account_id):
         raise not_found("Account connection not found.")
-    doc_ref.delete()
     return {"disconnected": True}
 
 
 @router.get("/spaces")
 async def get_google_chat_spaces(
     account_email: str | None = None,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
-    docs = await asyncio.to_thread(
-        lambda: list(chat_accounts_collection(database, user["uid"]).stream()),
-    )
-    accounts = [doc.to_dict() for doc in docs if doc.to_dict().get("connected")]
+    accounts = await asyncio.to_thread(_connected_accounts, database, user["uid"])
     if account_email:
         accounts = [a for a in accounts if a.get("email") == account_email]
 
@@ -363,13 +347,10 @@ async def get_google_chat_spaces(
 @router.post("/messages")
 async def send_google_chat_message(
     body: GoogleChatMessageSend,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
-    docs = await asyncio.to_thread(
-        lambda: list(chat_accounts_collection(database, user["uid"]).stream()),
-    )
-    accounts = [doc.to_dict() for doc in docs if doc.to_dict().get("connected")]
+    accounts = await asyncio.to_thread(_connected_accounts, database, user["uid"])
     if body.account_email:
         accounts = [a for a in accounts if a.get("email") == body.account_email]
 
@@ -404,7 +385,7 @@ async def send_google_chat_message(
 @router.post("/scan-schedule")
 async def scan_google_chat_schedule(
     max_spaces: int = Query(default=5, ge=1, le=15),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     """Scan recent Google Chat messages into the AI Scheduler triage queue."""

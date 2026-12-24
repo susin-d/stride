@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from app.core.auth import get_current_user
-from app.db import get_firestore
+from app.db import get_db_client
 from app.schemas.whatsapp import WhatsAppStatusResponse
 
 mock_user = {"uid": "test-user-123", "email": "test@example.com"}
@@ -14,9 +14,9 @@ mock_db = MagicMock()
 class TestWhatsAppEndpoints(unittest.TestCase):
     def setUp(self):
         self._prev_user = app.dependency_overrides.get(get_current_user)
-        self._prev_db = app.dependency_overrides.get(get_firestore)
+        self._prev_db = app.dependency_overrides.get(get_db_client)
         app.dependency_overrides[get_current_user] = lambda: mock_user
-        app.dependency_overrides[get_firestore] = lambda: mock_db
+        app.dependency_overrides[get_db_client] = lambda: mock_db
         self.client = TestClient(app)
 
     def tearDown(self):
@@ -25,9 +25,9 @@ class TestWhatsAppEndpoints(unittest.TestCase):
         else:
             app.dependency_overrides[get_current_user] = self._prev_user
         if self._prev_db is None:
-            app.dependency_overrides.pop(get_firestore, None)
+            app.dependency_overrides.pop(get_db_client, None)
         else:
-            app.dependency_overrides[get_firestore] = self._prev_db
+            app.dependency_overrides[get_db_client] = self._prev_db
 
     @patch("app.services.whatsapp.WhatsAppService.get_status")
     def test_whatsapp_status(self, mock_status):

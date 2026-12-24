@@ -9,7 +9,7 @@ from typing import Annotated
 from fastapi import Depends
 
 from app.core.auth import get_current_user
-from app.db import SqlClient, get_db_client
+from app.db import get_db_client, SqlClient
 
 CurrentUser = Annotated[dict, Depends(get_current_user)]
 

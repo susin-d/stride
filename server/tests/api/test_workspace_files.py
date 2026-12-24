@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from app.main import app
 from app.core.auth import get_current_user
 from app.core.config import settings
-from app.db import get_firestore
+from app.db import get_db_client
 
 mock_user = {"uid": "test-user-ws", "email": "ws@example.com"}
 mock_db = MagicMock()
@@ -18,13 +18,13 @@ class TestMultiWorkspace(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         app.dependency_overrides[get_current_user] = lambda: mock_user
-        app.dependency_overrides[get_firestore] = lambda: mock_db
+        app.dependency_overrides[get_db_client] = lambda: mock_db
         cls.client = TestClient(app)
 
     @classmethod
     def tearDownClass(cls):
         app.dependency_overrides.pop(get_current_user, None)
-        app.dependency_overrides.pop(get_firestore, None)
+        app.dependency_overrides.pop(get_db_client, None)
 
     def setUp(self):
         self.temp_dir = tempfile.mkdtemp()

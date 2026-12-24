@@ -9,7 +9,7 @@ from fastapi import APIRouter, Query
 from app.api.routes.workspace._shared import DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE
 from app.core.cache import CACHE_TTL_LONG, snapshot_read
 from app.core.http import create_async_client
-from app.repositories.pagination import decode_cursor, encode_cursor
+from app.core.pagination import decode_cursor, encode_cursor
 from app.schemas.workspace import PageResponse
 from app.services.contests import codechef_contests, codeforces_contests, leetcode_contests
 

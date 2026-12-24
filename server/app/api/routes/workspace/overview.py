@@ -1,7 +1,7 @@
 """Dashboard overview route: single aggregate for dashboard preview widgets."""
 
 from fastapi import APIRouter, Depends, Query
-from app.db import SqlClient, get_firestore
+from app.db import get_db_client, SqlClient
 
 from app.api.routes.workspace._shared import invalidate_workspace_overview  # noqa: F401 (re-export for mutations)
 from app.core.auth import get_current_user
@@ -21,7 +21,7 @@ _WS_OVERVIEW_PREFIX = "workspace:overview"
 @router.get("/dashboard-overview", response_model=DashboardOverviewResponse)
 async def get_overview(
     limit: int = Query(DASHBOARD_OVERVIEW_LIMIT_DEFAULT, ge=1, le=DASHBOARD_OVERVIEW_LIMIT_MAX),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     empty_page = {"items": [], "next_cursor": None, "has_more": False}

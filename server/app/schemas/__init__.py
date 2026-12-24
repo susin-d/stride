@@ -13,7 +13,6 @@ from app.schemas.eve_speech import (
     EveTranscribeResponse,
 )
 from app.schemas.health import HealthResponse
-from app.schemas.profile import ProfileCreate, ProfileResponse, ProfileUpdate
 from app.schemas.todo import TodoCreate, TodoResponse, TodoUpdate
 from app.schemas.workspace import (
     HackathonCreate,
@@ -37,9 +36,6 @@ __all__ = [
     "EveSpeechResponse",
     "EveTranscribeResponse",
     "HealthResponse",
-    "ProfileCreate",
-    "ProfileResponse",
-    "ProfileUpdate",
     "TodoCreate",
     "TodoResponse",
     "TodoUpdate",

@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from app.core.auth import get_current_user
-from app.db import get_firestore
+from app.db import get_db_client
 from app.services.ai_models.contracts import (
     AIServiceError,
     AiConfig,
@@ -139,19 +139,19 @@ class TestRunToolLoopStream(unittest.TestCase):
 class TestEveChatStreamEndpoint(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self._saved_current_user = app.dependency_overrides.get(get_current_user)
-        self._saved_firestore = app.dependency_overrides.get(get_firestore)
+        self._saved_database = app.dependency_overrides.get(get_db_client)
         app.dependency_overrides[get_current_user] = lambda: mock_user
-        app.dependency_overrides[get_firestore] = lambda: mock_db
+        app.dependency_overrides[get_db_client] = lambda: mock_db
 
     def tearDown(self):
         if self._saved_current_user is None:
             app.dependency_overrides.pop(get_current_user, None)
         else:
             app.dependency_overrides[get_current_user] = self._saved_current_user
-        if self._saved_firestore is None:
-            app.dependency_overrides.pop(get_firestore, None)
+        if self._saved_database is None:
+            app.dependency_overrides.pop(get_db_client, None)
         else:
-            app.dependency_overrides[get_firestore] = self._saved_firestore
+            app.dependency_overrides[get_db_client] = self._saved_database
 
     def test_streams_sse_frames_and_terminates_with_done_marker(self):
         def fake_stream(database, user, messages, session_id=None):

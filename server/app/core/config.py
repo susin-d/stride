@@ -118,10 +118,6 @@ class Settings:
     openrouter_tts_model: str = os.getenv("OPENROUTER_TTS_MODEL", "fish-audio/s2.1-pro-free:free")
     openrouter_tts_voice: str = os.getenv("OPENROUTER_TTS_VOICE", "alloy")
     openrouter_tts_url: str | None = os.getenv("OPENROUTER_TTS_URL") or None
-    firestore_database_id: str = os.getenv(
-        "FIRESTORE_DATABASE_ID",
-        "(default)",
-    )
     database_url: str = os.getenv(
         "DATABASE_URL",
         "sqlite+aiosqlite:///stride.db",

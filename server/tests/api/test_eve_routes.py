@@ -97,7 +97,7 @@ class TestEveChatBlocking:
         assert res.json()["message"] == "Created your todo."
         assert "todos" in (res.json().get("changed_resources") or [])
 
-        # The tool really wrote to SQLite through the compat layer
+        # The tool really wrote to SQLite through the repositories
         listed = auth_client.get("/api/v1/todos").json()
         assert any(t["title"] == "From Eve" for t in listed)
 

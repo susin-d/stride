@@ -109,8 +109,9 @@ def send_call_notification(
 
     push_result = None
     try:
-        docs = list(database.collection("users").document(target_user_id).collection("devices").stream())
-        tokens = [doc.to_dict().get("token") for doc in docs if doc.to_dict().get("token")]
+        from app.repositories.devices import push_tokens
+
+        tokens = push_tokens(database, target_user_id)
         if tokens:
             data = {"type": notification_type}
             if call_id:
@@ -130,22 +131,7 @@ def send_call_notification(
 def cleanup_old_read_notifications(database, days: int = 30, limit: int = 500) -> int:
     """Delete read notifications older than ``days`` days (bounded by ``limit``)."""
     cutoff = datetime.now(timezone.utc) - timedelta(days=days)
-    if hasattr(database, "_sync_engine"):
-        from sqlalchemy import select
-        from sqlalchemy.orm import Session
-        from app.models import Notification
+    from app.repositories.notifications import delete_old_read_notifications
 
-        with Session(database._sync_engine) as session:
-            stmt = (
-                select(Notification)
-                .where(Notification.read == True, Notification.created_at < cutoff)  # noqa: E712
-                .limit(limit)
-            )
-            rows = session.scalars(stmt).all()
-            for row in rows:
-                session.delete(row)
-            if rows:
-                session.commit()
-            return len(rows)
-    return 0
+    return delete_old_read_notifications(database, cutoff, limit)
 

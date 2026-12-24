@@ -7,6 +7,7 @@ import zipfile
 from io import BytesIO
 
 from app.db import SqlClient
+from app.repositories.settings import load_setting, save_setting
 
 AVATAR_PREF_KEY = "eve_avatar"
 MAX_UPLOAD_BYTES = 12 * 1024 * 1024
@@ -23,17 +24,10 @@ CATALOG = [
 ]
 
 def _read_ui_raw(database: SqlClient, user_id: str) -> dict:
-    ref = database.collection("users").document(user_id).collection("settings").document("ui-preferences")
-    snap = ref.get()
-    if not snap.exists:
-        return {}
-    return snap.to_dict() or {}
+    return load_setting(database, user_id, "ui-preferences") or {}
 
 def _write_ui_raw(database: SqlClient, user_id: str, raw: dict) -> None:
-    ref = database.collection("users").document(user_id).collection("settings").document("ui-preferences")
-    from app.db import SERVER_TIMESTAMP
-    raw["updated_at"] = SERVER_TIMESTAMP
-    ref.set(raw, merge=True)
+    save_setting(database, user_id, "ui-preferences", raw)
 
 def get_prefs(database: SqlClient, user_id: str) -> dict:
     raw = _read_ui_raw(database, user_id)

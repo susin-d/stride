@@ -1,18 +1,10 @@
-"""RLS context helper — sets per-transaction GUC for row-level security.
+"""Tells PostgreSQL which user a transaction works for, so row-level security can apply."""
 
-Usage: call set_rls_user(session, user_id) at start of any user-scoped query.
-No-op on SQLite (tests) and when role is superuser (still harmless).
-"""
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 
 def set_rls_user(session: Session, user_id: str | None) -> None:
-    if not user_id:
-        return
-    try:
-        # SET LOCAL is transaction-scoped; safe to call even if RLS not enabled
-        session.execute(text("SET LOCAL app.current_user_id = :uid"), {"uid": user_id})
-    except Exception:
-        # SQLite or missing GUC — ignore for tests/dev
-        pass
+    """Holds until the end of the transaction. Other databases (tests) have no row-level security."""
+    if user_id and session.get_bind().dialect.name == "postgresql":
+        session.execute(text("SELECT set_config('app.current_user_id', :uid, true)"), {"uid": user_id})

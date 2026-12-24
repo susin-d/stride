@@ -1,10 +1,9 @@
 import logging
 import threading
 import time
-from datetime import datetime, timezone
 from typing import Any
 
-from app.db import ArrayUnion, FieldFilter, SERVER_TIMESTAMP, SqlClient, get_firestore
+from app.db import get_db_client, SqlClient
 
 from app.core.cache import _get_redis, note_redis_error
 from app.repositories.calls import CallRepository
@@ -109,18 +108,7 @@ class StaleCallsBackgroundJob:
         if not _take_lock("stale_calls", 20):
             return
         try:
-            now_ts = datetime.now(timezone.utc).timestamp()
-            # Bounded: limit 200, e2-micro safe
-            query = database.collection("calls").where(filter=FieldFilter("status", "==", "ringing")).limit(200)
-            count = 0
-            for doc in query.stream():
-                if stop_event.is_set() or count >= 200:
-                    break
-                data = doc.to_dict() or {}
-                created_at = data.get("created_at")
-                if hasattr(created_at, "timestamp") and (now_ts - created_at.timestamp()) > 45:
-                    doc.reference.update({"status": "missed", "updated_at": SERVER_TIMESTAMP})
-                count += 1
+            CallRepository(database).expire_stale_ringing()
         except Exception as err:
             logger.warning("GCP Worker stale calls error: %s", err)
 
@@ -189,9 +177,9 @@ class ServerBackgroundWorker:
 
     def _run_loop(self):
         try:
-            self.database = get_firestore()
+            self.database = get_db_client()
         except Exception as err:
-            logger.warning("Worker could not connect to Firestore on startup: %s", err)
+            logger.warning("Worker could not connect to the database on startup: %s", err)
 
         while not self._stop_event.is_set():
             try:
@@ -208,7 +196,7 @@ class ServerBackgroundWorker:
     def tick(self):
         if not self.database:
             try:
-                self.database = get_firestore()
+                self.database = get_db_client()
             except Exception:
                 return
 

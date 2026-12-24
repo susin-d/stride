@@ -1,13 +1,12 @@
 import unittest
-from unittest.mock import MagicMock
 from fastapi.testclient import TestClient
 
 from app.main import app
 from app.core.auth import get_current_user
-from app.db import get_firestore
+from app.repositories.settings import load_setting, save_setting
+from tests.support.db import get_sql_client, truncate_database
 
 mock_user = {"uid": "test-user-123", "email": "test@example.com"}
-mock_db = MagicMock()
 
 client = TestClient(app)
 
@@ -18,13 +17,11 @@ class TestEveSpeechSettings(unittest.TestCase):
         # app.dependency_overrides (also mutated by other test modules) cannot
         # leak into these tests.
         self._saved_current_user = app.dependency_overrides.get(get_current_user)
-        self._saved_firestore = app.dependency_overrides.get(get_firestore)
+        truncate_database()
         app.dependency_overrides[get_current_user] = lambda: mock_user
-        app.dependency_overrides[get_firestore] = lambda: mock_db
 
     def tearDown(self):
         self._restore_override(get_current_user, self._saved_current_user)
-        self._restore_override(get_firestore, self._saved_firestore)
 
     @staticmethod
     def _restore_override(dependency, previous):
@@ -33,23 +30,13 @@ class TestEveSpeechSettings(unittest.TestCase):
         else:
             app.dependency_overrides[dependency] = previous
 
-    def _mock_settings_snapshot(self, data=None):
-        snapshot = MagicMock()
-        if data is None:
-            snapshot.exists = False
-        else:
-            snapshot.exists = True
-            snapshot.to_dict.return_value = data
-        document = MagicMock()
-        document.get.return_value = snapshot
-        (
-            mock_db.collection.return_value.document.return_value.collection.return_value.document.return_value
-        ) = document
-        return document
+    def _save(self, values):
+        save_setting(get_sql_client(), mock_user["uid"], "eve-speech", values)
+
+    def _saved(self):
+        return load_setting(get_sql_client(), mock_user["uid"], "eve-speech")
 
     def test_get_eve_speech_empty_preference(self):
-        self._mock_settings_snapshot()
-
         response = client.get("/api/v1/settings/eve-speech")
         self.assertEqual(response.status_code, 200)
         data = response.json()
@@ -62,7 +49,7 @@ class TestEveSpeechSettings(unittest.TestCase):
         self.assertIsNone(data["preference"])
 
     def test_get_eve_speech_returns_saved_preference(self):
-        self._mock_settings_snapshot(
+        self._save(
             {
                 "stt_provider": "groq",
                 "stt_model": "whisper-large-v3",
@@ -85,8 +72,6 @@ class TestEveSpeechSettings(unittest.TestCase):
         )
 
     def test_put_eve_speech_saves_preference(self):
-        document = self._mock_settings_snapshot()
-
         payload = {
             "stt_provider": "browser",
             "stt_model": "",
@@ -97,11 +82,9 @@ class TestEveSpeechSettings(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         data = response.json()
         self.assertEqual(data["preference"], payload)
-        document.set.assert_called_once()
+        self.assertEqual({name: self._saved()[name] for name in payload}, payload)
 
     def test_put_eve_speech_saves_groq_preference(self):
-        self._mock_settings_snapshot()
-
         payload = {
             "stt_provider": "groq",
             "stt_model": "whisper-large-v3",
@@ -114,8 +97,6 @@ class TestEveSpeechSettings(unittest.TestCase):
         self.assertEqual(data["preference"], payload)
 
     def test_stt_catalog_includes_deepgram(self):
-        self._mock_settings_snapshot()
-
         response = client.get("/api/v1/settings/eve-speech")
         self.assertEqual(response.status_code, 200)
         provider_ids = {provider["id"] for provider in response.json()["stt_providers"]}
@@ -129,8 +110,6 @@ class TestEveSpeechSettings(unittest.TestCase):
         self.assertIn("nova-3", model_ids)
 
     def test_put_eve_speech_saves_deepgram_preference(self):
-        document = self._mock_settings_snapshot()
-
         payload = {
             "stt_provider": "deepgram",
             "stt_model": "nova-3",
@@ -141,11 +120,9 @@ class TestEveSpeechSettings(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         data = response.json()
         self.assertEqual(data["preference"], payload)
-        document.set.assert_called_once()
+        self.assertEqual({name: self._saved()[name] for name in payload}, payload)
 
     def test_put_eve_speech_rejects_unknown_deepgram_model(self):
-        self._mock_settings_snapshot()
-
         payload = {
             "stt_provider": "deepgram",
             "stt_model": "does-not-exist",
@@ -156,8 +133,6 @@ class TestEveSpeechSettings(unittest.TestCase):
         self.assertEqual(response.status_code, 422)
 
     def test_put_eve_speech_rejects_unknown_provider(self):
-        self._mock_settings_snapshot()
-
         payload = {
             "stt_provider": "unknown-provider",
             "stt_model": "",
@@ -168,8 +143,6 @@ class TestEveSpeechSettings(unittest.TestCase):
         self.assertEqual(response.status_code, 422)
 
     def test_put_eve_speech_rejects_unknown_model(self):
-        self._mock_settings_snapshot()
-
         payload = {
             "stt_provider": "groq",
             "stt_model": "does-not-exist",
@@ -180,8 +153,6 @@ class TestEveSpeechSettings(unittest.TestCase):
         self.assertEqual(response.status_code, 422)
 
     def test_put_eve_speech_rejects_unknown_voice(self):
-        self._mock_settings_snapshot()
-
         payload = {
             "stt_provider": "browser",
             "stt_model": "",

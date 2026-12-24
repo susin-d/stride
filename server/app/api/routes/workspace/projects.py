@@ -2,7 +2,7 @@
 
 import asyncio
 from fastapi import APIRouter, Depends, Query, Response
-from app.db import SqlClient, get_firestore
+from app.db import get_db_client, SqlClient
 
 from app.api.routes.workspace._shared import (
     DEFAULT_PAGE_SIZE,
@@ -30,7 +30,7 @@ def _invalidate_ws_projects(user_id: str) -> None:
 async def list_projects(
     cursor: str | None = None,
     limit: int = Query(DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     repository = ProjectRepository(database, user["uid"])
@@ -42,7 +42,7 @@ async def list_projects(
 @cached(ttl=CACHE_TTL_MEDIUM, prefix=_WS_PROJECTS_PREFIX)
 async def get_project(
     project_id: str,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     repository = ProjectRepository(database, user["uid"])
@@ -55,7 +55,7 @@ async def get_project(
 @router.post("/projects", response_model=ProjectResponse, status_code=201)
 async def create_project(
     project: ProjectCreate,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     repository = ProjectRepository(database, user["uid"])
@@ -68,7 +68,7 @@ async def create_project(
 async def patch_project(
     project_id: str,
     changes: ProjectUpdate,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     repository = ProjectRepository(database, user["uid"])
@@ -83,7 +83,7 @@ async def patch_project(
 @router.delete("/projects/{project_id}", status_code=204)
 async def delete_project(
     project_id: str,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     repository = ProjectRepository(database, user["uid"])
@@ -97,7 +97,7 @@ async def delete_project(
 @router.post("/projects/{project_id}/restore", response_model=ProjectResponse)
 async def restore_project(
     project_id: str,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     repository = ProjectRepository(database, user["uid"])

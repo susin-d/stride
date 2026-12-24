@@ -3,13 +3,14 @@
 Mirrors the AI models provider pattern (`app/services/ai_models/_shared.py`):
 the server holds the authoritative list of STT/TTS providers, marks which ones
 are available (an API key is configured), persists the user's choice in
-Firestore, and resolves it with a browser fallback when the chosen provider
+the database, and resolves it with a browser fallback when the chosen provider
 cannot be used.
 """
 
 from typing import Any
 
 from app.db import SqlClient
+from app.repositories.settings import load_setting
 
 from app.core.config import settings
 
@@ -174,20 +175,8 @@ def validate_speech_preference(
     return True
 
 
-def _preference_reference(database: SqlClient, user_uid: str):
-    return (
-        database.collection("users")
-        .document(user_uid)
-        .collection("settings")
-        .document(SPEECH_SETTINGS_DOC)
-    )
-
-
 def load_speech_preference(database: SqlClient, user_uid: str) -> dict[str, Any] | None:
-    snapshot = _preference_reference(database, user_uid).get()
-    if not snapshot.exists:
-        return None
-    return snapshot.to_dict() or None
+    return load_setting(database, user_uid, SPEECH_SETTINGS_DOC)
 
 
 def resolve_speech_preference(database: SqlClient, user_uid: str) -> dict[str, str]:

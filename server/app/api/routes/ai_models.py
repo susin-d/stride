@@ -1,12 +1,13 @@
 import asyncio
 
 from fastapi import APIRouter, Depends
-from app.db import ArrayUnion, SERVER_TIMESTAMP, SqlClient, get_firestore
+from app.db import get_db_client, SqlClient
 
 from app.core.auth import get_current_user
 from app.core.errors import not_found, unprocessable
 from app.core.cache import CACHE_TTL_LONG, cache_invalidate_prefix, cached
 from app.core.config import settings
+from app.repositories.settings import save_setting
 from app.schemas.ai_models import AiModelsResponse, AiModelPreferenceUpdate
 from app.services.ai_models import (
     AI_MODELS_SETTINGS_DOC,
@@ -31,15 +32,6 @@ def _invalidate_ai_models(user_id: str) -> None:
     cache_invalidate_prefix(f"{_AI_MODELS_PREFIX}:{user_id}")
 
 
-def _reference(database: SqlClient, user_id: str):
-    return (
-        database.collection("users")
-        .document(user_id)
-        .collection("settings")
-        .document(AI_MODELS_SETTINGS_DOC)
-    )
-
-
 def _extract_user_keys(preference: dict | None) -> dict[str, str]:
     # Canonical implementation lives in services/ai_models/config (ADR 0046).
     return extract_user_keys(preference)
@@ -60,7 +52,7 @@ def _preference_payload(preference: dict | None, user_keys: dict[str, str]) -> d
 @router.get("", response_model=AiModelsResponse)
 @cached(ttl=CACHE_TTL_LONG, prefix=_AI_MODELS_PREFIX)
 async def get_ai_models(
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     preference = await asyncio.to_thread(load_ai_preference, database, user["uid"])
@@ -78,7 +70,7 @@ async def get_ai_models(
 async def list_provider_models(
     provider: str,
     api_key: str | None = None,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     preference = await asyncio.to_thread(load_ai_preference, database, user["uid"])
@@ -105,7 +97,7 @@ async def list_provider_models(
 @router.put("", response_model=AiModelsResponse)
 async def save_ai_models(
     payload: AiModelPreferenceUpdate,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     if not validate_preference(payload.provider, payload.model):
@@ -134,11 +126,9 @@ async def save_ai_models(
         "provider": payload.provider,
         "model": payload.model,
         "api_keys": user_keys,
-        "updated_at": SERVER_TIMESTAMP,
     }
 
-    reference = _reference(database, user["uid"])
-    await asyncio.to_thread(reference.set, update_payload, merge=True)
+    await asyncio.to_thread(save_setting, database, user["uid"], AI_MODELS_SETTINGS_DOC, update_payload)
     # Invalidate cached AI config so next chat uses new provider/model
     try:
         invalidate_ai_config_cache(user["uid"])

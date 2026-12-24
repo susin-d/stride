@@ -19,6 +19,8 @@ class User(Base):
     password_salt = Column(String(255), nullable=True)
     google_auth = Column(JSON, nullable=True)
     combined_accounts = Column(JSON, default=list, nullable=False)
+    pending_combine_requests = Column(JSON, nullable=True)
+    email_verified_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
     updated_at = Column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
 

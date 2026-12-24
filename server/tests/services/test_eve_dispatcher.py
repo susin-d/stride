@@ -67,7 +67,7 @@ class TestWorkspaceRecordHandlers:
 
 class TestMemoryToolRouting:
     def test_remember_fact_saves_memory(self, db):
-        from app.db import FieldFilter
+        from app.repositories.eve import list_memories
         from tests.support.db import get_sql_client
 
         database = get_sql_client()
@@ -75,15 +75,21 @@ class TestMemoryToolRouting:
             database, "user-1", "remember_memory",
             {"content": "User loves espresso"},
         )
-        if "error" not in result:
-            memories = list(
-                database.collection("users").document("user-1")
-                .collection("eve_memories").stream()
-            )
-            assert any(m.to_dict().get("content") == "User loves espresso" for m in memories)
+        assert "error" not in result
+        assert [memory["content"] for memory in list_memories(database, "user-1")] == ["User loves espresso"]
 
 
 def get_db():
     from tests.support.db import get_sql_client
 
     return get_sql_client()
+
+
+def test_eve_creates_a_custom_page_that_is_kept(db):
+    from app.services.eve.handlers.ui import handle_create_custom_page
+    from app.services.ui_preferences import get_ui_preferences
+
+    page = {"slug": "habits", "title": "Habits", "description": "Track habits"}
+    created, _, _ = handle_create_custom_page(get_db(), "user-1", page)
+    assert created["path"] == "/custom/habits"
+    assert get_ui_preferences(get_db(), "user-1")["pages"]["custom:habits"]["title"] == "Habits"
