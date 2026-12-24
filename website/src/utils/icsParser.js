@@ -1,40 +1,21 @@
+import { calendarZones, parseIcsLine, parseLocalTime } from './icsTimezones'
+
 /**
  * Utility function to parse iCalendar (.ics) format text into event objects.
  * Handles standard VEVENT blocks, summary, dtstart, dtend, description, location, uid, etc.
  */
 
-function parseIcsDate(value = '') {
-  if (!value) return { dateStr: '', allDay: false }
-  const clean = value.split(';')[0].split(':').pop().trim()
-  
-  // Date only: YYYYMMDD
-  if (/^\d{8}$/.test(clean)) {
-    const year = clean.substring(0, 4)
-    const month = clean.substring(4, 6)
-    const day = clean.substring(6, 8)
-    return { dateStr: `${year}-${month}-${day}`, allDay: true }
+function parseIcsDate({ params, value }, toUtc) {
+  if (/^\d{8}$/.test(value)) {
+    return { dateStr: `${value.slice(0, 4)}-${value.slice(4, 6)}-${value.slice(6, 8)}`, allDay: true }
   }
-
-  // Date-Time: YYYYMMDDTHHMMSSZ or YYYYMMDDTHHMMSS
-  if (/^\d{8}T\d{6}Z?$/.test(clean)) {
-    const year = clean.substring(0, 4)
-    const month = clean.substring(4, 6)
-    const day = clean.substring(6, 8)
-    const hour = clean.substring(9, 11)
-    const minute = clean.substring(11, 13)
-    const second = clean.substring(13, 15)
-    const isUtc = clean.endsWith('Z')
-    const isoString = `${year}-${month}-${day}T${hour}:${minute}:${second}${isUtc ? 'Z' : ''}`
-    return { dateStr: isoString, allDay: false }
-  }
-
-  // Fallback to standard Date parsing
-  const parsed = new Date(clean)
-  if (!Number.isNaN(parsed.getTime())) {
-    return { dateStr: parsed.toISOString(), allDay: false }
-  }
-
-  return { dateStr: clean, allDay: false }
+  const isUtc = value.endsWith('Z')
+  const local = parseLocalTime(value.replace(/Z$/, ''))
+  if (local === null) return { dateStr: '', allDay: false }
+  const timestamp = isUtc ? local : toUtc(local, params.TZID)
+  if (timestamp !== null) return { dateStr: new Date(timestamp).toISOString(), allDay: false }
+  // Names no zone: the time is meant wherever the user is, which is how text without an offset is read
+  return { dateStr: new Date(local).toISOString().slice(0, 19), allDay: false }
 }
 
 function unescapeIcsText(text = '') {
@@ -49,6 +30,7 @@ export function parseIcsContent(icsData, calendarName = 'Imported Calendar', cal
   // Unfold folded lines (lines starting with space or tab)
   const unfolded = icsData.replace(/\r\n[ \t]/g, '').replace(/\n[ \t]/g, '')
   const lines = unfolded.split(/\r?\n/)
+  const toUtc = calendarZones(unfolded)
   
   const events = []
   let currentEvent = null
@@ -90,26 +72,26 @@ export function parseIcsContent(icsData, calendarName = 'Imported Calendar', cal
 
     if (!currentEvent) continue
 
-    const colonIndex = trimmed.indexOf(':')
-    if (colonIndex === -1) continue
+    const parsedLine = parseIcsLine(trimmed)
+    if (!parsedLine) continue
 
-    const keyPart = trimmed.substring(0, colonIndex).toUpperCase()
-    const value = unescapeIcsText(trimmed.substring(colonIndex + 1))
+    const { name } = parsedLine
+    const value = unescapeIcsText(parsedLine.value)
 
-    if (keyPart.startsWith('SUMMARY')) {
+    if (name === 'SUMMARY') {
       currentEvent.title = value || '(Untitled event)'
-    } else if (keyPart.startsWith('DTSTART')) {
-      const { dateStr, allDay } = parseIcsDate(trimmed)
+    } else if (name === 'DTSTART') {
+      const { dateStr, allDay } = parseIcsDate(parsedLine, toUtc)
       currentEvent.start = dateStr
       currentEvent.allDay = allDay
-    } else if (keyPart.startsWith('DTEND')) {
-      const { dateStr } = parseIcsDate(trimmed)
+    } else if (name === 'DTEND') {
+      const { dateStr } = parseIcsDate(parsedLine, toUtc)
       currentEvent.end = dateStr
-    } else if (keyPart.startsWith('DESCRIPTION')) {
+    } else if (name === 'DESCRIPTION') {
       currentEvent.description = value
-    } else if (keyPart.startsWith('LOCATION')) {
+    } else if (name === 'LOCATION') {
       currentEvent.location = value
-    } else if (keyPart.startsWith('UID')) {
+    } else if (name === 'UID') {
       currentEvent.id = `${calendarId}:${value}`
     }
   }

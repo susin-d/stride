@@ -48,3 +48,18 @@ def test_quick_drop_ics_and_triage_approve_dismiss(auth_client):
     dis_res = auth_client.post(f"/api/v1/scheduler/intake/{dismiss_id}/dismiss")
     assert dis_res.status_code == 200
     assert dis_res.json()["status"] == "dismissed"
+
+
+def test_dropped_calendar_uses_the_zones_it_names(auth_client):
+    auth_client.put("/api/v1/scheduler/preferences", json={"timezone": "Asia/Kolkata"})
+    event = "BEGIN:VEVENT\nSUMMARY:{}\nDTSTART{}\nEND:VEVENT\n"
+    ics = "BEGIN:VCALENDAR\n" + event.format("Call", ";TZID=Europe/Berlin:20990115T100000") + event.format(
+        "Holiday", ";VALUE=DATE:20990116") + "END:VCALENDAR"
+    res = auth_client.post(
+        "/api/v1/scheduler/intake/quick-drop-file",
+        files={"file": ("a.ics", ics.encode(), "text/calendar")}, data={"auto_apply": "true"},
+    )
+    assert res.status_code == 201
+    blocks = {b["title"]: b for b in auth_client.get("/api/v1/scheduler/blocks").json()}
+    assert (blocks["Call"]["start_at"][:16], blocks["Call"]["all_day"]) == ("2099-01-15T09:00", False)
+    assert (blocks["Holiday"]["start_at"][:16], blocks["Holiday"]["all_day"]) == ("2099-01-15T18:30", True)

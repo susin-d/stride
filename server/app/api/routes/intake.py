@@ -12,6 +12,7 @@ from app.core.sync import broadcast_data_change
 from app.core.threads import run_slow
 from app.db import get_db_client, SqlClient
 from app.repositories import intake as intake_repo
+from app.repositories import timetable as timetable_repo
 from app.schemas.intake import IntakeApproveRequest, IntakeItemResponse, QuickDropTextRequest
 from app.services.intake import (
     approve_intake_item,
@@ -33,6 +34,11 @@ def _invalidate(user_id: str) -> None:
     cache_invalidate_prefix(f"workspace:overview:{user_id}")
 
 
+async def _read_calendar(database: SqlClient, user_id: str, text: str) -> list[dict]:
+    preferences = await asyncio.to_thread(timetable_repo.get_preferences, database, user_id)
+    return parse_ics_events(text, zone=preferences.zone)
+
+
 @router.get("", response_model=list[IntakeItemResponse])
 async def list_intake(
     status_filter: str | None = Query(default=None, alias="status"),
@@ -51,7 +57,7 @@ async def quick_drop_text(
 ):
     text = payload.text.strip()
     if "BEGIN:VEVENT" in text:
-        candidates = parse_ics_events(text)
+        candidates = await _read_calendar(database, user["uid"], text)
     else:
         candidates = await run_slow(
             extract_candidates,
@@ -97,7 +103,7 @@ async def quick_drop_file(
     if lower.endswith(".ics") or "calendar" in mime:
         text = raw.decode("utf-8", errors="replace")
         excerpt = text[:500]
-        candidates = parse_ics_events(text)
+        candidates = await _read_calendar(database, user["uid"], text)
     elif lower.endswith(".pdf") or mime == "application/pdf":
         text = await asyncio.to_thread(extract_pdf_text, raw)
         excerpt = text[:500] or filename

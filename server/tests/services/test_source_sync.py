@@ -53,6 +53,18 @@ class TestCalendarFeed:
         assert len(_sync(_event("a", "09"))) == 1
         assert _blocks() == [("Mine", "2099-01-09")]
 
+    def test_event_read_in_the_wrong_zone_is_corrected(self, db):
+        """Blocks from before time zones were read move to the right hour on the next sync."""
+        event = _event("a", "05").replace("DTSTART:", "DTSTART;TZID=Asia/Kolkata:").replace("0000Z", "0000")
+        parsed = parse_ics_events(event)
+        wrong = {**parsed[0], "start_at": "2099-01-05T10:00:00+00:00", "end_at": "2099-01-05T11:00:00+00:00"}
+        for events in ([wrong], parsed):
+            ingest_feed_events(
+                get_db_client(), USER, source_id="feed", source_label="Uni", events=events, auto_apply=True
+            )
+        blocks = timetable_repo.list_blocks(get_db_client(), USER)
+        assert [b["start_at"][:16] for b in blocks] == ["2099-01-05T04:30"]
+
     def test_waiting_item_is_updated_and_dismissed_one_stays_away(self, db):
         waiting, dismissed = _sync(_event("a", "05"), _event("b", "06"), auto_apply=False)
         intake_repo.update_intake_item(get_db_client(), USER, dismissed["id"], {"status": "dismissed"})

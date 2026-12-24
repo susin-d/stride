@@ -66,6 +66,7 @@ def _commit_item(
                     title=title[:255],
                     description=str(item.get("notes") or "")[:4000],
                     block_type="event",
+                    all_day=bool((item.get("payload") or {}).get("all_day")),
                     start_at=s_dt,
                     end_at=e_dt,
                     source=str(item.get("source") or "intake"),

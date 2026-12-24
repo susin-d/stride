@@ -46,6 +46,8 @@ def _apply_change(database: SqlClient, user_id: str, item: dict[str, Any], event
     block_id = item["target_record_id"]
     if block_id and changes and timetable_repo.get_block(database, user_id, block_id):
         block_changes = {("description" if name == "notes" else name): value for name, value in changes.items()}
+        if "start_at" in changes:
+            block_changes["all_day"] = bool(event.get("all_day"))
         update_block(database, user_id, block_id, TimetableBlockUpdate(**block_changes))
     values = {**changes, "payload": event}
     if item["status"] == "pending":

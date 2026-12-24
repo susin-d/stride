@@ -12,6 +12,7 @@ import httpx
 
 from app.core.http import create_async_client
 from app.db import SqlClient
+from app.repositories import timetable as timetable_repo
 from app.services.http_requests import check_request, check_response_size
 from app.services.intake import ingest_feed_events, parse_ics_events
 
@@ -54,7 +55,8 @@ async def sync_ics_url_source(
         res.raise_for_status()
         raw_ics = res.text
 
-    events = parse_ics_events(raw_ics, max_events=40)
+    preferences = await asyncio.to_thread(timetable_repo.get_preferences, database, user_id)
+    events = parse_ics_events(raw_ics, max_events=40, zone=preferences.zone)
     if not events:
         return []
     return await asyncio.to_thread(
