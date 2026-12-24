@@ -115,6 +115,7 @@ cd ~/stride && TAG=latest bash scripts/vm-deploy.sh
 | CORS 403 from preview | Add preview origin to `CORS_ORIGINS` |
 | `502` on `/api` | Check `docker logs stride-server` (often `DATABASE_URL` typo) |
 | `WHATSAPP_WORKER_SECRET is not set` in the logs, or `401` between server and worker | Set it once in `server/.env` (both containers read that file), then recreate both |
+| `503` saying encryption is not configured when saving or using an own AI key | Set `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` and `GOOGLE_OAUTH_STATE_SECRET`. Changing the state secret makes saved AI keys and Google tokens unreadable, so users must enter or link them again |
 | `503` with `Retry-After` on `/api` | All database connections were busy for 10 seconds: look for slow queries, then raise `DB_POOL_SIZE` |
 | OOM on e2-micro | Check `docker stats --no-stream` + `free -h`, run `docker system prune` |
 | Gradle `java.home` / `local.properties` | Set `JAVA_HOME` (JDK 21) and `sdk.dir=$env:ANDROID_HOME` in `website/android/local.properties` |

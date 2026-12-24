@@ -1,7 +1,7 @@
 # Stride Context & Project Map
 
 Living snapshot + file index for AI agents. Permanent rules live in `AGENTS.md`; build/deploy/security live in `docs/OPERATIONS.md`.
-Last updated: 2026-12-24 — Firestore adapter removed: repositories use SQL directly, linked accounts live in `integration_accounts`, the longest rate-limit prefix applies.
+Last updated: 2026-12-24 — Users' own AI provider keys are encrypted in `user_settings`; old plain keys still work and are encrypted on the next save.
 
 ---
 
@@ -91,7 +91,7 @@ stride/
 | `db/` & `models/` | `db/session.py`, `db/migrations/` (automatic migrations: `runner`, `schema_sync`, `indexes`, `steps`), `db/sql/` (`table.py` ownership, soft delete and paging for all tables; one file per entity); `models/` SQLAlchemy models + mixins |
 | `repositories/` | One per entity (`users`, `projects`, `jobs`, `todos`, `milestones`, `documents`, `contacts`, `calls`, `eve`, `eve_sessions`, `workspace_files`, `whatsapp`, `account_deletion`, etc.); `user_rows.py` (shared CRUD + RLS), `settings.py`, `integration_accounts.py` |
 | `schemas/` | Pydantic request/response models mirroring route groups |
-| `services/` | `eve/` (chat, stream, tools, handlers, memories, context), `ai_models/` (OpenAI, Anthropic, Gemini, Ollama, OpenRouter, OpenCode + `AIServiceError` / fallback order), `prompts.py`, `speech/` (Groq Whisper, Google TTS, OpenRouter Fish), `twilio/`, `whatsapp/` + `whatsapp_trigger.py`, `oauth/` (google, github), `google_gmail.py`, `web_browsing/`, `embeddings.py` (OpenAI 1536-dim), `ui_preferences.py` |
+| `services/` | `eve/` (chat, stream, tools, handlers, memories, context), `ai_models/` (OpenAI, Anthropic, Gemini, Ollama, OpenRouter, OpenCode + `AIServiceError` / fallback order; `key_encryption.py` encrypts users' own keys with the Google OAuth state secret), `prompts.py`, `speech/` (Groq Whisper, Google TTS, OpenRouter Fish), `twilio/`, `whatsapp/` + `whatsapp_trigger.py`, `oauth/` (google, github), `google_gmail.py`, `web_browsing/`, `embeddings.py` (OpenAI 1536-dim), `ui_preferences.py` |
 | `sql/` (repo root) | `extensions.sql` → `schema.sql` → `migrations.sql` → `indexes.sql` |
 
 ---

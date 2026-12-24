@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends
 from app.db import get_db_client, SqlClient
 
 from app.core.auth import get_current_user
-from app.core.errors import not_found, unprocessable
+from app.core.errors import not_found, service_unavailable, unprocessable
 from app.core.cache import CACHE_TTL_LONG, cache_invalidate_prefix, cached
 from app.core.config import settings
 from app.repositories.settings import save_setting
@@ -13,7 +13,9 @@ from app.services.ai_models import (
     AI_MODELS_SETTINGS_DOC,
     AI_PROVIDERS,
     DEFAULT_PROVIDER,
+    AiKeyEncryptionError,
     effective_api_key,
+    encrypted_key_fields,
     extract_user_keys,
     fetch_provider_models,
     has_server_key,
@@ -34,7 +36,17 @@ def _invalidate_ai_models(user_id: str) -> None:
 
 def _extract_user_keys(preference: dict | None) -> dict[str, str]:
     # Canonical implementation lives in services/ai_models/config (ADR 0046).
-    return extract_user_keys(preference)
+    try:
+        return extract_user_keys(preference)
+    except AiKeyEncryptionError as error:
+        raise service_unavailable(str(error)) from error
+
+
+def _encrypted_key_fields(preference: dict | None, new_keys: dict[str, str]) -> dict:
+    try:
+        return encrypted_key_fields(preference, new_keys)
+    except AiKeyEncryptionError as error:
+        raise service_unavailable(str(error)) from error
 
 
 def _preference_payload(preference: dict | None, user_keys: dict[str, str]) -> dict | None:
@@ -119,13 +131,13 @@ async def save_ai_models(
     if not key_optional and not has_env and not api_key_to_save and not user_keys.get(payload.provider):
         raise unprocessable(f"API key is required for {provider_label}.")
 
-    if api_key_to_save and not is_default:
-        user_keys[payload.provider] = api_key_to_save
+    new_keys = {payload.provider: api_key_to_save} if api_key_to_save and not is_default else {}
+    user_keys.update(new_keys)
 
     update_payload = {
         "provider": payload.provider,
         "model": payload.model,
-        "api_keys": user_keys,
+        **_encrypted_key_fields(current_pref, new_keys),
     }
 
     await asyncio.to_thread(save_setting, database, user["uid"], AI_MODELS_SETTINGS_DOC, update_payload)
