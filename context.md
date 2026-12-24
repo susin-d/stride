@@ -1,7 +1,7 @@
 # Stride Context & Project Map
 
 Living snapshot + file index for AI agents. Permanent rules live in `AGENTS.md`; build/deploy/security live in `docs/OPERATIONS.md`.
-Last updated: 2026-12-25 — Users' own AI keys are encrypted and never put in a URL; model-list caches tell whole keys apart; contacts, jobs and projects store every field the API accepts.
+Last updated: 2026-12-25 — AI keys are encrypted and never in a URL; contacts, jobs, projects store all fields.
 
 ---
 
