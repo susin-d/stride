@@ -24,7 +24,7 @@ _shared_async_client_loop: asyncio.AbstractEventLoop | None = None
 
 
 @lru_cache(maxsize=1)
-def _ssl_context() -> ssl.SSLContext:
+def ssl_context() -> ssl.SSLContext:
     """httpx reads all root certificates again for every client unless it gets a finished context."""
     return httpx.create_ssl_context()
 
@@ -45,7 +45,7 @@ def _default_client_kwargs(
         "headers": resolved_headers,
         "limits": DEFAULT_LIMITS,
         "follow_redirects": follow_redirects,
-        "verify": _ssl_context(),
+        "verify": ssl_context(),
     }
     if base_url:
         kwargs["base_url"] = base_url

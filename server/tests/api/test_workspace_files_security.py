@@ -26,18 +26,18 @@ class TestPathTraversalRepository:
         from app.repositories import workspace_files as wf
 
         with pytest.raises(ValueError, match="traversal"):
-            wf._safe_path("user-1", "../../outside.txt")
+            wf.safe_path("user-1", "../../outside.txt")
 
     def test_safe_path_rejects_absolute_escape(self, storage):
         from app.repositories import workspace_files as wf
 
         with pytest.raises(ValueError):
-            wf._safe_path("user-1", "/etc/passwd")
+            wf.safe_path("user-1", "/etc/passwd")
 
     def test_safe_path_allows_nested_paths(self, storage):
         from app.repositories import workspace_files as wf
 
-        resolved = wf._safe_path("user-1", "src/app/main.py")
+        resolved = wf.safe_path("user-1", "src/app/main.py")
         assert "user-1" in resolved
         assert resolved.startswith(str(storage))
 

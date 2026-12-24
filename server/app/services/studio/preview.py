@@ -6,7 +6,8 @@ import os
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 
 from app.core.config import settings
-from app.repositories.workspace_files import _safe_path, _workspace_root
+from app.repositories.workspace_files import safe_path, workspace_root
+from app.repositories.workspace_files.paths import is_inside
 from app.services.studio.constants import (
     PREVIEW_BUILD_DIRS,
     PREVIEW_ENTRY_FILE,
@@ -57,7 +58,7 @@ def build_preview_url(user_id: str, workspace_id: str) -> dict:
 
 def has_build_output(user_id: str, workspace_id: str) -> bool:
     """True when a build output directory with an entry file exists."""
-    root = _workspace_root(user_id, workspace_id)
+    root = workspace_root(user_id, workspace_id)
     for build_dir in PREVIEW_BUILD_DIRS:
         candidate = os.path.join(root, build_dir, PREVIEW_ENTRY_FILE)
         if os.path.isfile(candidate):
@@ -86,7 +87,7 @@ def _resolve_preview_file(user_id: str, workspace_id: str, file_path: str) -> by
     last_error: FileNotFoundError | None = None
     for candidate in candidates:
         try:
-            full_path = _safe_path(user_id, candidate, workspace_id)
+            full_path = safe_path(user_id, candidate, workspace_id)
             if os.path.isfile(full_path):
                 with open(full_path, "rb") as handle:
                     return handle.read()
@@ -99,7 +100,7 @@ def _resolve_preview_file(user_id: str, workspace_id: str, file_path: str) -> by
     if is_entry:
         for build_dir in PREVIEW_BUILD_DIRS:
             try:
-                full_path = _safe_path(
+                full_path = safe_path(
                     user_id, os.path.join(build_dir, PREVIEW_ENTRY_FILE), workspace_id
                 )
                 if os.path.isfile(full_path):
@@ -109,17 +110,12 @@ def _resolve_preview_file(user_id: str, workspace_id: str, file_path: str) -> by
                 last_error = error
 
         # Root fallback: find any .html file in the workspace (e.g. hello.html, app.html)
-        try:
-            root = _workspace_root(user_id, workspace_id)
-            if os.path.isdir(root):
-                for item in sorted(os.listdir(root)):
-                    if item.lower().endswith(".html"):
-                        candidate_file = os.path.join(root, item)
-                        if os.path.isfile(candidate_file):
-                            with open(candidate_file, "rb") as handle:
-                                return handle.read()
-        except Exception:
-            pass
+        root = workspace_root(user_id, workspace_id)
+        for item in sorted(os.listdir(root)) if os.path.isdir(root) else []:
+            candidate_file = os.path.join(root, item)
+            if item.lower().endswith(".html") and os.path.isfile(candidate_file) and is_inside(root, candidate_file):
+                with open(candidate_file, "rb") as handle:
+                    return handle.read()
 
         # Friendly placeholder if workspace has no HTML files yet
         placeholder = (

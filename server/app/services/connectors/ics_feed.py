@@ -8,11 +8,8 @@ import socket
 from typing import Any
 from urllib.parse import urlparse
 
-import httpx
-
-from app.core.http import create_async_client
+from app.core.public_http import create_async_public_client
 from app.db import SqlClient
-from app.services.http_requests import check_request, check_response_size
 from app.services.intake import ingest_candidates, parse_ics_events
 
 
@@ -32,14 +29,6 @@ def validate_public_url(url: str) -> str:
     return parsed.geturl()
 
 
-async def _check_request(request: httpx.Request) -> None:
-    await asyncio.to_thread(check_request, request)
-
-
-async def _check_response(response: httpx.Response) -> None:
-    check_response_size(response)
-
-
 async def sync_ics_url_source(
     database: SqlClient,
     user_id: str,
@@ -47,9 +36,7 @@ async def sync_ics_url_source(
 ) -> list[dict[str, Any]]:
     config = source_doc.get("config") or {}
     feed_url = await asyncio.to_thread(validate_public_url, str(config.get("url") or ""))
-    async with create_async_client(timeout=20) as client:
-        # The feed may redirect to an address inside the server's own network.
-        client.event_hooks = {"request": [_check_request], "response": [_check_response]}
+    async with create_async_public_client(timeout=20) as client:
         res = await client.get(feed_url)
         res.raise_for_status()
         raw_ics = res.text

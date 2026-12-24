@@ -70,20 +70,9 @@ def snapshot_workspace_as_template_files(user_id: str, workspace_id: str) -> lis
     return files
 
 
-def write_snapshot_into_workspace(
-    user_id: str, target_workspace_id: str, files: list[dict]
-) -> int:
-    """Materialize template snapshot files into a fresh workspace."""
-    for entry in files:
-        ws_repo.write_file(
-            user_id, entry["path"], entry["content"], workspace_id=target_workspace_id
-        )
-    return len(files)
-
-
 def ensure_gitignore(user_id: str, workspace_id: str) -> bool:
     """Guarantee a .gitignore exists so git init never commits junk. Returns True if created."""
-    root = ws_repo._workspace_root(user_id, workspace_id)
+    root = ws_repo.workspace_root(user_id, workspace_id)
     gitignore_path = os.path.join(root, ".gitignore")
     if os.path.exists(gitignore_path):
         return False

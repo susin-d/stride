@@ -63,11 +63,11 @@ class TestRunWorkspaceCommand(unittest.TestCase):
 
     def _write_script(self, filename: str, content: str) -> None:
         from app.core.config import settings
-        from app.repositories.workspace_files import _workspace_root
+        from app.repositories.workspace_files import workspace_root
 
         object.__setattr__(settings, "workspace_storage_path", self.temp_dir)
         try:
-            root = _workspace_root("sandbox-user", "default")
+            root = workspace_root("sandbox-user", "default")
             os.makedirs(root, exist_ok=True)
             with open(os.path.join(root, filename), "w", encoding="utf-8") as handle:
                 handle.write(content)

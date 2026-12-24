@@ -8,16 +8,19 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Request
 from app.db import get_db_client, SqlClient
 
 from app.core.config import settings
-from app.core.errors import bad_request, unauthorized
+from app.core.errors import bad_request, service_unavailable, unauthorized
 from app.services.whatsapp import WhatsAppService
 
 router = APIRouter()
 
 
 def _verify_worker_signature(request: Request, raw_body: bytes):
-    secret = getattr(settings, "whatsapp_worker_secret", None)
+    secret = settings.whatsapp_worker_secret
     if not secret:
-        return  # no secret configured → allow (dev)
+        if settings.app_env == "production":
+            # Anybody could send messages in the user's name, and Eve acts on those
+            raise service_unavailable("WHATSAPP_WORKER_SECRET is not set on the server.")
+        return
     provided = request.headers.get("x-worker-signature") or request.headers.get("x-whatsapp-signature") or ""
     expected = hmac.new(secret.encode(), raw_body, hashlib.sha256).hexdigest()
     if not hmac.compare_digest(provided.encode(), expected.encode()):

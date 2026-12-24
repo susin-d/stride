@@ -1,4 +1,5 @@
 import logging
+from html import escape
 
 from fastapi import APIRouter, Depends
 from app.db import get_db_client, SqlClient
@@ -8,7 +9,7 @@ from pydantic import BaseModel, EmailStr
 from app.core.auth import get_current_user
 from app.core.cache import cache_invalidate_prefix
 from app.core.config import settings
-from app.core.errors import bad_gateway, bad_request, not_found
+from app.core.errors import bad_gateway, bad_request, forbidden, not_found
 from app.repositories.users import get_user_by_id, mark_email_verified
 from app.services.email import (
     EmailDeliveryError,
@@ -33,7 +34,18 @@ def _deliver_email(send_func, target_email: str, email_kind: str, **kwargs) -> b
     try:
         return send_func(**kwargs)
     except EmailDeliveryError as exc:
-        raise bad_gateway(f"Failed to send {email_kind} to {target_email}: {exc}") from exc
+        logger.warning("Could not send %s: %s", email_kind, exc)
+        raise bad_gateway(f"Failed to send {email_kind} to {target_email}. Please try again later.") from exc
+
+
+def _own_address(user: dict, requested: str | None) -> str:
+    """Mail with a text of the user's choice only goes to that user: in the name of Stride it could mislead others."""
+    own = user.get("email") or ""
+    if not own:
+        raise bad_request("User does not have a valid email address.")
+    if requested and requested.lower() != own.lower():
+        raise forbidden("You can only send this email to your own address.")
+    return own
 
 
 def email_token_serializer() -> URLSafeTimedSerializer:
@@ -81,16 +93,14 @@ def send_test_email(
     payload: TestEmailRequest | None = None,
     user: dict = Depends(get_current_user),
 ):
-    target_email = (payload.to_email if payload and payload.to_email else user.get("email")) or ""
-    if not target_email:
-        raise bad_request("No valid recipient email address specified.")
+    target_email = _own_address(user, payload.to_email if payload else None)
 
     user_name = user.get("name") or target_email.split("@")[0]
     subject = "Stride Mail Service Test"
     body_html = f"""
     <div style="background-color:#09090b; color:#fafafa; font-family:sans-serif; padding:32px; border-radius:8px;">
       <h2 style="color:#ffffff;">Stride Email System Test</h2>
-      <p style="color:#a1a1aa;">Hello {user_name},</p>
+      <p style="color:#a1a1aa;">Hello {escape(user_name)},</p>
       <p style="color:#a1a1aa;">This is a test email sent from your Stride platform to verify SMTP configuration and background delivery.</p>
       <div style="background-color:#18181b; border:1px solid #27272a; padding:12px; border-radius:4px; font-size:12px; color:#e4e4e7;">
         Status: Operating Normally • Time: Server UTC
@@ -188,9 +198,7 @@ def send_announcement(
     payload: AnnouncementRequest,
     user: dict = Depends(get_current_user),
 ):
-    target_email = payload.to_email or user.get("email") or ""
-    if not target_email:
-        raise bad_request("Recipient email address is required.")
+    target_email = _own_address(user, payload.to_email)
 
     display_name = user.get("name") or target_email.split("@")[0]
 
@@ -212,9 +220,7 @@ def send_reminder(
     payload: ReminderEmailRequest,
     user: dict = Depends(get_current_user),
 ):
-    target_email = payload.to_email or user.get("email") or ""
-    if not target_email:
-        raise bad_request("Recipient email address is required.")
+    target_email = _own_address(user, payload.to_email)
 
     display_name = user.get("name") or target_email.split("@")[0]
 
