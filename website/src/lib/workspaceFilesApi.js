@@ -59,12 +59,3 @@ export async function deleteFile(filePath, workspaceId = 'default') {
   const query = workspaceId ? `?workspace_id=${encodeURIComponent(workspaceId)}` : ''
   return request(`/${filePath}${query}`, { method: 'DELETE' })
 }
-
-export async function syncFiles(files, workspaceId = 'default') {
-  const query = workspaceId ? `?workspace_id=${encodeURIComponent(workspaceId)}` : ''
-  return request(`/sync${query}`, {
-    method: 'POST',
-    body: JSON.stringify({ files }),
-  })
-}
-

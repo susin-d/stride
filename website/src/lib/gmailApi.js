@@ -60,10 +60,6 @@ export function untrashGmailMessage(messageId, accountId) {
   return request(`/messages/${encodeURIComponent(messageId)}/untrash${accountQuery(accountId)}`, { method: 'POST' })
 }
 
-export function fetchGmailLabels() {
-  return request('/labels')
-}
-
 export function scheduleTodoFromGmail(payload) {
   return request('/schedule-todo', { method: 'POST', body: JSON.stringify(payload) })
 }

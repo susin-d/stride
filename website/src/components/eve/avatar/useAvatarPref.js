@@ -56,15 +56,6 @@ function sanitizePrefs(input) {
   }
 }
 
-export function prefsToUiPreferencesDoc(prefs) {
-  return prefs
-}
-
-export function uiPreferencesToPrefs(doc) {
-  if (!doc) return null
-  return sanitizePrefs(doc)
-}
-
 export function useAvatarPref({ uiPrefs } = {}) {
   const initial = useMemo(() => {
     const fromUi = uiPrefs?.eve_avatar ? sanitizePrefs(uiPrefs.eve_avatar) : null

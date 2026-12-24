@@ -24,7 +24,7 @@ function tokensToCss(tokens) {
   return `:root { ${decl} }`
 }
 
-export function applySnapshot(prefs, activePage) {
+function applySnapshot(prefs, activePage) {
   const globalEl = ensureStyleTag(GLOBAL_STYLE_ID)
   const globalTokensCss = tokensToCss(prefs?.global_tokens)
   const globalCss = prefs?.global_css ? `\n${prefs.global_css}` : ''

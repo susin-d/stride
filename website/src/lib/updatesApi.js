@@ -15,20 +15,6 @@ export async function fetchUpdateCheck(platform, currentVersion, arch) {
   return res.json()
 }
 
-export async function fetchTauriLatest() {
-  // ADR 0046 exception: public Tauri updater JSON, no auth — raw fetch intentional.
-  const r = await fetch(`${API_URL}${UPDATES_PREFIX}/latest.json`, { mode: 'cors' })
-  if (!r.ok) throw new Error('No desktop release')
-  return r.json()
-}
-
-export async function fetchAndroidLatest() {
-  // ADR 0046 exception: public Android updater JSON, no auth — raw fetch intentional.
-  const r = await fetch(`${API_URL}${UPDATES_PREFIX}/android.json`, { mode: 'cors' })
-  if (!r.ok) throw new Error('No Android release')
-  return r.json()
-}
-
 export async function fetchOtaLatest() {
   // ADR 0046 exception: public OTA manifest, 404 means no release — raw fetch intentional.
   const r = await fetch(`${API_URL}${UPDATES_PREFIX}/ota/latest.json`, { mode: 'cors' })

@@ -38,7 +38,7 @@ export async function checkAndroidUpdateInteractive() {
   return info
 }
 
-export function triggerAndroidDownload(url) {
+function triggerAndroidDownload(url) {
   if (!url) return
   // Phase 1: browser download (user completes install after enabling unknown sources)
   try {

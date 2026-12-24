@@ -30,11 +30,3 @@ export function useEveActiveTab({ activeSubpage, setActiveTab, onNavigate, onOpe
   }
   return { switchTab }
 }
-
-export function useEveTabNavigation({ setActiveTab, onNavigate }) {
-  const switchTab = (tabId) => {
-    setActiveTab(tabId)
-    onNavigate?.(TAB_PAGE_ID[tabId])
-  }
-  return { switchTab }
-}

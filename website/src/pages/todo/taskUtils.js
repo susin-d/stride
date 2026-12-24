@@ -4,7 +4,7 @@ export const TASK_STATUSES = [
   { id: 'done', label: 'Done' },
 ]
 
-export function toDateKey(date) {
+function toDateKey(date) {
   return [
     date.getFullYear(),
     String(date.getMonth() + 1).padStart(2, '0'),

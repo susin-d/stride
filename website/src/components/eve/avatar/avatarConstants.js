@@ -1,21 +1,16 @@
 // Single source of truth for Eve avatar — tokens, limits, catalog.
-import { AVATAR_PREFS_KEY, UI_CACHE_KEY } from '../../../lib/storageKeys'
+import { AVATAR_PREFS_KEY } from '../../../lib/storageKeys'
 import { API_URL } from '../../../lib/request'
 export const AVATAR_STORAGE_KEY = AVATAR_PREFS_KEY
 export const AVATAR_BC_CHANNEL = 'stride-avatar'
 export const AVATAR_OVERLAY_BC_CHANNEL = 'stride-avatar-overlay'
-export const AVATAR_CACHE_KEY = UI_CACHE_KEY
-export const AVATAR_DEFAULT_PAINT_COLOR = '#262626'
-
-export const AVATAR_EMOTIONS = ['idle', 'listening', 'thinking', 'speaking', 'tool', 'error']
-
 export const AVATAR_RENDERERS = {
   AUTO: 'auto',
   VRM: 'vrm',
   LIVE2D: 'live2d',
 }
 
-export const AVATAR_MOTION = {
+const AVATAR_MOTION = {
   AUTO: 'auto',
   ON: 'on',
   REDUCED: 'reduced',
@@ -52,8 +47,6 @@ export const AVATAR_DEFAULTS = {
   overlaySize: { w: 320, h: 480 },
 }
 
-export const ALLOWED_EXTS = ['.vrm', '.glb', '.gltf', '.model3.json', '.zip']
-
 // Bundled — one entry per unique model file (procedural + heavy anime opt-ins)
 export const AVATAR_CATALOG = [
   {
@@ -87,14 +80,6 @@ export const AVATAR_CATALOG = [
 
 export function findModel(modelId) {
   return AVATAR_CATALOG.find((m) => m.id === modelId) || AVATAR_CATALOG[0]
-}
-
-export function isVrmUrl(url) {
-  return typeof url === 'string' && url.toLowerCase().endsWith('.vrm')
-}
-
-export function isLive2DUrl(url) {
-  return typeof url === 'string' && url.toLowerCase().endsWith('.model3.json')
 }
 
 export function clampScale(value) {

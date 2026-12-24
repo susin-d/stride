@@ -25,7 +25,7 @@ export function monthLabel(date) {
   return MONTH_LABELS[date.getMonth()] ?? ''
 }
 
-export function monthLabelWithYear(date) {
+function monthLabelWithYear(date) {
   return `${MONTH_LABELS[date.getMonth()] ?? ''} ${String(date.getFullYear()).slice(2)}`
 }
 

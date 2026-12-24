@@ -12,7 +12,7 @@ function request(path = '', options = {}) {
   })
 }
 
-export function mapMilestoneFromApi(milestone) {
+function mapMilestoneFromApi(milestone) {
   return {
     id: milestone.id,
     title: milestone.title,

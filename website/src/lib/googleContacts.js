@@ -9,15 +9,6 @@ export function beginGoogleContactsOAuth() {
   })
 }
 
-export async function getGoogleContactsAccounts() {
-  if (!getStoredAuthToken()) return { accounts: [] }
-  try {
-    return await apiRequest('/integrations/google-contacts/accounts', { useCache: false })
-  } catch {
-    return { accounts: [] }
-  }
-}
-
 export function importGoogleContacts(accountId = null) {
   if (!getStoredAuthToken()) return Promise.reject(new Error('Sign in to import Google Contacts.'))
   const path = accountId

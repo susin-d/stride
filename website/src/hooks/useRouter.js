@@ -39,7 +39,7 @@ export function eveChatIdFromPath(pathname) {
   return root === 'app' && page === 'eve' && section === 'chat' && chatId ? decodeURIComponent(chatId) : null
 }
 
-export function workspaceStateFromPath(pathname) {
+function workspaceStateFromPath(pathname) {
   const [, root, page, detailId] = pathname.split('/')
   if (root !== 'app') return { page: 'scheduler', projectId: null, documentId: null, hackathonId: null }
   if (page === 'custom' && detailId) {

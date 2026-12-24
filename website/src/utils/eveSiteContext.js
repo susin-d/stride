@@ -23,10 +23,6 @@ export function clearWorkspaceSiteContext() {
   siteContext.activeFilePath = ''
 }
 
-export function getSiteContext() {
-  return { ...siteContext }
-}
-
 /**
  * Build a concise [Context] block prepended to the outgoing API message
  * (never shown in the user's visible chat bubble).

@@ -58,7 +58,7 @@ export const HUB_TABS = {
   ],
 }
 
-export const NAV_PARENT_MAP = {
+const NAV_PARENT_MAP = {
   calendar: 'scheduler',
   sources: 'scheduler',
   'eve-chat': 'eve',
@@ -105,7 +105,7 @@ export function resolveHubTab(pageId) {
   return HUB_TAB_ALIAS[pageId] || pageId
 }
 
-export const GROUP_MODULE_MAP = {
+const GROUP_MODULE_MAP = {
   Home: 'home',
   Work: 'work',
   Connect: 'comm',

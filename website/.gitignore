@@ -33,3 +33,4 @@ android/.gradle/
 android/app/build/
 android/app/release.keystore
 android/app/debug.keystore
+*.pid

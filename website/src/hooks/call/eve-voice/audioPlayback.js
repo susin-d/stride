@@ -1,13 +1,13 @@
 import { loadEveVoicePrefs, selectVoice } from '../../../utils/speech'
 
-export function blobFromBase64(base64, mime) {
+function blobFromBase64(base64, mime) {
   const binary = atob(base64)
   const bytes = new Uint8Array(binary.length)
   for (let i = 0; i < binary.length; ++i) bytes[i] = binary.charCodeAt(i)
   return new Blob([bytes], { type: mime || 'audio/mpeg' })
 }
 
-export function speakChunkText(text, onDone) {
+function speakChunkText(text, onDone) {
   if (!text || typeof window === 'undefined' || !('speechSynthesis' in window)) {
     onDone?.()
     return

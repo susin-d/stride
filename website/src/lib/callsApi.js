@@ -20,10 +20,6 @@ export function createCall(calleeIdentifier, mode) {
   })
 }
 
-export function getCall(callId) {
-  return request(`/${callId}`)
-}
-
 export function updateCallStatus(callId, status) {
   return request(`/${callId}/status`, {
     method: 'PATCH',
@@ -36,10 +32,6 @@ export function sendCallSignal(callId, type, payload) {
     method: 'POST',
     body: JSON.stringify({ type, payload }),
   })
-}
-
-export function getIncomingCalls() {
-  return request('/incoming')
 }
 
 export function getRecentCalls() {

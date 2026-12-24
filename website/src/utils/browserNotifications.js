@@ -1,4 +1,4 @@
-export function canNotify() {
+function canNotify() {
   return (
     typeof window !== 'undefined' &&
     'Notification' in window &&

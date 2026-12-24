@@ -31,7 +31,7 @@ export const PROJECT_LIFECYCLE_PHASES = [
   },
 ]
 
-export const DEFAULT_LIFECYCLE_PHASE = 'idea'
+const DEFAULT_LIFECYCLE_PHASE = 'idea'
 
 const PHASE_TO_STATUS = {
   idea: 'Planning',

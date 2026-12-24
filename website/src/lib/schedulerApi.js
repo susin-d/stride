@@ -54,10 +54,6 @@ export function rebalanceSchedule(days = 7) {
   })
 }
 
-export function fetchSchedulerPreferences() {
-  return request('/preferences')
-}
-
 export function saveSchedulerPreferences(prefs) {
   return request('/preferences', {
     method: 'PUT',
