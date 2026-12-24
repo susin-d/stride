@@ -87,6 +87,7 @@ nav {
 .nav-item[data-module="projects"] { --nav-accent: var(--module-projects); --nav-accent-light: var(--module-projects-light); }
 .nav-item[data-module="documents"] { --nav-accent: var(--module-documents); --nav-accent-light: var(--module-documents-light); }
 .nav-item[data-module="todo"] { --nav-accent: var(--module-todo); --nav-accent-light: var(--module-todo-light); }
+.nav-item[data-module="payments"] { --nav-accent: var(--module-payments); --nav-accent-light: var(--module-payments-light); }
 .nav-item[data-module="mail"] { --nav-accent: var(--module-mail); --nav-accent-light: var(--module-mail-light); }
 .nav-item[data-module="growth"] { --nav-accent: var(--module-growth); --nav-accent-light: var(--module-growth-light); }
 .nav-item[data-module="account"] { --nav-accent: var(--module-account); --nav-accent-light: var(--module-account-light); }

@@ -30,6 +30,7 @@ class User(Base):
     hackathons = relationship("Hackathon", back_populates="user", cascade="all, delete-orphan")
     todos = relationship("Todo", back_populates="user", cascade="all, delete-orphan")
     milestones = relationship("Milestone", back_populates="user", cascade="all, delete-orphan")
+    payments = relationship("Payment", back_populates="user", cascade="all, delete-orphan")
     documents = relationship("Document", back_populates="user", cascade="all, delete-orphan")
     contacts = relationship("Contact", back_populates="user", cascade="all, delete-orphan")
     notifications = relationship("Notification", back_populates="user", cascade="all, delete-orphan")

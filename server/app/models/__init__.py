@@ -10,6 +10,7 @@ from app.models._shared import generate_uuid, utc_now
 from app.models.calls import Call
 from app.models.eve import EveMemory, EveSchedule, EveSession
 from app.models.integration_account import IntegrationAccount
+from app.models.payment import Payment
 from app.models.scheduler import SchedulerIntakeItem, SchedulerSource, TimetableBlock
 from app.models.sessions import UserSession
 from app.models.settings import UserSetting
@@ -34,6 +35,7 @@ __all__ = [
     "Job",
     "Milestone",
     "Notification",
+    "Payment",
     "Project",
     "SchedulerIntakeItem",
     "SchedulerSource",

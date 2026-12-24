@@ -7,6 +7,7 @@ import {
   CalendarClock,
   CalendarDays,
   CheckCheck,
+  CreditCard,
   FolderKanban,
   Phone,
   PhoneIncoming,
@@ -31,6 +32,7 @@ const notificationIcons = {
   call_missed: PhoneMissed,
   call_declined: PhoneOff,
   whatsapp_scheduled: CalendarClock,
+  payment_due: CreditCard,
 }
 
 const notificationDestinations = {
@@ -45,6 +47,7 @@ const notificationDestinations = {
   call_missed: 'calls',
   call_declined: 'calls',
   whatsapp_scheduled: 'whatsapp',
+  payment_due: 'payments',
 }
 
 export function NotificationsPopover({

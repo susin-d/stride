@@ -3,10 +3,12 @@ from unittest.mock import MagicMock, patch
 from fastapi.testclient import TestClient
 
 from app.main import app
+from tests.support.db import clean_database
 
 
 class TestCronEndpoints(unittest.TestCase):
     def setUp(self):
+        clean_database()
         self.client = TestClient(app)
 
     @patch("app.api.routes.cron.get_db_client")
@@ -26,6 +28,7 @@ class TestCronEndpoints(unittest.TestCase):
         self.assertEqual(data["status"], "ok")
         self.assertIn("jobs", data)
         self.assertIn("eve_schedules", data["jobs"])
+        self.assertEqual(data["jobs"]["payment_reminders"], {"job": "payment_reminders", "sent_count": 0, "errors": []})
         self.assertIn("stale_calls", data["jobs"])
         self.assertIn("daily_maintenance", data["jobs"])
 

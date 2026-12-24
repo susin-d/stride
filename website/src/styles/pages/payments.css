@@ -1,0 +1,141 @@
+/* Payments Page Styles */
+
+.payment-group + .payment-group {
+  margin-top: var(--page-gap);
+}
+
+.payment-group h2 {
+  margin: 0 0 var(--space-xs);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.payment-group h2 span {
+  color: var(--text-muted);
+  font-weight: var(--font-weight-medium);
+}
+
+.payment-list {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+}
+
+.payment-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 14px;
+}
+
+.payment-item + .payment-item {
+  border-top: 1px solid var(--border-color);
+}
+
+.payment-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.payment-copy > strong {
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.payment-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 4px;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.payment-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.payment-due {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.payment-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2xs);
+}
+
+.payment-form {
+  display: grid;
+  gap: 12px;
+}
+
+.payment-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.payment-form-grid > div {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2xs);
+  min-width: 0;
+}
+
+/* More specific than the stacked labels of .modal form */
+.payment-form label.payment-form-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.payment-form .payment-form-check input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  padding: 0;
+  margin-top: 2px;
+  accent-color: var(--color-primary);
+}
+
+.payment-form-check small {
+  display: block;
+  color: var(--text-muted);
+  font-weight: var(--font-weight-normal);
+}
+
+@media (max-width: 640px) {
+  .payment-item {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .payment-copy {
+    flex-basis: 100%;
+  }
+
+  .payment-due {
+    flex: 1;
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 420px) {
+  .payment-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

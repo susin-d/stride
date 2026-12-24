@@ -29,6 +29,7 @@ from app.api.routes import (
     intake,
     milestones,
     notifications,
+    payments,
     scheduler,
     sources,
     studio,
@@ -84,6 +85,7 @@ api_router.include_router(
 )
 api_router.include_router(todos.router, tags=["todos"])
 api_router.include_router(milestones.router, tags=["milestones"])
+api_router.include_router(payments.router, tags=["payments"])
 api_router.include_router(scheduler.router, tags=["AI scheduler & timetable"])
 api_router.include_router(intake.router, tags=["AI scheduler intake"])
 api_router.include_router(sources.router, tags=["AI scheduler sources"])

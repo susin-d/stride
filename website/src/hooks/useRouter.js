@@ -14,6 +14,7 @@ const workspacePages = new Set([
   'eve-schedules',
   'stats',
   'todo',
+  'payments',
   'calendar',
   'mails',
   'whatsapp',

@@ -9,6 +9,7 @@ from app.core.cache import _get_redis, note_redis_error
 from app.repositories.calls import CallRepository
 from app.services.eve.schedule_runner import run_due_schedules
 from app.services.notifications import cleanup_old_read_notifications
+from app.services.payments import send_due_reminders
 
 logger = logging.getLogger(__name__)
 
@@ -38,6 +39,21 @@ class EveSchedulesBackgroundJob:
     def run(self, database: SqlClient, stop_event: threading.Event):
         self.last_run_ts = time.time()
         run_due_schedules(database, stop_event)
+
+
+class PaymentRemindersBackgroundJob:
+    """Reminds users of payments that are due soon, every 15 minutes."""
+
+    def __init__(self, interval_seconds: int = 900):
+        self.interval_seconds = interval_seconds
+        self.last_run_ts: float = 0.0
+
+    def should_run(self, current_ts: float) -> bool:
+        return (current_ts - self.last_run_ts) >= self.interval_seconds
+
+    def run(self, database: SqlClient, stop_event: threading.Event):
+        self.last_run_ts = time.time()
+        send_due_reminders(database, stop_event)
 
 
 class StaleCallsBackgroundJob:
@@ -83,7 +99,7 @@ class MaintenanceBackgroundJob:
 class ServerBackgroundWorker:
     """Persistent background daemon worker for GCP Server / long-running environments.
 
-    Runs dedicated independent background jobs (EveSchedules, StaleCalls, Maintenance)
+    Runs dedicated independent background jobs (EveSchedules, PaymentReminders, StaleCalls, Maintenance)
     each on their own configured cadence and schedule.
     """
 
@@ -99,6 +115,7 @@ class ServerBackgroundWorker:
         self.poll_interval = interval_seconds or poll_interval
         self.jobs = jobs or [
             EveSchedulesBackgroundJob(interval_seconds=30),
+            PaymentRemindersBackgroundJob(interval_seconds=900),
             StaleCallsBackgroundJob(interval_seconds=15),
             MaintenanceBackgroundJob(interval_seconds=3600),
         ]

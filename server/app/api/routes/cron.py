@@ -11,6 +11,7 @@ from app.core.errors import internal, unauthorized
 from app.repositories.calls import CallRepository
 from app.services.eve.schedule_runner import run_due_schedules
 from app.services.notifications import cleanup_old_read_notifications
+from app.services.payments import send_due_reminders
 
 logger = logging.getLogger(__name__)
 
@@ -73,11 +74,12 @@ def process_all_serverless_jobs(
 ):
     """Unified Vercel Serverless Cron Endpoint.
 
-    Executes all scheduled batch jobs (schedules execution, stale call cleanup,
+    Executes all scheduled batch jobs (schedules execution, payment reminders, stale call cleanup,
     and daily maintenance) inside one single invocation to comply with Vercel Hobby
     plan daily cron job limits.
     """
     schedules_result = run_due_schedules(database)
+    reminders_result = send_due_reminders(database)
     calls_result = run_stale_calls_cleanup_job(database)
     maintenance_result = run_daily_maintenance_job(database)
 
@@ -86,6 +88,7 @@ def process_all_serverless_jobs(
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "jobs": {
             "eve_schedules": schedules_result,
+            "payment_reminders": reminders_result,
             "stale_calls": calls_result,
             "daily_maintenance": maintenance_result,
         },

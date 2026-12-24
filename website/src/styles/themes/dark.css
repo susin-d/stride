@@ -90,6 +90,8 @@ html.dark-theme {
   --module-documents-light: rgba(125, 211, 252, 0.16);
   --module-todo: #C4F041;
   --module-todo-light: rgba(196, 240, 65, 0.16);
+  --module-payments: #4ADE80;
+  --module-payments-light: rgba(74, 222, 128, 0.16);
   --module-mail: #A3C9A3;
   --module-mail-light: rgba(163, 201, 163, 0.16);
   --module-mail-plate: #2A372A;
