@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { Clock, MathUtils } from 'three'
 import { AVATAR_DEFAULTS, clampUserPan, clampZoom } from './avatarConstants'
-import { AUTO_ROTATE_SPEED, EMOTION_EXPRESSION_KEYS, ensureVrmLoader } from './vrmLoaders'
+import { AUTO_ROTATE_SPEED, EMOTION_EXPRESSION_KEYS, disposeVrm, ensureVrmLoader } from './vrmLoaders'
 import { useVrmFraming } from './vrmFraming'
 import { createVrmStage } from './vrmStage'
 import { VrmFallback } from './VrmFallback'
@@ -207,7 +207,7 @@ export function VrmModel({
     mount.style.cursor = 'grab'
     const onPointerDown = (event) => {
       if (event.button !== 0) return
-      try { mount.setPointerCapture(event.pointerId) } catch {}
+      try { mount.setPointerCapture(event.pointerId) } catch (error) { console.debug('Could not capture the pointer:', error) }
       dragRef.current = {
         pointerId: event.pointerId,
         startX: event.clientX,
@@ -232,7 +232,7 @@ export function VrmModel({
     const releaseDrag = (event) => {
       const drag = dragRef.current
       if (!drag || (event && drag.pointerId !== event.pointerId)) return
-      try { mount.releasePointerCapture(drag.pointerId) } catch {}
+      try { mount.releasePointerCapture(drag.pointerId) } catch (error) { console.debug('Could not release the pointer:', error) }
       dragRef.current = null
       setIsPanning(false)
     }
@@ -285,10 +285,10 @@ export function VrmModel({
         cancelAnimationFrame(frameRef.id)
         frameRef.id = 0
       }
-      try { mount.removeChild(renderer.domElement) } catch {}
+      try { mount.removeChild(renderer.domElement) } catch (error) { console.debug('Could not remove the 3D view:', error) }
       renderer.dispose()
       if (vrmRef.current) {
-        vrmLoaderModules?.VRMUtils?.deepDispose(vrmRef.current.scene)
+        disposeVrm(vrmRef.current)
         vrmRef.current = null
       }
     }

@@ -23,7 +23,9 @@ export async function ensureLive2D() {
         script.onerror = () => resolve()
         document.head.appendChild(script)
       })
-    } catch {}
+    } catch (error) {
+      console.warn('Could not load the Live2D core:', error)
+    }
   }
   try {
     const mod = await import('pixi-live2d-display/cubism4')
@@ -37,5 +39,3 @@ export async function ensureLive2D() {
     return null
   }
 }
-
-export const FIT_MARGIN = 0.92

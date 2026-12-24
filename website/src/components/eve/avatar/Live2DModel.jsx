@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AVATAR_DEFAULTS, clampUserPan, clampZoom } from './avatarConstants'
-import { ensureLive2D, ensurePixi, FIT_MARGIN } from './live2dLoaders'
-import { useLive2dFraming } from './live2dFraming'
+import { ensureLive2D, ensurePixi } from './live2dLoaders'
+import { fitScale, useLive2dFraming } from './live2dFraming'
 
 export function Live2DModel({
   url,
@@ -88,7 +88,9 @@ export function Live2DModel({
         if (appRef.current) {
           try {
             appRef.current.destroy(true, { children: true, texture: true, baseTexture: true })
-          } catch {}
+          } catch (error) {
+            console.debug('Could not remove the previous Live2D view:', error)
+          }
           appRef.current = null
         }
 
@@ -107,7 +109,7 @@ export function Live2DModel({
         })
 
         if (cancelled || !mountRef.current) {
-          try { app.destroy(true) } catch {}
+          try { app.destroy(true) } catch (error) { console.debug('Could not remove the unused Live2D view:', error) }
           return
         }
 
@@ -136,7 +138,7 @@ export function Live2DModel({
         }
 
         if (cancelled || !mountRef.current || currentLoadId !== loadIdRef.current) {
-          try { model?.destroy?.({ texture: true, baseTexture: true }) } catch {}
+          try { model?.destroy?.({ texture: true, baseTexture: true }) } catch (error) { console.debug('Could not free the unused Live2D model:', error) }
           return
         }
 
@@ -147,11 +149,7 @@ export function Live2DModel({
         sizeRef.current = { w, h }
         app.renderer.resize(w, h)
 
-        const mw = model.width || 400
-        const mh = model.height || 400
-        // Frame the full model: fit by smaller dimension, generous margin, no vertical bias.
-        const scale = Math.min(w / mw, h / mh) * FIT_MARGIN
-        baseScaleRef.current = scale
+        baseScaleRef.current = fitScale(model, w, h)
         model.anchor?.set?.(0.5, 0.5)
         applyTransform()
 
@@ -186,11 +184,11 @@ export function Live2DModel({
           sizeRef.current = { w: nw, h: nh }
           try {
             appRef.current.renderer.resize(nw, nh)
-            const m = modelRef.current
-            const mScale = Math.min(nw / (m.width || 400), nh / (m.height || 400)) * FIT_MARGIN
-            baseScaleRef.current = mScale
+            baseScaleRef.current = fitScale(modelRef.current, nw, nh)
             applyTransform()
-          } catch {}
+          } catch (error) {
+            console.debug('Could not resize the Live2D view:', error)
+          }
         }
         ro = new ResizeObserver(onResize)
         ro.observe(mount)
@@ -211,7 +209,7 @@ export function Live2DModel({
       if (motionCleanup) motionCleanup()
       if (ro) ro.disconnect()
       if (modelRef.current) {
-        try { modelRef.current.destroy?.({ texture: true, baseTexture: true }) } catch {}
+        try { modelRef.current.destroy?.({ texture: true, baseTexture: true }) } catch (error) { console.debug('Could not free the Live2D model:', error) }
         modelRef.current = null
       }
       if (appRef.current) {
@@ -219,7 +217,9 @@ export function Live2DModel({
           const app = appRef.current
           if (mount && mount.contains(app.view)) mount.removeChild(app.view)
           app.destroy(true, { children: true, texture: true, baseTexture: true })
-        } catch {}
+        } catch (error) {
+          console.debug('Could not remove the Live2D view:', error)
+        }
         appRef.current = null
       }
     }
@@ -238,7 +238,7 @@ export function Live2DModel({
       // Don't grab if the user is interacting with an inner control (e.g. fallback badge)
       const target = event.target
       if (target && target !== mount && !mount.contains(target)) return
-      try { mount.setPointerCapture?.(event.pointerId) } catch {}
+      try { mount.setPointerCapture?.(event.pointerId) } catch (error) { console.debug('Could not capture the pointer:', error) }
       dragRef.current = {
         pointerId: event.pointerId,
         startX: event.clientX,
@@ -265,7 +265,7 @@ export function Live2DModel({
     const releaseDrag = (event) => {
       const drag = dragRef.current
       if (!drag || (event && drag.pointerId !== event.pointerId)) return
-      try { mount.releasePointerCapture?.(drag.pointerId) } catch {}
+      try { mount.releasePointerCapture?.(drag.pointerId) } catch (error) { console.debug('Could not release the pointer:', error) }
       dragRef.current = null
       setIsPanning(false)
     }

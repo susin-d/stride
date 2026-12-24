@@ -120,9 +120,9 @@ export function EveAvatarSection() {
     const file = event.target.files?.[0]
     if (!file) return
     const ext = `.${file.name.split('.').pop().toLowerCase()}`
-    const allowed = ['.vrm', '.glb', '.gltf', '.zip', '.json']
-    if (!allowed.some((a) => ext === a || file.name.toLowerCase().endsWith('.model3.json'))) {
-      setError(`Unsupported file type ${ext} — use .vrm, .glb, .model3.json or .zip`)
+    const allowed = ['.vrm', '.glb', '.gltf', '.zip']
+    if (!allowed.includes(ext)) {
+      setError(`Unsupported file type ${ext} — use .vrm, .glb, .gltf, or a .zip with the whole Live2D model`)
       event.target.value = ''
       return
     }
@@ -172,7 +172,7 @@ export function EveAvatarSection() {
     <SettingsSection
       id="settings-eve-avatar"
       title="Eve Avatar (Live2D / 3D)"
-      description="Global floating companion + inline avatar on Eve pages. Auto picks 3D VRM on desktop and Live2D on mobile, or choose manually. Upload your own .vrm / .glb / .model3.json (.zip)."
+      description="Global floating companion + inline avatar on Eve pages. Auto picks 3D VRM on desktop and Live2D on mobile, or choose manually. Upload your own .vrm / .glb, or a Live2D model as .zip."
     >
       <SettingsCard
         icon={<Bot size={16} />}
@@ -311,10 +311,10 @@ export function EveAvatarSection() {
       <SettingsCard
         icon={<Upload size={16} />}
         title="Upload model"
-        description="Validate .vrm / .glb / .model3.json / .zip (max 12MB, zip must contain one model3.json). Stored per-user in workspace storage."
+        description="A .vrm / .glb / .gltf (max 8MB), or a .zip with all files of one Live2D model (max 12MB). Stored per-user in workspace storage."
       >
         <div className="eve-avatar-upload-row">
-          <input ref={fileRef} type="file" accept=".vrm,.glb,.gltf,.json,.zip,model3.json" onChange={handleUpload} disabled={busy} aria-label="Upload avatar model" />
+          <input ref={fileRef} type="file" accept=".vrm,.glb,.gltf,.zip" onChange={handleUpload} disabled={busy} aria-label="Upload avatar model" />
           <button type="button" className="btn-secondary" onClick={() => fileRef.current?.click()} disabled={busy}>
             <Upload size={14} /> Choose file
           </button>

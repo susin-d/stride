@@ -1,6 +1,16 @@
 import { useCallback, useRef } from 'react'
 import { clampUserPan, clampZoom } from './avatarConstants'
 
+const FIT_MARGIN = 0.92
+const FALLBACK_SIZE = 400
+
+/** The scale at which the whole model fits. Its width and height already include its current scale. */
+export function fitScale(model, viewWidth, viewHeight) {
+  const width = model.width / model.scale.x || FALLBACK_SIZE
+  const height = model.height / model.scale.y || FALLBACK_SIZE
+  return Math.min(viewWidth / width, viewHeight / height) * FIT_MARGIN
+}
+
 export function useLive2dFraming({ modelRef, sizeRef, baseScaleRef, zoomRef, panRef, onTransformChange }) {
   const rafRef = useRef(0)
 
@@ -14,7 +24,9 @@ export function useLive2dFraming({ modelRef, sizeRef, baseScaleRef, zoomRef, pan
       m.scale.set(baseScaleRef.current * safeZoom)
       m.x = w / 2 + safePan.x
       m.y = h / 2 + safePan.y
-    } catch {}
+    } catch (error) {
+      console.debug('Could not place the Live2D model:', error)
+    }
   }, [modelRef, sizeRef, baseScaleRef, zoomRef, panRef])
 
   const scheduleTransformEmit = useCallback(() => {

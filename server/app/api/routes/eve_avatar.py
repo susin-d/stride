@@ -3,7 +3,7 @@
 import base64
 
 from fastapi import APIRouter
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 
 from app.core.cache import CACHE_TTL_LONG, CACHE_TTL_SHORT, cache_invalidate_prefix, cached
 from app.core.dependencies import CurrentUserId, DbClient
@@ -16,6 +16,7 @@ router = APIRouter(prefix="/eve/avatar")
 
 _PREF_PREFIX = "eve:avatar:preferences"
 _MODELS_PREFIX = "eve:avatar:models"
+_FILE_HEADERS = {"Cache-Control": "private, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff"}
 
 
 def _invalidate(user_id: str) -> None:
@@ -72,8 +73,18 @@ def get_file(owner_id: str, filename: str):
     return FileResponse(
         path,
         media_type="application/octet-stream",
-        headers={"Cache-Control": "private, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff"},
+        headers=_FILE_HEADERS,
     )
+
+
+@router.get("/files/{owner_id}/{filename}/{member:path}")
+def get_model_file(owner_id: str, filename: str, member: str):
+    """A file of a zipped Live2D model, which names its other files relative to itself."""
+    found = avatar_files.read_member(owner_id, filename, member)
+    if found is None:
+        raise not_found("Avatar model not found.")
+    content, media_type = found
+    return Response(content, media_type=media_type, headers=_FILE_HEADERS)
 
 
 @router.delete("/models/{model_id}")

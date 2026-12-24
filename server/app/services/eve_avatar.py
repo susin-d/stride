@@ -1,6 +1,7 @@
 """Eve avatar service — preferences stored in ui_preferences doc + upload validation."""
 
 from datetime import datetime, timezone
+from urllib.parse import quote, unquote
 
 from app.core.config import settings
 from app.db import SqlClient
@@ -27,12 +28,28 @@ def _write_ui_raw(database: SqlClient, user_id: str, raw: dict) -> None:
     save_setting(database, user_id, "ui-preferences", raw)
 
 
+def _files_url(user_id: str) -> str:
+    return f"{settings.api_v1_prefix}/eve/avatar/files/{user_id}/"
+
+
+def _file_url(user_id: str, stored: str) -> str:
+    return _files_url(user_id) + quote(avatar_files.model_path(user_id, stored))
+
+
+def _loadable_url(user_id: str, url: str | None) -> str | None:
+    """Older uploads saved the address of the zip itself, which cannot be drawn."""
+    base = _files_url(user_id)
+    if url and url.startswith(base) and url.lower().endswith(".zip"):
+        return _file_url(user_id, unquote(url.removeprefix(base)))
+    return url
+
+
 def get_prefs(database: SqlClient, user_id: str) -> dict:
     raw = _read_ui_raw(database, user_id)
     prefs = raw.get(AVATAR_PREF_KEY)
     if not prefs:
         return {"enabled": True, "renderer": "auto", "modelId": "eve-anime-vrm", "modelUrl": None, "scale": 1.0, "zoom": 1.0, "userPan": {"x": 0.0, "y": 0.0}, "autoRotate": False, "position": {"x": 92, "y": 88}, "docked": True, "motion": "auto", "inlineEnabled": True, "orbFallback": True}
-    return prefs
+    return {**prefs, "modelUrl": _loadable_url(user_id, prefs.get("modelUrl"))}
 
 
 def save_prefs(database: SqlClient, user_id: str, patch: dict) -> dict:
@@ -112,7 +129,9 @@ def save_prefs(database: SqlClient, user_id: str, patch: dict) -> dict:
 
 def list_models(database: SqlClient, user_id: str, limit: int = 20, cursor: str | None = None) -> dict:
     raw = _read_ui_raw(database, user_id)
-    uploads = raw.get("eve_avatar_uploads", [])
+    uploads = [
+        {**upload, "url": _loadable_url(user_id, upload["url"])} for upload in raw.get("eve_avatar_uploads", [])
+    ]
     combined = list(CATALOG) + uploads
     # cursor is index
     start = 0
@@ -134,7 +153,7 @@ def save_upload(database: SqlClient, user_id: str, filename: str, data: bytes) -
     file_id, stored = avatar_files.save(user_id, filename, data)
     safe_name = stored.removeprefix(f"{file_id}_")
     model_id = f"upload:{file_id}"
-    url = f"{settings.api_v1_prefix}/eve/avatar/files/{user_id}/{stored}"
+    url = _file_url(user_id, stored)
     raw = _read_ui_raw(database, user_id)
     uploads = raw.get("eve_avatar_uploads", [])
     uploads.append({"id": model_id, "label": safe_name, "renderer": renderer, "url": url, "filename": safe_name, "attribution": "Uploaded by user"})
