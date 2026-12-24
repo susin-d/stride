@@ -1,9 +1,6 @@
 """GitHub data service: OAuth helpers (re-exported) and GraphQL data fetching."""
 
 from collections import Counter
-import hashlib
-import time
-
 
 from app.core.http import create_async_client
 from app.services.oauth import (
@@ -60,19 +57,9 @@ query StrideGitHub($cursor: String, $repositoryLimit: Int!, $includeStats: Boole
 }
 """
 
-GITHUB_DATA_CACHE_TTL = 60
-_github_data_cache: dict[str, tuple[float, dict]] = {}
-
 
 async def fetch_github_data(token: str, repository_limit: int = 100, include_stats: bool = True) -> dict:
     repository_limit = max(1, min(repository_limit, 100))
-    cache_key = hashlib.sha256(
-        f"{token}:{repository_limit}:{include_stats}".encode(),
-    ).hexdigest()
-    cached = _github_data_cache.get(cache_key)
-    if cached and cached[0] > time.monotonic():
-        return cached[1]
-
     repositories = []
     contribution_data = None
     viewer_login = None
@@ -90,7 +77,11 @@ async def fetch_github_data(token: str, repository_limit: int = 100, include_sta
                 },
                 json={
                     "query": GITHUB_QUERY,
-                    "variables": {"cursor": cursor, "repositoryLimit": repository_limit},
+                    "variables": {
+                        "cursor": cursor,
+                        "repositoryLimit": repository_limit,
+                        "includeStats": include_stats,
+                    },
                 },
             )
             response.raise_for_status()
@@ -123,7 +114,7 @@ async def fetch_github_data(token: str, repository_limit: int = 100, include_sta
         if calendar
         else []
     )
-    result = {
+    return {
         "github": {
             "username": viewer_login,
             "profileUrl": viewer_url,
@@ -143,5 +134,3 @@ async def fetch_github_data(token: str, repository_limit: int = 100, include_sta
         },
         "repositories": repositories,
     }
-    _github_data_cache[cache_key] = (time.monotonic() + GITHUB_DATA_CACHE_TTL, result)
-    return result

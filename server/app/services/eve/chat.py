@@ -6,15 +6,15 @@ from typing import Any
 from app.db import SqlClient
 
 from app.repositories import eve_sessions
-from app.services.ai_models import AIServiceError, PROVIDER_CLIENTS, any_provider_available, has_server_key, run_tool_loop
-from app.services.ai_models.config import build_ai_config
+from app.services.ai_models import AIServiceError, any_provider_available, run_tool_loop
+from app.services.ai_models.contracts import AiConfig, ProviderClient
 from app.services.eve.auto_memory import extract_and_save_memories
-from app.services.eve.chat_context import resolve_chat_context
-from app.services.eve.tools import EVE_TOOLS
-
-_FALLBACK_ORDER = ["openrouter", "openai", "anthropic", "gemini", "groq", "ollama", "opencode"]
+from app.services.eve.chat_context import ChatContext, resolve_chat_context
+from app.services.eve.failover import other_models
 
 logger = logging.getLogger(__name__)
+
+UNEXPECTED_ERROR = "Eve ran into an unexpected problem. Please try again."
 
 
 class EveChatError(Exception):
@@ -26,6 +26,42 @@ class EveChatError(Exception):
         self.headers = headers
 
 
+def _service_error(prefix: str, error: AIServiceError) -> EveChatError:
+    headers = {"Retry-After": str(error.retry_after)} if error.retry_after else None
+    return EveChatError(f"{prefix}: {error}", status_code=error.status_code, headers=headers)
+
+
+def _run(context: ChatContext, client: ProviderClient, config: AiConfig) -> tuple[str, list[str], list[dict]]:
+    return run_tool_loop(
+        client,
+        config,
+        context.instructions,
+        context.conversation,
+        context.tools,
+        context.run_tool,
+        usage_user_id=context.user_id,
+        usage_kind="chat",
+    )
+
+
+def _answer(context: ChatContext) -> tuple[str, list[str], list[dict[str, Any]]]:
+    """Eve's answer from the chosen model, or from another one when that has a temporary problem."""
+    config = context.config
+    try:
+        return _run(context, context.client, config)
+    except AIServiceError as error:
+        logger.error("[Eve Chat] %s/%s failed for user %s: %s", config.provider, config.model, context.user_id, error)
+        for client, other in other_models(context, error):
+            try:
+                return _run(context, client, other)
+            except Exception as next_error:  # noqa: BLE001 - the first error is the one to report
+                logger.warning("[Eve Chat] %s/%s failed too: %s", other.provider, other.model, next_error)
+        raise _service_error(f"Eve AI service error ({config.provider}/{config.model})", error) from error
+    except Exception as error:
+        logger.exception("[Eve Chat] Unexpected error with %s/%s for user %s", config.provider, config.model, context.user_id)
+        raise EveChatError(UNEXPECTED_ERROR) from error
+
+
 def chat_with_eve(
     database: SqlClient,
     user: dict,
@@ -33,7 +69,9 @@ def chat_with_eve(
     session_id: str | None = None,
     provider: str | None = None,
     model: str | None = None,
+    read_only: bool = False,
 ) -> tuple[str, list[str], list[dict[str, Any]]]:
+    """``read_only`` is for text somebody else wrote: Eve can look things up but not act or remember."""
     user_id = user.get("uid")
     if not any_provider_available():
         logger.error(f"[Eve Chat] Chat request rejected: No AI provider configured on server or in user settings for user {user_id}")
@@ -50,130 +88,15 @@ def chat_with_eve(
             raise EveChatError(str(error), status_code=404) from error
 
     try:
-        context = resolve_chat_context(database, user_id, messages, provider, model)
+        context = resolve_chat_context(database, user_id, messages, provider, model, read_only=read_only)
     except AIServiceError as error:
         logger.error(f"[Eve Chat] AI config error for user {user_id}: {error}", exc_info=True)
-        code = getattr(error, "status_code", 502)
-        headers = {"Retry-After": str(error.retry_after)} if getattr(error, "retry_after", None) else None
-        raise EveChatError(f"Eve AI service error: {error}", status_code=code, headers=headers) from error
+        raise _service_error("Eve AI service error", error) from error
     except Exception as error:
         logger.error(f"[Eve Chat] Unexpected config error for user {user_id}: {type(error).__name__}: {error}", exc_info=True)
-        raise EveChatError(f"Eve chat error: {type(error).__name__}: {error}", status_code=502) from error
+        raise EveChatError(UNEXPECTED_ERROR) from error
 
-    try:
-        message, changed_resources, actions = run_tool_loop(
-            context.client,
-            context.config,
-            context.instructions,
-            context.conversation,
-            EVE_TOOLS,
-            context.run_tool,
-            usage_user_id=user_id,
-            usage_kind="chat",
-        )
-    except AIServiceError as error:
-        logger.error(
-            f"[Eve Chat] AI service error with provider='{context.config.provider}', model='{context.config.model}' for user {user_id}: {error}",
-            exc_info=True,
-        )
-        # Fallback for transient server/quota errors — try next available provider once
-        if error.kind in ("server", "quota"):
-            fallback_success = False
-            # For quota, first try same provider with default/free model before switching provider
-            if error.kind == "quota":
-                try:
-                    default_config = build_ai_config(context.config.provider, None)
-                    if default_config.model != context.config.model and has_server_key(default_config.provider):
-                        fallback_client = PROVIDER_CLIENTS[default_config.provider](default_config.client_options)
-                        logger.warning(
-                            f"[Eve Chat] Quota fallback {context.config.provider}/{context.config.model} -> "
-                            f"{default_config.provider}/{default_config.model} (same provider default)"
-                        )
-                        message, changed_resources, actions = run_tool_loop(
-                            fallback_client,
-                            default_config,
-                            context.instructions,
-                            context.conversation,
-                            EVE_TOOLS,
-                            context.run_tool,
-                            usage_user_id=user_id,
-                            usage_kind="chat",
-                        )
-                        fallback_success = True
-                except Exception as fb_err:
-                    logger.warning(f"[Eve Chat] Same-provider fallback failed: {fb_err}")
-                if not fallback_success and context.config.provider == "openrouter" and context.config.model != "openrouter/free":
-                    try:
-                        if has_server_key("openrouter"):
-                            free_config = build_ai_config("openrouter", "openrouter/free")
-                            fallback_client = PROVIDER_CLIENTS["openrouter"](free_config.client_options)
-                            logger.warning(f"[Eve Chat] Quota fallback to openrouter/free after {error}")
-                            message, changed_resources, actions = run_tool_loop(
-                                fallback_client,
-                                free_config,
-                                context.instructions,
-                                context.conversation,
-                                EVE_TOOLS,
-                                context.run_tool,
-                                usage_user_id=user_id,
-                                usage_kind="chat",
-                            )
-                            fallback_success = True
-                    except Exception as fb_err:
-                        logger.warning(f"[Eve Chat] openrouter/free fallback failed: {fb_err}")
-            if not fallback_success:
-                for fallback_provider in _FALLBACK_ORDER:
-                    if fallback_provider == context.config.provider:
-                        continue
-                    if not has_server_key(fallback_provider):
-                        continue
-                    try:
-                        fallback_config = build_ai_config(fallback_provider, None)
-                        fallback_client = PROVIDER_CLIENTS[fallback_provider](fallback_config.client_options)
-                        logger.warning(
-                            f"[Eve Chat] Fallback {context.config.provider}/{context.config.model} -> "
-                            f"{fallback_provider}/{fallback_config.model} after {error.kind}: {error}"
-                        )
-                        message, changed_resources, actions = run_tool_loop(
-                            fallback_client,
-                            fallback_config,
-                            context.instructions,
-                            context.conversation,
-                            EVE_TOOLS,
-                            context.run_tool,
-                            usage_user_id=user_id,
-                            usage_kind="chat",
-                        )
-                        fallback_success = True
-                        break
-                    except Exception as fb_err:
-                        logger.warning(f"[Eve Chat] Fallback {fallback_provider} failed: {fb_err}")
-                        continue
-            if not fallback_success:
-                code = getattr(error, "status_code", 502)
-                headers = {"Retry-After": str(error.retry_after)} if getattr(error, "retry_after", None) else None
-                raise EveChatError(
-                    f"Eve AI service error ({context.config.provider}/{context.config.model}): {error}",
-                    status_code=code,
-                    headers=headers,
-                ) from error
-        else:
-            code = getattr(error, "status_code", 502)
-            headers = {"Retry-After": str(error.retry_after)} if getattr(error, "retry_after", None) else None
-            raise EveChatError(
-                f"Eve AI service error ({context.config.provider}/{context.config.model}): {error}",
-                status_code=code,
-                headers=headers,
-            ) from error
-    except Exception as error:
-        logger.error(
-            f"[Eve Chat] Unexpected execution error with provider='{context.config.provider}', model='{context.config.model}' for user {user_id}: {type(error).__name__}: {error}",
-            exc_info=True,
-        )
-        raise EveChatError(
-            f"Eve chat error ({context.config.provider}/{context.config.model}): {type(error).__name__}: {error}",
-            status_code=502,
-        ) from error
+    message, changed_resources, actions = _answer(context)
 
     if session_id:
         eve_sessions.save_messages(
@@ -190,5 +113,6 @@ def chat_with_eve(
     # Auto-remember: capture durable facts from this exchange when enabled.
     # Covers every AI surface funneling through chat_with_eve (chat, WhatsApp
     # auto-replies, scheduled prompts, voice calls). Never raises.
-    extract_and_save_memories(database, user, messages, message)
+    if not read_only:
+        extract_and_save_memories(database, user, messages, message)
     return message, changed_resources, actions

@@ -119,7 +119,7 @@ async def answer_with_eve(database: SqlClient, user_id: str, message: WhatsAppMe
     """Let Eve reply to a message the user sent from Stride, when it asks for her."""
     user_settings = await asyncio.to_thread(whatsapp_repo.get_whatsapp_settings, database, user_id)
     if should_eve_reply(message.chat_id, message.content, user_settings, sender_id="me", sender_name="Me"):
-        await handle_eve_response(database, user_id, message.chat_id, message.content)
+        await handle_eve_response(database, user_id, message.chat_id, message.content, from_owner=True)
 
 
 async def retry_message(

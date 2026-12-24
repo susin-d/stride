@@ -104,7 +104,7 @@ class TestWhatsAppWebhook:
     def test_eve_mention_triggers_auto_reply(self, client, db, monkeypatch):
         handled = {}
 
-        async def fake_eve_response(database, user_id, chat_id, content):
+        async def fake_eve_response(database, user_id, chat_id, content, from_owner):
             handled.update(user_id=user_id, chat_id=chat_id, content=content)
 
         from app.services.whatsapp import WhatsAppService

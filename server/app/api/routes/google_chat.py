@@ -145,7 +145,7 @@ async def google_chat_callback(
         )
     except Exception as error:
         logger.error("Google Chat OAuth callback error: %s", error, exc_info=True)
-        reason = quote(format_oauth_error(error))
+        reason = format_oauth_error(error)
         return oauth_callback_html(settings.frontend_url, "chat", error_reason=reason)
     return oauth_callback_html(settings.frontend_url, "chat")
 

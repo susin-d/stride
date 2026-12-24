@@ -10,7 +10,7 @@ class TestCronEndpoints(unittest.TestCase):
         self.client = TestClient(app)
 
     @patch("app.api.routes.cron.get_db_client")
-    @patch("app.api.routes.cron.list_all_due_schedules", return_value=[])
+    @patch("app.services.eve.schedule_runner.list_all_due_schedules", return_value=[])
     def test_process_jobs_unified_endpoint(self, mock_schedules, mock_db):
         mock_db_instance = MagicMock()
         mock_db.return_value = mock_db_instance
@@ -30,7 +30,7 @@ class TestCronEndpoints(unittest.TestCase):
         self.assertIn("daily_maintenance", data["jobs"])
 
     @patch("app.api.routes.cron.get_db_client")
-    @patch("app.api.routes.cron.list_all_due_schedules", return_value=[])
+    @patch("app.services.eve.schedule_runner.list_all_due_schedules", return_value=[])
     def test_cron_authorization_failure(self, mock_schedules, mock_db):
         mock_db.return_value = MagicMock()
         response = self.client.get(

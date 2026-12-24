@@ -1,10 +1,13 @@
 """Provider-agnostic OAuth helpers shared by Google and GitHub integrations."""
 
 import hashlib
+from urllib.parse import urlencode
 
 import httpx
 from fastapi.responses import HTMLResponse
 from itsdangerous import URLSafeTimedSerializer
+
+from app.core.script_json import script_json
 
 
 def create_oauth_state_serializer(secret: str, salt: str) -> URLSafeTimedSerializer:
@@ -31,32 +34,22 @@ def integration_account_id(identifier: str) -> str:
 
 
 def oauth_callback_html(frontend_url: str, feature: str, error_reason: str | None = None) -> HTMLResponse:
-    """HTML close-and-redirect snippet used by OAuth callback routes."""
-    import json
-
-    status = "error" if error_reason else "success"
-    feature_js = json.dumps(feature)
-    status_js = json.dumps(status)
-    error_js = json.dumps(error_reason or "")
-    origin_js = json.dumps(frontend_url)
-    redirect_js = json.dumps(
-        f"{frontend_url}/app/setting?{feature}=error&reason={error_reason}"
-        if error_reason
-        else f"{frontend_url}/app/setting?{feature}=connected"
-    )
+    """HTML close-and-redirect snippet used by OAuth callback routes. ``error_reason`` is plain text."""
+    result = urlencode({feature: "error", "reason": error_reason} if error_reason else {feature: "connected"})
+    payload = {
+        "type": "STRIDE_OAUTH_CALLBACK",
+        "feature": feature,
+        "status": "error" if error_reason else "success",
+        "error": error_reason or "",
+    }
     html = f"""<!DOCTYPE html>
 <html>
 <head><title>Stride Authentication</title></head>
 <body>
 <script>
   try {{
-    var payload = {{
-      type: "STRIDE_OAUTH_CALLBACK",
-      feature: {feature_js},
-      status: {status_js},
-      error: {error_js}
-    }};
-    var targetOrigin = {origin_js};
+    var payload = {script_json(payload)};
+    var targetOrigin = {script_json(frontend_url)};
     if (window.opener) {{
       try {{
         window.opener.postMessage(payload, targetOrigin);
@@ -75,7 +68,7 @@ def oauth_callback_html(frontend_url: str, feature: str, error_reason: str | Non
   }} catch (e) {{}}
   window.close();
   setTimeout(function() {{
-    window.location.href = {redirect_js};
+    window.location.href = {script_json(f"{frontend_url}/app/setting?{result}")};
   }}, 800);
 </script>
 </body>

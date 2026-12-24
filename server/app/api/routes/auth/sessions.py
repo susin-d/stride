@@ -4,23 +4,19 @@ import asyncio
 
 from fastapi import APIRouter, Header
 
-from app.core.auth import _validate_token_payload
-from app.core.cache import cache_invalidate_prefix
+from app.core.auth import bearer_token, forget_session_checks, try_get_user_from_token
 from app.core.dependencies import CurrentUser
 from app.core.errors import bad_request, not_found
+from app.core.whatsapp_ws_manager import whatsapp_ws_manager
 from app.repositories import user_sessions
 
 router = APIRouter(prefix="/auth/sessions", tags=["auth"])
 
 
 def _current_jti(authorization: str | None = Header(default=None)) -> str | None:
-    if not authorization or not authorization.startswith("Bearer "):
-        return None
-    token = authorization.removeprefix("Bearer ").strip()
-    data = _validate_token_payload(token)
-    if data and isinstance(data.get("jti"), str):
-        return data["jti"]
-    return None
+    token = bearer_token(authorization)
+    user = try_get_user_from_token(token) if token else None
+    return user.get("jti") if user else None
 
 
 @router.get("", response_model=dict)
@@ -50,7 +46,6 @@ async def rename_session(
     ok = await asyncio.to_thread(user_sessions.rename_session, user["uid"], session_id, name)
     if not ok:
         raise not_found("Session not found.")
-    cache_invalidate_prefix("session_revoked:")
     return {"ok": True}
 
 
@@ -68,16 +63,8 @@ async def revoke_session(
         raise not_found("Session not found.")
     if outcome == "self":
         raise bad_request("Cannot revoke current session via this endpoint. Use logout.")
-    cache_invalidate_prefix("session_revoked:")
-    # Notify other devices via WS — best effort
-    try:
-        from app.core.whatsapp_ws_manager import whatsapp_ws_manager
-
-        await whatsapp_ws_manager.broadcast_to_user(
-            user["uid"], {"type": "session_revoked", "jti": revoked_jti}
-        )
-    except Exception:
-        pass
+    forget_session_checks()
+    await whatsapp_ws_manager.broadcast_to_user(user["uid"], {"type": "session_revoked", "jti": revoked_jti})
     return {"ok": True, "revoked_jti": revoked_jti}
 
 
@@ -91,14 +78,9 @@ async def revoke_others(
         raise bad_request("Current session has no jti — please re-login.")
 
     count = await asyncio.to_thread(user_sessions.revoke_other_sessions, user["uid"], jti)
-    cache_invalidate_prefix("session_revoked:")
+    forget_session_checks()
     if count:
-        try:
-            from app.core.whatsapp_ws_manager import whatsapp_ws_manager
-
-            await whatsapp_ws_manager.broadcast_to_user(
-                user["uid"], {"type": "sessions_revoked_others", "keep_jti": jti}
-            )
-        except Exception:
-            pass
+        await whatsapp_ws_manager.broadcast_to_user(
+            user["uid"], {"type": "sessions_revoked_others", "keep_jti": jti}
+        )
     return {"revoked_count": count}

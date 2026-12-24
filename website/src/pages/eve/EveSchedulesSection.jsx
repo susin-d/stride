@@ -71,7 +71,7 @@ export function EveSchedulesSection({ onScheduleTriggered }) {
 
       if (scheduleType === 'one_time') {
         const runAt = new Date(Date.now() + Number(timeOffsetHours) * 3600 * 1000).toISOString()
-        payload.run_at = runAt
+        payload.execute_at = runAt
       } else {
         payload.cron_expression = cronExpression.trim()
       }

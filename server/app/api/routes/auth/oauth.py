@@ -1,24 +1,63 @@
 """Google OAuth authentication: login redirect and callback."""
 
 import asyncio
-import json
 from urllib.parse import urlencode, urlparse
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
-from app.db import get_db_client, SqlClient
-from app.core.http import create_async_client
-from itsdangerous import BadSignature, SignatureExpired
+from itsdangerous import BadSignature
 
 from app.api.routes.auth._shared import _send_welcome_email_best_effort, state_serializer
 from app.core.auth import create_session_token
 from app.core.config import settings
-from app.core.cors import is_allowed_origin as _is_allowed_origin
+from app.core.cors import is_trusted_origin
 from app.core.errors import bad_request, service_unavailable
+from app.core.http import create_async_client
+from app.core.script_json import script_json
 from app.core.threads import run_slow
+from app.db import SqlClient, get_db_client
 from app.repositories.users import get_or_create_google_user
 
 router = APIRouter(prefix="/auth")
+
+_STATE_ACTION = "google-auth"
+_STATE_MAX_AGE_S = 600
+
+_ANDROID = "android"
+_TAURI = "tauri"
+_PLATFORM_ALIASES = {
+    "capacitor": _ANDROID,
+    "com.stride.app": _ANDROID,
+    "desktop": _TAURI,
+    "app.stride.workspace": _TAURI,
+}
+# How the origin of a native app starts, for clients that do not name their platform
+_NATIVE_ORIGINS = {
+    "capacitor://": _ANDROID,
+    "com.stride.app://": _ANDROID,
+    "tauri://": _TAURI,
+    "app.stride.workspace://": _TAURI,
+    "https://tauri.localhost": _TAURI,
+}
+
+
+def _client_origin(raw: str) -> str:
+    """The origin the login token will be sent to, or our own site when that one is not ours."""
+    try:
+        parsed = urlparse(raw)
+    except ValueError:
+        return settings.frontend_url
+    origin = f"{parsed.scheme}://{parsed.netloc}"
+    return origin if is_trusted_origin(origin) else settings.frontend_url
+
+
+def _platform(name: str | None, origin: str) -> str:
+    """``android``, ``tauri``, or an empty string for the web."""
+    name = (name or "").strip().lower()
+    name = _PLATFORM_ALIASES.get(name, name)
+    if name:
+        return name if name in (_ANDROID, _TAURI) else ""
+    return next((platform for start, platform in _NATIVE_ORIGINS.items() if origin.startswith(start)), "")
 
 
 @router.get("/google/login")
@@ -32,47 +71,18 @@ def google_login(
     if not settings.google_oauth_client_id:
         raise service_unavailable("Google OAuth is not configured on the server.")
 
-    raw_origin = origin or request.headers.get("referer") or request.headers.get("origin") or settings.frontend_url
-    try:
-        parsed = urlparse(raw_origin)
-        if parsed.scheme and parsed.netloc:
-            client_origin = f"{parsed.scheme}://{parsed.netloc}"
-        else:
-            client_origin = settings.frontend_url
-    except Exception:
-        client_origin = settings.frontend_url
-    # Validate against allowlist — prevent open-redirect token theft via evil.vercel.app
-    if not _is_allowed_origin(client_origin):
-        client_origin = settings.frontend_url
-
-    # Persist device context + platform through OAuth state so callback can create
-    # device-bound session and deep-link back to the correct scheme (android/tauri/web).
-    did = (device_id or request.headers.get("X-Device-Id") or request.headers.get("x-device-id") or "")[:64]
-    dname = (device_name or request.headers.get("X-Device-Name") or request.headers.get("x-device-name") or "")[:255]
-    plat = (platform or request.query_params.get("platform") or request.headers.get("X-Platform") or "").strip().lower()
-    # Normalize aliases
-    if plat in ("capacitor", "com.stride.app"):
-        plat = "android"
-    elif plat in ("tauri", "desktop", "app.stride.workspace"):
-        plat = "tauri"
-    elif plat not in ("android", "tauri", "web"):
-        # Infer from origin scheme if platform not explicit
-        if client_origin.startswith("capacitor://") or client_origin.startswith("com.stride.app://"):
-            plat = "android"
-        elif client_origin.startswith("tauri://") or client_origin.startswith("app.stride.workspace://") or client_origin.startswith("https://tauri.localhost"):
-            plat = "tauri"
-        elif plat:
-            plat = plat[:16]
-        else:
-            plat = ""
-    state_payload: dict = {"action": "google-auth", "origin": client_origin}
-    if did:
-        state_payload["did"] = did
-    if dname:
-        state_payload["dname"] = dname
-    if plat:
-        state_payload["platform"] = plat
-    state = state_serializer().dumps(state_payload)
+    headers = request.headers
+    client_origin = _client_origin(
+        origin or headers.get("referer") or headers.get("origin") or settings.frontend_url
+    )
+    # Signed, so the callback can trust it: which device asked, and where to return to.
+    state = {
+        "action": _STATE_ACTION,
+        "origin": client_origin,
+        "did": (device_id or headers.get("X-Device-Id") or "")[:64],
+        "dname": (device_name or headers.get("X-Device-Name") or "")[:255],
+        "platform": _platform(platform or headers.get("X-Platform"), client_origin),
+    }
     query = urlencode(
         {
             "client_id": settings.google_oauth_client_id,
@@ -80,29 +90,14 @@ def google_login(
             "response_type": "code",
             "scope": "openid email profile",
             "access_type": "online",
-            "state": state,
+            "state": state_serializer().dumps({name: value for name, value in state.items() if value}),
             "prompt": "select_account",
         },
     )
     return {"url": f"https://accounts.google.com/o/oauth2/v2/auth?{query}"}
 
 
-@router.get("/google/callback", response_class=HTMLResponse)
-async def google_callback(
-    code: str = Query(...),
-    state: str = Query(...),
-    database: SqlClient = Depends(get_db_client),
-):
-    try:
-        state_data = state_serializer().loads(state, max_age=600)
-    except (BadSignature, SignatureExpired):
-        raise bad_request("Google OAuth state token is invalid or expired.") from None
-
-    target_origin = (state_data.get("origin") if isinstance(state_data, dict) else None) or settings.frontend_url
-
-    if not settings.google_oauth_client_id or not settings.google_oauth_client_secret:
-        raise service_unavailable("Google OAuth is not properly configured.")
-
+async def _fetch_google_user(code: str) -> dict:
     async with create_async_client() as client:
         token_response = await client.post(
             "https://oauth2.googleapis.com/token",
@@ -116,108 +111,48 @@ async def google_callback(
         )
         if token_response.status_code != 200:
             raise bad_request("Failed to exchange authorization code with Google.")
-        tokens = token_response.json()
-
         userinfo_response = await client.get(
             "https://www.googleapis.com/oauth2/v3/userinfo",
-            headers={"Authorization": f"Bearer {tokens['access_token']}"},
+            headers={"Authorization": f"Bearer {token_response.json()['access_token']}"},
         )
-        if userinfo_response.status_code != 200:
-            raise bad_request("Failed to fetch Google user profile.")
-        google_user = userinfo_response.json()
-
-    email = google_user.get("email")
-    name = google_user.get("name") or google_user.get("given_name") or (email.split("@")[0] if email else "")
-    picture = google_user.get("picture")
-
-    if not email:
+    if userinfo_response.status_code != 200:
+        raise bad_request("Failed to fetch Google user profile.")
+    google_user = userinfo_response.json()
+    if not google_user.get("email"):
         raise bad_request("Google account did not return an email address.")
+    # The account is found by its address, so an address nobody checked could belong to someone else
+    if google_user.get("email_verified") is False:
+        raise bad_request("Verify the email address of your Google account first.")
+    return google_user
 
-    user_record = await asyncio.to_thread(
-        get_or_create_google_user,
-        database=database,
-        email=email,
-        name=name,
-        picture=picture,
-    )
 
-    is_new = bool(user_record.get("is_new"))
-    if is_new:
-        await run_slow(
-            _send_welcome_email_best_effort,
-            user_record["email"],
-            user_record.get("display_name") or name,
-        )
+def _app_link(platform: str, token: str, user: dict, is_new: bool) -> str:
+    """Opens the native app. Its listeners read the token from the query or from the fragment."""
+    details = {"token": token, "uid": user["uid"], "onboarding": int(is_new)}
+    if platform == _ANDROID:
+        scheme = settings.native_app_scheme_android
+        details["email"] = user["email"]
+    else:
+        scheme = settings.native_app_scheme_tauri
+    return f"{scheme}://auth?{urlencode(details)}#token={token}"
 
-    # Restore device context from state if present
-    did = state_data.get("did") if isinstance(state_data, dict) else None
-    dname = state_data.get("dname") if isinstance(state_data, dict) else None
-    token = await asyncio.to_thread(
-        create_session_token,
-        {
-            "uid": user_record["uid"],
-            "email": user_record["email"],
-            "name": user_record.get("display_name") or name,
+
+def _login_page(origin: str, token: str, user: dict, is_new: bool) -> str:
+    """Hands the token to the page that opened this popup, or goes there with it in the fragment.
+
+    A fragment is never sent to a server, and ``consumeAuthTokenFromHash()`` removes it at once.
+    """
+    auth_data = {
+        "token": token,
+        "user": {
+            "uid": user["uid"],
+            "email": user["email"],
+            "displayName": user["display_name"],
+            "emailVerified": True,
         },
-        device_id=did,
-        device_name=dname,
-        user_agent=None,
-        ip_address=None,
-    )
-
-    # Validate target_origin again at callback time (defense-in-depth)
-    if not _is_allowed_origin(target_origin):
-        # Also allow native schemes even if regex misses (they are allowlisted explicitly)
-        if not (target_origin.startswith("capacitor://") or target_origin.startswith("tauri://") or target_origin.startswith("com.stride.app://") or target_origin.startswith("app.stride.workspace://")):
-            target_origin = settings.frontend_url
-    # Deep-link handling for native apps: redirect to custom scheme with token in URL.
-    # Web flow keeps postMessage HTML to avoid token in history; native cannot use postMessage across Browser → WebView, so we use a 302 to the app scheme.
-    platform = (state_data.get("platform") if isinstance(state_data, dict) else None) or ""
-    platform = platform.lower().strip()
-    # Fallback inference from target_origin if platform missing
-    if not platform:
-        if target_origin.startswith("capacitor://") or target_origin.startswith("com.stride.app://"):
-            platform = "android"
-        elif target_origin.startswith("tauri://") or target_origin.startswith("app.stride.workspace://") or target_origin.startswith("https://tauri.localhost"):
-            platform = "tauri"
-    if platform == "android":
-        # Prefer the configured Android scheme (default com.stride.app)
-        scheme = getattr(settings, "native_app_scheme_android", "com.stride.app")
-        # Token in query + hash for compatibility with appUrlOpen listeners that parse either
-        qs = urlencode({
-            "token": token,
-            "uid": user_record["uid"],
-            "email": user_record["email"],
-            "onboarding": int(is_new),
-        })
-        deep_link = f"{scheme}://auth?{qs}#token={token}"
-        return RedirectResponse(url=deep_link, status_code=302)
-    if platform == "tauri":
-        scheme = getattr(settings, "native_app_scheme_tauri", "app.stride.workspace")
-        qs = urlencode({"token": token, "uid": user_record["uid"], "onboarding": int(is_new)})
-        deep_link = f"{scheme}://auth?{qs}#token={token}"
-        return RedirectResponse(url=deep_link, status_code=302)
-    # Also handle case where target_origin itself is a native scheme but platform was not set (direct deep-link return to same scheme)
-    if target_origin.startswith("capacitor://") or target_origin.startswith("com.stride.app://") or target_origin.startswith("tauri://") or target_origin.startswith("app.stride.workspace://"):
-        # Echo back to the exact origin with token
-        sep = "&" if "?" in target_origin else "?"
-        # Use hash fragment to avoid server log leakage, but also query for listeners that inspect search
-        query = urlencode({"token": token, "onboarding": int(is_new)})
-        return RedirectResponse(url=f"{target_origin}{sep}{query}#token={token}", status_code=302)
-
-    token_json = json.dumps(token)
-    uid_json = json.dumps(user_record["uid"])
-    email_json = json.dumps(user_record["email"])
-    display_json = json.dumps(user_record.get("display_name") or name)
-    origin_json = json.dumps(target_origin)
-    redirect_path = "/onboarding" if is_new else "/"
-    redirect_target = f"{target_origin.rstrip('/')}{redirect_path}#token={token}"
-    redirect_target_json = json.dumps(redirect_target)
-
-    # Token is delivered via postMessage (if popup flow) or via URL fragment (#token=...)
-    # for same-tab redirect. The URL fragment is never transmitted over HTTP to servers,
-    # and is consumed and cleared from history immediately by consumeAuthTokenFromHash().
-    html_content = f"""
+    }
+    redirect_target = f"{origin.rstrip('/')}{'/onboarding' if is_new else '/'}#token={token}"
+    return f"""
     <!DOCTYPE html>
     <html>
       <head>
@@ -225,17 +160,9 @@ async def google_callback(
       </head>
       <body>
         <script>
-          const authData = {{
-            token: {token_json},
-            user: {{
-              uid: {uid_json},
-              email: {email_json},
-              displayName: {display_json},
-              emailVerified: true
-            }}
-          }};
-          const targetOrigin = {origin_json};
-          const redirectTarget = {redirect_target_json};
+          const authData = {script_json(auth_data)};
+          const targetOrigin = {script_json(origin)};
+          const redirectTarget = {script_json(redirect_target)};
           let delivered = false;
           try {{
             if (window.opener) {{
@@ -252,4 +179,43 @@ async def google_callback(
       </body>
     </html>
     """
-    return HTMLResponse(content=html_content)
+
+
+@router.get("/google/callback", response_class=HTMLResponse)
+async def google_callback(
+    code: str = Query(...),
+    state: str = Query(...),
+    database: SqlClient = Depends(get_db_client),
+):
+    try:
+        state_data = state_serializer().loads(state, max_age=_STATE_MAX_AGE_S)
+    except BadSignature:  # includes expired states
+        raise bad_request("Google OAuth state token is invalid or expired.") from None
+    if not isinstance(state_data, dict) or state_data.get("action") != _STATE_ACTION:
+        raise bad_request("Google OAuth state token is invalid or expired.")
+    if not settings.google_oauth_client_id or not settings.google_oauth_client_secret:
+        raise service_unavailable("Google OAuth is not properly configured.")
+
+    google_user = await _fetch_google_user(code)
+    email = google_user["email"]
+    name = google_user.get("name") or google_user.get("given_name") or email.split("@")[0]
+    user_record = await asyncio.to_thread(
+        get_or_create_google_user, database=database, email=email, name=name, picture=google_user.get("picture")
+    )
+    user = {
+        "uid": user_record["uid"],
+        "email": user_record["email"],
+        "display_name": user_record.get("display_name") or name,
+    }
+    is_new = bool(user_record.get("is_new"))
+    if is_new:
+        await run_slow(_send_welcome_email_best_effort, user["email"], user["display_name"])
+
+    token = await asyncio.to_thread(
+        create_session_token, user, device_id=state_data.get("did"), device_name=state_data.get("dname")
+    )
+    origin = _client_origin(state_data.get("origin") or "")
+    platform = _platform(state_data.get("platform"), origin)
+    if platform:
+        return RedirectResponse(url=_app_link(platform, token, user, is_new), status_code=302)
+    return HTMLResponse(content=_login_page(origin, token, user, is_new))

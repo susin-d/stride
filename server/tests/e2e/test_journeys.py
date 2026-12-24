@@ -190,7 +190,6 @@ class TestScheduleExecutionJourney:
     def test_due_prompt_schedule_executes_and_marks(self, db, monkeypatch):
         from datetime import datetime, timedelta, timezone
 
-        from app.core import worker as worker_module
         from app.core.worker import EveSchedulesBackgroundJob
         from app.repositories.eve_schedules import EveScheduleRepository
         from tests.support.db import get_sql_client, seed_user
@@ -203,8 +202,7 @@ class TestScheduleExecutionJourney:
             executed["prompt"] = messages[-1]["content"]
             return "Scheduled reply text", [], []
 
-        # The worker binds chat_with_eve at import time — patch its namespace.
-        monkeypatch.setattr(worker_module, "chat_with_eve", fake_chat)
+        monkeypatch.setattr("app.services.eve.schedule_runner.chat_with_eve", fake_chat)
 
         database = get_sql_client()
         repo = EveScheduleRepository(database, "sched-user")
@@ -252,7 +250,7 @@ class TestWhatsAppPipelineJourney:
         async def fake_broadcast(uid, payload):
             pass
 
-        async def fake_handle(database, user_id, chat_id, content):
+        async def fake_handle(database, user_id, chat_id, content, from_owner):
             seen.update(user_id=user_id, chat_id=chat_id, content=content)
 
         monkeypatch.setattr(wsm.whatsapp_ws_manager, "broadcast_to_user", fake_broadcast)

@@ -15,28 +15,30 @@ ALLOWED_ORIGIN_REGEX = (
 )
 
 
+# Anybody can publish a site there, so such an origin may call the API but is not one of ours.
+_SHARED_HOSTING = re.compile(r"^https://([a-zA-Z0-9-]+\.)*vercel\.app$")
+
+
+def is_trusted_origin(origin: str | None) -> bool:
+    """Whether a login token may be handed to this origin.
+
+    A preview deployment has to be listed in CORS_ORIGINS, for example ``https://stride-*.vercel.app``.
+    """
+    if not origin:
+        return False
+    if _SHARED_HOSTING.match(origin):
+        return _is_configured_origin(origin)
+    return is_allowed_origin(origin)
+
+
 def is_allowed_origin(origin: str | None) -> bool:
     if not origin:
         return False
-    if re.match(ALLOWED_ORIGIN_REGEX, origin):
-        return True
-    for allowed in settings.cors_origins:
-        if not allowed:
-            continue
-        if "*" in allowed:
-            # Wildcard suffix match: https://*.vercel.app -> suffix vercel.app
-            # Convert wildcard pattern to regex: escape, replace \* with .*
-            pattern = re.escape(allowed).replace(r"\*", ".*")
-            if re.fullmatch(pattern, origin):
-                return True
-            # Fallback suffix check for simple *.domain
-            if allowed.startswith("https://*."):
-                suffix = allowed[len("https://*.") :]
-                if origin.startswith("https://") and origin.endswith(suffix):
-                    # Ensure subdomain present (e.g. foo.vercel.app not vercel.app)
-                    remainder = origin[len("https://") : -len(suffix) if suffix else None]
-                    if remainder and remainder.endswith("."):
-                        return True
-        elif origin == allowed:
-            return True
-    return False
+    return re.match(ALLOWED_ORIGIN_REGEX, origin) is not None or _is_configured_origin(origin)
+
+
+def _is_configured_origin(origin: str) -> bool:
+    """Entries in CORS_ORIGINS may contain ``*``, for example ``https://*.example.com``."""
+    return any(
+        re.fullmatch(re.escape(allowed).replace(r"\*", ".*"), origin) for allowed in settings.cors_origins
+    )

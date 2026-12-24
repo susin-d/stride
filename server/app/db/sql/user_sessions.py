@@ -1,27 +1,33 @@
-"""SQL handlers for user_sessions (multi-device)."""
+"""Device sessions: who is logged in where."""
 
 from __future__ import annotations
 
 from datetime import datetime, timezone
 from typing import Any
 
-from sqlalchemy import inspect, select
+from sqlalchemy import case, delete, or_, select, update
 from sqlalchemy.orm import Session
 
-from app.db.session import Base, sync_engine
+from app.db.sql.values import utc_now
 from app.models import UserSession
 
+MAX_SESSIONS_PER_USER = 10
+UNKNOWN_DEVICE = "Unknown device"
 
-def _ensure_table() -> None:
-    try:
-        insp = inspect(sync_engine)
-        if not insp.has_table("user_sessions"):
-            Base.metadata.create_all(bind=sync_engine, tables=[UserSession.__table__])
-    except Exception:
-        try:
-            Base.metadata.create_all(bind=sync_engine, tables=[UserSession.__table__])
-        except Exception:
-            pass
+
+def clean_device_name(name: str | None) -> str:
+    """A name that is safe to show, or an empty string."""
+    name = (name or "").replace("<", "").replace(">", "").strip()[:255]
+    return "" if "javascript:" in name.lower() else name
+
+
+def _is_expired(row: UserSession) -> bool:
+    expires_at = row.expires_at
+    if expires_at is None:
+        return False
+    if expires_at.tzinfo is None:  # SQLite
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    return expires_at < utc_now()
 
 
 def user_session_to_dict(s: UserSession) -> dict[str, Any]:
@@ -39,141 +45,57 @@ def user_session_to_dict(s: UserSession) -> dict[str, Any]:
         "last_seen_at": s.last_seen_at.isoformat() if s.last_seen_at else None,
         "created_at": s.created_at.isoformat() if s.created_at else "",
         "updated_at": s.updated_at.isoformat() if s.updated_at else "",
+        "is_expired": _is_expired(s),
     }
 
 
-def create_user_session(
-    session: Session,
-    user_id: str,
-    device_id: str,
-    device_name: str,
-    user_agent: str | None,
-    ip_address: str | None,
-    token_jti: str,
-    expires_at: datetime,
-) -> UserSession:
-    _ensure_table()
-    now = datetime.now(timezone.utc)
-    row = UserSession(
-        user_id=user_id,
-        device_id=device_id,
-        device_name=device_name[:255] if device_name else "Unknown device",
-        user_agent=(user_agent or "")[:512] if user_agent else None,
-        ip_address=(ip_address or "")[:64] if ip_address else None,
-        token_jti=token_jti,
-        expires_at=expires_at,
-        revoked=False,
-        last_seen_at=now,
+def insert_session(session: Session, **values: Any) -> None:
+    session.add(UserSession(revoked=False, last_seen_at=utc_now(), **values))
+    session.flush()
+
+
+def delete_excess_sessions(session: Session, user_id: str) -> None:
+    """Keep the most recently used sessions; those that already ended go first."""
+    ended = case((or_(UserSession.revoked, UserSession.expires_at < utc_now()), 1), else_=0)
+    excess = (
+        select(UserSession.id)
+        .where(UserSession.user_id == user_id)
+        .order_by(ended, UserSession.last_seen_at.desc(), UserSession.id)
+        .offset(MAX_SESSIONS_PER_USER)
     )
-    session.add(row)
-    session.commit()
-    session.refresh(row)
-    # Enforce max 10 sessions per user — evict oldest revoked/expired first, then oldest last_seen
-    try:
-        stmt = select(UserSession).where(UserSession.user_id == user_id).order_by(UserSession.last_seen_at.asc())
-        rows = session.scalars(stmt).all()
-        if len(rows) > 10:
-            excess = len(rows) - 10
-            def _is_exp(r):
-                if not r.expires_at:
-                    return False
-                exp = r.expires_at
-                if exp.tzinfo is None:
-                    exp = exp.replace(tzinfo=timezone.utc)
-                return exp < now
-            revoked = [r for r in rows if r.revoked or _is_exp(r)]
-            victims = (revoked + [r for r in rows if r not in revoked])[:excess]
-            for v in victims:
-                session.delete(v)
-            session.commit()
-    except Exception:
-        pass
-    return row
+    if ids := list(session.scalars(excess)):
+        session.execute(delete(UserSession).where(UserSession.id.in_(ids)))
 
 
-def get_session_by_jti(session: Session, jti: str) -> UserSession | None:
-    _ensure_table()
-    stmt = select(UserSession).where(UserSession.token_jti == jti)
-    try:
-        return session.scalars(stmt).first()
-    except Exception:
-        return None
+def is_active(session: Session, jti: str) -> bool:
+    """A session that does not exist (anymore) is not active."""
+    row = session.scalar(select(UserSession).where(UserSession.token_jti == jti))
+    return row is not None and not row.revoked and not _is_expired(row)
+
+
+def touch(session: Session, jti: str) -> None:
+    session.execute(update(UserSession).where(UserSession.token_jti == jti).values(last_seen_at=utc_now()))
 
 
 def list_user_sessions(session: Session, user_id: str) -> list[dict[str, Any]]:
-    _ensure_table()
-    stmt = select(UserSession).where(UserSession.user_id == user_id).order_by(UserSession.last_seen_at.desc())
-    try:
-        rows = session.scalars(stmt).all()
-    except Exception:
-        try:
-            _ensure_table()
-            rows = session.scalars(stmt).all()
-        except Exception:
-            return []
-    now = datetime.now(timezone.utc)
-    result: list[dict[str, Any]] = []
-    for r in rows:
-        exp = r.expires_at
-        if exp is not None and exp.tzinfo is None:
-            exp = exp.replace(tzinfo=timezone.utc)
-        is_expired = bool(exp and exp < now)
-        d = user_session_to_dict(r)
-        d["is_expired"] = is_expired
-        result.append(d)
-    return result
+    statement = (
+        select(UserSession).where(UserSession.user_id == user_id).order_by(UserSession.last_seen_at.desc())
+    )
+    return [user_session_to_dict(row) for row in session.scalars(statement)]
 
 
 def get_user_session(session: Session, user_id: str, session_id: str) -> UserSession | None:
     row = session.get(UserSession, session_id)
-    if not row or row.user_id != user_id:
-        return None
-    return row
+    return row if row is not None and row.user_id == user_id else None
 
 
-def touch_session(session: Session, jti: str) -> None:
-    row = get_session_by_jti(session, jti)
-    if not row or row.revoked:
-        return
-    row.last_seen_at = datetime.now(timezone.utc)
-    session.commit()
-
-
-def revoke_session(session: Session, user_id: str, session_id: str) -> bool:
-    row = get_user_session(session, user_id, session_id)
-    if not row:
-        return False
-    row.revoked = True
-    row.revoked_at = datetime.now(timezone.utc)
-    session.commit()
-    return True
-
-
-def revoke_other_sessions(session: Session, user_id: str, keep_jti: str) -> int:
-    stmt = select(UserSession).where(UserSession.user_id == user_id, UserSession.token_jti != keep_jti, UserSession.revoked == False)  # noqa: E712
-    rows = session.scalars(stmt).all()
-    now = datetime.now(timezone.utc)
-    count = 0
-    for r in rows:
-        r.revoked = True
-        r.revoked_at = now
-        count += 1
-    if count:
-        session.commit()
-    return count
-
-
-def update_session_name(session: Session, user_id: str, session_id: str, device_name: str) -> bool:
-    row = get_user_session(session, user_id, session_id)
-    if not row:
-        return False
-    sanitized = device_name.strip()[:255]
-    if not sanitized:
-        return False
-    # Block angle brackets / url schemes
-    sanitized = sanitized.replace("<", "").replace(">", "")
-    if "javascript:" in sanitized.lower():
-        return False
-    row.device_name = sanitized
-    session.commit()
-    return True
+def revoke_sessions(session: Session, user_id: str, *conditions: Any) -> int:
+    """End the user's sessions that match; returns how many."""
+    now: datetime = utc_now()
+    statement = (
+        update(UserSession)
+        .where(UserSession.user_id == user_id, UserSession.revoked.is_(False), *conditions)
+        .values(revoked=True, revoked_at=now, updated_at=now)
+        .execution_options(synchronize_session=False)
+    )
+    return session.execute(statement).rowcount

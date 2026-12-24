@@ -80,18 +80,22 @@ def create_user_with_password(
     name: str | None = None,
 ) -> dict:
     normalized_email = email.lower().strip()
-    existing = get_user_by_email(database, normalized_email)
-    if existing and existing["password_hash"]:
-        raise ValueError("An account already exists for this email.")
+    # Nobody has proven yet that this address is theirs, so an account made with Google must not get
+    # a password here. Its owner can add one with "Forgot password", which goes through their inbox.
+    if get_user_by_email(database, normalized_email):
+        raise ValueError(
+            "An account already exists for this email. Log in, or use Forgot password to set a password."
+        )
 
     pwd_hash, pwd_salt = hash_password(password)
-    values = {"password_hash": pwd_hash, "password_salt": pwd_salt}
-    if existing:
-        if not existing["display_name"]:
-            values["display_name"] = _display_name(name, normalized_email)
-        return update_user(database, existing["uid"], values)
     return create_user(
-        database, {**values, "email": normalized_email, "display_name": _display_name(name, normalized_email)}
+        database,
+        {
+            "password_hash": pwd_hash,
+            "password_salt": pwd_salt,
+            "email": normalized_email,
+            "display_name": _display_name(name, normalized_email),
+        },
     )
 
 

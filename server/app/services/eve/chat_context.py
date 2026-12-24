@@ -2,7 +2,7 @@
 (RAG instructions, resolved AI config, provider client, conversation) used by
 both the blocking and streaming chat orchestrators."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from app.db import SqlClient
@@ -11,6 +11,7 @@ from app.services.ai_models import PROVIDER_CLIENTS, resolve_ai_config
 from app.services.ai_models.contracts import AiConfig, ProviderClient
 from app.services.eve.dispatcher import dispatch_tool
 from app.services.eve.memories import build_memory_instructions
+from app.services.eve.tools import EVE_TOOLS, READ_ONLY_TOOL_NAMES, REPEATABLE_TOOL_NAMES
 
 
 def last_user_query(messages: list[dict[str, str]]) -> str | None:
@@ -28,8 +29,22 @@ class ChatContext:
     config: AiConfig
     client: ProviderClient
     conversation: list[dict[str, str]]
+    read_only: bool = False
+    # Whether Eve used a tool that must not run a second time
+    changed_something: bool = field(default=False, init=False)
+
+    @property
+    def tools(self) -> list[dict[str, Any]]:
+        if self.read_only:
+            return [tool for tool in EVE_TOOLS if tool["name"] in READ_ONLY_TOOL_NAMES]
+        return EVE_TOOLS
 
     def run_tool(self, name: str, arguments: dict[str, Any]) -> tuple[dict[str, Any], str | None, dict[str, Any] | None]:
+        # Checked here as well: a model can name a tool it was not offered
+        if self.read_only and name not in READ_ONLY_TOOL_NAMES:
+            return {"error": f"The tool '{name}' is not available in this conversation."}, None, None
+        if name not in REPEATABLE_TOOL_NAMES:
+            self.changed_something = True
         return dispatch_tool(self.database, self.user_id, name, arguments)
 
 
@@ -39,6 +54,7 @@ def resolve_chat_context(
     messages: list[dict[str, str]],
     provider: str | None = None,
     model: str | None = None,
+    read_only: bool = False,
 ) -> ChatContext:
     """Build RAG memory instructions and resolve the user's AI provider client."""
     config = resolve_ai_config(database, user_id, provider_override=provider, model_override=model)
@@ -50,4 +66,5 @@ def resolve_chat_context(
         config=config,
         client=PROVIDER_CLIENTS[config.provider](config.client_options),
         conversation=[{"role": message["role"], "content": message["content"]} for message in messages],
+        read_only=read_only,
     )

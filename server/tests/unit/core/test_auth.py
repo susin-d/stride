@@ -7,7 +7,7 @@ from app.core.auth import (
     create_serializer,
     create_user_token,
     get_current_user,
-    get_current_user_from_token,
+    get_current_user_from_token_async,
     try_get_user_from_token,
 )
 from tests.support.auth import TEST_USER
@@ -19,15 +19,15 @@ def make_token(**overrides) -> str:
 
 
 class TestCreateUserToken:
-    def test_token_contains_uid_email_name(self):
-        data = get_current_user_from_token(make_token())
+    async def test_token_contains_uid_email_name(self):
+        data = await get_current_user_from_token_async(make_token())
         assert data["uid"] == TEST_USER["uid"]
         assert data["email"] == TEST_USER["email"]
         assert data["name"] == TEST_USER["name"]
 
-    def test_display_name_fallback_to_name_field(self):
+    async def test_display_name_fallback_to_name_field(self):
         token = create_user_token({"uid": "u1", "display_name": "Display"})
-        assert get_current_user_from_token(token)["name"] == "Display"
+        assert (await get_current_user_from_token_async(token))["name"] == "Display"
 
     def test_tokens_are_signed_and_distinct_payloads_differ(self):
         t1 = make_token()
@@ -36,20 +36,20 @@ class TestCreateUserToken:
 
 
 class TestTokenValidation:
-    def test_valid_token_passes(self):
-        assert get_current_user_from_token(make_token())["uid"] == TEST_USER["uid"]
+    async def test_valid_token_passes(self):
+        assert (await get_current_user_from_token_async(make_token()))["uid"] == TEST_USER["uid"]
 
-    def test_tampered_token_rejected(self):
+    async def test_tampered_token_rejected(self):
         token = make_token()
         tampered = token[:-4] + "aaaa"
         with pytest.raises(HTTPException) as exc_info:
-            get_current_user_from_token(tampered)
+            await get_current_user_from_token_async(tampered)
         assert exc_info.value.status_code == 401
 
-    def test_wrong_salt_serializer_produces_invalid_token(self):
+    async def test_wrong_salt_serializer_produces_invalid_token(self):
         other = create_serializer("different-salt").dumps({"uid": "user-1"})
         with pytest.raises(HTTPException):
-            get_current_user_from_token(other)
+            await get_current_user_from_token_async(other)
 
     def test_missing_uid_rejected(self):
         rogue = create_serializer("stride-auth-token").dumps({"email": "x@y.z"})
@@ -87,10 +87,10 @@ def test_last_seen_is_written_once_a_minute_per_session(monkeypatch):
     from app.core import auth
 
     written = []
-    monkeypatch.setattr(auth, "_touch_jti_sync", written.append)
+    monkeypatch.setattr(auth, "_write_last_seen", written.append)
     monkeypatch.setattr(auth, "_last_touch", {})
     for jti in ("a", "a", "b", "a"):
-        auth._touch_jti_async(jti)
+        auth._note_use(jti)
     auth._last_touch["a"] -= auth.TOUCH_INTERVAL_S
-    auth._touch_jti_async("a")
+    auth._note_use("a")
     assert written == ["a", "b", "a"]

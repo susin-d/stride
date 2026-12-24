@@ -1,5 +1,17 @@
-from typing import Literal
-from pydantic import BaseModel, Field
+from typing import Annotated, Literal
+from pydantic import AfterValidator, BaseModel, Field
+
+from app.core.cron import CronExpression
+
+
+def _check_cron(expression: str | None) -> str | None:
+    if not expression or not expression.strip():
+        return None
+    CronExpression(expression)
+    return expression.strip()
+
+
+CronText = Annotated[str | None, AfterValidator(_check_cron)]
 
 
 class EveScheduleCreate(BaseModel):
@@ -8,7 +20,7 @@ class EveScheduleCreate(BaseModel):
     schedule_type: Literal["one_time", "recurring"] = "one_time"
     action_type: Literal["chat_prompt", "voice_call"] = "chat_prompt"
     execute_at: str | None = None  # ISO 8601 string for one_time
-    cron_expression: str | None = None  # e.g. "0 9 * * *" for 9am daily
+    cron_expression: CronText = None  # e.g. "0 9 * * *" for 9am daily, on the user's clock
     enabled: bool = True
 
 
@@ -18,7 +30,7 @@ class EveScheduleUpdate(BaseModel):
     schedule_type: Literal["one_time", "recurring"] | None = None
     action_type: Literal["chat_prompt", "voice_call"] | None = None
     execute_at: str | None = None
-    cron_expression: str | None = None
+    cron_expression: CronText = None
     enabled: bool | None = None
 
 

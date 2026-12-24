@@ -53,10 +53,9 @@ def request_combine_account(
             raise bad_gateway(f"Failed to send verification email to {target_email}. Please try again later.")
         return {"message": f"Verification email sent to {target_email}."}
     except EmailDeliveryError as exc:
-        raise bad_gateway(f"Failed to send verification email to {target_email}: {exc}") from exc
-    except Exception as exc:
-        raise bad_request(str(exc),
-        ) from None
+        raise bad_gateway(f"Failed to send verification email to {target_email}. Please try again later.") from exc
+    except ValueError as exc:
+        raise bad_request(str(exc)) from None
 
 
 @router.post("/combine-account/verify")
@@ -86,9 +85,8 @@ def verify_combine_account(
             "owner_uid": result["owner_uid"],
             "target_email": result["target_email"],
         }
-    except Exception as exc:
-        raise bad_request(str(exc),
-        ) from None
+    except ValueError as exc:
+        raise bad_request(str(exc)) from None
 
 
 @router.get("/combine-account/list")
@@ -108,9 +106,8 @@ def unlink_combined_account(
     try:
         remove_combined_account(database, user["uid"], target_identifier)
         return {"message": "Account unlinked successfully."}
-    except Exception as exc:
-        raise bad_request(str(exc),
-        ) from None
+    except ValueError as exc:
+        raise bad_request(str(exc)) from None
 
 
 @router.post("/merge-accounts")

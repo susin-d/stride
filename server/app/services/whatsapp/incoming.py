@@ -183,7 +183,9 @@ async def follow_up(database: SqlClient, new: NewMessage) -> None:
         is_from_me=message.is_from_me,
     ):
         logger.info("Eve was mentioned in WhatsApp chat %s", message.chat_id)
-        await WhatsAppService._handle_eve_response(database, new.user_id, message.chat_id, message.content)
+        await WhatsAppService._handle_eve_response(
+            database, new.user_id, message.chat_id, message.content, from_owner=message.is_from_me
+        )
 
     await process_message_for_scheduling(
         database=database,
