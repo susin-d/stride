@@ -95,18 +95,34 @@ def whatsapp_summary_prompt(history_text: str) -> str:
     )
 
 
+LOCAL_TIME_RULE = (
+    "Read dates and times in the user's time zone, and write datetimes as local time without an offset, "
+    "such as 2026-01-31T09:00:00. Add an offset only when the text itself names another time zone, "
+    "such as 2026-01-31T09:00:00-05:00 for 9am EST."
+)
+
+
+def eve_time_instructions(local_now: str) -> str:
+    """Added to Eve's instructions on every turn, so that "tomorrow at 9" has a meaning."""
+    return (
+        f"\n\nThe user's current local time: {local_now}. {LOCAL_TIME_RULE} "
+        "Timestamps with an offset in tool results are not local; convert them before telling the user."
+    )
+
+
 def whatsapp_schedule_extraction_prompt(
     sender_name: str,
     chat_name: str,
     is_group: bool,
-    current_date_iso: str,
+    local_now: str,
     max_items: int,
 ) -> str:
     """System instructions for extracting schedulable workspace items from an incoming WhatsApp message."""
     chat_kind = f"group chat '{chat_name}'" if is_group else f"direct chat with '{sender_name}'"
     return (
         "You extract concrete, actionable schedulable items from an incoming WhatsApp message into Stride.\n"
-        f"Current UTC date: {current_date_iso}. Source: {chat_kind} (sender: {sender_name}).\n"
+        f"The user's current local time: {local_now}. Source: {chat_kind} (sender: {sender_name}).\n"
+        f"{LOCAL_TIME_RULE}\n"
         f"Return ONLY valid JSON matching {{\"items\": [...]}} with at most {max_items} items.\n"
         "Allowed item kinds:\n"
         "- \"todo\": a task, action item, or deadline. Fields: kind, title (string, <=200 chars), due_date (YYYY-MM-DD or null).\n"
@@ -144,12 +160,12 @@ BROWSER_DESCRIPTIONS = {
 
 # --- CALENDAR (services/eve/tools/calendar.py) ---
 CALENDAR_DESCRIPTIONS = {
-    "create_calendar_event": "Create a calendar event (meeting, deadline, or reminder) stored in the user's calendar_events collection.",
+    "create_calendar_event": "Create a calendar event (meeting, deadline, or reminder) shown in the user's timetable. Dates and times are in the user's time zone.",
     "list_calendar_events": "List the user's calendar events.",
     "delete_calendar_event": "Delete a calendar event by its record id.",
     "create_calendar_event.title": "Event title",
     "create_calendar_event.date": "Event date in YYYY-MM-DD format",
-    "create_calendar_event.time": "Optional event time in HH:MM (24h) format",
+    "create_calendar_event.time": "Optional start time in HH:MM (24h) format; without it the event takes the whole day",
     "create_calendar_event.end_date": "Optional end date in YYYY-MM-DD format for multi-day events",
     "create_calendar_event.notes": "Optional additional details",
     "delete_calendar_event.event_id": "Id of the calendar event to delete",
@@ -221,6 +237,8 @@ SCHEDULE_DESCRIPTIONS = {
     "trigger_eve_call": "Trigger an immediate incoming voice call from Eve AI Assistant to the user. Use provider in_app for browser/WebRTC, or twilio for real phone PSTN. A real phone call is not placed right away: the user has to approve it in Stride first, so never say it was placed.",
     "make_twilio_call": "Make a real phone PSTN call via Twilio to any number, with an optional spoken message. Requires Twilio to be configured. The call is not placed right away: the user sees the number and the message in Stride and has to approve them first. Never say the call was made; say it is waiting for their approval.",
     "create_eve_schedule": "Create an automated scheduled task or reminder that auto-prompts Eve or triggers an incoming voice call from Eve at a specified time or interval.",
+    "create_eve_schedule.execute_at": "When a one_time schedule runs: the user's local time as YYYY-MM-DDTHH:MM, without an offset.",
+    "create_eve_schedule.cron_expression": "Required for a recurring schedule: 5 cron fields in the user's local time, such as '0 9 * * 1-5' for weekdays at 9:00.",
     "list_eve_schedules": "List the user's active automated Eve schedules and reminders.",
     "delete_eve_schedule": "Delete or cancel an automated Eve schedule/reminder by its id.",
     "trigger_eve_call.provider": "in_app = browser call, twilio = real phone call",
@@ -334,7 +352,7 @@ WHATSAPP_DESCRIPTIONS = {
 
 # --- WORKSPACE (services/eve/tools/workspace.py) ---
 WORKSPACE_DESCRIPTIONS = {
-    "list_workspace_records": "List the current user's records for a supported workspace resource.",
+    "list_workspace_records": "List the current user's records for a supported workspace resource, at most 100 with the total. Use search_workspace to find a specific record.",
     "create_workspace_record": "Create a record for the current user. data must use the API field names for the selected resource.",
     "update_workspace_record": "Update one existing record owned by the current user. changes must use the API field names for the selected resource.",
     "delete_workspace_record": "Soft delete a workspace record owned by the current user. The record remains recoverable for 7 days before permanent deletion.",
@@ -347,13 +365,14 @@ def unified_schedule_intake_prompt(
     *,
     source: str,
     source_label: str,
-    current_date_iso: str,
+    local_now: str,
     max_items: int = 8,
 ) -> str:
     """System prompt for unified multi-source schedule & todo extraction."""
     return (
         "You extract actionable tasks, timetable events, deadlines, and reminders from user inputs.\n"
-        f"Current UTC date: {current_date_iso}.\n"
+        f"The user's current local time: {local_now}.\n"
+        f"{LOCAL_TIME_RULE}\n"
         f"Source: {source} ({source_label}).\n"
         f"Return ONLY valid JSON: {{\"items\": [...]}} with at most {max_items} items.\n"
         "Each item object must use these fields:\n"

@@ -12,6 +12,7 @@ import { useDashboardPreferences } from './dashboard/useDashboardPreferences'
 import { calendarDateKey } from '../utils/calendarEvents'
 import { sortDayEvents, timelineRows, upcomingDays } from '../dashboard/cardData'
 import { DASHBOARD_SECTIONS } from '../dashboard/dashboardConfig'
+import { unloadedRepositories } from '../dashboard/overflow'
 import { packTiles } from '../dashboard/packTiles'
 import { WidgetCard } from './dashboard/WidgetCard'
 import { HeadlineStats } from './dashboard/HeadlineStats'
@@ -51,6 +52,8 @@ export function DashboardPage({
   hackathons,
   notifications,
   calendarEventIndex,
+  overflow,
+  repositoryCount,
   onNavigate,
   onCreate,
   onOpenNotifications,
@@ -69,7 +72,9 @@ export function DashboardPage({
     [calendarEventIndex, todayKey],
   )
   const openTasksCount = useMemo(() => tasks.filter((task) => !task.completed).length, [tasks])
-  const unreadCount = useMemo(() => notifications.filter((notification) => notification.unread).length, [notifications])
+  const unreadCount = useMemo(() => notifications.filter((notification) => notification.unread).length + overflow.unreadNotifications, [notifications, overflow])
+  const projectCount = projects.length + overflow.projects + unloadedRepositories(projects, repositoryCount)
+  const jobCount = Object.values(overflow.jobsByStatus).reduce((sum, count) => sum + count, jobs.length)
 
   const nextDays = useMemo(
     () => upcomingDays(calendarEventIndex, todayKey, UPCOMING_DAY_COUNT),
@@ -160,10 +165,10 @@ export function DashboardPage({
     },
     todo: {
       total: openTasksCount,
-      body: <TodoWidget tasks={tasks} setTasks={setTasks} formatDate={formatDate} />,
+      body: <TodoWidget tasks={tasks} unloadedDone={overflow.completedTasks} setTasks={setTasks} formatDate={formatDate} />,
     },
     projects: {
-      total: projects.length,
+      total: projectCount,
       isEmpty: !projects.length,
       body: <ProjectsCard projects={projects} onOpenProject={(id) => onNavigate('project-detail', id)} />,
     },
@@ -172,17 +177,17 @@ export function DashboardPage({
       body: <UpcomingCard days={nextDays} now={now} onOpenEvent={openEvent} />,
     },
     jobs: {
-      total: jobs.length,
+      total: jobCount,
       isEmpty: !jobs.length,
-      body: <ApplicationsCard jobs={jobs} onOpen={() => onNavigate('jobs')} />,
+      body: <ApplicationsCard jobs={jobs} unloaded={overflow.jobsByStatus} onOpen={() => onNavigate('jobs')} />,
     },
     'competitive-coding': {
-      total: contests.length,
+      total: contests.length + overflow.contests,
       isEmpty: !contests.length,
       body: <ContestsCard contests={contests} now={now} onOpen={() => onNavigate('compete')} />,
     },
     hackathons: {
-      total: hackathons.length,
+      total: hackathons.length + overflow.hackathons,
       isEmpty: !timelineRows(hackathons, now).rows.length,
       body: <HackathonsCard hackathons={hackathons} now={now} onOpenHackathon={(id) => onNavigate('hackathon-detail', id)} />,
     },
@@ -221,7 +226,7 @@ export function DashboardPage({
             stats={[
               { id: 'tasks', value: openTasksCount, label: 'open tasks', onOpen: () => onNavigate('todo') },
               { id: 'events', value: todayEvents.length, label: 'on today', onOpen: () => onNavigate('calendar') },
-              { id: 'projects', value: projects.length, label: 'projects', onOpen: () => onNavigate('projects') },
+              { id: 'projects', value: projectCount, label: 'projects', onOpen: () => onNavigate('projects') },
               { id: 'alerts', value: unreadCount, label: 'unread alerts', onOpen: onOpenNotifications },
             ]}
           />

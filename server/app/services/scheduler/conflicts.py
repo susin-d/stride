@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import datetime, time, timedelta, timezone
+from datetime import datetime, time, timedelta, timezone, tzinfo
 from typing import Any
 
 from app.schemas.scheduler import ConflictInfo
 
 WEEKDAY_CODES = {"MO": 0, "TU": 1, "WE": 2, "TH": 3, "FR": 4, "SA": 5, "SU": 6}
+FREE_STATUSES = ("skipped", "completed")
 
 
 def parse_dt(value: Any) -> datetime | None:
@@ -47,8 +48,12 @@ def expand_recurring_blocks(
     blocks: list[dict[str, Any]],
     window_start: datetime,
     window_end: datetime,
+    zone: tzinfo = timezone.utc,
 ) -> list[dict[str, Any]]:
-    """Expand recurring blocks into concrete instances within [window_start, window_end]."""
+    """Expand recurring blocks into concrete instances within [window_start, window_end].
+
+    They repeat at the same clock time in ``zone``, on the weekdays as seen there.
+    """
     expanded: list[dict[str, Any]] = []
     for block in blocks:
         b_start = parse_dt(block.get("start_at"))
@@ -64,14 +69,14 @@ def expand_recurring_blocks(
             continue
 
         duration = b_end - b_start
-        start_time: time = b_start.timetz()
-        cursor_date = max(window_start.date(), b_start.date())
-        end_date = window_end.date()
+        local_start = b_start.astimezone(zone)
+        start_time: time = local_start.time()
+        # A day earlier, for an occurrence that runs past midnight into the window
+        cursor_date = max((window_start - duration).astimezone(zone).date(), local_start.date())
+        end_date = window_end.astimezone(zone).date()
         while cursor_date <= end_date:
             if cursor_date.weekday() in allowed_weekdays:
-                occ_start = datetime.combine(cursor_date, start_time)
-                if occ_start.tzinfo is None:
-                    occ_start = occ_start.replace(tzinfo=timezone.utc)
+                occ_start = datetime.combine(cursor_date, start_time, tzinfo=zone).astimezone(timezone.utc)
                 occ_end = occ_start + duration
                 if occ_start < window_end and occ_end > window_start:
                     expanded.append(
@@ -90,11 +95,23 @@ def expand_recurring_blocks(
     return expanded
 
 
+def busy_intervals(blocks: list[dict[str, Any]]) -> list[tuple[datetime, datetime]]:
+    """The times taken by blocks; whole-day, skipped and finished ones leave their time free."""
+    intervals = []
+    for block in blocks:
+        if block.get("all_day") or block.get("status") in FREE_STATUSES:
+            continue
+        start, end = parse_dt(block.get("start_at")), parse_dt(block.get("end_at"))
+        if start and end and end > start:
+            intervals.append((start, end))
+    return intervals
+
+
 def detect_conflicts(blocks: list[dict[str, Any]]) -> list[ConflictInfo]:
     """Detect overlapping non-all-day blocks."""
     timed: list[tuple[datetime, datetime, dict[str, Any]]] = []
     for block in blocks:
-        if block.get("all_day") or block.get("status") == "skipped":
+        if block.get("all_day") or block.get("status") in FREE_STATUSES:
             continue
         s = parse_dt(block.get("start_at"))
         e = parse_dt(block.get("end_at"))

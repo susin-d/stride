@@ -1,6 +1,7 @@
 import { apiRequest } from './request'
 
 const BASE_PATH = '/todos'
+const PAGE_SIZE = 200
 const ERROR_MESSAGE = 'The todo database is unavailable.'
 const TOKEN_MESSAGE = 'Sign in to access your todo list.'
 
@@ -33,9 +34,15 @@ export function mapTodoFromApi(todo) {
   }
 }
 
+/** Every task: the pages that use them search, filter and count in the browser. */
 export async function loadTodos() {
-  const todos = await request()
-  const items = Array.isArray(todos) ? todos : todos.items ?? []
+  const items = []
+  let cursor = null
+  do {
+    const page = await request(`?limit=${PAGE_SIZE}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`)
+    items.push(...page.items)
+    cursor = page.next_cursor
+  } while (cursor)
   return items.map(mapTodoFromApi)
 }
 
@@ -76,6 +83,7 @@ export async function updateTodo(todoId, changes) {
   if ('locked' in changes) payload.locked = Boolean(changes.locked)
   const updated = await request(`/${encodeURIComponent(todoId)}`, {
     method: 'PATCH',
+    invalidate: ['/todos', '/dashboard-overview'],
     body: JSON.stringify(payload),
   })
   return mapTodoFromApi(updated)

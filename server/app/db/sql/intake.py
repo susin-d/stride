@@ -4,7 +4,11 @@ from __future__ import annotations
 
 from typing import Any
 
+from sqlalchemy import or_, select
+from sqlalchemy.orm import Session
+
 from app.db.sql.table import Table
+from app.db.sql.values import iso
 from app.models import SchedulerIntakeItem
 
 
@@ -19,8 +23,8 @@ def intake_item_to_dict(item: SchedulerIntakeItem) -> dict[str, Any]:
         "title": item.title,
         "notes": item.notes,
         "due_date": item.due_date,
-        "start_at": item.start_at.isoformat() if item.start_at else None,
-        "end_at": item.end_at.isoformat() if item.end_at else None,
+        "start_at": iso(item.start_at),
+        "end_at": iso(item.end_at),
         "duration_minutes": item.duration_minutes,
         "priority": item.priority,
         "confidence": float(item.confidence),
@@ -46,3 +50,15 @@ INTAKE_ITEMS = Table(
         }
     ),
 )
+
+
+def items_of_source_ref(session: Session, user_id: str, source: str, source_ref_id: str) -> list[SchedulerIntakeItem]:
+    """Items made from one message or feed; several from the same one have ``:<suffix>`` after its reference."""
+    reference = SchedulerIntakeItem.source_ref_id
+    statement = select(SchedulerIntakeItem).where(
+        SchedulerIntakeItem.user_id == user_id,
+        SchedulerIntakeItem.deleted.is_(False),
+        SchedulerIntakeItem.source == source,
+        or_(reference == source_ref_id, reference.startswith(f"{source_ref_id}:", autoescape=True)),
+    )
+    return list(session.scalars(statement.order_by(SchedulerIntakeItem.created_at)))

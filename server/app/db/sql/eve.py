@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db.sql.table import Table
+from app.db.sql.values import iso
 from app.models import EveMemory, EveSchedule, EveSession
 
 
@@ -64,11 +65,11 @@ def eve_schedule_to_dict(s: EveSchedule) -> dict[str, Any]:
         "prompt": s.prompt,
         "schedule_type": s.schedule_type or "one_time",
         "action_type": s.action_type or "chat_prompt",
-        "execute_at": s.execute_at.isoformat() if s.execute_at else None,
-        "next_run_at": s.next_run_at.isoformat() if s.next_run_at else None,
+        "execute_at": iso(s.execute_at),
+        "next_run_at": iso(s.next_run_at),
         "cron_expression": s.cron_expression,
         "enabled": bool(s.enabled),
-        "last_run_at": s.last_run_at.isoformat() if s.last_run_at else None,
+        "last_run_at": iso(s.last_run_at),
         "created_at": s.created_at.isoformat() if s.created_at else "",
         "updated_at": s.updated_at.isoformat() if s.updated_at else "",
     }

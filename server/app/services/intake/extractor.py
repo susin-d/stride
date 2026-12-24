@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import datetime, timezone
 from typing import Any
 
 from app.db import SqlClient
 from app.services.ai_models import PROVIDER_CLIENTS, any_provider_available, resolve_ai_config
 from app.services.prompts import unified_schedule_intake_prompt
+from app.services.user_time import describe_now, user_zone, with_readable_utc_times
+
+_TIME_FIELDS = ("start_at", "end_at")
 
 
 def parse_extracted_json(raw: str | None, max_items: int = 8) -> list[dict[str, Any]]:
@@ -52,11 +54,11 @@ def extract_candidates(
 
     config = resolve_ai_config(database, user_id)
     client = PROVIDER_CLIENTS[config.provider](config.client_options)
-    current_date = datetime.now(timezone.utc).date().isoformat()
+    zone = user_zone(database, user_id)
     instructions = unified_schedule_intake_prompt(
         source=source,
         source_label=source_label,
-        current_date_iso=current_date,
+        local_now=describe_now(zone),
         max_items=max_items,
     )
     user_msg: dict[str, Any] = {
@@ -73,4 +75,5 @@ def extract_candidates(
         conversation=conversation,
         tools=[],
     )
-    return parse_extracted_json(getattr(response, "text", None), max_items=max_items)
+    items = parse_extracted_json(getattr(response, "text", None), max_items=max_items)
+    return [with_readable_utc_times(item, _TIME_FIELDS, zone) for item in items]

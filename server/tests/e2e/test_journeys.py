@@ -193,6 +193,7 @@ class TestScheduleExecutionJourney:
         from app.core import worker as worker_module
         from app.core.worker import EveSchedulesBackgroundJob
         from app.repositories.eve_schedules import EveScheduleRepository
+        from app.services.eve_schedules import create_schedule
         from tests.support.db import get_sql_client, seed_user
 
         seed_user(uid="sched-user", email="sched@x.com", display_name="Sched")
@@ -218,7 +219,7 @@ class TestScheduleExecutionJourney:
             execute_at=(datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat(),
             enabled=True,
         )
-        schedule = repo.create(payload)
+        schedule = create_schedule(database, "sched-user", payload)
         assert schedule["enabled"] is True
 
         stop_event = None

@@ -17,27 +17,45 @@ from app.repositories.hackathons import HackathonRepository
 from app.schemas.document import DocumentUpsert
 from app.schemas.todo import TodoCreate, TodoUpdate
 from app.schemas.workspace import HackathonCreate, HackathonUpdate, JobCreate, JobUpdate, NotificationUpdate, ProjectCreate, ProjectUpdate
+from app.services.eve import calendar_events
 from app.services.eve.constants import MAX_RECORDS_PER_READ, SUPPORTED_RESOURCES
+from app.services.scheduler import delete_task, restore_task, update_task
+from app.services.user_time import user_zone, with_utc_times
 
 logger = logging.getLogger(__name__)
 
+_HACKATHON_TIMES = ("starts_at", "ends_at")
+
 def _list_records(database: SqlClient, user_id: str, resource: str) -> list[dict[str, Any]]:
+    """All of them; ``first_records`` cuts what is sent to the model."""
     if resource == "todos":
-        return [todo.model_dump(mode="json") for todo in todos.list_todos(database, user_id)]
+        return [todo.model_dump(mode="json") for todo in todos.list_todos(database, user_id, limit=None)]
     if resource == "projects":
-        items, _, _ = ProjectRepository(database, user_id).list_page(None, MAX_RECORDS_PER_READ)
-        return items
+        return ProjectRepository(database, user_id).list()
     if resource == "jobs":
-        items, _, _ = JobRepository(database, user_id).list_page(None, MAX_RECORDS_PER_READ)
-        return items
+        return JobRepository(database, user_id).list()
     if resource == "hackathons":
-        return HackathonRepository(database, user_id).list(limit=MAX_RECORDS_PER_READ)
+        return HackathonRepository(database, user_id).list()
     if resource == "documents":
-        return [document.model_dump(mode="json") for document in documents.list_documents(database, user_id)]
+        return [document.model_dump(mode="json") for document in documents.list_documents(database, user_id, limit=None)]
     if resource == "notifications":
-        items, _, _ = NotificationRepository(database, user_id).list_page(None, MAX_RECORDS_PER_READ)
-        return items
+        return NotificationRepository(database, user_id).list()
+    if resource == "calendar_events":
+        return calendar_events.list_events(database, user_id)
     raise ValueError("Unsupported workspace resource.")
+
+
+def first_records(records: list[dict[str, Any]], name: str = "records") -> dict[str, Any]:
+    """As many as the model should read at once, and how many there are."""
+    result = {name: records[:MAX_RECORDS_PER_READ], "total": len(records)}
+    if len(records) > MAX_RECORDS_PER_READ:
+        result["note"] = f"Only the first {MAX_RECORDS_PER_READ} are listed. Use search_workspace to find others."
+    return result
+
+
+def open_first(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Finished tasks behind the others, so that a cut list does not hide open ones."""
+    return sorted(records, key=lambda record: bool(record.get("completed")))
 
 
 def _all_records(database: SqlClient, user_id: str) -> dict[str, list[dict[str, Any]]]:
@@ -104,12 +122,15 @@ def _create_record(database: SqlClient, user_id: str, resource: str, data: dict[
     if resource == "jobs":
         return JobRepository(database, user_id).create(JobCreate.model_validate(data))
     if resource == "hackathons":
+        data = with_utc_times(data, _HACKATHON_TIMES, user_zone(database, user_id))
         return HackathonRepository(database, user_id).create(HackathonCreate.model_validate(data))
     if resource == "documents":
         document_id = str(data.pop("id", "") or uuid4())
         return documents.upsert_document(
             database, user_id, document_id, DocumentUpsert.model_validate(data)
         ).model_dump(mode="json")
+    if resource == "calendar_events":
+        return calendar_events.create_event(database, user_id, data)
     raise ValueError("Unsupported workspace resource.")
 
 
@@ -119,7 +140,7 @@ def _update_record(
 ) -> dict[str, Any]:
     record_id = _clean_record_id(resource, record_id)
     if resource == "todos":
-        result = todos.update_todo(database, user_id, record_id, TodoUpdate.model_validate(changes))
+        result = update_task(database, user_id, record_id, TodoUpdate.model_validate(changes))
     elif resource == "projects":
         result = ProjectRepository(database, user_id).patch(
             record_id, ProjectUpdate.model_validate(changes).model_dump(exclude_unset=True)
@@ -129,6 +150,7 @@ def _update_record(
             record_id, JobUpdate.model_validate(changes).model_dump(exclude_unset=True)
         )
     elif resource == "hackathons":
+        changes = with_utc_times(changes, _HACKATHON_TIMES, user_zone(database, user_id))
         result = HackathonRepository(database, user_id).update(record_id, HackathonUpdate.model_validate(changes))
     elif resource == "documents":
         existing = next((item for item in _list_records(database, user_id, resource) if item["id"] == record_id), None)
@@ -145,6 +167,8 @@ def _update_record(
             record_id,
             NotificationUpdate.model_validate(changes),
         )
+    elif resource == "calendar_events":
+        result = calendar_events.update_event(database, user_id, record_id, changes)
     else:
         raise ValueError("Unsupported workspace resource.")
     if result is None:
@@ -189,7 +213,7 @@ def delete_workspace_record(database: SqlClient, user: dict, resource: str, reco
     user_id = user["uid"]
     record_id = _clean_record_id(resource, record_id)
     if resource == "todos":
-        deleted = todos.delete_todo(database, user_id, record_id)
+        deleted = delete_task(database, user_id, record_id)
     elif resource == "projects":
         deleted = ProjectRepository(database, user_id).delete(record_id)
     elif resource == "jobs":
@@ -200,6 +224,8 @@ def delete_workspace_record(database: SqlClient, user: dict, resource: str, reco
         deleted = documents.delete_document(database, user_id, record_id)
     elif resource == "notifications":
         deleted = NotificationRepository(database, user_id).delete(record_id)
+    elif resource == "calendar_events":
+        deleted = calendar_events.delete_event(database, user_id, record_id)
     else:
         raise ValueError("Unsupported workspace resource.")
 
@@ -213,7 +239,7 @@ def restore_workspace_record(database: SqlClient, user: dict, resource: str, rec
     user_id = user["uid"]
     record_id = _clean_record_id(resource, record_id)
     if resource == "todos":
-        restored = todos.restore_todo(database, user_id, record_id)
+        restored = restore_task(database, user_id, record_id)
     elif resource == "projects":
         restored = ProjectRepository(database, user_id).restore(record_id)
     elif resource == "jobs":
@@ -224,6 +250,8 @@ def restore_workspace_record(database: SqlClient, user: dict, resource: str, rec
         restored = documents.restore_document(database, user_id, record_id)
     elif resource == "notifications":
         restored = NotificationRepository(database, user_id).restore(record_id)
+    elif resource == "calendar_events":
+        restored = calendar_events.restore_event(database, user_id, record_id)
     else:
         raise ValueError("Unsupported workspace resource.")
 

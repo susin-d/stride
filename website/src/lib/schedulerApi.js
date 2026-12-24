@@ -65,6 +65,13 @@ export function saveSchedulerPreferences(prefs) {
   })
 }
 
+/** Times in messages and working hours are read in this zone, so it is saved unless the user has one. */
+export async function saveTimezoneIfUnset(timezone) {
+  const preferences = await fetchSchedulerPreferences()
+  if (preferences.timezone) return
+  await saveSchedulerPreferences({ ...preferences, timezone })
+}
+
 export function fetchIntakeItems(status = 'pending') {
   const qs = status ? `?status=${encodeURIComponent(status)}` : ''
   return request(`/intake${qs}`, { useCache: false })

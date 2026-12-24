@@ -20,9 +20,9 @@ class UserRows:
             set_rls_user(session, self._user_id)
             return work(session)
 
-    def get(self, row_id: str) -> dict[str, Any] | None:
+    def get(self, row_id: str, include_deleted: bool = False) -> dict[str, Any] | None:
         def work(session):
-            row = self._table.find(session, self._user_id, row_id)
+            row = self._table.find(session, self._user_id, row_id, include_deleted)
             return self._table.to_dict(row) if row else None
 
         return self._run(work)
@@ -32,6 +32,14 @@ class UserRows:
         return self._run(
             lambda session: [self._table.to_dict(r) for r in self._table.list(session, self._user_id, **options)]
         )
+
+    def count(self, **equals: Any) -> int:
+        """How many rows match, without reading them."""
+        return self._run(lambda session: self._table.count(session, self._user_id, **equals))
+
+    def count_by(self, name: str, **equals: Any) -> dict[Any, int]:
+        """How many rows there are for each value of a field."""
+        return self._run(lambda session: self._table.count_by(session, self._user_id, name, **equals))
 
     def page(self, cursor: str | None, limit: int, order_by: str = "created_at"):
         """Newest first. Returns the rows, the next cursor and whether there is more."""

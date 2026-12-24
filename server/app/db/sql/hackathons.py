@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from app.db.sql.table import Table
+from app.db.sql.values import iso
 from app.models import Hackathon
 
 
@@ -22,8 +23,8 @@ def hackathon_to_dict(h: Hackathon) -> dict[str, Any]:
         "url": h.hackathon_url or "",
         "source": h.source or "",
         "notes": h.notes,
-        "starts_at": h.starts_at.isoformat() if h.starts_at else None,
-        "ends_at": h.ends_at.isoformat() if h.ends_at else None,
+        "starts_at": iso(h.starts_at),
+        "ends_at": iso(h.ends_at),
         "mode": h.mode or "online",
         "team_size": h.team_size or "",
         "tags": h.tags or [],

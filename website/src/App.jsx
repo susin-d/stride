@@ -26,6 +26,7 @@ import { eveChatIdFromPath, useRouter } from './hooks/useRouter'
 import { useWorkspaceData } from './hooks/useWorkspaceData'
 import { useCallCenter } from './hooks/call/useCallCenter'
 import { useSyncEvents } from './hooks/useSyncEvents'
+import { useSavedTimezone } from './hooks/useSavedTimezone'
 import { WaveLoader } from './components/WaveLoader'
 import { LoadingState } from './components/ui'
 import { WorkspaceLoadState } from './app/WorkspaceLoadState'
@@ -45,6 +46,7 @@ function App() {
   const callCenter = useCallCenter({ user: activeUser })
   const [workspaceRefreshKey, setWorkspaceRefreshKey] = useState(0)
   useSyncEvents({ user: activeUser, onInvalidate: () => setWorkspaceRefreshKey((k) => k + 1) })
+  useSavedTimezone(activeUser)
   const isNativeApp = useMemo(detectNativeApp, [])
   const { update: appUpdate, dismiss: dismissAppUpdate } = useAutoUpdater()
   const resetToken = useMemo(parseResetToken, [])
@@ -98,6 +100,7 @@ function App() {
     setImportedIcsEvents,
     calendarEventIndex,
     pagination,
+    dashboardOverflow,
     loadingMore,
     workspaceLoads,
     loadMore,
@@ -191,6 +194,7 @@ function App() {
     codingStats,
     contestSites,
     creationIntent,
+    dashboardOverflow,
     documents,
     setDocuments,
     eveChatId: eveChatIdFromPath(route),

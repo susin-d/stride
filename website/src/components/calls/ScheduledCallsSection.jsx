@@ -35,7 +35,7 @@ function formatScheduleTime(schedule) {
   if (schedule.schedule_type === 'recurring') {
     return `Recurring · ${schedule.cron_expression || 'Cron'}`
   }
-  const raw = schedule.execute_at || schedule.run_at || schedule.next_run_at
+  const raw = schedule.execute_at || schedule.next_run_at
   if (raw) {
     try {
       return `Runs at ${new Date(raw).toLocaleString(undefined, {
@@ -234,7 +234,7 @@ export function ScheduledCallsSection() {
             </label>
           ) : (
             <label className="calls-scheduled-field">
-              <span>Cron expression (UTC)</span>
+              <span>Cron expression (your time zone)</span>
               <input
                 type="text"
                 className="form-input font-mono"
@@ -244,7 +244,7 @@ export function ScheduledCallsSection() {
                 required
               />
               <small className="calls-scheduled-help">
-                Examples: <code>0 9 * * *</code> daily 9 AM UTC, <code>0 9 * * 1-5</code> weekdays 9 AM UTC
+                Examples: <code>0 9 * * *</code> daily 9 AM, <code>0 9 * * 1-5</code> weekdays 9 AM
               </small>
             </label>
           )}

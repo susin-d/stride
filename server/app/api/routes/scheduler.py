@@ -11,7 +11,6 @@ from app.core.errors import not_found
 from app.core.sync import broadcast_data_change
 from app.db import get_db_client, SqlClient
 from app.repositories import timetable as timetable_repo
-from app.repositories import todos as todos_repo
 from app.schemas.scheduler import (
     AutoPlanRequest,
     AutoPlanResponse,
@@ -20,11 +19,14 @@ from app.schemas.scheduler import (
     TimetableBlockResponse,
     TimetableBlockUpdate,
 )
-from app.schemas.todo import TodoUpdate
 from app.services.scheduler import (
+    create_block,
+    delete_block,
     get_scheduler_overview,
     plan_schedule,
     rebalance_schedule,
+    save_preferences,
+    update_block,
 )
 
 router = APIRouter(prefix="/scheduler")
@@ -61,15 +63,7 @@ async def create_timetable_block(
     database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
-    created = await asyncio.to_thread(timetable_repo.create_block, database, user["uid"], payload)
-    if payload.todo_id:
-        await asyncio.to_thread(
-            todos_repo.update_todo,
-            database,
-            user["uid"],
-            payload.todo_id,
-            TodoUpdate(scheduled_start=payload.start_at, scheduled_end=payload.end_at),
-        )
+    created = await asyncio.to_thread(create_block, database, user["uid"], payload)
     _invalidate_scheduler(user["uid"])
     await broadcast_data_change(user["uid"], "timetable", "create", created["id"])
     return created
@@ -82,7 +76,7 @@ async def update_timetable_block(
     database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
-    updated = await asyncio.to_thread(timetable_repo.update_block, database, user["uid"], block_id, changes)
+    updated = await asyncio.to_thread(update_block, database, user["uid"], block_id, changes)
     if updated is None:
         raise not_found("Timetable block not found.")
     _invalidate_scheduler(user["uid"])
@@ -96,7 +90,7 @@ async def delete_timetable_block(
     database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
-    ok = await asyncio.to_thread(timetable_repo.delete_block, database, user["uid"], block_id)
+    ok = await asyncio.to_thread(delete_block, database, user["uid"], block_id)
     if not ok:
         raise not_found("Timetable block not found.")
     _invalidate_scheduler(user["uid"])
@@ -143,7 +137,7 @@ async def update_scheduler_preferences(
     database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
-    saved = await asyncio.to_thread(timetable_repo.save_preferences, database, user["uid"], prefs)
+    saved = await asyncio.to_thread(save_preferences, database, user["uid"], prefs)
     await broadcast_data_change(user["uid"], "scheduler_preferences", "update", None)
     return saved
 

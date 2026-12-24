@@ -75,7 +75,21 @@ class TestTodoList:
         assert set(body) == {"items", "next_cursor", "has_more"}
         assert len(body["items"]) <= 2
 
-    def test_limit_validation_rejects_over_50(self, auth_client):
+    def test_pages_lead_to_every_task(self, auth_client):
+        """Regression: the app showed the newest 100 tasks only."""
+        titles = {f"task {i}" for i in range(105)}
+        for title in titles:
+            auth_client.post("/api/v1/todos", json={"title": title})
+        assert len(auth_client.get("/api/v1/todos", params={"limit": 200}).json()["items"]) == 105
+        listed, cursor = [], None
+        while cursor or not listed:
+            params = {"limit": 40} | ({"cursor": cursor} if cursor else {})
+            page = auth_client.get("/api/v1/todos", params=params).json()
+            listed += [task["title"] for task in page["items"]]
+            cursor = page["next_cursor"]
+        assert len(listed) == 105 and set(listed) == titles
+
+    def test_limit_validation_rejects_huge_pages(self, auth_client):
         res = auth_client.get("/api/v1/todos", params={"limit": 500})
         assert res.status_code == 422
 

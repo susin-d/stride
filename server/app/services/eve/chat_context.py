@@ -11,6 +11,8 @@ from app.services.ai_models import PROVIDER_CLIENTS, resolve_ai_config
 from app.services.ai_models.contracts import AiConfig, ProviderClient
 from app.services.eve.dispatcher import dispatch_tool
 from app.services.eve.memories import build_memory_instructions
+from app.services.prompts import eve_time_instructions
+from app.services.user_time import describe_now, user_zone
 
 
 def last_user_query(messages: list[dict[str, str]]) -> str | None:
@@ -43,6 +45,7 @@ def resolve_chat_context(
     """Build RAG memory instructions and resolve the user's AI provider client."""
     config = resolve_ai_config(database, user_id, provider_override=provider, model_override=model)
     instructions = build_memory_instructions(database, user_id, query=last_user_query(messages))
+    instructions += eve_time_instructions(describe_now(user_zone(database, user_id)))
     return ChatContext(
         database=database,
         user_id=user_id,

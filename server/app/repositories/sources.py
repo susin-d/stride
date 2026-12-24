@@ -73,6 +73,19 @@ def create_source(database: SqlClient, user_id: str, payload: SchedulerSourceCre
     return _public_shape(source, raw_secret=raw_secret)
 
 
+def _seen_ids(database: SqlClient, user_id: str, source_id: str) -> dict[str, Any]:
+    source = get_source_raw(database, user_id, source_id)
+    return {"seen_ids": source["config"]["seen_ids"]} if source and "seen_ids" in source["config"] else {}
+
+
+def save_seen_ids(database: SqlClient, user_id: str, source_id: str, seen_ids: list[str]) -> None:
+    """Remember which messages were read, next to the settings of the source."""
+    source = get_source_raw(database, user_id, source_id)
+    if source:
+        config = encrypt_config({**source["config"], "seen_ids": seen_ids})
+        _rows(database, user_id).update(source_id, {"encrypted_config": config})
+
+
 def update_source(
     database: SqlClient,
     user_id: str,
@@ -82,7 +95,8 @@ def update_source(
     payload = changes.model_dump(exclude_unset=True)
     values = {k: payload[k] for k in ("label", "enabled", "auto_apply", "sync_interval_minutes") if k in payload}
     if payload.get("config") is not None:
-        values["encrypted_config"] = encrypt_config(payload["config"])
+        seen = _seen_ids(database, user_id, source_id)
+        values["encrypted_config"] = encrypt_config({**payload["config"], **seen})
     source = _rows(database, user_id).update(source_id, values)
     return _public_shape(source) if source else None
 

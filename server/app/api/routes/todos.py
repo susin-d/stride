@@ -9,10 +9,13 @@ from app.core.errors import not_found
 from app.repositories import todos
 
 from app.schemas.todo import TodoCreate, TodoResponse, TodoUpdate
+from app.services.scheduler import delete_task, restore_task, update_task
 
 router = APIRouter(prefix="/todos")
 
 _TODOS_PREFIX = "todos"
+# The app reads every page to filter and count tasks, so pages are larger than those of other lists
+_MAX_PAGE_SIZE = 200
 
 
 def _invalidate_todos(user_id: str) -> None:
@@ -24,7 +27,7 @@ def _invalidate_todos(user_id: str) -> None:
 @cached(ttl=CACHE_TTL_SHORT, prefix=_TODOS_PREFIX)
 async def list_todos(
     cursor: str | None = None,
-    limit: int | None = Query(default=None, ge=1, le=50),
+    limit: int | None = Query(default=None, ge=1, le=_MAX_PAGE_SIZE),
     database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
@@ -70,7 +73,7 @@ async def update_todo(
     database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
-    todo = await asyncio.to_thread(todos.update_todo, database, user["uid"], todo_id, changes)
+    todo = await asyncio.to_thread(update_task, database, user["uid"], todo_id, changes)
     if todo is None:
         raise not_found("Todo not found.")
     _invalidate_todos(user["uid"])
@@ -84,7 +87,7 @@ async def delete_todo(
     database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
-    ok = await asyncio.to_thread(todos.delete_todo, database, user["uid"], todo_id)
+    ok = await asyncio.to_thread(delete_task, database, user["uid"], todo_id)
     if not ok:
         raise not_found("Todo not found.")
     _invalidate_todos(user["uid"])
@@ -98,7 +101,7 @@ async def restore_todo(
     database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
-    ok = await asyncio.to_thread(todos.restore_todo, database, user["uid"], todo_id)
+    ok = await asyncio.to_thread(restore_task, database, user["uid"], todo_id)
     if not ok:
         raise not_found("Todo not found.")
     todo = await asyncio.to_thread(todos.get_todo, database, user["uid"], todo_id)

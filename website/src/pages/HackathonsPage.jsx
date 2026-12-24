@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Filter, Plus, Rocket } from 'lucide-react'
 import { usePersistentState } from '../hooks/usePersistentState'
 import { createHackathon, deleteHackathon, updateHackathon } from '../lib/workspaceApi'
+import { toLocalInput } from '../utils/timezones'
 import {
   ConfirmDialog,
   CustomDropdown,
@@ -130,8 +131,8 @@ export function HackathonsPage({
     setEditForm({
       title: hackathon.title || '',
       organizer: hackathon.organizer || '',
-      startsAt: hackathon.startsAt ? new Date(hackathon.startsAt).toISOString().slice(0, 16) : '',
-      endsAt: hackathon.endsAt ? new Date(hackathon.endsAt).toISOString().slice(0, 16) : '',
+      startsAt: toLocalInput(hackathon.startsAt),
+      endsAt: toLocalInput(hackathon.endsAt),
       mode: hackathon.mode || 'Online',
       teamSize: hackathon.teamSize || '',
       tags: Array.isArray(hackathon.tags) ? hackathon.tags.join(', ') : '',

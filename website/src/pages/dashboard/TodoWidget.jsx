@@ -9,21 +9,22 @@ const MAX_VISIBLE_TODOS = 3
 /**
  * Todo checklist with inline quick-add and optimistic completion toggles.
  */
-export function TodoWidget({ tasks, setTasks, formatDate }) {
+export function TodoWidget({ tasks, unloadedDone = 0, setTasks, formatDate }) {
   const [draftTitle, setDraftTitle] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [pendingIds, setPendingIds] = useState(() => new Set())
   const [error, setError] = useState('')
 
   const openTasks = tasks.filter((task) => !task.completed)
-  const completedCount = tasks.length - openTasks.length
+  const taskCount = tasks.length + unloadedDone
+  const completedCount = taskCount - openTasks.length
   // A task being saved stays listed, struck through, until the server confirms it
   const visibleTasks = tasks
     .filter((task) => !task.completed || pendingIds.has(task.id))
     .slice(0, MAX_VISIBLE_TODOS)
 
   const now = new Date()
-  const segments = taskSegments(tasks, calendarDateKey(now), weekEndKey(now))
+  const segments = taskSegments(tasks, calendarDateKey(now), weekEndKey(now), unloadedDone)
 
   const handleAdd = async (event) => {
     event.preventDefault()
@@ -78,9 +79,9 @@ export function TodoWidget({ tasks, setTasks, formatDate }) {
 
   return (
     <div className="dashboard-todo-widget">
-      {tasks.length > 0 && (
+      {taskCount > 0 && (
         <div className="todo-progress">
-          <p className="tile-figure"><strong>{completedCount}<small>/{tasks.length}</small></strong><span>done</span></p>
+          <p className="tile-figure"><strong>{completedCount}<small>/{taskCount}</small></strong><span>done</span></p>
           <div className="todo-segments" aria-hidden="true">
             {segments.map(({ id, count }, index) => (
               <span key={id} data-segment={id} style={{ '--count': count, '--i': index }} />
@@ -100,7 +101,7 @@ export function TodoWidget({ tasks, setTasks, formatDate }) {
 
       {visibleTasks.length === 0 ? (
         <p className="dashboard-widget-empty">
-          {tasks.length === 0 ? 'No tasks yet. Add the first one below.' : 'All tasks complete.'}
+          {taskCount === 0 ? 'No tasks yet. Add the first one below.' : 'All tasks complete.'}
         </p>
       ) : (
         <ul className="dashboard-todo-list">

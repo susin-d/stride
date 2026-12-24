@@ -219,7 +219,8 @@ export async function apiRequest(
   } catch {
     // ignore storage access errors (private mode)
   }
-  if (fetchOptions.body) headers['Content-Type'] = 'application/json'
+  // The browser labels form data itself, with the boundary between its parts
+  if (fetchOptions.body && !(fetchOptions.body instanceof FormData)) headers['Content-Type'] = 'application/json'
 
   const exec = async (attempt = 0) => {
     if (globalThis.navigator?.onLine === false) {

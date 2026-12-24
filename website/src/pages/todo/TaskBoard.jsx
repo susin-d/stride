@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ShowInSteps } from './ShowInSteps'
 import { TaskMeta } from './TaskMeta'
 import { TASK_STATUSES, isOverdue } from './taskUtils'
 
@@ -57,7 +58,7 @@ export function TaskBoard({ tasks, milestoneById, onMove, onAdd, onEdit, onDelet
               </button>
             </header>
             {cards.length === 0 && <p className="task-column-empty">No tasks</p>}
-            {cards.map((task) => (
+            <ShowInSteps items={cards} renderItem={(task) => (
               <article
                 key={task.id}
                 className={`task-card ${isOverdue(task) ? 'is-overdue' : ''} ${draggedId === task.id ? 'is-dragging' : ''}`}
@@ -85,7 +86,7 @@ export function TaskBoard({ tasks, milestoneById, onMove, onAdd, onEdit, onDelet
                   </button>
                 </div>
               </article>
-            ))}
+            )} />
           </section>
         )
       })}

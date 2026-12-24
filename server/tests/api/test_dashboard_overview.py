@@ -28,8 +28,8 @@ class TestDashboardOverview:
         res = auth_client.get("/api/v1/dashboard-overview", params={"limit": 3})
         assert res.status_code == 200
         body = res.json()
-        assert set(body) == {"jobs", "projects", "hackathons", "notifications", "contests", "todos", "documents"}
-        for key in body:
+        assert set(body) == {"jobs", "projects", "hackathons", "notifications", "contests", "todos", "documents", "totals"}
+        for key in set(body) - {"totals"}:
             assert set(body[key]) == {"items", "next_cursor", "has_more"}
             assert isinstance(body[key]["items"], list)
 
@@ -57,3 +57,20 @@ class TestDashboardOverview:
         auth_client.post("/api/v1/jobs", json=JOB_PAYLOAD)
         after = auth_client.get("/api/v1/dashboard-overview", params={"limit": 3}).json()
         assert len(after["jobs"]["items"]) == 1
+
+
+class TestDashboardTotals:
+    def test_totals_count_more_than_the_shown_records(self, auth_client):
+        for index in range(5):
+            auth_client.post("/api/v1/todos", json={"title": f"Open {index}"})
+            auth_client.post("/api/v1/jobs", json={**JOB_PAYLOAD, "status": "Offer" if index == 0 else "Applied"})
+            auth_client.post("/api/v1/projects", json={**PROJECT_PAYLOAD, "name": f"Project {index}"})
+        auth_client.post("/api/v1/todos", json={"title": "Finished", "completed": True})
+
+        body = auth_client.get("/api/v1/dashboard-overview", params={"limit": 3}).json()
+        assert len(body["todos"]["items"]) == 5, "every open task, so that the due-date groups are right"
+        assert len(body["jobs"]["items"]) == len(body["projects"]["items"]) == 3
+        assert body["totals"]["completed_todos"] == 1
+        assert body["totals"]["projects"] == 5
+        assert body["totals"]["jobs_by_status"] == {"Applied": 4, "Offer": 1}
+        assert body["totals"]["hackathons"] == len(body["hackathons"]["items"])

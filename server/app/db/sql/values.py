@@ -45,4 +45,7 @@ def column_value(column: Column, value: Any) -> Any:
 
 
 def iso(moment: datetime | None) -> str | None:
-    return moment.isoformat() if moment else None
+    """SQLite returns times without their zone; they are UTC, and browsers would take them for local time."""
+    if moment is None:
+        return None
+    return (moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)).isoformat()

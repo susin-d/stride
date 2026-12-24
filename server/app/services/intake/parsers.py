@@ -4,64 +4,79 @@ from __future__ import annotations
 
 import io
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone, tzinfo
 from typing import Any
 
+from app.services.intake.ics_timezones import CalendarZones
 
-def _parse_ics_dt(raw: str) -> tuple[str | None, bool]:
+# NAME;PARAM=value:content, where a quoted parameter may contain a colon
+_LINE = re.compile(r'((?:[^":]|"[^"]*")+):(.*)')
+
+
+def _parse_ics_dt(raw: str, params: dict[str, str], zones: CalendarZones) -> tuple[datetime | None, bool]:
+    """The moment in UTC, and whether it is a date without a time."""
     val = (raw or "").strip()
-    if not val:
-        return None, False
-    # Date-only: YYYYMMDD
     if re.fullmatch(r"\d{8}", val):
-        dt = datetime.strptime(val, "%Y%m%d").replace(tzinfo=timezone.utc)
-        return dt.isoformat(), True
-    # DateTime: YYYYMMDDTHHMMSSZ or YYYYMMDDTHHMMSS
-    cleaned = val.rstrip("Z")
+        # A date is that day where the user is, whatever zone the calendar has
+        return zones.to_utc(datetime.strptime(val, "%Y%m%d"), None), True
     for fmt in ("%Y%m%dT%H%M%S", "%Y%m%dT%H%M"):
         try:
-            dt = datetime.strptime(cleaned, fmt).replace(tzinfo=timezone.utc)
-            return dt.isoformat(), False
+            local = datetime.strptime(val.rstrip("Z"), fmt)
         except ValueError:
             continue
+        if val.endswith("Z"):
+            return local.replace(tzinfo=timezone.utc), False
+        return zones.to_utc(local, params.get("TZID")), False
     return None, False
 
 
-def parse_ics_events(raw_ics: str, max_events: int = 50) -> list[dict[str, Any]]:
-    """Parse VEVENT blocks from an ICS string into normalized intake candidate dicts."""
+def _parse_params(text: str) -> dict[str, str]:
+    """Parameters of a line, such as ``TZID`` in ``DTSTART;TZID=Asia/Kolkata``."""
+    pairs = (part.split("=", 1) for part in text.split(";")[1:] if "=" in part)
+    return {name.strip().upper(): value.strip().strip('"') for name, value in pairs}
+
+
+def parse_ics_events(raw_ics: str, max_events: int = 50, zone: tzinfo = timezone.utc) -> list[dict[str, Any]]:
+    """Parse VEVENT blocks from an ICS string into normalized intake candidate dicts.
+
+    ``zone`` is the user's time zone, for dates and for times that name none.
+    """
     if not raw_ics or "BEGIN:VEVENT" not in raw_ics:
         return []
     # Unfold folded ICS lines (CRLF + space/tab)
     unfolded = re.sub(r"\r?\n[ \t]", "", raw_ics)
+    zones = CalendarZones(unfolded, zone)
     events: list[dict[str, Any]] = []
     for block in re.findall(r"BEGIN:VEVENT(.*?)END:VEVENT", unfolded, flags=re.DOTALL):
         fields: dict[str, str] = {}
+        params: dict[str, dict[str, str]] = {}
         for line in block.splitlines():
-            if ":" not in line:
+            if not _LINE.match(line):
                 continue
-            key_part, value = line.split(":", 1)
+            key_part, value = _LINE.match(line).groups()
             key = key_part.split(";", 1)[0].strip().upper()
+            params[key] = _parse_params(key_part)
             fields[key] = value.strip().replace("\\n", "\n").replace("\\,", ",")
         title = fields.get("SUMMARY", "").strip()
         if not title:
             continue
-        start_iso, all_day = _parse_ics_dt(fields.get("DTSTART", ""))
-        end_iso, _ = _parse_ics_dt(fields.get("DTEND", ""))
-        if start_iso and not end_iso:
-            start_dt = datetime.fromisoformat(start_iso)
-            end_iso = (start_dt + timedelta(hours=1)).isoformat()
+        start, all_day = _parse_ics_dt(fields.get("DTSTART", ""), params.get("DTSTART", {}), zones)
+        end, _ = _parse_ics_dt(fields.get("DTEND", ""), params.get("DTEND", {}), zones)
+        if start and not end:
+            end = start + (timedelta(days=1) if all_day else timedelta(hours=1))
         events.append(
             {
                 "proposed_kind": "timetable_block",
                 "title": title[:255],
                 "notes": fields.get("DESCRIPTION", "")[:1000],
-                "start_at": start_iso,
-                "end_at": end_iso,
+                "start_at": start.isoformat() if start else None,
+                "end_at": end.isoformat() if end else None,
                 "all_day": all_day,
                 "duration_minutes": 60,
                 "priority": "medium",
                 "confidence": 0.98,
                 "external_uid": fields.get("UID"),
+                "recurrence_id": fields.get("RECURRENCE-ID"),
                 "recurrence_rule": fields.get("RRULE"),
             }
         )

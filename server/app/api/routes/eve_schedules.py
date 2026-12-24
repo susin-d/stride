@@ -3,7 +3,7 @@ from app.db import get_db_client, SqlClient
 
 from app.core.auth import get_current_user
 from app.core.cache import CACHE_TTL_SHORT, cache_invalidate_prefix, cached
-from app.core.errors import not_found
+from app.core.errors import not_found, unprocessable
 from app.repositories.calls import CallRepository
 from app.repositories.eve_schedules import EveScheduleRepository
 from app.schemas.call import CallUser
@@ -14,6 +14,7 @@ from app.schemas.eve_schedule import (
     EveScheduleUpdate,
 )
 from app.services.eve import chat_with_eve
+from app.services import eve_schedules as schedules_service
 from app.services.notifications import send_call_notification
 
 router = APIRouter(prefix="/eve/schedules")
@@ -41,10 +42,10 @@ def create_schedule(
     database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
-    repository = EveScheduleRepository(database, user["uid"])
-    result = repository.create(payload)
-    _invalidate_eve_schedules(user["uid"])
-    return result
+    try:
+        return schedules_service.create_schedule(database, user["uid"], payload)
+    except ValueError as error:
+        raise unprocessable(str(error)) from error
 
 
 @router.patch("/{schedule_id}", response_model=EveScheduleResponse)
@@ -54,11 +55,12 @@ def update_schedule(
     database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
-    repository = EveScheduleRepository(database, user["uid"])
-    schedule = repository.update(schedule_id, payload)
+    try:
+        schedule = schedules_service.update_schedule(database, user["uid"], schedule_id, payload)
+    except ValueError as error:
+        raise unprocessable(str(error)) from error
     if not schedule:
         raise not_found("Schedule not found.")
-    _invalidate_eve_schedules(user["uid"])
     return schedule
 
 
@@ -112,5 +114,5 @@ def run_schedule_now(
             messages=[{"role": "user", "content": f"[Automated Schedule: {schedule.get('title')}] {prompt}"}],
         )
 
-    updated = repository.mark_executed(schedule_id)
+    updated = schedules_service.mark_executed(database, user["uid"], schedule_id)
     return updated or schedule

@@ -233,3 +233,40 @@ def test_whatsapp_ids_become_unique_per_user(engine):
         assert conn.scalar(text("SELECT is_pinned FROM whatsapp_chats WHERE id = 'eve'"))
         conn.execute(insert(WhatsAppMessage.__table__), [_old_message("m1", "b", 1)])
     assert run_migrations(engine, Base.metadata) == []
+
+
+def test_recurring_schedules_get_the_run_they_name(engine):
+    from app.db.migrations.schedule_changes import plan_recurring_schedules
+    from app.models import EveSchedule, User, UserSetting
+
+    run_migrations(engine, Base.metadata)
+    wrong = datetime(2020, 1, 1, 17, 23, tzinfo=timezone.utc)
+    schedules = {"daily": "0 9 * * *", "unreadable": "every day"}
+    with engine.begin() as conn:
+        conn.execute(insert(User.__table__).values(id="u", email="u@example.com"))
+        conn.execute(insert(UserSetting.__table__).values(
+            user_id="u", category="scheduler", settings={"timezone": "Asia/Kolkata"}
+        ))
+        for schedule_id, expression in schedules.items():
+            conn.execute(insert(EveSchedule.__table__).values(
+                id=schedule_id, user_id="u", schedule_type="recurring", cron_expression=expression, next_run_at=wrong
+            ))
+        plan_recurring_schedules(conn)
+        runs = dict(conn.execute(select(EveSchedule.id, EveSchedule.next_run_at)).tuples().all())
+    assert (runs["daily"].hour, runs["daily"].minute) == (3, 30)
+    assert runs["unreadable"].year == 2020
+
+
+def test_time_zone_that_nobody_chose_is_unset(engine):
+    from app.db.migrations.settings_changes import unset_default_timezone
+    from app.models import User, UserSetting
+
+    run_migrations(engine, Base.metadata)
+    saved = {"default": {"timezone": "UTC", "work_start": "08:00"}, "chosen": {"timezone": "Asia/Tokyo"}}
+    with engine.begin() as conn:
+        for user_id, settings in saved.items():
+            conn.execute(insert(User.__table__).values(id=user_id, email=f"{user_id}@example.com"))
+            conn.execute(insert(UserSetting.__table__).values(user_id=user_id, category="scheduler", settings=settings))
+        unset_default_timezone(conn)
+        rows = conn.execute(select(UserSetting.user_id, UserSetting.settings)).tuples().all()
+    assert dict(rows) == {"default": {"work_start": "08:00"}, "chosen": {"timezone": "Asia/Tokyo"}}

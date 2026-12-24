@@ -10,7 +10,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
-from sqlalchemy import Select, and_, delete, or_, select
+from sqlalchemy import Select, and_, delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.db.sql.values import column_value, utc_now
@@ -46,8 +46,8 @@ class Table:
             return None
         return row
 
-    def _select(self, user_id: str, equals: Mapping[str, Any]) -> Select:
-        statement = select(self.model).where(self.model.user_id == user_id)
+    def _select(self, user_id: str, equals: Mapping[str, Any], *columns: Any) -> Select:
+        statement = select(*(columns or (self.model,))).where(self.model.user_id == user_id)
         if self.soft_deletes:
             statement = statement.where(self.model.deleted.is_(False))
         for name, value in equals.items():
@@ -67,6 +67,15 @@ class Table:
         columns = (self._column(order_by), self.model.id)
         statement = self._select(user_id, equals).order_by(*(c.desc() if descending else c.asc() for c in columns))
         return list(session.scalars(statement.limit(limit)))
+
+    def count(self, session: Session, user_id: str, **equals: Any) -> int:
+        return session.scalar(self._select(user_id, equals, func.count(self.model.id)))
+
+    def count_by(self, session: Session, user_id: str, name: str, **equals: Any) -> dict[Any, int]:
+        """How many rows there are for each value of a field."""
+        column = self._column(name)
+        statement = self._select(user_id, equals, column, func.count(self.model.id)).group_by(column)
+        return dict(session.execute(statement).tuples().all())
 
     def page(self, session: Session, user_id: str, order_by: str, limit: int, after_id: str | None) -> list[Any]:
         """The newest rows by ``order_by``, starting behind the row ``after_id``."""

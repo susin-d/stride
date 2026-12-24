@@ -7,10 +7,11 @@ from app.db import get_db_client, SqlClient
 
 from app.core.cache import _get_redis, note_redis_error
 from app.repositories.calls import CallRepository
-from app.repositories.eve_schedules import EveScheduleRepository, list_all_due_schedules
+from app.repositories.eve_schedules import list_all_due_schedules
 from app.repositories.users import get_user_by_id
 from app.schemas.call import CallUser
 from app.services.eve import chat_with_eve
+from app.services.eve_schedules import mark_executed
 from app.services.notifications import cleanup_old_read_notifications, send_call_notification
 
 logger = logging.getLogger(__name__)
@@ -86,8 +87,7 @@ class EveSchedulesBackgroundJob:
                         messages=[{"role": "user", "content": f"[Automated Schedule: {title}] {prompt}"}],
                     )
 
-                repo = EveScheduleRepository(database, user_id)
-                repo.mark_executed(schedule_id)
+                mark_executed(database, user_id, schedule_id)
                 logger.info("GCP Worker executed schedule '%s' (%s) for user %s.", title, schedule_id, user_id)
             except Exception as err:
                 logger.error("GCP Worker failed to execute schedule %s: %s", schedule_id, err)

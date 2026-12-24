@@ -10,6 +10,7 @@ import {
   Users,
 } from 'lucide-react'
 import { deleteHackathon, updateHackathon } from '../lib/workspaceApi'
+import { toLocalInput } from '../utils/timezones'
 import { ConfirmDialog, EmptyState, Modal, PageTemplate } from '../components/ui'
 
 const emptyHackathon = {
@@ -50,8 +51,8 @@ export function HackathonDetailPage({ hackathon, onBack, onSave, onDelete }) {
     setEditForm({
       title: hackathon.title || '',
       organizer: hackathon.organizer || '',
-      startsAt: hackathon.startsAt ? new Date(hackathon.startsAt).toISOString().slice(0, 16) : '',
-      endsAt: hackathon.endsAt ? new Date(hackathon.endsAt).toISOString().slice(0, 16) : '',
+      startsAt: toLocalInput(hackathon.startsAt),
+      endsAt: toLocalInput(hackathon.endsAt),
       mode: hackathon.mode || 'Online',
       teamSize: hackathon.teamSize || '',
       tags: Array.isArray(hackathon.tags) ? hackathon.tags.join(', ') : '',

@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from app.db.sql.table import Table
+from app.db.sql.values import iso
 from app.models import Todo
 
 
@@ -19,8 +20,8 @@ def todo_to_dict(t: Todo) -> dict[str, Any]:
         "due_date": t.due_date,
         "priority": t.priority,
         "duration_minutes": getattr(t, "duration_minutes", 30) or 30,
-        "scheduled_start": t.scheduled_start.isoformat() if getattr(t, "scheduled_start", None) else None,
-        "scheduled_end": t.scheduled_end.isoformat() if getattr(t, "scheduled_end", None) else None,
+        "scheduled_start": iso(t.scheduled_start),
+        "scheduled_end": iso(t.scheduled_end),
         "preferred_window": getattr(t, "preferred_window", "any") or "any",
         "energy_level": getattr(t, "energy_level", "medium") or "medium",
         "source": getattr(t, "source", "manual") or "manual",
