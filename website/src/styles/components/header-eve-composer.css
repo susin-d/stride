@@ -236,11 +236,6 @@
 }
 
 /* ── Animations ── */
-@keyframes eve-backdrop-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
 @keyframes eve-panel-in {
   from {
     transform: translateX(100%);

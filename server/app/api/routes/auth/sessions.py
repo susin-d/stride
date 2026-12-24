@@ -2,9 +2,9 @@
 
 import asyncio
 
-from fastapi import APIRouter, Header, status
+from fastapi import APIRouter, status
 
-from app.core.auth import bearer_token, forget_session_checks, try_get_user_from_token
+from app.core.auth import forget_session_checks
 from app.core.dependencies import CurrentUser
 from app.core.errors import bad_request, not_found
 from app.core.whatsapp_ws_manager import whatsapp_ws_manager
@@ -14,26 +14,17 @@ router = APIRouter(prefix="/auth/sessions", tags=["auth"])
 logout_router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-def _current_jti(authorization: str | None = Header(default=None)) -> str | None:
-    token = bearer_token(authorization)
-    user = try_get_user_from_token(token) if token else None
-    return user.get("jti") if user else None
-
-
 @logout_router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
-def logout(user: CurrentUser, authorization: str | None = Header(default=None)):
+def logout(user: CurrentUser):
     """End the session of the token that makes this request."""
-    if jti := _current_jti(authorization):
+    if jti := user.get("jti"):
         user_sessions.end_session(user["uid"], jti)
         forget_session_checks()
 
 
 @router.get("", response_model=dict)
-async def list_sessions(
-    user: CurrentUser,
-    authorization: str | None = Header(default=None),
-):
-    jti = _current_jti(authorization)
+async def list_sessions(user: CurrentUser):
+    jti = user.get("jti")
     rows = await asyncio.to_thread(user_sessions.list_sessions, user["uid"])
     for row in rows:
         row["is_current"] = bool(jti and row.get("token_jti") == jti)
@@ -62,9 +53,8 @@ async def rename_session(
 async def revoke_session(
     session_id: str,
     user: CurrentUser,
-    authorization: str | None = Header(default=None),
 ):
-    jti = _current_jti(authorization)
+    jti = user.get("jti")
     outcome, revoked_jti = await asyncio.to_thread(
         user_sessions.revoke_session, user["uid"], session_id, jti
     )
@@ -78,11 +68,8 @@ async def revoke_session(
 
 
 @router.post("/revoke-others", response_model=dict)
-async def revoke_others(
-    user: CurrentUser,
-    authorization: str | None = Header(default=None),
-):
-    jti = _current_jti(authorization)
+async def revoke_others(user: CurrentUser):
+    jti = user.get("jti")
     if not jti:
         raise bad_request("Current session has no jti — please re-login.")
 

@@ -7,7 +7,6 @@ imports here — thin route in ``api/routes/workspace/overview.py`` owns HTTP.
 
 import asyncio
 import hashlib
-import time
 from typing import Any
 
 import httpx

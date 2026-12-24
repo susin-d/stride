@@ -5,11 +5,10 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any
 from uuid import uuid4
 
-from fastapi import HTTPException, status
 from app.db import SqlClient
 from pydantic import ValidationError
 
-from app.repositories import documents, eve_sessions, todos
+from app.repositories import documents, todos
 from app.repositories.jobs import JobRepository
 from app.repositories.notifications import NotificationRepository
 from app.repositories.projects import ProjectRepository

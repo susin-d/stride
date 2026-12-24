@@ -33,7 +33,7 @@ router = APIRouter(prefix="/calls")
 def _twilio_base() -> str:
     base = (settings.twilio_callback_base_url or "").rstrip("/")
     if not base:
-        base = f"http://127.0.0.1:8000"
+        base = "http://127.0.0.1:8000"
     return base
 
 

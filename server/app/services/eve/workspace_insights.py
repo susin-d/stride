@@ -5,7 +5,6 @@ from typing import Any
 
 from app.db import SqlClient
 
-from app.services.eve.constants import SUPPORTED_RESOURCES
 from app.services.eve.workspace_records import _all_records, _record_text
 
 # Local helper to avoid circular import — _record_text is also defined in workspace_records

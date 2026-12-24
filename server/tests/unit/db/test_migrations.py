@@ -17,7 +17,7 @@ import app.models  # noqa: F401  (registers every table)
 from app.db.migrations import run_migrations
 from app.db.migrations.schema_sync import MigrationError
 from app.db.migrations.steps import Step
-from app.db.session import Base
+from app.db.session import Base, _to_sync_url
 from app.models import Contact, WhatsAppChat, WhatsAppMessage
 
 POSTGRES_URL = os.getenv("TEST_POSTGRES_URL")
@@ -30,7 +30,7 @@ def engine(request, tmp_path):
     else:
         if not POSTGRES_URL:
             pytest.skip("TEST_POSTGRES_URL is not set")
-        engine = create_engine(POSTGRES_URL)
+        engine = create_engine(_to_sync_url(POSTGRES_URL))
         with engine.begin() as conn:
             conn.execute(text("DROP SCHEMA public CASCADE"))
             conn.execute(text("CREATE SCHEMA public"))

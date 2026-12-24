@@ -64,6 +64,11 @@ def test_google_login_accepts_a_preview_site_that_is_configured(client, google_p
     assert "https://stride-pr7.vercel.app" in _google_callback(client, "https://stride-pr7.vercel.app").text
 
 
+def test_a_wildcard_for_all_of_vercel_trusts_nobody(client, google_profile, monkeypatch):
+    monkeypatch.setenv("CORS_ORIGINS", "https://*.vercel.app")
+    assert "https://evil.vercel.app" not in _google_callback(client, "https://evil.vercel.app").text
+
+
 def test_a_name_cannot_break_out_of_the_login_page_script(client, google_profile):
     google_profile["name"] = "</script><script>alert(1)</script>"
     assert "<script>alert(1)" not in _google_callback(client).text

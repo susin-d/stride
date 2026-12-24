@@ -1,7 +1,7 @@
 # Stride Context & Project Map
 
 Living snapshot + file index for AI agents. Permanent rules live in `AGENTS.md`; build/deploy/security live in `docs/OPERATIONS.md`.
-Last updated: 2026-12-25 — AI keys are encrypted and never in a URL; contacts, jobs, projects store all fields.
+Last updated: 2026-12-25 — Quality audit: account, outbound request and workspace protection; one shared socket client.
 
 ---
 
@@ -31,7 +31,7 @@ stride/
 
 ## 2. Frontend (`website/src/`)
 
-**Stack**: React 19, Vite, vanilla CSS design tokens, Monaco Editor, `lucide-react`, Framer Motion, landing-scoped Lenis + GSAP.
+**Stack**: React 19, Vite, vanilla CSS design tokens, Monaco Editor, `lucide-react`, landing-scoped Lenis + GSAP.
 **Entry & Layout**: `main.jsx` → `App.jsx` (routing via `hooks/useRouter.js`, page registry `appPages.jsx`) → `layouts/AppLayout.jsx`.
 
 ### Key Directories
@@ -44,7 +44,7 @@ stride/
 | `components/Sidebar.jsx` & `Header.jsx` | Standard docked full-height sidebar (`72px` collapsed, customizable `180px`–`420px` via drag handle, persisted in `SIDEBAR_WIDTH_KEY`) that pushes page content, full-width docked `.topbar` with Light↔Dark toggle + `⌘K` search, mobile drawer + `MobileTabBar` |
 | `components/StrideLogo.jsx` | Brushstroke "S" mask (`styles/components/brand-mark.css`, `public/logo-mark.png`) |
 | `hooks/` | `useAuth`, `useRouter`, `useThemeCustomizer`, `useWorkspaceData`, `useCustomUI`, `useDevices`, `useSyncEvents`, `useAutoUpdater`, `usePersistentState`, `call/` (`useWebRTC`, `useEveVoice`, `useCallCenter`) |
-| `lib/` | API clients via `request.js` (`apiRequest`: dedup, 30s/15s cache, concurrency 6, retries, `X-Device-Id`, 401 logout): `authApi`, `eveApi`, `eveAvatarApi`, `eveSpeechApi`, `schedulerApi`, `sourcesApi`, `callsApi`, `callsSocket`, `whatsappApi`, `whatsappMedia` (attachment files), `whatsappSocket` (emits `reconnected`), `workspaceFilesApi`, `workspaceApi/`, `todosApi`, `milestonesApi`, `documentsApi`, `contactsApi`, `gmailApi`, `googleCalendar`, `googleContacts`, `googleDriveApi`, `githubApi`, `aiModelsApi`, `uiPreferencesApi`, `updatesApi`, `firebase` |
+| `lib/` | API clients via `request.js` (`apiRequest`: dedup, 30s/15s cache, concurrency 6, retries, `X-Device-Id`, 401 logout): `authApi`, `eveApi`, `eveAvatarApi`, `eveSpeechApi`, `schedulerApi`, `sourcesApi`, `callsApi`, `reconnectingSocket` (base of `callsSocket` and `whatsappSocket`), `whatsappApi`, `whatsappMedia` (attachment files), `workspaceFilesApi`, `workspaceApi/`, `todosApi`, `milestonesApi`, `documentsApi`, `contactsApi`, `gmailApi`, `googleCalendar`, `googleContacts`, `googleDriveApi`, `githubApi`, `aiModelsApi`, `uiPreferencesApi`, `updatesApi` |
 | `pages/` | Route pages (below) + `settings/`, `workspace/`, `projects/`, `contacts/`, `whatsapp/`, `landing/` (`loopsii-*`, `useLoopsiiScroll.js`) |
 | `styles/` & `themes/` | `tokens.css`, `base.css`, `utilities.css`, `responsive.css`, `layout-symmetry.css`, `components/`, `pages/`, `themes/{index,dark,void}.css`; `themes/themeApplicator.js` (`THEME_MODES`, `DEFAULT_APPEARANCE`, `applyTheme()`) |
 | `config/` & `utils/` | `config/navigation.js`, `config/search/`, `dashboard/dashboardConfig.js`, pure transformers in `utils/` |
@@ -86,12 +86,12 @@ stride/
 ### Directory Map
 | Path | Contents |
 |---|---|
-| `api/router.py` & `api/routes/` | `auth/` (oauth, credentials, password, account, combine), `workspace/` (jobs, hackathons, projects, notifications, contests, calendar), `whatsapp/` (status, chats, messages, settings, webhook), `eve.py`, `eve_stream.py`, `calls.py`, `calls_twilio.py`, `calls_ws.py`, `whatsapp_ws.py`, `workspace_files.py`, `ai_models.py`, `eve_speech.py`, `gmail.py`, `google_calendar.py`, `google_chat.py`, `google_contacts.py`, `google_drive.py`, `github.py`, `updates.py`, `cron.py`, `health.py`, scheduler/sources routes |
-| `core/` | `config.py`, `auth.py` (Bearer `itsdangerous` + 30d/10-LRU `user_sessions`), `errors.py`, `http.py`, `dependencies.py`, `pagination.py`, `cache/` (Redis/LRU + SWR snapshots, `flight.py` one load per key), `threads.py` (`run_slow`), `rate_limit.py`, `security_headers.py`, `worker.py`, `rls.py`, `app_logging.py` (7-day Docker rotation / serverless stdout), `ws/` |
+| `api/router.py` & `api/routes/` | `auth/` (oauth, credentials, password, account, combine, sessions + logout), `workspace/` (jobs, hackathons, projects, notifications, contests, calendar), `whatsapp/` (status, chats, messages, settings, webhook), `eve.py`, `eve_stream.py`, `calls.py`, `calls_twilio.py`, `calls_ws.py`, `whatsapp_ws.py`, `workspace_files.py`, `ai_models.py`, `eve_speech.py`, `gmail.py`, `gmail_schedule.py`, `google_calendar.py`, `google_chat.py`, `google_contacts.py`, `google_drive.py`, `github.py`, `updates.py`, `cron.py`, `health.py`, scheduler/sources routes |
+| `core/` | `config.py`, `auth.py` (Bearer `itsdangerous` + 30d/10-LRU `user_sessions`), `errors.py`, `http.py`, `public_http.py` (addresses users name: public only), `cron.py` (cron expressions), `dependencies.py`, `pagination.py`, `cache/` (Redis/LRU + SWR snapshots, `flight.py` one load per key), `threads.py` (`run_slow`), `rate_limit.py`, `security_headers.py`, `worker.py`, `rls.py`, `app_logging.py` (7-day Docker rotation / serverless stdout), `ws/` |
 | `db/` & `models/` | `db/session.py`, `db/migrations/` (automatic migrations: `runner`, `schema_sync`, `indexes`, `steps`), `db/sql/` (`table.py` ownership, soft delete and paging for all tables; one file per entity); `models/` SQLAlchemy models + mixins |
-| `repositories/` | One per entity (`users`, `projects`, `jobs`, `todos`, `milestones`, `documents`, `contacts`, `calls`, `eve`, `eve_sessions`, `workspace_files`, `whatsapp`, `account_deletion`, etc.); `user_rows.py` (shared CRUD + RLS), `settings.py`, `integration_accounts.py` |
+| `repositories/` | One per entity (`users`, `projects`, `jobs`, `todos`, `milestones`, `documents`, `contacts`, `calls`, `eve`, `eve_sessions`, `workspace_files/`, `whatsapp`, `account_deletion`, etc.); `user_rows.py` (shared CRUD + RLS), `settings.py`, `integration_accounts.py` |
 | `schemas/` | Pydantic request/response models mirroring route groups |
-| `services/` | `eve/` (chat, stream, tools, handlers, memories, context), `ai_models/` (OpenAI, Anthropic, Gemini, Ollama, OpenRouter, OpenCode + `AIServiceError` / fallback order; `key_encryption.py` encrypts users' own keys with the Google OAuth state secret), `prompts.py`, `speech/` (Groq Whisper, Google TTS, OpenRouter Fish), `twilio/`, `whatsapp/` + `whatsapp_trigger.py`, `oauth/` (google, github), `google_gmail.py`, `web_browsing/`, `embeddings.py` (OpenAI 1536-dim), `ui_preferences.py` |
+| `services/` | `eve/` (chat, stream, `failover.py`, `schedule_runner.py` claims and runs due schedules, tools, handlers, memories, context), `ai_models/` (OpenAI, Anthropic, Gemini, Ollama, OpenRouter, OpenCode + `AIServiceError` / fallback order; `key_encryption.py` encrypts users' own keys with the Google OAuth state secret), `prompts.py`, `speech/` (Groq Whisper, Google TTS, OpenRouter Fish), `twilio/`, `whatsapp/` + `whatsapp_trigger.py`, `oauth/` (google, github), `google_gmail.py`, `web_browsing/`, `embeddings.py` (OpenAI 1536-dim), `ui_preferences.py` |
 | `sql/` (repo root) | `extensions.sql` → `schema.sql` → `migrations.sql` → `indexes.sql` |
 
 ---
@@ -104,7 +104,8 @@ stride/
 - **Approvals**: Eve never messages a contact or dials a number herself. Her tools and `@eve` replies only add a row to `whatsapp_approvals` / `call_approvals` (`services/whatsapp/approvals.py`, `services/twilio/approvals.py`, shared SQL in `db/sql/approvals.py`); it goes out when the user approves it (`POST /whatsapp|calls/approvals/{id}/approve`, card `components/approvals/ApprovalsCard.jsx`, mounted in `App.jsx`). Calls inside the browser ring right away, because the user answers them.
 - **WhatsApp Eve reply gate**: `services/whatsapp_trigger.py:should_eve_reply` is the sole authority — real chats are answered only on a bounded `@eve` token; in-app `eve` chat answers incoming only; Eve never replies to herself.
 - **Caching & Health**: Database reads use `asyncio.to_thread` (`IO_THREADS=32`); anything that waits on AI, Twilio, git or mail uses `run_slow` (`SLOW_THREADS=16`) so it cannot hold them up. DB pool `DB_POOL_SIZE=10` + `DB_MAX_OVERFLOW=5`, connections pinged after 5s idle (`db/idle_ping.py`); when it stays full, requests get a 503 with `Retry-After`. SWR snapshot reads refresh stale data in background, while cold misses block on the loader (never return false empty lists). An unreachable Redis is skipped for 30s (`note_redis_error`). Session "last seen" is written at most once a minute. `/health` runs bounded probes (DB, cache, WhatsApp, workspace); `/health/ready` is zero-I/O liveness. Dashboard GitHub `/data` caches 60s and requests 3 newest repos without contribution history.
-- **Workspace UX**: First-load skeletons, retry controls, stale records preserved on refresh failure, reconnect refresh, and soft-delete Undo (Gmail undo uses account-scoped untrash/label changes).
+- **Read-only Eve**: replies that a WhatsApp contact triggers only get `READ_ONLY_TOOL_NAMES` and save no memories.
+- **401 means the Stride session ended**: the website signs out on any 401, so problems with Google or an AI key answer 400.
 - **Auth**: Bearer `itsdangerous` tokens + Google/GitHub OAuth (web popup + native deep-link `com.stride.app://` / `app.stride.workspace://`). Firebase is only used for FCM push notifications, never sessions or storage.
 
 ---
@@ -114,8 +115,7 @@ stride/
 - Calendar event creation/editing is not implemented.
 - Mail attachments, forwarding, rich-text composition, and drafts are not implemented.
 - Calls use STUN only — a TURN relay is needed behind strict NAT.
-- Production frontend build emits a bundle-size advisory.
-- Cold snapshot reads pay upstream provider latency on first miss.
+- Terminal commands of the code workspace run as the server's user (`STUDIO_COMMANDS_ENABLED=false` turns them off).
 - Before public production release on `stride.susindran.in`, ensure DNS + TLS, Google/GitHub OAuth redirect URIs, Vercel Primary domain, and native deep-link schemes (`com.stride.app` / `app.stride.workspace`) are provisioned.
 
 ---
@@ -128,7 +128,6 @@ npm run lint && npm run build && npm test
 
 # Backend (server/)
 .\.venv\Scripts\python.exe -m pytest tests -q
-.\.venv\Scripts\python.exe -m pytest tests -n 0 -o addopts="" --tb=line -q   # serial
 
 # Smart test runner (root) — skips unchanged scopes
 ./scripts/test-smart.ps1 -Scope all            # server|website|worker, -PerFile, -Force

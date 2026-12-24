@@ -112,9 +112,9 @@ cd ~/stride && TAG=latest bash scripts/vm-deploy.sh
 | Symptom | Fix |
 |---|---|
 | `AUTH_SECRET_KEY must be strong` | Generate with `openssl rand -base64 48` into `server/.env` |
-| CORS 403 from preview | Add preview origin to `CORS_ORIGINS` |
+| CORS 403 from preview, or Google login refused there | Add the preview to `CORS_ORIGINS`, for example `https://stride-*.vercel.app`. `https://*.vercel.app` is not accepted for logins, because anybody can put a site there |
 | `502` on `/api` | Check `docker logs stride-server` (often `DATABASE_URL` typo) |
-| `WHATSAPP_WORKER_SECRET is not set` in the logs, or `401` between server and worker | Set it once in `server/.env` (both containers read that file), then recreate both |
+| `WHATSAPP_WORKER_SECRET is not set` in the logs, or `401` between server and worker | Set it once in `server/.env` (both containers read that file), then recreate both. In production the server refuses WhatsApp events (`503`) until it is set |
 | `503` saying encryption is not configured when saving or using an own AI key | Set `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` and `GOOGLE_OAUTH_STATE_SECRET`. Changing the state secret makes saved AI keys and Google tokens unreadable, so users must enter or link them again |
 | `503` with `Retry-After` on `/api` | All database connections were busy for 10 seconds: look for slow queries, then raise `DB_POOL_SIZE` |
 | OOM on e2-micro | Check `docker stats --no-stream` + `free -h`, run `docker system prune` |
@@ -132,10 +132,12 @@ WHATSAPP_WORKER_SECRET=<openssl rand -hex 32>
 DATABASE_URL=postgresql+psycopg2://stride_app:<strong_pass>@postgres:5432/stride
 TWILIO_AUTH_TOKEN=<token>
 CORS_ORIGINS=https://stride.susindran.in
+# Terminal commands run as the server's own user; set to false unless every account is trusted
+STUDIO_COMMANDS_ENABLED=false
 ```
 
 ### Controls & Verification
-- **Runtime**: Non-root `appuser` (UID 10001), fail-closed secrets, BOLA owner guards, SSRF `_assert_public_url`, `realpath` traversal checks, `DOMPurify`, `pickle`-free JSON cache, prod-only rate limiting (`core/rate_limit.py`), API docs gated in prod.
+- **Runtime**: Non-root `appuser` (UID 10001), fail-closed secrets, BOLA owner guards, SSRF protection for every address a user can name (`core/public_http.py`, which connects to the address it checked), `realpath` traversal checks, `pickle`-free JSON cache, prod-only rate limiting (`core/rate_limit.py`), API docs gated in prod.
 - **RLS**: Apply `psql $DATABASE_URL -f sql/migrations.sql` as the table owner (idempotent; not part of the automatic migrations); app sets `SET LOCAL app.current_user_id = '<uid>'` per request.
 - **Webhooks**: Go worker sends `X-Worker-Signature: hex(HMAC-SHA256(secret, rawBody))` verified in `api/routes/whatsapp/webhook.py`. Twilio `X-Twilio-Signature` (HMAC-SHA1) is verified in production.
 - **Scans**: `gitleaks detect --source . --verbose`, `pip-audit`, `npm audit --audit-level=moderate`.

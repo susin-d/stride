@@ -7,6 +7,7 @@ import {
   sendEveMessage,
   streamEveMessage,
 } from '../../lib/eveApi'
+import { toVisibleMessages } from '../../utils/eveMessages'
 import { previewFor } from '../../utils/evePreview'
 import { buildSiteContextPrefix } from '../../utils/eveSiteContext'
 import { dispatchEveActions } from '../../utils/eveActions'
@@ -48,8 +49,8 @@ export function useEvePanelChat({ onNavigate, onWorkspaceChanged, callCenter }) 
     setActiveSessionId(sessionId)
     setMessages([])
     try {
-      const session = await getEveSession(sessionId)
-      if (isCurrent()) setMessages(session?.messages || [])
+      const { session } = await getEveSession(sessionId)
+      if (isCurrent()) setMessages(toVisibleMessages(session.messages))
     } catch (requestError) {
       if (!isCurrent()) return
       // Without its messages the conversation could only be continued as if it were empty
