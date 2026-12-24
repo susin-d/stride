@@ -37,7 +37,7 @@ stride/
 ### Key Directories
 | Path | Contents |
 |---|---|
-| `components/ui/` | Shared primitives (`PageTemplate` = layout of every `/app` page, `flow` scrolls the page, `fill` has scrolling panes, `nested` for embedded pages; `Modal`, `MailModal`, `ConfirmDialog`, `PageHeader`, `EmptyState`, `FormField`, `CustomDropdown`, `CalendarPicker`, `TabNav`, `SectionHeading`, `SettingsCard`, `MetricCard`, `SearchBar`, `Pagination`, `FilterBar`, `Alert`, `LoadingState`, `Avatar`, `Badge`, `Markdown`, `EveUiBanner`) |
+| `components/ui/` | Shared primitives, listed in `AGENTS.md` §4, plus `EveUiBanner`, `FilterPills`, `MetricGrid`, `ModalActions`, `UndoAction`. `PageTemplate` = layout of every `/app` page: `flow` scrolls the page, `fill` has scrolling panes, `nested` for embedded pages |
 | `components/eve/avatar/` | Dual VRM + Live2D avatar (`EveAvatar`, `EveGlobalCompanion`, `EveInlineAvatar`, `VrmModel`, `Live2DModel`, `EveAvatarProvider`, lip-sync/eye-tracking hooks) |
 | `components/calls/` | `CallScreen`, `IncomingCallOverlay`, `CallDialer`, `EveCallCard`, `RecentCallsCard`, `ScheduledCallsSection` |
 | `components/whatsapp/` | `WhatsAppChatList` (`WhatsAppChatRow`, `chatFilters.js`), `WhatsAppAvatar`, `conversation/` package (memoised bubbles, `useWhatsAppMedia`, `normalizeChatId` in `utils.js`), `WhatsAppQrModal`, `WhatsAppInfoDrawer` |
