@@ -18,7 +18,7 @@ from app.db.migrations import run_migrations
 from app.db.migrations.schema_sync import MigrationError
 from app.db.migrations.steps import Step
 from app.db.session import Base
-from app.models import WhatsAppChat, WhatsAppMessage
+from app.models import Contact, WhatsAppChat, WhatsAppMessage
 
 POSTGRES_URL = os.getenv("TEST_POSTGRES_URL")
 
@@ -82,6 +82,35 @@ def test_old_database_is_upgraded_without_losing_data(engine):
     } <= set(changes)
     with engine.connect() as conn:
         assert dict(conn.execute(text("SELECT id, status FROM todos")).all()) == {"open": "todo", "finished": "done"}
+    assert run_migrations(engine, Base.metadata) == []
+
+
+def test_old_contacts_jobs_and_projects_get_the_new_columns(engine):
+    added = {
+        "contacts": ("category", "avatar_url", "starred"),
+        "jobs": ("interview_date", "deadline"),
+        "projects": ("github_url", "live_url"),
+    }
+    run_migrations(engine, Base.metadata)
+    with engine.begin() as conn:
+        for table, columns in added.items():
+            for column in columns:
+                conn.execute(text(f"ALTER TABLE {table} DROP COLUMN {column}"))
+        conn.execute(text(
+            "INSERT INTO users (id, email, combined_accounts, created_at, updated_at)"
+            " VALUES ('u', 'u@example.com', '[]', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+        ))
+        conn.execute(text(
+            "INSERT INTO contacts (id, user_id, name, deleted, created_at, updated_at)"
+            " VALUES ('c', 'u', 'Ada', FALSE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+        ))
+
+    changes = run_migrations(engine, Base.metadata)
+
+    assert set(changes) == {f"column {table}.{column}" for table, columns in added.items() for column in columns}
+    with engine.connect() as conn:
+        row = conn.execute(select(Contact.name, Contact.category, Contact.avatar_url, Contact.starred)).one()
+    assert tuple(row) == ("Ada", "general", None, False)
     assert run_migrations(engine, Base.metadata) == []
 
 

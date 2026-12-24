@@ -1,7 +1,7 @@
 # Stride Context & Project Map
 
 Living snapshot + file index for AI agents. Permanent rules live in `AGENTS.md`; build/deploy/security live in `docs/OPERATIONS.md`.
-Last updated: 2026-12-24 — Firestore adapter removed: repositories use SQL directly, linked accounts live in `integration_accounts`, the longest rate-limit prefix applies.
+Last updated: 2026-12-24 — Contacts store `category`/`avatar_url`/`starred`, jobs `interview_date`/`deadline`, projects `github_url`/`live_url`; repositories use SQL directly (no Firestore adapter).
 
 ---
 
