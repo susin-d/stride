@@ -1,10 +1,14 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, SecretStr
 
 
 class AiModelPreferenceUpdate(BaseModel):
     provider: str = Field(min_length=1, max_length=64)
     model: str = Field(min_length=1, max_length=128)
     api_key: str | None = Field(default=None, max_length=512)
+
+
+class ProviderModelsRequest(BaseModel):
+    api_key: SecretStr = Field(min_length=1, max_length=512)
 
 
 class AiModelDescriptor(BaseModel):

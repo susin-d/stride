@@ -2,6 +2,7 @@
 models from its list API (with a short TTL cache) and assemble the provider
 catalog payload returned to the frontend."""
 
+import hashlib
 import logging
 import time
 from typing import Any
@@ -14,6 +15,8 @@ from app.services.ai_models.config import has_server_key, effective_api_key, eff
 
 logger = logging.getLogger(__name__)
 
+_GEMINI_MODELS_URL = "https://generativelanguage.googleapis.com/v1beta/models"
+
 # Cache for live model listings to avoid hammering provider APIs
 _LIVE_MODEL_TTL = 300  # seconds
 _live_model_cache: dict[str, tuple[float, list[dict[str, str]]]] = {}
@@ -25,20 +28,23 @@ _NON_CHAT_MODEL_KEYWORDS = ("embed", "whisper", "tts", "dall", "audio", "realtim
 _OPENAI_MODEL_PREFIXES = ("gpt-", "o1", "o3", "o4", "chatgpt", "gpt-3", "gpt-4", "gpt-5")
 
 
+def key_fingerprint(api_key: str) -> str:
+    """Identify a whole key in a cache without keeping it. Many keys share their first characters."""
+    return hashlib.sha256(api_key.encode()).hexdigest()
+
+
 def _live_cache_get(provider: str, api_key: str) -> list[dict[str, str]] | None:
-    # Placeholder "ollama" key must not collide with real keys; truncate safely
-    cache_key = api_key[:8] if api_key and api_key != "ollama" else api_key or "anon"
-    key = f"{provider}:{cache_key}"
-    entry = _live_model_cache.get(key)
+    entry = _live_model_cache.get(f"{provider}:{key_fingerprint(api_key)}")
     if entry and entry[0] > time.monotonic():
         return entry[1]
     return None
 
 
 def _live_cache_set(provider: str, api_key: str, models: list[dict[str, str]]) -> None:
-    cache_key = api_key[:8] if api_key and api_key != "ollama" else api_key or "anon"
-    key = f"{provider}:{cache_key}"
-    _live_model_cache[key] = (time.monotonic() + _LIVE_MODEL_TTL, models)
+    now = time.monotonic()
+    for key in [key for key, (expires, _) in _live_model_cache.items() if expires <= now]:
+        del _live_model_cache[key]
+    _live_model_cache[f"{provider}:{key_fingerprint(api_key)}"] = (now + _LIVE_MODEL_TTL, models)
 
 
 async def _get_models_json(
@@ -87,9 +93,13 @@ async def _fetch_openai_models(api_key: str, base_url: str | None = None) -> lis
     return sorted(models, key=lambda entry: entry["id"])
 
 
+async def get_gemini_models_json(api_key: str) -> dict[str, Any] | None:
+    # The key goes in a header because httpx logs URLs.
+    return await _get_models_json("Gemini", _GEMINI_MODELS_URL, headers={"x-goog-api-key": api_key})
+
+
 async def _fetch_gemini_models(api_key: str) -> list[dict[str, str]]:
-    url = f"https://generativelanguage.googleapis.com/v1beta/models?key={api_key}"
-    data = await _get_models_json("Gemini", url)
+    data = await get_gemini_models_json(api_key)
     if data is None:
         return []
     models: list[dict[str, str]] = []

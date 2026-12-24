@@ -18,16 +18,18 @@ export function loadAiModels() {
 }
 
 export async function listProviderModels(provider, apiKey = null) {
-  const qs = apiKey ? `?api_key=${encodeURIComponent(apiKey)}` : ''
-  return apiRequest(`/models/${encodeURIComponent(provider)}${qs}`, {
+  // A typed key goes in a POST body: URLs end up in proxy logs and in the GET cache.
+  const typedKeyOptions = apiKey ? { method: 'POST', body: JSON.stringify({ api_key: apiKey }) } : {}
+  return apiRequest(`/models/${encodeURIComponent(provider)}`, {
     basePath: BASE_PATH,
     errorMessage: `Could not list models for ${provider}.`,
     missingTokenMessage: TOKEN_MESSAGE,
-    // Idempotent discovery — cache 60s + dedup prevents thundering herd;
+    // Idempotent discovery — cache 60s + dedup (GET only) prevents thundering herd;
     // retry 429 with backoff (request.js handles Retry-After)
     useCache: true,
     useCacheTtl: 60_000,
     retries: 2,
+    ...typedKeyOptions,
   })
 }
 

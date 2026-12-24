@@ -1,11 +1,13 @@
 import asyncio
 import unittest
+from dataclasses import replace
 from unittest.mock import MagicMock, patch
 from fastapi.testclient import TestClient
 
 from app.main import app
 from app.core.auth import get_current_user
 from app.repositories.settings import load_setting, save_setting
+from app.services.oauth import google as google_oauth
 from tests.support.db import get_sql_client, truncate_database
 
 mock_user = {"uid": "test-user-123", "email": "test@example.com"}
@@ -38,8 +40,21 @@ class TestAiModelsSettings(unittest.TestCase):
             "app.api.routes.ai_models.provider_catalog", side_effect=_static_catalog
         )
         self._catalog_patcher.start()
+        # Saving a user's own key needs the encryption secret.
+        self._secret_patcher = patch.object(
+            google_oauth,
+            "settings",
+            replace(
+                google_oauth.settings,
+                google_oauth_client_id="client-id",
+                google_oauth_client_secret="client-secret",
+                google_oauth_state_secret="state-secret",
+            ),
+        )
+        self._secret_patcher.start()
 
     def tearDown(self):
+        self._secret_patcher.stop()
         self._catalog_patcher.stop()
         self._restore_override(get_current_user, self._saved_current_user)
 
