@@ -1,6 +1,7 @@
 """Cache package facade — preserves the public app.core.cache API."""
 
 from app.core.cache.decorator import build_cache_key, cache_invalidate_user_prefix, cached
+from app.core.cache.flight import _loads
 from app.core.cache.store import (
     CACHE_TTL_LONG,
     CACHE_TTL_MEDIUM,
@@ -19,7 +20,6 @@ from app.core.cache.store import (
 from app.core.cache.swr import (
     SnapshotLoaderError,
     _local_refresh_locks,
-    _refresh_tasks,
     get_cache_status,
     get_refresh_status,
     snapshot_read,
@@ -37,7 +37,7 @@ __all__ = [
     "_get_redis",
     "_local_cache",
     "_local_refresh_locks",
-    "_refresh_tasks",
+    "_loads",
     "_time",
     "build_cache_key",
     "cache_clear",

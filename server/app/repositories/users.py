@@ -1,122 +1,76 @@
 """User account CRUD: lookup, creation (password & Google), and profile updates."""
 
 import uuid
+from datetime import datetime, timezone
+from typing import Any
 
-from app.db import ArrayUnion, FieldFilter, Query, SERVER_TIMESTAMP, SqlClient
-
-
+from app.db import SqlClient
+from app.db.sql import users as users_sql
+from app.models import User
 from app.repositories.password import hash_password
 
 
-def get_users_collection(database: SqlClient):
-    return database.collection("users")
-
-
-def merge_duplicate_user_accounts(database: SqlClient, email: str | None = None) -> list[dict]:
-    """Merges duplicate user documents sharing the same email into a single primary record."""
-    users_coll = get_users_collection(database)
-    all_docs = list(users_coll.stream())
-
-    email_groups: dict[str, list[dict]] = {}
-    for doc in all_docs:
-        d = doc.to_dict() or {}
-        doc_email = (d.get("email") or "").lower().strip()
-        if not doc_email:
+def _merge_duplicates(session, users: list[User]) -> User:
+    """Keep one of several accounts with the same email, with what it lacks from the others."""
+    primary = users[0]
+    for candidate in users[1:]:
+        if (candidate.password_hash and not primary.password_hash) or (candidate.google_auth and not primary.google_auth):
+            primary = candidate
+    combined = list(primary.combined_accounts or [])
+    for other in users:
+        if other is primary:
             continue
-        if email and doc_email != email.lower().strip():
-            continue
-        d["uid"] = doc.id
-        email_groups.setdefault(doc_email, []).append(d)
-
-    merged_primary_users = []
-
-    for _, docs in email_groups.items():
-        if len(docs) <= 1:
-            if docs:
-                merged_primary_users.append(docs[0])
-            continue
-
-        primary = docs[0]
-        for candidate in docs[1:]:
-            if (not primary.get("password_hash") and candidate.get("password_hash")) or \
-               (not primary.get("google_auth") and candidate.get("google_auth")):
-                primary = candidate
-
-        primary_uid = primary["uid"]
-        updates = {"updated_at": SERVER_TIMESTAMP}
-        combined_accounts = list(primary.get("combined_accounts") or [])
-
-        for second in docs:
-            if second["uid"] == primary_uid:
-                continue
-
-            if not primary.get("password_hash") and second.get("password_hash"):
-                updates["password_hash"] = second["password_hash"]
-                updates["password_salt"] = second.get("password_salt", "")
-                primary["password_hash"] = second["password_hash"]
-                primary["password_salt"] = second.get("password_salt", "")
-
-            if second.get("google_auth"):
-                updates["google_auth"] = True
-                primary["google_auth"] = True
-
-            if not primary.get("display_name") and second.get("display_name"):
-                updates["display_name"] = second["display_name"]
-                primary["display_name"] = second["display_name"]
-
-            if not primary.get("picture") and second.get("picture"):
-                updates["picture"] = second["picture"]
-                primary["picture"] = second["picture"]
-
-            if second.get("email_verified"):
-                updates["email_verified"] = True
-                primary["email_verified"] = True
-
-            for acc in second.get("combined_accounts") or []:
-                if not any(a.get("email") == acc.get("email") or (a.get("uid") and a.get("uid") == acc.get("uid")) for a in combined_accounts):
-                    combined_accounts.append(acc)
-
-            users_coll.document(second["uid"]).delete()
-
-        if combined_accounts != list(primary.get("combined_accounts") or []):
-            updates["combined_accounts"] = combined_accounts
-            primary["combined_accounts"] = combined_accounts
-
-        if len(updates) > 1:
-            users_coll.document(primary_uid).update(updates)
-
-        merged_primary_users.append(primary)
-
-    return merged_primary_users
+        if other.password_hash and not primary.password_hash:
+            primary.password_hash, primary.password_salt = other.password_hash, other.password_salt
+        if other.google_auth:
+            primary.google_auth = True
+        primary.display_name = primary.display_name or other.display_name
+        primary.avatar_url = primary.avatar_url or other.avatar_url
+        primary.email_verified_at = primary.email_verified_at or other.email_verified_at
+        for account in other.combined_accounts or []:
+            known = any(
+                a.get("email") == account.get("email") or (a.get("uid") and a.get("uid") == account.get("uid"))
+                for a in combined
+            )
+            if not known:
+                combined.append(account)
+        session.delete(other)
+    primary.combined_accounts = combined
+    session.flush()
+    return primary
 
 
 def get_user_by_email(database: SqlClient, email: str) -> dict | None:
-    normalized_email = email.lower().strip()
-    query = get_users_collection(database).where(filter=FieldFilter("email", "==", normalized_email))
-    docs = list(query.stream())
-    if len(docs) > 1:
-        merged_list = merge_duplicate_user_accounts(database, email=normalized_email)
-        return merged_list[0] if merged_list else None
-
-    if not docs:
-        for doc in get_users_collection(database).limit(100).stream():
-            d = doc.to_dict() or {}
-            if (d.get("email") or "").lower().strip() == normalized_email:
-                d["uid"] = doc.id
-                return d
-        return None
-    data = docs[0].to_dict()
-    data["uid"] = docs[0].id
-    return data
+    with database.transaction() as session:
+        users = users_sql.find_users_by_email(session, email)
+        if not users:
+            return None
+        return users_sql.user_to_dict(users[0] if len(users) == 1 else _merge_duplicates(session, users))
 
 
 def get_user_by_id(database: SqlClient, uid: str) -> dict | None:
-    doc = get_users_collection(database).document(uid).get()
-    if not doc.exists:
-        return None
-    data = doc.to_dict()
-    data["uid"] = doc.id
-    return data
+    with database.transaction() as session:
+        user = session.get(User, uid)
+        return users_sql.user_to_dict(user) if user else None
+
+
+def create_user(database: SqlClient, values: dict[str, Any], uid: str | None = None) -> dict:
+    with database.transaction() as session:
+        return users_sql.user_to_dict(users_sql.insert_user(session, uid or str(uuid.uuid4()), values))
+
+
+def update_user(database: SqlClient, uid: str, changes: dict[str, Any]) -> dict | None:
+    """Returns the changed account, or None when it does not exist."""
+    with database.transaction() as session:
+        user = session.get(User, uid)
+        if user is None:
+            return None
+        users_sql.change_user(user, changes)
+        return users_sql.user_to_dict(user)
+
+
+def _display_name(name: str | None, email: str) -> str:
+    return (name or "").strip() or email.split("@")[0]
 
 
 def create_user_with_password(
@@ -127,38 +81,18 @@ def create_user_with_password(
 ) -> dict:
     normalized_email = email.lower().strip()
     existing = get_user_by_email(database, normalized_email)
-    pwd_hash, pwd_salt = hash_password(password)
-    display_name = name.strip() if name and name.strip() else normalized_email.split("@")[0]
-
-    if existing:
-        if not existing.get("password_hash"):
-            updates = {
-                "password_hash": pwd_hash,
-                "password_salt": pwd_salt,
-                "updated_at": SERVER_TIMESTAMP,
-            }
-            if display_name and not existing.get("display_name"):
-                updates["display_name"] = display_name
-                existing["display_name"] = display_name
-            get_users_collection(database).document(existing["uid"]).update(updates)
-            existing.update(updates)
-            return existing
-
+    if existing and existing["password_hash"]:
         raise ValueError("An account already exists for this email.")
 
-    uid = str(uuid.uuid4())
-    user_data = {
-        "uid": uid,
-        "email": normalized_email,
-        "display_name": display_name,
-        "password_hash": pwd_hash,
-        "password_salt": pwd_salt,
-        "created_at": SERVER_TIMESTAMP,
-        "updated_at": SERVER_TIMESTAMP,
-    }
-
-    get_users_collection(database).document(uid).set(user_data)
-    return user_data
+    pwd_hash, pwd_salt = hash_password(password)
+    values = {"password_hash": pwd_hash, "password_salt": pwd_salt}
+    if existing:
+        if not existing["display_name"]:
+            values["display_name"] = _display_name(name, normalized_email)
+        return update_user(database, existing["uid"], values)
+    return create_user(
+        database, {**values, "email": normalized_email, "display_name": _display_name(name, normalized_email)}
+    )
 
 
 def get_or_create_google_user(
@@ -167,83 +101,31 @@ def get_or_create_google_user(
     name: str | None = None,
     picture: str | None = None,
 ) -> dict:
+    """A new account also has ``is_new``."""
     normalized_email = email.lower().strip()
+    values: dict[str, Any] = {"google_auth": True}
     existing = get_user_by_email(database, normalized_email)
-
-    display_name = name.strip() if name and name.strip() else normalized_email.split("@")[0]
-
     if existing:
-        updates = {"google_auth": True, "updated_at": SERVER_TIMESTAMP}
-        if picture and not existing.get("picture"):
-            updates["picture"] = picture
-        if display_name and not existing.get("display_name"):
-            updates["display_name"] = display_name
-        get_users_collection(database).document(existing["uid"]).update(updates)
-        existing.update(updates)
-        return existing
-
-    uid = str(uuid.uuid4())
-    user_data = {
-        "uid": uid,
-        "email": normalized_email,
-        "display_name": display_name,
-        "picture": picture or "",
-        "google_auth": True,
-        "created_at": SERVER_TIMESTAMP,
-        "updated_at": SERVER_TIMESTAMP,
-    }
-    get_users_collection(database).document(uid).set(user_data)
-    user_data["is_new"] = True
-    return user_data
+        if picture and not existing["avatar_url"]:
+            values["avatar_url"] = picture
+        if not existing["display_name"]:
+            values["display_name"] = _display_name(name, normalized_email)
+        return update_user(database, existing["uid"], values)
+    values.update(
+        email=normalized_email, display_name=_display_name(name, normalized_email), avatar_url=picture or None
+    )
+    return {**create_user(database, values), "is_new": True}
 
 
 def mark_email_verified(database: SqlClient, uid: str) -> bool:
-    doc_ref = get_users_collection(database).document(uid)
-    doc = doc_ref.get()
-    if not doc.exists:
-        return False
-    doc_ref.update({
-        "email_verified": True,
-        "email_verified_at": SERVER_TIMESTAMP,
-        "updated_at": SERVER_TIMESTAMP,
-    })
-    return True
+    return update_user(database, uid, {"email_verified_at": datetime.now(timezone.utc)}) is not None
 
 
 def update_user_password(database: SqlClient, uid: str, new_password: str) -> bool:
-    doc_ref = get_users_collection(database).document(uid)
-    doc = doc_ref.get()
-    if not doc.exists:
-        return False
     pwd_hash, pwd_salt = hash_password(new_password)
-    doc_ref.update({
-        "password_hash": pwd_hash,
-        "password_salt": pwd_salt,
-        "updated_at": SERVER_TIMESTAMP,
-    })
-    return True
+    return update_user(database, uid, {"password_hash": pwd_hash, "password_salt": pwd_salt}) is not None
 
 
 def update_user_profile(database: SqlClient, uid: str, display_name: str, email: str | None = None) -> dict:
-    doc_ref = get_users_collection(database).document(uid)
-    doc = doc_ref.get()
-    clean_name = display_name.strip()
-    if not doc.exists:
-        data = {
-            "uid": uid,
-            "email": email or "",
-            "display_name": clean_name,
-            "created_at": SERVER_TIMESTAMP,
-            "updated_at": SERVER_TIMESTAMP,
-        }
-        doc_ref.set(data)
-        return data
-
-    doc_ref.update({
-        "display_name": clean_name,
-        "updated_at": SERVER_TIMESTAMP,
-    })
-    data = doc.to_dict()
-    data["uid"] = uid
-    data["display_name"] = clean_name
-    return data
+    values = {"display_name": display_name.strip()}
+    return update_user(database, uid, values) or create_user(database, {**values, "email": email}, uid=uid)

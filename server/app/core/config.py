@@ -118,14 +118,16 @@ class Settings:
     openrouter_tts_model: str = os.getenv("OPENROUTER_TTS_MODEL", "fish-audio/s2.1-pro-free:free")
     openrouter_tts_voice: str = os.getenv("OPENROUTER_TTS_VOICE", "alloy")
     openrouter_tts_url: str | None = os.getenv("OPENROUTER_TTS_URL") or None
-    firestore_database_id: str = os.getenv(
-        "FIRESTORE_DATABASE_ID",
-        "(default)",
-    )
     database_url: str = os.getenv(
         "DATABASE_URL",
         "sqlite+aiosqlite:///stride.db",
     )
+    # Database connections kept open and allowed on top during a burst. Postgres allows 50 in total.
+    db_pool_size: int = int(os.getenv("DB_POOL_SIZE", "10"))
+    db_max_overflow: int = int(os.getenv("DB_MAX_OVERFLOW", "5"))
+    # Threads for short blocking work, and for slow outside work such as AI replies (core/threads.py)
+    io_threads: int = int(os.getenv("IO_THREADS", "32"))
+    slow_threads: int = int(os.getenv("SLOW_THREADS", "16"))
     # Optional table-owner URL for startup migrations when DATABASE_URL uses a restricted role
     migration_database_url: str | None = os.getenv("MIGRATION_DATABASE_URL") or None
     smtp_host: str = os.getenv("SMTP_HOST", "")

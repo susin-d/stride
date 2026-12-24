@@ -53,7 +53,7 @@ Two supported topologies:
 |---|---|---|---|
 | `nginx` | `stride-nginx` | 80, 443 | Edge proxy, 10r/s burst 60, Gzip, 20MB cap |
 | `website` | `stride-website` | 80 / 3000 | Vite SPA (usually Vercel on VM deploys) |
-| `server` | `stride-server` | 8000 / 127.0.0.1:8000 | FastAPI/Uvicorn, 512M limit, DB pool 5/5 |
+| `server` | `stride-server` | 8000 / 127.0.0.1:8000 | FastAPI/Uvicorn, 512M limit, DB pool 10+5 |
 | `postgres` | `stride-postgres` | 5432 / 127.0.0.1:5432 | `pgvector/pgvector:0.8.0-pg16` |
 | `redis` | `stride-redis` | 6379 / — | 96M, `allkeys-lru` |
 | `whatsapp-worker` | `stride-whatsapp-worker` | 3001 / 127.0.0.1:3001 | Go WhatsMeow bridge; `/session/*` needs `WHATSAPP_WORKER_SECRET` |
@@ -75,6 +75,17 @@ docker compose -f docker-compose.yml -f docker-compose.backend.yml -f docker-com
 # Update running VM
 cd ~/stride && TAG=latest bash scripts/vm-deploy.sh
 ```
+
+### Capacity Settings (optional, `server/.env`)
+| Variable | Default | Meaning |
+|---|---|---|
+| `DB_POOL_SIZE` / `DB_MAX_OVERFLOW` | 10 / 5 | Database connections kept open / extra ones at peaks. Keep the sum below Postgres' `max_connections`. |
+| `IO_THREADS` | 32 | Threads for database and other short work |
+| `SLOW_THREADS` | 16 | Threads for calls that take seconds (AI, speech, Twilio, git, mail) |
+
+- Run one Uvicorn worker only: WebSocket connections and live Eve replies are kept in the process.
+- `FORWARDED_ALLOW_IPS` (set in `docker-compose.yml`) makes the server trust the visitor's address from nginx. Keep port 8000 closed to the internet, or visitors could fake it.
+- Keep-alive times must stay in this order, or connections break while being reused: nginx and the WhatsApp worker 60 s, Uvicorn 75 s.
 
 ### GCP e2-micro One-Time Setup & TLS
 - Provision Debian 12 e2-micro (30GB, HTTP/HTTPS allowed), install Docker + Compose plugin, and add **1GB swap** (`/swapfile`).
@@ -104,6 +115,7 @@ cd ~/stride && TAG=latest bash scripts/vm-deploy.sh
 | CORS 403 from preview | Add preview origin to `CORS_ORIGINS` |
 | `502` on `/api` | Check `docker logs stride-server` (often `DATABASE_URL` typo) |
 | `WHATSAPP_WORKER_SECRET is not set` in the logs, or `401` between server and worker | Set it once in `server/.env` (both containers read that file), then recreate both |
+| `503` with `Retry-After` on `/api` | All database connections were busy for 10 seconds: look for slow queries, then raise `DB_POOL_SIZE` |
 | OOM on e2-micro | Check `docker stats --no-stream` + `free -h`, run `docker system prune` |
 | Gradle `java.home` / `local.properties` | Set `JAVA_HOME` (JDK 21) and `sdk.dir=$env:ANDROID_HOME` in `website/android/local.properties` |
 

@@ -3,13 +3,14 @@ import logging
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from fastapi.responses import Response, StreamingResponse
-from app.db import SqlClient, get_firestore
+from app.db import get_db_client, SqlClient
 
 logger = logging.getLogger(__name__)
 
 from app.core.auth import get_current_user
 from app.core.cache import CACHE_TTL_MEDIUM, CACHE_TTL_SHORT, cache_invalidate_prefix, cached
 from app.core.errors import bad_gateway, bad_request, not_found, unprocessable
+from app.core.threads import run_slow
 from app.repositories import eve_sessions
 from app.repositories.eve import add_memory, delete_memory, list_memories, search_memories
 from app.schemas.eve import (
@@ -65,7 +66,7 @@ _STT_TRANSCRIBERS = {
 async def transcribe(
     file: UploadFile = File(...),
     language: str | None = Form(default=None),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     engine, model = await asyncio.to_thread(resolve_stt_engine, database, user["uid"])
@@ -74,7 +75,7 @@ async def transcribe(
         raise unprocessable("No server speech-to-text provider is configured. Select a server STT provider or use browser voice.")
     audio_bytes = await file.read()
     try:
-        text = await asyncio.to_thread(
+        text = await run_slow(
             transcriber,
             audio_bytes,
             file.content_type,
@@ -90,7 +91,7 @@ async def transcribe(
 @router.post("/synthesize/stream")
 async def synthesize_stream(
     payload: EveSynthesizeRequest,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     """Stream TTS audio — chunked transfer, no buffering (TTFA ~100ms for Fish).
@@ -135,7 +136,7 @@ async def synthesize_stream(
     # Google: no true streaming — buffer then stream as single chunk so callers
     # get a uniform streaming interface regardless of provider.
     try:
-        audio_bytes, media_type = await asyncio.to_thread(
+        audio_bytes, media_type = await run_slow(
             synthesize_speech,
             payload.text,
             payload.language,
@@ -160,13 +161,13 @@ async def synthesize_stream(
 @router.post("/chat", response_model=EveChatResponse)
 async def chat(
     payload: EveChatRequest,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     # Offload heavy LLM + tool loop to thread to keep event loop responsive; LLM calls are sync httpx
     messages = [item.model_dump() for item in payload.messages]
     try:
-        result = await asyncio.to_thread(
+        result = await run_slow(
             chat_with_eve,
             database,
             user,
@@ -184,7 +185,7 @@ async def chat(
 @router.get("/sessions", response_model=EveSessionListResponse)
 @cached(ttl=CACHE_TTL_SHORT, prefix=_EVE_SESSIONS_PREFIX)
 async def list_sessions(
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     sessions = await asyncio.to_thread(eve_sessions.list_sessions, database, user["uid"])
@@ -194,7 +195,7 @@ async def list_sessions(
 @router.post("/sessions", response_model=EveSessionResponse, status_code=status.HTTP_201_CREATED)
 async def create_session(
     payload: EveSessionCreateRequest,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     session = await asyncio.to_thread(
@@ -211,7 +212,7 @@ async def create_session(
 @cached(ttl=CACHE_TTL_MEDIUM, prefix=_EVE_SESSIONS_PREFIX)
 async def get_session(
     session_id: str,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     try:
@@ -224,7 +225,7 @@ async def get_session(
 @router.delete("/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_session(
     session_id: str,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     ok = await asyncio.to_thread(eve_sessions.delete_session, database, user["uid"], session_id)
@@ -236,7 +237,7 @@ async def delete_session(
 @router.get("/memories", response_model=EveMemoriesResponse)
 @cached(ttl=CACHE_TTL_SHORT, prefix=_EVE_MEMORIES_PREFIX)
 async def get_memories(
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     memories = await asyncio.to_thread(list_memories, database, user["uid"])
@@ -248,22 +249,22 @@ async def get_memories(
 async def search_eve_memories_route(
     q: str,
     limit: int = 5,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     if limit < 1 or limit > 20:
         raise bad_request("limit must be 1..20")
-    memories = await asyncio.to_thread(search_memories, database, user["uid"], q, limit)
+    memories = await run_slow(search_memories, database, user["uid"], q, limit)
     return {"memories": memories}
 
 
 @router.post("/memories", response_model=EveMemoriesResponse, status_code=status.HTTP_201_CREATED)
 async def create_memory(
     payload: EveMemoryCreate,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
-    memory = await asyncio.to_thread(add_memory, database, user["uid"], payload.content)
+    memory = await run_slow(add_memory, database, user["uid"], payload.content)
     # Invalidate handled inside service, but also refresh list via thread
     memories = await asyncio.to_thread(list_memories, database, user["uid"])
     invalidate_eve_cache(user["uid"])
@@ -273,7 +274,7 @@ async def create_memory(
 @router.delete("/memories/{memory_id}", response_model=EveMemoryDeleteResponse)
 async def remove_memory(
     memory_id: str,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     ok = await asyncio.to_thread(delete_memory, database, user["uid"], memory_id)
@@ -286,7 +287,7 @@ async def remove_memory(
 @router.post("/delete", response_model=EveDeleteResponse)
 async def delete_record(
     payload: EveDeleteRequest,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     try:

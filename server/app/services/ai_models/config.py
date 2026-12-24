@@ -5,6 +5,7 @@ import time
 from typing import Any
 
 from app.db import SqlClient
+from app.repositories.settings import load_setting
 
 from app.core.config import settings
 from app.services.ai_models.catalog import AI_PROVIDERS, AI_MODELS_SETTINGS_DOC, DEFAULT_PROVIDER, PROVIDER_DEFAULT_BASE_URLS
@@ -150,20 +151,8 @@ def build_ai_config(
     )
 
 
-def _preference_reference(database: SqlClient, user_uid: str):
-    return (
-        database.collection("users")
-        .document(user_uid)
-        .collection("settings")
-        .document(AI_MODELS_SETTINGS_DOC)
-    )
-
-
 def load_ai_preference(database: SqlClient, user_uid: str) -> dict[str, Any] | None:
-    snapshot = _preference_reference(database, user_uid).get()
-    if not snapshot.exists:
-        return None
-    return snapshot.to_dict() or None
+    return load_setting(database, user_uid, AI_MODELS_SETTINGS_DOC)
 
 
 def extract_user_keys(preference: dict[str, Any] | None) -> dict[str, str]:

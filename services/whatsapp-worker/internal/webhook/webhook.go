@@ -3,6 +3,7 @@ package webhook
 
 import (
 	"bytes"
+	"context"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
@@ -23,8 +24,11 @@ const (
 	maxRefusals = 3
 	// All requests go to one host, and every user's queue can hold a connection.
 	maxIdleConnections = 32
-	// Uvicorn closes idle connections after 5 seconds. Reusing one at that moment fails and costs a retry.
-	idleTimeout = 4 * time.Second
+	// Must stay below uvicorn's --timeout-keep-alive (75 seconds, see server/Dockerfile). Reusing a
+	// connection the backend is just closing fails and costs a retry.
+	idleTimeout = 60 * time.Second
+	// How often Drain looks whether everything is delivered.
+	drainInterval = 20 * time.Millisecond
 )
 
 var (
@@ -72,6 +76,24 @@ func SendAndWait(userID string, payload map[string]interface{}) {
 // order, and build runs in the background without holding up the caller.
 func SendWhenReady(userID string, build func() map[string]interface{}) {
 	events.add(userID, func() []byte { return encode(userID, build()) })
+}
+
+// Drain waits until every queued event is delivered or ctx ends, and returns how many users still
+// have events waiting. Call it on shutdown, once nothing adds events anymore.
+func Drain(ctx context.Context) int {
+	ticker := time.NewTicker(drainInterval)
+	defer ticker.Stop()
+	for {
+		left := events.busyUsers()
+		if left == 0 {
+			return 0
+		}
+		select {
+		case <-ctx.Done():
+			return left
+		case <-ticker.C:
+		}
+	}
 }
 
 func send(userID string, payload map[string]interface{}) <-chan struct{} {

@@ -1,7 +1,7 @@
 """Account combining: request, verify, list, and unlink combined accounts."""
 
 from fastapi import APIRouter, Depends, Query
-from app.db import SqlClient, get_firestore
+from app.db import get_db_client, SqlClient
 from itsdangerous import BadSignature, SignatureExpired
 from pydantic import BaseModel, EmailStr
 
@@ -31,7 +31,7 @@ class VerifyCombineTokenRequest(BaseModel):
 def request_combine_account(
     payload: CombineAccountRequest,
     user: dict = Depends(get_current_user),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
 ):
     owner_email = user.get("email")
     if not owner_email:
@@ -63,7 +63,7 @@ def request_combine_account(
 def verify_combine_account(
     payload: VerifyCombineTokenRequest,
     user: dict | None = Depends(get_current_user_optional),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
 ):
     try:
         data = combine_token_serializer().loads(payload.token, max_age=86400)
@@ -94,7 +94,7 @@ def verify_combine_account(
 @router.get("/combine-account/list")
 def list_combined_accounts(
     user: dict = Depends(get_current_user),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
 ):
     return get_combined_accounts_info(database, user["uid"])
 
@@ -103,7 +103,7 @@ def list_combined_accounts(
 def unlink_combined_account(
     target_identifier: str = Query(...),
     user: dict = Depends(get_current_user),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
 ):
     try:
         remove_combined_account(database, user["uid"], target_identifier)
@@ -116,17 +116,18 @@ def unlink_combined_account(
 @router.post("/merge-accounts")
 def merge_accounts(
     user: dict = Depends(get_current_user),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
 ):
-    from app.repositories.users import merge_duplicate_user_accounts
+    from app.repositories.users import get_user_by_email
 
     email = user.get("email")
     if not email:
         raise bad_request("Current user email is not available.")
 
-    merged = merge_duplicate_user_accounts(database, email=email)
+    # Looking an account up merges those with the same email
+    primary = get_user_by_email(database, email) or user
     return {
         "message": "Duplicate accounts merged successfully into one single account.",
-        "primary_account": merged[0] if merged else user,
+        "primary_account": {name: primary.get(name) for name in ("uid", "email", "display_name")},
     }
 

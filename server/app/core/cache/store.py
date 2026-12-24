@@ -12,12 +12,15 @@ try:
 except Exception:  # pragma: no cover
     _redis = None
 
+from app.core.cache.flight import forget_loads
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
 _local_cache: dict[str, tuple[float, Any]] = {}
 _MAX_LOCAL = 1000
+# Redis looks at this many keys per round trip; its default of 10 needs thousands of them in a full cache.
+_SCAN_BATCH = 1000
 _redis_client = None
 _REDIS_RETRY_S = 30
 _redis_retry_at = 0.0
@@ -129,17 +132,20 @@ def cache_delete(key: str) -> None:
 def cache_invalidate_prefix(prefix: str) -> None:
     if not prefix:
         return
+    prefixes = (prefix, f"swr:{prefix}")
+    forget_loads(*prefixes)
     r = _get_redis()
     if r is not None:
         try:
-            for k in r.scan_iter(match=f"{prefix}*"):
-                r.delete(k)
-            for k in r.scan_iter(match=f"swr:{prefix}*"):
-                r.delete(k)
+            # One pass over the keys finds both kinds.
+            found = r.scan_iter(match=f"*{prefix}*", count=_SCAN_BATCH)
+            stale = [key for key in found if key.startswith(tuple(p.encode() for p in prefixes))]
+            if stale:
+                r.unlink(*stale)
         except Exception as error:
             note_redis_error(error)
     for k in list(_local_cache.keys()):
-        if k.startswith(prefix) or k.startswith(f"swr:{prefix}"):
+        if k.startswith(prefixes):
             _local_cache.pop(k, None)
 
 

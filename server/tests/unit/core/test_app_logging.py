@@ -143,3 +143,18 @@ class TestRequestLoggingMiddleware:
         with caplog.at_level(logging.INFO, logger="app.core.request_log"):
             client.get("/health")
         assert all("/health" not in record.getMessage() for record in caplog.records)
+
+
+class TestUvicornLoggers:
+    def test_tokens_in_arguments_are_masked_and_lines_written_once(self, tmp_path, _reset_logging):
+        uvicorn = logging.getLogger("uvicorn")
+        uvicorn.addHandler(logging.StreamHandler())
+        app_logging.setup_logging(log_dir=tmp_path, level="INFO", force=True)
+        logging.getLogger("uvicorn.error").info('%s - "WebSocket %s" [accepted]', "1.2.3.4", "/ws/calls?token=top-secret")
+        text = (tmp_path / app_logging.APP_LOG_NAME).read_text(encoding="utf-8")
+        assert "/ws/calls?token=***" in text and "top-secret" not in text
+        assert uvicorn.handlers == []
+
+    def test_uvicorn_writes_no_access_log_of_its_own(self, tmp_path, _reset_logging):
+        app_logging.setup_logging(log_dir=tmp_path, level="INFO", force=True)
+        assert not logging.getLogger("uvicorn.access").hasHandlers()

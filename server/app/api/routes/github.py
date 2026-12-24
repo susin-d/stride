@@ -5,12 +5,13 @@ from urllib.parse import quote
 import httpx
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import RedirectResponse
-from app.db import ArrayUnion, SERVER_TIMESTAMP, SqlClient, get_firestore
+from app.db import get_db_client, SqlClient
 
 from app.core.auth import get_current_user
 from app.core.cache import CACHE_TTL_LONG, cache_invalidate_prefix, snapshot_read
 from app.core.config import settings
 from app.core.errors import service_unavailable
+from app.repositories.settings import delete_integration, load_integration, save_integration
 from app.services.github import fetch_github_data, state_serializer
 from app.services.oauth import (
     build_github_authorize_url,
@@ -24,16 +25,8 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/integrations/github")
 
+PROVIDER = "github"
 GITHUB_SCOPES = "read:user repo"
-
-
-def reference(database: SqlClient, user_id: str):
-    return (
-        database.collection("users")
-        .document(user_id)
-        .collection("integrations")
-        .document("github")
-    )
 
 
 @router.get("/authorize")
@@ -54,20 +47,20 @@ def authorize_github(user: dict = Depends(get_current_user)):
 async def github_callback(
     code: str = Query(),
     state: str = Query(),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
 ):
     try:
         user_id = state_serializer().loads(state, max_age=600)["uid"]
         token_data = await exchange_code(code)
         await asyncio.to_thread(
-            lambda: reference(database, user_id).set(
-                {
-                    "access_token": encrypt_token(token_data["access_token"]),
-                    "scope": token_data.get("scope", ""),
-                    "updated_at": SERVER_TIMESTAMP,
-                },
-                merge=True,
-            ),
+            save_integration,
+            database,
+            user_id,
+            PROVIDER,
+            {
+                "access_token": encrypt_token(token_data["access_token"]),
+                "scope": token_data.get("scope", ""),
+            },
         )
         _github_status_invalidate(user_id)
     except Exception as error:
@@ -104,21 +97,20 @@ def _github_status_invalidate(uid: str):
 
 @router.get("/status")
 async def github_status(
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     cached = _github_status_get(user["uid"])
     if cached is not None:
         return cached
-    snapshot = await asyncio.to_thread(reference(database, user["uid"]).get)
-    result = {"connected": snapshot.exists}
+    result = {"connected": await asyncio.to_thread(load_integration, database, user["uid"], PROVIDER) is not None}
     _github_status_set(user["uid"], result)
     return result
 
 
 @router.get("/data")
 async def github_data(
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
     repository_limit: int = Query(default=100, ge=1, le=100),
     include_stats: bool = Query(default=True),
@@ -127,10 +119,8 @@ async def github_data(
         snapshot_key = f"github:data:{user['uid']}:{repository_limit}:{include_stats}"
 
         async def load_snapshot():
-            integration = await asyncio.to_thread(reference(database, user["uid"]).get)
-            if not integration.exists:
-                return {"connected": False, "github": None, "repositories": []}
-            access_token_enc = (integration.to_dict() or {}).get("access_token")
+            integration = await asyncio.to_thread(load_integration, database, user["uid"], PROVIDER) or {}
+            access_token_enc = integration.get("access_token")
             if not access_token_enc:
                 return {"connected": False, "github": None, "repositories": []}
             token = decrypt_token(access_token_enc)
@@ -152,8 +142,8 @@ async def github_data(
 
 @router.delete("", status_code=204)
 def disconnect_github(
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
-    reference(database, user["uid"]).delete()
+    delete_integration(database, user["uid"], PROVIDER)
     _github_status_invalidate(user["uid"])

@@ -6,20 +6,16 @@ from typing import Optional
 from app.core.config import settings as app_settings
 from app.db import SqlClient
 from app.db.sql import whatsapp as whatsapp_sql
-from app.repositories.whatsapp._shared import transaction
+from app.repositories.settings import load_setting, save_setting
 from app.schemas.whatsapp import WhatsAppSettings, WhatsAppStatusResponse
 
 _SESSION = "whatsapp_session"
 _SETTINGS = "whatsapp"
 
 
-def _setting_doc(database: SqlClient, user_id: str, name: str):
-    return database.collection("users").document(user_id).collection("settings").document(name)
-
-
 def get_whatsapp_status(database: SqlClient, user_id: str) -> WhatsAppStatusResponse:
-    data = _setting_doc(database, user_id, _SESSION).get().to_dict()
-    preferences = _setting_doc(database, user_id, _SETTINGS).get().to_dict()
+    data = load_setting(database, user_id, _SESSION) or {}
+    preferences = load_setting(database, user_id, _SETTINGS) or {}
     return WhatsAppStatusResponse(
         connected=bool(data.get("connected", False)),
         phone_number=data.get("phone_number"),
@@ -36,13 +32,17 @@ def save_whatsapp_session(
     phone_number: Optional[str] = None,
     push_name: Optional[str] = None,
 ) -> None:
-    _setting_doc(database, user_id, _SESSION).set(
+    save_setting(
+        database,
+        user_id,
+        _SESSION,
         {
             "connected": connected,
             "phone_number": phone_number,
             "push_name": push_name,
             "last_sync_at": datetime.now(timezone.utc),
-        }
+        },
+        replace=True,
     )
 
 
@@ -59,18 +59,18 @@ def get_whatsapp_settings(database: SqlClient, user_id: str) -> WhatsAppSettings
         "my_number": app_settings.whatsapp_my_number,
         "my_jid": app_settings.whatsapp_my_jid,
     }
-    saved = _setting_doc(database, user_id, _SETTINGS).get().to_dict()
+    saved = load_setting(database, user_id, _SETTINGS) or {}
     # An emptied identity field means "use the default"; an emptied keyword list stays empty.
     chosen = {key: value for key, value in saved.items() if value or key not in defaults}
     return WhatsAppSettings(**{**defaults, **chosen})
 
 
 def save_whatsapp_settings(database: SqlClient, user_id: str, settings: WhatsAppSettings) -> None:
-    _setting_doc(database, user_id, _SETTINGS).set(settings.model_dump(), merge=True)
+    save_setting(database, user_id, _SETTINGS, settings.model_dump())
 
 
 def delete_all_whatsapp_data(database: SqlClient, user_id: str) -> None:
     """Erase every chat and message; settings are removed with the user's other settings."""
-    with transaction(database) as session:
+    with database.transaction() as session:
         whatsapp_sql.delete_user_data(session, user_id)
         whatsapp_sql.delete_user_approvals(session, user_id)

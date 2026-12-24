@@ -60,8 +60,11 @@ class _RequestIdFilter(logging.Filter):
     def filter(self, record: logging.LogRecord) -> bool:
         if not hasattr(record, "request_id"):
             record.request_id = get_request_id()  # type: ignore[attr-defined]
-        if isinstance(record.msg, str):
-            record.msg = redact_secrets(record.msg)
+        # Every handler runs this filter, but a record needs it only once.
+        if not getattr(record, "redacted", False):
+            # Secrets are usually in the arguments, so they have to be filled in first.
+            record.msg, record.args = redact_secrets(record.getMessage()), None
+            record.redacted = True  # type: ignore[attr-defined]
         return True
 
 
@@ -165,10 +168,16 @@ def setup_logging(
         except Exception as exc:  # pragma: no cover — logging must never crash boot
             root.warning("File logging disabled (cannot write %s): %s", log_dir, exc)
 
-    for noisy in ("uvicorn", "uvicorn.error", "uvicorn.access"):
-        adapter = logging.getLogger(noisy)
+    # Uvicorn's own handlers would print every line a second time, with the tokens in WebSocket URLs.
+    for name in ("uvicorn", "uvicorn.error"):
+        adapter = logging.getLogger(name)
+        adapter.handlers.clear()
         adapter.setLevel(resolved_level)
         adapter.propagate = True
+    # core/request_log.py writes the access log. Without handlers uvicorn skips its own.
+    access = logging.getLogger("uvicorn.access")
+    access.handlers.clear()
+    access.propagate = False
 
     # Quiet chatty third-party loggers unless debugging; our records stay detailed.
     if resolved_level > logging.DEBUG:

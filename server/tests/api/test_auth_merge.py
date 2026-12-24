@@ -1,95 +1,104 @@
-import unittest
-from unittest.mock import MagicMock
+"""Accounts with the same email, linked accounts, verification and deletion."""
 
+import pytest
+from sqlalchemy import select
+
+from app.db import Base
+from app.models import IntegrationAccount, User
+from app.repositories.account_combine import (
+    add_pending_combine_request,
+    confirm_combine_accounts,
+    get_combined_accounts_info,
+    remove_combined_account,
+)
+from app.repositories.account_deletion import delete_user_account
+from app.repositories.integration_accounts import IntegrationAccounts
+from app.repositories.settings import save_setting
 from app.repositories.users import (
     create_user_with_password,
     get_or_create_google_user,
-    merge_duplicate_user_accounts,
+    get_user_by_email,
+    get_user_by_id,
 )
+from tests.support.auth import headers_for
+from tests.support.db import get_sql_client, seed_user
+
+EMAIL = "same@example.com"
 
 
-class FakeDoc:
-    def __init__(self, doc_id, data):
-        self.id = doc_id
-        self._data = dict(data)
-        self.exists = True
-
-    def to_dict(self):
-        return self._data
+def _add_twin(uid, **values):
+    """A second account with the same email, as old versions could create."""
+    with get_sql_client().transaction() as session:
+        session.add(User(id=uid, email=f" {EMAIL.upper()}", **values))
 
 
-class TestAuthMerge(unittest.TestCase):
-    def setUp(self):
-        self.mock_db = MagicMock()
-        self.mock_coll = MagicMock()
-        self.mock_db.collection.return_value = self.mock_coll
-
-    def test_create_user_with_password_attaches_password_to_google_account(self):
-        google_user_data = {
-            "email": "user@example.com",
-            "display_name": "Google User",
-            "google_auth": True,
-            "picture": "https://example.com/pic.jpg",
-        }
-        mock_doc = FakeDoc("google-uid-123", google_user_data)
-        self.mock_coll.where.return_value.stream.return_value = [mock_doc]
-
-        mock_doc_ref = MagicMock()
-        mock_doc_ref.get.return_value = mock_doc
-        self.mock_coll.document.return_value = mock_doc_ref
-
-        result = create_user_with_password(self.mock_db, "user@example.com", "securepassword123")
-
-        self.assertEqual(result["uid"], "google-uid-123")
-        self.assertIn("password_hash", result)
-        self.assertIn("password_salt", result)
-        self.assertEqual(self.mock_coll.document.call_args[0][0], "google-uid-123")
-
-    def test_get_or_create_google_user_links_existing_password_account(self):
-        password_user_data = {
-            "email": "user@example.com",
-            "display_name": "Password User",
-            "password_hash": "hash123",
-            "password_salt": "salt123",
-        }
-        mock_doc = FakeDoc("pwd-uid-456", password_user_data)
-        self.mock_coll.where.return_value.stream.return_value = [mock_doc]
-
-        mock_doc_ref = MagicMock()
-        mock_doc_ref.get.return_value = mock_doc
-        self.mock_coll.document.return_value = mock_doc_ref
-
-        result = get_or_create_google_user(self.mock_db, "user@example.com", name="Google Name")
-
-        self.assertEqual(result["uid"], "pwd-uid-456")
-        self.assertTrue(result.get("google_auth"))
-        self.assertEqual(result["password_hash"], "hash123")
-
-    def test_merge_duplicate_user_accounts_consolidates_records(self):
-        doc1 = FakeDoc("uid-1", {"email": "duplicate@example.com", "google_auth": True, "picture": "pic.jpg"})
-        doc2 = FakeDoc("uid-2", {"email": "duplicate@example.com", "password_hash": "hash", "password_salt": "salt"})
-
-        self.mock_coll.stream.return_value = [doc1, doc2]
-
-        doc_ref_1 = MagicMock()
-        doc_ref_2 = MagicMock()
-
-        def get_doc_ref(doc_id):
-            if doc_id == "uid-1":
-                return doc_ref_1
-            return doc_ref_2
-
-        self.mock_coll.document.side_effect = get_doc_ref
-
-        merged = merge_duplicate_user_accounts(self.mock_db, "duplicate@example.com")
-
-        self.assertEqual(len(merged), 1)
-        primary = merged[0]
-        self.assertEqual(primary["uid"], "uid-2")
-        self.assertTrue(primary.get("google_auth"))
-        self.assertEqual(primary["picture"], "pic.jpg")
-        doc_ref_1.delete.assert_called_once()
+def test_a_google_account_gains_a_password(db):
+    seed_user(uid="g", email=EMAIL, google_auth=True)
+    user = create_user_with_password(get_sql_client(), EMAIL, "securepassword123")
+    assert (user["uid"], user["google_auth"], bool(user["password_hash"])) == ("g", True, True)
+    with pytest.raises(ValueError, match="already exists"):
+        create_user_with_password(get_sql_client(), EMAIL, "another-password")
 
 
-if __name__ == "__main__":
-    unittest.main()
+def test_a_password_account_gains_google(db):
+    seed_user(uid="p", email=EMAIL, password_hash="hash", password_salt="salt")
+    user = get_or_create_google_user(get_sql_client(), EMAIL, name="G", picture="https://example.com/p.png")
+    assert (user["uid"], user["google_auth"], user["password_hash"]) == ("p", True, "hash")
+    assert get_user_by_id(get_sql_client(), "p")["avatar_url"] == "https://example.com/p.png"
+    assert "is_new" not in user
+    assert get_or_create_google_user(get_sql_client(), "new@example.com")["is_new"]
+
+
+def test_accounts_with_the_same_email_become_one(db):
+    seed_user(uid="one", email=EMAIL, google_auth=True, avatar_url="pic.png")
+    _add_twin("two", password_hash="hash", password_salt="salt", combined_accounts=[{"uid": "x", "email": "x@x.com"}])
+    user = get_user_by_email(get_sql_client(), EMAIL)
+    assert (user["uid"], user["google_auth"], user["avatar_url"]) == ("two", True, "pic.png")
+    assert [account["uid"] for account in user["combined_accounts"]] == ["x"]
+    assert get_user_by_id(get_sql_client(), "one") is None
+
+
+def test_linking_and_unlinking_changes_both_accounts(db):
+    database = get_sql_client()
+    seed_user(uid="a", email="a@example.com")
+    seed_user(uid="b", email="b@example.com")
+    add_pending_combine_request(database, "a", "B@example.com ")
+    add_pending_combine_request(database, "a", "b@example.com")
+    pending = get_combined_accounts_info(database, "a")["pending_combine_requests"]
+    assert [request["email"] for request in pending] == ["b@example.com"]
+
+    confirm_combine_accounts(database, "a", "b@example.com")
+    confirm_combine_accounts(database, "a", "b@example.com")
+    linked = {uid: get_combined_accounts_info(database, uid) for uid in ("a", "b")}
+    assert [account["uid"] for account in linked["a"]["combined_accounts"]] == ["b"]
+    assert [account["uid"] for account in linked["b"]["combined_accounts"]] == ["a"]
+    assert linked["a"]["pending_combine_requests"] == []
+
+    remove_combined_account(database, "b", "a@example.com")
+    assert [get_combined_accounts_info(database, uid)["combined_accounts"] for uid in ("a", "b")] == [[], []]
+
+
+def test_a_verified_email_stays_verified(client):
+    from app.api.routes.email import email_token_serializer
+
+    seed_user(uid="v", email="v@example.com")
+    headers = headers_for({"uid": "v", "email": "v@example.com"})
+    assert client.get("/api/v1/auth/me", headers=headers).json()["emailVerified"] is False
+    token = email_token_serializer().dumps({"uid": "v", "email": "v@example.com", "action": "verify_email"})
+    assert client.post("/api/v1/email/verify-email/confirm", json={"token": token}).status_code == 200
+    assert client.get("/api/v1/auth/me", headers=headers).json()["emailVerified"] is True
+
+
+def test_deleting_an_account_leaves_no_row_behind(auth_client):
+    database = get_sql_client()
+    for uid in ("user-1", "other"):
+        seed_user(uid=uid, email=f"{uid}@example.com")
+        IntegrationAccounts(database, uid, "gmail").save("acc", {"email": "m@example.com"})
+        save_setting(database, uid, "scheduler", {"work_start": "08:00"})
+    auth_client.post("/api/v1/jobs", json={"company": "Acme", "role": "Engineer"})
+    assert delete_user_account(database, "user-1") and not delete_user_account(database, "user-1")
+    with database.transaction() as session:
+        for table in Base.metadata.sorted_tables:
+            if "user_id" in table.columns:
+                assert "user-1" not in session.scalars(select(table.c.user_id)).all(), table.name
+        assert session.scalars(select(IntegrationAccount.user_id)).all() == ["other"]

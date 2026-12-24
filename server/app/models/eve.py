@@ -43,7 +43,6 @@ class EveSchedule(Base):
     cron_expression = Column(String(128), nullable=True)
     scheduled_time = Column(DateTime(timezone=True), nullable=True)
     prompt = Column(Text, nullable=True)
-    # Firestore-shaped scheduling fields persisted since the SQL migration
     title = Column(String(255), nullable=True)
     schedule_type = Column(String(32), nullable=True)  # one_time, recurring
     execute_at = Column(DateTime(timezone=True), nullable=True)

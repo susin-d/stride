@@ -1,11 +1,12 @@
 import logging
 
 from fastapi import APIRouter, Depends
-from app.db import SqlClient, get_firestore
+from app.db import get_db_client, SqlClient
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from pydantic import BaseModel, EmailStr
 
 from app.core.auth import get_current_user
+from app.core.cache import cache_invalidate_prefix
 from app.core.config import settings
 from app.core.errors import bad_gateway, bad_request, not_found
 from app.repositories.users import get_user_by_id, mark_email_verified
@@ -161,7 +162,7 @@ def request_email_verification(
 @router.post("/verify-email/confirm")
 def confirm_email_verification(
     payload: VerifyEmailRequest,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
 ):
     try:
         data = email_token_serializer().loads(payload.token, max_age=86400)
@@ -178,6 +179,7 @@ def confirm_email_verification(
     if not success:
         raise not_found("User record not found.")
 
+    cache_invalidate_prefix(f"auth:me:{uid}")
     return {"message": "Email address verified successfully."}
 
 

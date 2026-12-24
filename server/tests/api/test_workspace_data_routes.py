@@ -313,7 +313,6 @@ class TestContestsRoute:
 
 class TestCodingStatsRoutes:
     def test_stats_route_uses_saved_settings(self, auth_client, monkeypatch):
-        from app.api.routes.coding_stats import coding_settings as _  # noqa: F401
         from app.api.routes import coding_stats as stats_module
 
         captured = {}
@@ -328,13 +327,10 @@ class TestCodingStatsRoutes:
         monkeypatch.setattr(stats_module, "load_coding_stats", fake_load)
         monkeypatch.setattr(stats_module, "load_platform_coding_stats", fake_platform)
 
-        # Persist competitive-coding settings through the compat layer
+        from app.repositories.coding_profile import save_coding_profile
         from tests.support.db import get_sql_client
 
-        database = get_sql_client()
-        database.collection("users").document("user-1").collection("settings").document(
-            "competitive-coding"
-        ).set({"codeforces": "tourist", "codechef": "chef_user"})
+        save_coding_profile(get_sql_client(), "user-1", {"codeforces": "tourist", "codechef": "chef_user"})
 
         cf = auth_client.get("/api/v1/stats/competitive-coding/codeforces").json()
         assert cf == {"platform": "codeforces", "handle": "tourist"}

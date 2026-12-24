@@ -23,6 +23,8 @@ CREATE TABLE IF NOT EXISTS users (
 	password_salt VARCHAR(255),
 	google_auth JSON,
 	combined_accounts JSON NOT NULL,
+	pending_combine_requests JSON,
+	email_verified_at TIMESTAMP WITH TIME ZONE,
 	created_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	updated_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	PRIMARY KEY (id)
@@ -244,6 +246,18 @@ CREATE TABLE IF NOT EXISTS user_settings (
 	user_id VARCHAR(64) NOT NULL,
 	category VARCHAR(128) NOT NULL,
 	settings JSON NOT NULL,
+	created_at TIMESTAMP WITH TIME ZONE NOT NULL,
+	updated_at TIMESTAMP WITH TIME ZONE NOT NULL,
+	PRIMARY KEY (id),
+	FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS integration_accounts (
+	id VARCHAR(64) NOT NULL,
+	user_id VARCHAR(64) NOT NULL,
+	provider VARCHAR(64) NOT NULL,
+	account_id VARCHAR(64) NOT NULL,
+	data JSON NOT NULL,
 	created_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	updated_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	PRIMARY KEY (id),

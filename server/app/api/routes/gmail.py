@@ -7,7 +7,7 @@ from typing import Any
 
 import httpx
 from fastapi import APIRouter, Depends, Query
-from app.db import SERVER_TIMESTAMP, SqlClient, get_firestore
+from app.db import get_db_client, SqlClient
 
 from app.core.auth import get_current_user
 from app.core.cache import cache_invalidate_prefix
@@ -16,6 +16,7 @@ from app.core.dependencies import CurrentUserId, DbClient
 from app.core.errors import bad_request, not_found, service_unavailable, unauthorized
 from app.core.sync import broadcast_data_change
 from app.repositories import todos as todos_repo
+from app.repositories.integration_accounts import IntegrationAccounts
 from app.repositories.eve_schedules import EveScheduleRepository
 from app.schemas.eve_schedule import EveScheduleCreate
 from app.schemas.gmail import (
@@ -47,7 +48,6 @@ from app.services.oauth import (
     format_oauth_error,
     google_profile,
     integration_account_id,
-    integration_accounts_reference,
     oauth_callback_html,
     refresh_google_token,
 )
@@ -63,36 +63,28 @@ router = APIRouter(prefix="/integrations/gmail")
 # ---------------------------------------------------------------------------
 
 
-def _accounts_collection(database: SqlClient, user_id: str):
-    return integration_accounts_reference(database, user_id, "gmail")
+def _accounts(database: SqlClient, user_id: str) -> IntegrationAccounts:
+    return IntegrationAccounts(database, user_id, "gmail")
 
 
-async def _get_valid_access_token(database: SqlClient, user_id: str, account_id: str | None) -> tuple[str, Any]:
+async def _get_valid_access_token(database: SqlClient, user_id: str, account_id: str | None) -> tuple[str, str | None, str]:
     """
     Resolve and return a valid access token for the given (or first) Gmail account.
-    Auto-refreshes if the stored token is stale.  Returns (access_token, doc_ref).
+    Auto-refreshes if the stored token is stale.  Returns (access_token, encrypted_refresh_token, account_id).
     Raises HTTPException if no account is connected or token cannot be refreshed.
     """
-    coll = _accounts_collection(database, user_id)
-
-    if account_id:
-        doc = await asyncio.to_thread(lambda: coll.document(account_id).get())
-    else:
-        docs = await asyncio.to_thread(lambda: list(coll.limit(1).stream()))
-        doc = docs[0] if docs else None
-
-    if not doc or not doc.exists:
+    account = await asyncio.to_thread(_accounts(database, user_id).get_or_first, account_id)
+    if account is None:
         raise bad_request("No connected Gmail account found. Please connect Gmail first.")
 
-    data = doc.to_dict() or {}
-    enc_access = data.get("access_token")
-    enc_refresh = data.get("refresh_token")
+    enc_access = account.get("access_token")
+    enc_refresh = account.get("refresh_token")
 
     if not enc_access:
         raise bad_request("Gmail account is missing access credentials. Please reconnect.")
 
     access_token = decrypt_google_token(enc_access)
-    return access_token, enc_refresh, doc
+    return access_token, enc_refresh, account["id"]
 
 
 async def _call_gmail_with_refresh(gmail_coro_factory, database: SqlClient, user_id: str, account_id: str | None):
@@ -100,7 +92,7 @@ async def _call_gmail_with_refresh(gmail_coro_factory, database: SqlClient, user
     Call a Gmail API coroutine; on 401 attempt refresh, retry once.
     Returns the API result.
     """
-    access_token, enc_refresh, doc = await _get_valid_access_token(database, user_id, account_id)
+    access_token, enc_refresh, linked_id = await _get_valid_access_token(database, user_id, account_id)
 
     try:
         return await gmail_coro_factory(access_token)
@@ -111,8 +103,9 @@ async def _call_gmail_with_refresh(gmail_coro_factory, database: SqlClient, user
             refresh_token = decrypt_google_token(enc_refresh)
             new_access = await refresh_google_token(refresh_token)
             await asyncio.to_thread(
-                doc.reference.update,
-                {"access_token": encrypt_google_token(new_access), "updated_at": SERVER_TIMESTAMP},
+                _accounts(database, user_id).update,
+                linked_id,
+                {"access_token": encrypt_google_token(new_access)},
             )
             return await gmail_coro_factory(new_access)
         except Exception as refresh_err:
@@ -144,7 +137,7 @@ async def gmail_callback(
     code: str = Query(None),
     state: str = Query(None),
     error: str = Query(None),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
 ):
     if error or not code or not state:
         reason = error or "Authorization code or state was missing."
@@ -172,15 +165,14 @@ async def gmail_callback(
             "name": profile.get("name") or "",
             "avatar_url": profile.get("picture"),
             "access_token": encrypt_google_token(access_token),
-            "updated_at": SERVER_TIMESTAMP,
         }
         if refresh_token:
             update_payload["refresh_token"] = encrypt_google_token(refresh_token)
 
         await asyncio.to_thread(
-            _accounts_collection(database, user_uid).document(doc_id).set,
+            _accounts(database, user_uid).save,
+            doc_id,
             update_payload,
-            True,  # merge=True
         )
         return oauth_callback_html(settings.frontend_url, "gmail")
     except Exception as exc:
@@ -195,37 +187,28 @@ async def gmail_callback(
 
 @router.get("/accounts")
 async def get_gmail_accounts(
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
-    docs = await asyncio.to_thread(
-        lambda: list(_accounts_collection(database, user["uid"]).stream())
-    )
-    accounts = []
-    for doc in docs:
-        data = doc.to_dict() or {}
-        accounts.append({
-            "id": doc.id,
-            "email": data.get("email"),
-            "name": data.get("name"),
-            "avatar_url": data.get("avatar_url"),
-        })
-    return {"accounts": accounts}
+    accounts = await asyncio.to_thread(_accounts(database, user["uid"]).list)
+    return {
+        "accounts": [
+            {name: account.get(name) for name in ("id", "email", "name", "avatar_url")} for account in accounts
+        ]
+    }
 
 
 @router.post("/disconnect")
 async def disconnect_gmail(
     account_id: str | None = Query(None),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
-    coll = _accounts_collection(database, user["uid"])
+    accounts = _accounts(database, user["uid"])
     if account_id:
-        await asyncio.to_thread(coll.document(account_id).delete)
+        await asyncio.to_thread(accounts.delete, account_id)
     else:
-        docs = await asyncio.to_thread(lambda: list(coll.stream()))
-        for doc in docs:
-            await asyncio.to_thread(doc.reference.delete)
+        await asyncio.to_thread(accounts.delete_all)
     return {"status": "disconnected"}
 
 
@@ -241,7 +224,7 @@ async def list_gmail_messages(
     page_token: str | None = Query(None),
     q: str | None = Query(None, description="Gmail search query string"),
     label_ids: list[str] = Query(default=[]),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     """Fetch a paginated list of Gmail inbox messages."""
@@ -263,7 +246,7 @@ async def list_gmail_messages(
 async def get_gmail_message(
     message_id: str,
     account_id: str | None = Query(None),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     """Fetch the full body of a single Gmail message."""
@@ -280,7 +263,7 @@ async def modify_message(
     message_id: str,
     payload: GmailModifyRequest,
     account_id: str | None = Query(None),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     """Modify Gmail label IDs on a message (archive, star, mark read, etc.)."""
@@ -301,7 +284,7 @@ async def modify_message(
 async def trash_message(
     message_id: str,
     account_id: str | None = Query(None),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     """Move a Gmail message to Trash."""
@@ -333,7 +316,7 @@ async def untrash_message(
 async def send_message(
     payload: GmailSendRequest,
     account_id: str | None = Query(None),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     """Send an email (or reply) via Gmail API."""
@@ -355,7 +338,7 @@ async def send_message(
 @router.get("/labels", response_model=list[GmailLabelItem])
 async def list_labels(
     account_id: str | None = Query(None),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     """List all Gmail labels for the connected account."""
@@ -375,7 +358,7 @@ async def list_labels(
 @router.post("/schedule-todo", response_model=dict)
 async def schedule_todo_from_gmail(
     payload: ScheduleTodoFromGmailRequest,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     """Create a Todo or calendar-dated Todo from a Gmail message."""
@@ -405,7 +388,7 @@ async def schedule_todo_from_gmail(
 @router.post("/schedule-eve", response_model=dict)
 async def schedule_eve_from_gmail(
     payload: ScheduleEveFromGmailRequest,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     """Create an Eve schedule from a Gmail message."""
@@ -436,7 +419,7 @@ async def schedule_eve_from_gmail(
 async def scan_gmail_schedule(
     account_id: str | None = Query(None),
     max_messages: int = Query(default=8, ge=1, le=20),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     """Scan recent Gmail inbox messages into the AI Scheduler triage queue."""

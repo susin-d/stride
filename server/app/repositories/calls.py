@@ -1,16 +1,16 @@
-"""Call repository: WebRTC call records and signaling against Firestore.
+"""Call records and WebRTC signaling.
 
-Call documents are shared between exactly two participants, so they live in a
-top-level ``calls`` collection (not under a single user). Signaling is
-exchanged by appending short messages to the ``messages`` array on the call
-document; both participants poll ``GET /calls/{call_id}`` for new messages.
+A call belongs to exactly two participants. They exchange signals by appending short messages to the
+call, and poll ``GET /calls/{call_id}`` for new ones.
 """
 
+import logging
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from app.db import ArrayUnion, Query, SERVER_TIMESTAMP, SqlClient
-
+from app.db import SqlClient
+from app.db.sql import calls as calls_sql
+from app.models import Call
 from app.schemas.call import CallUser
 
 CALL_STATUSES = {"ringing", "active", "declined", "ended", "missed"}
@@ -20,6 +20,9 @@ TERMINAL_STATUSES = {"declined", "ended", "missed"}
 SIGNAL_TYPES = {"offer", "answer", "ice-candidate"}
 MAX_SIGNAL_MESSAGES = 200
 MISSED_AFTER = timedelta(seconds=45)
+MAX_MISSED_PER_RUN = 200
+
+logger = logging.getLogger(__name__)
 
 
 def _now_iso() -> str:
@@ -28,167 +31,118 @@ def _now_iso() -> str:
 
 class CallRepository:
     def __init__(self, database: SqlClient):
-        self.database = database
-        self.collection = database.collection("calls")
+        self._database = database
 
-    def _document(self, call_id: str):
-        return self.collection.document(call_id)
+    def create(
+        self,
+        caller: CallUser,
+        callee: CallUser,
+        mode: str,
+        provider: str = "in_app",
+        phone_number: str | None = None,
+        external_sid: str | None = None,
+    ) -> dict:
+        with self._database.transaction() as session:
+            call = Call(
+                id=uuid.uuid4().hex,
+                caller_id=caller.uid,
+                receiver_id=callee.uid,
+                call_type=mode,
+                status="ringing",
+                provider=provider,
+                phone_number=phone_number,
+                external_sid=external_sid,
+            )
+            session.add(call)
+            session.flush()
+            # The names as given: a caller by phone has no account to look them up in.
+            return {
+                **calls_sql.call_snapshot(call, session),
+                "caller": caller.model_dump(),
+                "callee": callee.model_dump(),
+            }
 
-    def create(self, caller: CallUser, callee: CallUser, mode: str, provider: str = "in_app", phone_number: str | None = None, external_sid: str | None = None) -> dict:
-        call_id = uuid.uuid4().hex
-        data = {
-            "caller": caller.model_dump(),
-            "callee": callee.model_dump(),
-            "participants": [caller.uid, callee.uid],
-            "mode": mode,
-            "status": "ringing",
-            "provider": provider,
-            "phone_number": phone_number,
-            "external_sid": external_sid,
-            "messages": [],
-            "created_at": _now_iso(),
-            "updated_at": _now_iso(),
-        }
-        self._document(call_id).set(data)
-        return {**data, "id": call_id}
+    def _change(self, call_id: str, **values: str) -> None:
+        with self._database.transaction() as session:
+            call = session.get(Call, call_id)
+            if call:
+                for name, value in values.items():
+                    setattr(call, name, value)
 
     def set_external_sid(self, call_id: str, sid: str) -> None:
-        self._document(call_id).update({"external_sid": sid, "updated_at": _now_iso()})
+        self._change(call_id, external_sid=sid)
 
     def set_phone_number(self, call_id: str, phone: str) -> None:
-        self._document(call_id).update({"phone_number": phone, "updated_at": _now_iso()})
+        self._change(call_id, phone_number=phone)
 
-    def append_message(self, call_id: str, message: dict) -> None:
-        """Append an arbitrary message (e.g. Twilio Say prompt) to the call."""
-        self._document(call_id).update({"messages": ArrayUnion([message]), "updated_at": _now_iso()})
-        self.prune_messages(call_id)
+    def find_by_external_sid(self, sid: str) -> str | None:
+        """The id of the call Twilio knows as ``sid``."""
+        with self._database.transaction() as session:
+            return calls_sql.find_call_id_by_external_sid(session, sid)
 
-    def get(self, call_id: str) -> dict | None:
-        doc = self._document(call_id).get()
-        if not doc.exists:
-            return None
-        data = doc.to_dict()
-        data["id"] = doc.id
-        return data
+    def append_message(self, call_id: str, message: dict) -> dict | None:
+        """Add a message (e.g. a Twilio Say prompt); returns the call with all its messages."""
+        with self._database.transaction() as session:
+            return calls_sql.append_message(session, call_id, message, keep=MAX_SIGNAL_MESSAGES)
 
-    def append_signal(
-        self,
-        call_id: str,
-        from_uid: str,
-        signal_type: str,
-        payload: str,
-    ) -> dict | None:
+    def append_signal(self, call_id: str, from_uid: str, signal_type: str, payload: str) -> dict | None:
+        """Add a WebRTC signal; returns the call with all its messages."""
         if signal_type not in SIGNAL_TYPES:
             raise ValueError(f"Unknown signal type '{signal_type}'.")
-        reference = self._document(call_id)
-        if not reference.get().exists:
-            return None
-        message = {
-            "id": uuid.uuid4().hex,
-            "from_uid": from_uid,
-            "type": signal_type,
-            "payload": payload,
-            "created_at": _now_iso(),
-        }
-        reference.update(
+        return self.append_message(
+            call_id,
             {
-                "messages": ArrayUnion([message]),
-                "updated_at": _now_iso(),
-            },
-        )
-        self.prune_messages(call_id)
-        return message
-
-    def prune_messages(self, call_id: str) -> None:
-        """Drop the oldest signaling messages so the array stays bounded."""
-        reference = self._document(call_id)
-        snapshot = reference.get()
-        if not snapshot.exists:
-            return
-        messages = snapshot.to_dict().get("messages") or []
-        if len(messages) <= MAX_SIGNAL_MESSAGES:
-            return
-        reference.update(
-            {
-                "messages": messages[-MAX_SIGNAL_MESSAGES:],
-                "updated_at": _now_iso(),
+                "id": uuid.uuid4().hex,
+                "from_uid": from_uid,
+                "type": signal_type,
+                "payload": payload,
+                "created_at": _now_iso(),
             },
         )
 
-    def expire_stale_ringing(self, uid: str) -> None:
-        """Server-side guard: auto-miss ringing calls a responder never picked up."""
-        threshold = datetime.now(timezone.utc) - MISSED_AFTER
-        for call in self._calls_for_user(uid, 50):
-            if call.get("status") != "ringing":
-                continue
-            updated = call.get("updated_at") or call.get("created_at") or ""
-            try:
-                updated_dt = datetime.fromisoformat(updated)
-                if updated_dt.tzinfo is None:
-                    updated_dt = updated_dt.replace(tzinfo=timezone.utc)
-            except (TypeError, ValueError):
-                updated_dt = datetime.now(timezone.utc)
-            if updated_dt < threshold:
-                reference = self._document(call["id"])
-                reference.update(
-                    {
-                        "status": "missed",
-                        "updated_at": _now_iso(),
-                    },
-                )
-                try:
-                    from app.services.notifications import send_call_notification
-                    callee_uid = call.get("callee", {}).get("uid")
-                    caller_name = call.get("caller", {}).get("name", "Someone")
-                    mode = call.get("mode", "call")
-                    if callee_uid:
-                        send_call_notification(
-                            database=self.database,
-                            target_user_id=callee_uid,
-                            title="Missed Call",
-                            message=f"Missed {mode} call from {caller_name}",
-                            notification_type="call_missed",
-                            call_id=call["id"],
-                        )
-                except Exception:
-                    pass
+    def get(self, call_id: str) -> dict | None:
+        with self._database.transaction() as session:
+            return calls_sql.get_call(session, call_id)
+
+    def expire_stale_ringing(self, uid: str | None = None) -> int:
+        """Mark calls nobody answered as missed and tell the callee; returns how many.
+
+        For one user, or without ``uid`` for everybody.
+        """
+        with self._database.transaction() as session:
+            missed = calls_sql.mark_missed(
+                session, datetime.now(timezone.utc) - MISSED_AFTER, uid, MAX_MISSED_PER_RUN
+            )
+        for call in missed:
+            self._notify_missed(call)
+        return len(missed)
+
+    def _notify_missed(self, call: dict) -> None:
+        from app.services.notifications import send_call_notification
+
+        try:
+            send_call_notification(
+                database=self._database,
+                target_user_id=call["callee"]["uid"],
+                title="Missed Call",
+                message=f"Missed {call['mode']} call from {call['caller']['name']}",
+                notification_type="call_missed",
+                call_id=call["id"],
+            )
+        except Exception as error:
+            logger.warning("Could not report missed call %s: %s", call["id"], error)
 
     def update_status(self, call_id: str, status: str) -> dict | None:
+        """Returns the call; one that already ended keeps its status."""
         if status not in CALL_STATUSES:
             raise ValueError(f"Unknown call status '{status}'.")
-        reference = self._document(call_id)
-        snapshot = reference.get()
-        if not snapshot.exists:
-            return None
-        current = (snapshot.to_dict() or {}).get("status")
-        if current in TERMINAL_STATUSES and current != status:
-            # Terminal states are final — ignore racing transitions.
-            return self.get(call_id)
-        reference.update({"status": status, "updated_at": _now_iso()})
-        return self.get(call_id)
+        with self._database.transaction() as session:
+            return calls_sql.change_status(session, call_id, status, TERMINAL_STATUSES)
 
     def list_recent(self, uid: str, limit: int) -> list[dict]:
-        calls = self._calls_for_user(uid, limit * 2)
-        calls.sort(key=lambda call: call.get("updated_at") or "", reverse=True)
-        return calls[:limit]
+        with self._database.transaction() as session:
+            return calls_sql.list_calls_of_user(session, uid, limit)
 
     def list_incoming(self, uid: str, limit: int = 10) -> list[dict]:
-        calls = []
-        for call in self._calls_for_user(uid, limit * 3):
-            if call.get("status") == "ringing" and call.get("callee", {}).get("uid") == uid:
-                calls.append(call)
-        calls.sort(key=lambda call: call.get("updated_at") or "", reverse=True)
-        return calls[:limit]
-
-    def _calls_for_user(self, uid: str, limit: int) -> list[dict]:
-        docs = self.collection.where(
-            "participants",
-            "array_contains",
-            uid,
-        ).limit(limit).stream()
-        calls = []
-        for doc in docs:
-            data = doc.to_dict()
-            data["id"] = doc.id
-            calls.append(data)
-        return calls
+        with self._database.transaction() as session:
+            return calls_sql.list_calls_of_user(session, uid, limit, status="ringing", receiver_id=uid)

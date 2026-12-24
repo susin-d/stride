@@ -3,20 +3,12 @@
 from datetime import datetime, timezone
 from typing import Any
 
-from app.db import SERVER_TIMESTAMP, SqlClient
+from app.db import SqlClient
+from app.repositories.settings import load_setting, save_setting
 from app.services.ui_preferences.validation import sanitize_css, validate_page, validate_tokens
 
 UI_PREFS_DOC = "ui-preferences"
 MAX_HISTORY = 20
-
-
-def _reference(database: SqlClient, user_id: str):
-    return (
-        database.collection("users")
-        .document(user_id)
-        .collection("settings")
-        .document(UI_PREFS_DOC)
-    )
 
 
 def _utc_now() -> str:
@@ -60,19 +52,15 @@ def _persist_raw(
         "global_css": raw.get("global_css", ""),
         "pages": raw.get("pages", {}),
         "history": raw.get("history", []),
-        "updated_at": SERVER_TIMESTAMP,
     }
     if include_reason:
         payload["last_reason"] = raw.get("last_reason", "")
-    _reference(database, user_id).set(payload, merge=True)
+    save_setting(database, user_id, UI_PREFS_DOC, payload)
     return get_ui_preferences(database, user_id)
 
 
 def load_raw(database: SqlClient, user_id: str) -> dict[str, Any]:
-    snapshot = _reference(database, user_id).get()
-    if not snapshot.exists:
-        return {}
-    return snapshot.to_dict() or {}
+    return load_setting(database, user_id, UI_PREFS_DOC) or {}
 
 
 def get_ui_preferences(database: SqlClient, user_id: str) -> dict[str, Any]:
@@ -204,15 +192,16 @@ def reset_preferences(
 
 
 def clear_all(database: SqlClient, user_id: str) -> dict[str, Any]:
-    _reference(database, user_id).set(
+    save_setting(
+        database,
+        user_id,
+        UI_PREFS_DOC,
         {
             "version": 1,
             "global_tokens": {},
             "global_css": "",
             "pages": {},
             "history": [],
-            "updated_at": SERVER_TIMESTAMP,
-        },
-        merge=True,
+            },
     )
     return get_ui_preferences(database, user_id)

@@ -13,6 +13,7 @@ from sqlalchemy.orm import DeclarativeBase
 from sqlalchemy.pool import NullPool
 
 from app.core.config import settings
+from app.db.idle_ping import ping_idle_connections
 from app.db.migrations import run_migrations
 
 
@@ -49,21 +50,31 @@ async_db_url = get_async_db_url()
 sync_db_url = get_sync_db_url()
 is_sqlite = sync_db_url.startswith("sqlite")
 
+# Practically every query runs on the sync engine. A request that gets no connection fails after
+# pool_timeout: waiting longer would only pile up more requests behind it.
+_SYNC_POOL = {
+    "pool_size": settings.db_pool_size,
+    "max_overflow": settings.db_max_overflow,
+    "pool_recycle": 300,
+    "pool_timeout": 10,
+}
+
+# Only the health check uses the async engine, so its pool is small.
 engine = create_async_engine(
     async_db_url,
     echo=False,
     future=True,
     pool_pre_ping=True,
-    **({} if is_sqlite else {"pool_size": 5, "max_overflow": 5, "pool_recycle": 300, "pool_timeout": 30}),
+    **({} if is_sqlite else {"pool_size": 1, "max_overflow": 4, "pool_recycle": 300, "pool_timeout": 30}),
 )
 
 sync_engine = create_engine(
     sync_db_url,
     echo=False,
     future=True,
-    pool_pre_ping=True,
-    **({} if is_sqlite else {"pool_size": 5, "max_overflow": 5, "pool_recycle": 300, "pool_timeout": 30}),
+    **({} if is_sqlite else _SYNC_POOL),
 )
+ping_idle_connections(sync_engine)
 
 async_session_factory = async_sessionmaker(
     engine,

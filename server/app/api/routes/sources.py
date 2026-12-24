@@ -10,7 +10,8 @@ from fastapi import APIRouter, Depends, Header, Request, Response, status
 from app.core.auth import get_current_user
 from app.core.errors import bad_request, not_found, unauthorized
 from app.core.sync import broadcast_data_change
-from app.db import SqlClient, get_firestore
+from app.core.threads import run_slow
+from app.db import get_db_client, SqlClient
 from app.models import SchedulerSource
 from app.repositories import sources as sources_repo
 from app.schemas.sources import SchedulerSourceCreate, SchedulerSourceResponse, SchedulerSourceUpdate
@@ -22,7 +23,7 @@ router = APIRouter(prefix="/scheduler")
 
 @router.get("/sources", response_model=list[SchedulerSourceResponse])
 async def list_scheduler_sources(
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     return await asyncio.to_thread(sources_repo.list_sources, database, user["uid"])
@@ -31,7 +32,7 @@ async def list_scheduler_sources(
 @router.post("/sources", response_model=SchedulerSourceResponse, status_code=status.HTTP_201_CREATED)
 async def create_scheduler_source(
     payload: SchedulerSourceCreate,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     return await asyncio.to_thread(sources_repo.create_source, database, user["uid"], payload)
@@ -41,7 +42,7 @@ async def create_scheduler_source(
 async def update_scheduler_source(
     source_id: str,
     changes: SchedulerSourceUpdate,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     updated = await asyncio.to_thread(sources_repo.update_source, database, user["uid"], source_id, changes)
@@ -53,7 +54,7 @@ async def update_scheduler_source(
 @router.post("/sources/{source_id}/sync")
 async def sync_scheduler_source(
     source_id: str,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     src = await asyncio.to_thread(sources_repo.get_source_raw, database, user["uid"], source_id)
@@ -71,7 +72,7 @@ async def sync_scheduler_source(
 @router.delete("/sources/{source_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_scheduler_source(
     source_id: str,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     ok = await asyncio.to_thread(sources_repo.delete_source, database, user["uid"], source_id)
@@ -105,7 +106,7 @@ async def receive_scheduler_webhook(
     request: Request,
     x_stride_secret: str | None = Header(default=None),
     authorization: str | None = Header(default=None),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
 ):
     """Public signed inbound webhook for Zapier, n8n, Slack/Discord bots, or custom scripts."""
     found = await asyncio.to_thread(_lookup_webhook_source, database, source_id)
@@ -127,7 +128,7 @@ async def receive_scheduler_webhook(
     except Exception:
         text = raw_text
 
-    candidates = await asyncio.to_thread(
+    candidates = await run_slow(
         extract_candidates,
         database,
         user_id,

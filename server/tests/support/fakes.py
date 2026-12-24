@@ -1,4 +1,4 @@
-"""Fake objects shared across tests — Firestore snapshots and scripted AI providers."""
+"""Scripted AI providers shared across tests."""
 
 from unittest.mock import MagicMock
 
@@ -9,30 +9,6 @@ from app.services.ai_models.contracts import (
     StreamChunk,
     ToolCall,
 )
-
-
-class FakeFirestoreDoc:
-    """Snapshot-like object mimicking a Firestore document snapshot."""
-
-    def __init__(self, doc_id: str, data: dict | None, exists: bool = True):
-        self.id = doc_id
-        self._data = data or {}
-        self.exists = exists
-
-    def to_dict(self):
-        return dict(self._data)
-
-
-def make_mock_db() -> MagicMock:
-    """Fresh MagicMock standing in for a Firestore client (legacy mocked-mode tests)."""
-    return MagicMock()
-
-
-def stub_collection_chain(db: MagicMock) -> MagicMock:
-    """Configure ``db`` so collection().document().collection() returns one mock collection."""
-    collection = MagicMock()
-    db.collection.return_value.document.return_value.collection.return_value = collection
-    return collection
 
 
 def text_round(parts: list[str], tool_calls: list[ToolCall] | None = None) -> list[StreamChunk]:

@@ -10,6 +10,7 @@
 -- ---------------------------------------------------------------------------
 
 CREATE UNIQUE INDEX IF NOT EXISTS ix_users_email ON users (email);
+CREATE INDEX IF NOT EXISTS ix_users_email_normalized ON users (lower(trim(email)));
 
 CREATE INDEX IF NOT EXISTS ix_jobs_user_id ON jobs (user_id);
 CREATE INDEX IF NOT EXISTS ix_projects_user_id ON projects (user_id);
@@ -36,6 +37,7 @@ CREATE INDEX IF NOT EXISTS ix_whatsapp_messages_chat_id ON whatsapp_messages (ch
 CREATE INDEX IF NOT EXISTS ix_whatsapp_messages_timestamp ON whatsapp_messages (timestamp);
 
 CREATE UNIQUE INDEX IF NOT EXISTS ix_user_settings_user_cat ON user_settings (user_id, category);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_integration_accounts_account ON integration_accounts (user_id, provider, account_id);
 CREATE UNIQUE INDEX IF NOT EXISTS ix_workspace_files_user_path ON workspace_files (user_id, path);
 
 -- ---------------------------------------------------------------------------

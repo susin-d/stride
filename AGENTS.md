@@ -47,6 +47,7 @@ ServerBackgroundWorker (Docker) | Vercel Cron /api/v1/cron/* (serverless)
 |---|---|---|
 | Data access (BE) | `server/app/repositories/*` | Sole public data API; routes/services never import `app.db.sql` directly |
 | Errors (BE) | `server/app/core/errors.py` | Use `not_found`, `bad_request`, `unauthorized`, `forbidden`, `conflict`, `unprocessable`, `service_unavailable`, `bad_gateway`, `internal` (raw `HTTPException` only for documented upstream passthrough) |
+| User-owned rows (BE) | `server/app/repositories/user_rows.py` (`UserRows`) + a `Table` in `db/sql/` | Ownership, soft delete, paging and RLS; settings via `repositories/settings.py`, linked accounts via `repositories/integration_accounts.py` |
 | Pagination (BE) | `server/app/core/pagination.py` | Keyset cursor `(created_at, id)` + `limit+1` + `PageResponse` |
 | Auth & DI (BE) | `server/app/core/auth.py`, `core/dependencies.py`, `core/rls.py` | Always use `CurrentUser`, `CurrentUserId`, `DbClient`; RLS via `SET LOCAL app.current_user_id` |
 | Config (BE) | `server/app/core/config.py` (`Settings`) | Single env/config source (including `is_serverless`, `updates_dir`) |

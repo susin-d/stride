@@ -6,8 +6,6 @@ worker; per-test isolation truncates rows (``DELETE FROM``) instead of
 ``drop_all``/``create_all`` DDL, which is ~10x faster on Windows file SQLite.
 """
 
-from datetime import datetime, timezone
-
 import pytest
 
 TEST_DB_USER = {
@@ -76,14 +74,8 @@ def seed_user(
     display_name: str = TEST_DB_USER["display_name"],
     **extra_fields,
 ) -> dict:
-    """Insert a user document through the SQL compat layer and return it."""
-    client = get_sql_client()
-    data = {
-        "uid": uid,
-        "email": email.lower().strip(),
-        "display_name": display_name,
-        "created_at": datetime.now(timezone.utc).isoformat(),
-        **extra_fields,
-    }
-    client.collection("users").document(uid).set(data)
-    return data
+    """Create a user and return it."""
+    from app.repositories.users import create_user
+
+    values = {"email": email.lower().strip(), "display_name": display_name, **extra_fields}
+    return create_user(get_sql_client(), values, uid=uid)

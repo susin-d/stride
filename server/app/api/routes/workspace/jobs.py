@@ -2,7 +2,7 @@
 
 import asyncio
 from fastapi import APIRouter, Depends, Query, Response
-from app.db import SqlClient, get_firestore
+from app.db import get_db_client, SqlClient
 
 from app.api.routes.workspace._shared import (
     DEFAULT_PAGE_SIZE,
@@ -30,7 +30,7 @@ def _invalidate_ws_jobs(user_id: str) -> None:
 async def list_jobs(
     cursor: str | None = None,
     limit: int = Query(DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     repository = JobRepository(database, user["uid"])
@@ -42,7 +42,7 @@ async def list_jobs(
 @cached(ttl=CACHE_TTL_MEDIUM, prefix=_WS_JOBS_PREFIX)
 async def get_job(
     job_id: str,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     repository = JobRepository(database, user["uid"])
@@ -55,7 +55,7 @@ async def get_job(
 @router.post("/jobs", response_model=JobResponse, status_code=201)
 async def create_job(
     job: JobCreate,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     repository = JobRepository(database, user["uid"])
@@ -68,7 +68,7 @@ async def create_job(
 async def update_job(
     job_id: str,
     changes: JobUpdate,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     repository = JobRepository(database, user["uid"])
@@ -83,7 +83,7 @@ async def update_job(
 @router.delete("/jobs/{job_id}", status_code=204)
 async def delete_job(
     job_id: str,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     repository = JobRepository(database, user["uid"])
@@ -97,7 +97,7 @@ async def delete_job(
 @router.post("/jobs/{job_id}/restore", response_model=JobResponse)
 async def restore_job(
     job_id: str,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     repository = JobRepository(database, user["uid"])

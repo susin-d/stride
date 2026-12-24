@@ -28,7 +28,6 @@ from app.api.routes import (
     intake,
     milestones,
     notifications,
-    profiles,
     scheduler,
     sources,
     studio,
@@ -54,7 +53,6 @@ api_router.include_router(cron.router, tags=["cron serverless jobs"])
 api_router.include_router(email.router, tags=["email"])
 api_router.include_router(health.router, tags=["health"])
 api_router.include_router(notifications.router, tags=["notifications"])
-api_router.include_router(profiles.router, tags=["profiles"])
 api_router.include_router(documents.router, tags=["documents"])
 api_router.include_router(eve.router, tags=["Eve AI assistant"])
 api_router.include_router(eve_stream.router, tags=["Eve AI assistant"])

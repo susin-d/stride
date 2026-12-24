@@ -8,13 +8,15 @@ from typing import Any
 import httpx
 
 from app.core.http import create_async_client
+from app.core.threads import run_slow
 from app.db import SqlClient
 from app.repositories import intake as intake_repo
 from app.repositories.calls import CallRepository
 from app.services.google_gmail import fetch_gmail_messages, get_gmail_message_body
 from app.services.intake.extractor import extract_candidates
 from app.services.intake.triage import ingest_candidates
-from app.services.oauth import decrypt_google_token, integration_accounts_reference, refresh_google_token
+from app.repositories.integration_accounts import IntegrationAccounts
+from app.services.oauth import decrypt_google_token, refresh_google_token
 
 
 async def scan_gmail_for_intake(
@@ -24,17 +26,11 @@ async def scan_gmail_for_intake(
     account_id: str | None = None,
     max_messages: int = 8,
 ) -> list[dict[str, Any]]:
-    coll = integration_accounts_reference(database, user_id, "gmail")
-    if account_id:
-        doc = await asyncio.to_thread(lambda: coll.document(account_id).get())
-    else:
-        docs = await asyncio.to_thread(lambda: list(coll.limit(1).stream()))
-        doc = docs[0] if docs else None
-    if not doc or not doc.exists:
+    account = await asyncio.to_thread(IntegrationAccounts(database, user_id, "gmail").get_or_first, account_id)
+    if account is None:
         return []
-    data = doc.to_dict() or {}
-    enc_access = data.get("access_token")
-    enc_refresh = data.get("refresh_token")
+    enc_access = account.get("access_token")
+    enc_refresh = account.get("refresh_token")
     if not enc_access:
         return []
 
@@ -56,7 +52,7 @@ async def scan_gmail_for_intake(
         detail = await get_gmail_message_body(token, msg_id)
         body_text = detail.bodyText or msg.snippet or ""
         combined = f"From: {detail.from_}\nSubject: {detail.subject}\nDate: {detail.date}\n\n{body_text}"
-        candidates = await asyncio.to_thread(
+        candidates = await run_slow(
             extract_candidates,
             database,
             user_id,
@@ -85,14 +81,16 @@ async def scan_google_chat_for_intake(
     *,
     max_spaces: int = 5,
 ) -> list[dict[str, Any]]:
-    coll = integration_accounts_reference(database, user_id, "google_chat")
-    docs = await asyncio.to_thread(lambda: list(coll.limit(1).stream()))
-    if not docs:
+    account = await asyncio.to_thread(IntegrationAccounts(database, user_id, "google_chat").get_or_first)
+    if account is None:
         return []
-    account = docs[0].to_dict() or {}
+    enc_access = account.get("access_token")
     enc_refresh = account.get("refresh_token")
-    token = await refresh_google_token(decrypt_google_token(enc_refresh)) if enc_refresh else account.get("access_token")
-    if not token:
+    if enc_refresh:
+        token = await refresh_google_token(decrypt_google_token(enc_refresh))
+    elif enc_access:
+        token = decrypt_google_token(enc_access)
+    else:
         return []
 
     staged: list[dict[str, Any]] = []
@@ -124,7 +122,7 @@ async def scan_google_chat_for_intake(
                 if await asyncio.to_thread(intake_repo.find_by_source_ref, database, user_id, "google_chat", msg_id):
                     continue
                 label = sp.get("displayName") or "Google Chat"
-                candidates = await asyncio.to_thread(
+                candidates = await run_slow(
                     extract_candidates,
                     database,
                     user_id,

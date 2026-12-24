@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import contextvars
 import inspect
 import json as _json
@@ -12,6 +11,7 @@ from typing import Any, Callable
 
 from fastapi import HTTPException
 
+from app.core.cache.flight import load_once, running_load, start_load
 from app.core.cache.store import (
     CACHE_TTL_LONG,
     CACHE_TTL_SHORT,
@@ -24,7 +24,6 @@ from app.core.cache.store import (
 
 logger = logging.getLogger(__name__)
 
-_refresh_tasks: dict[str, asyncio.Task] = {}
 _local_refresh_locks: dict[str, float] = {}
 _cache_status = contextvars.ContextVar("cache_status", default="-")
 _refresh_status = contextvars.ContextVar("refresh_status", default="-")
@@ -130,37 +129,30 @@ async def _await_loader(loader: Callable[[], Any]) -> Any:
     return result
 
 
-def _schedule_refresh(key: str, loader: Callable[[], Any], fresh_ttl: int, stale_ttl: int) -> None:
-    if key in _refresh_tasks or not _try_refresh_lock(key):
-        return
-    _refresh_status.set("scheduled")
-    task = asyncio.create_task(
-        _refresh_snapshot(key, loader, fresh_ttl, stale_ttl, raise_on_error=False)
+def _load_args(
+    key: str, loader: Callable[[], Any], fresh_ttl: int, stale_ttl: int
+) -> tuple[str, Callable[[], Any], Callable[[Any], None]]:
+    return (
+        f"swr:{key}",
+        lambda: _await_loader(loader),
+        lambda result: stale_cache_set(key, result, fresh_ttl, stale_ttl),
     )
-    _refresh_tasks[key] = task
 
 
-async def _refresh_snapshot(
-    key: str,
-    loader: Callable[[], Any],
-    fresh_ttl: int,
-    stale_ttl: int,
-    *,
-    raise_on_error: bool,
-) -> Any:
-    try:
-        result = await _await_loader(loader)
-        if result is not None:
-            stale_cache_set(key, result, fresh_ttl, stale_ttl)
-        return result
-    except Exception as exc:
-        if raise_on_error:
-            raise SnapshotLoaderError(f"snapshot loader failed for {key!r}") from exc
-        logger.warning("snapshot refresh failed for %r: %s", key, exc, exc_info=True)
-        return None
-    finally:
-        _release_refresh_lock(key)
-        _refresh_tasks.pop(key, None)
+def _schedule_refresh(key: str, loader: Callable[[], Any], fresh_ttl: int, stale_ttl: int) -> None:
+    name, load, store = _load_args(key, loader, fresh_ttl, stale_ttl)
+    if running_load(name) or not _try_refresh_lock(key):
+        return
+
+    async def load_or_log() -> Any:
+        try:
+            return await load()
+        except Exception as exc:
+            logger.warning("snapshot refresh failed for %r: %s", key, exc, exc_info=True)
+            return None
+
+    _refresh_status.set("scheduled")
+    start_load(name, load_or_log, store).add_done_callback(lambda _: _release_refresh_lock(key))
 
 
 async def snapshot_read(
@@ -179,12 +171,10 @@ async def snapshot_read(
         _schedule_refresh(key, loader, fresh_ttl, stale_ttl)
         return value
 
-    owned = _try_refresh_lock(key)
     try:
-        return await _refresh_snapshot(key, loader, fresh_ttl, stale_ttl, raise_on_error=True)
-    finally:
-        if owned:
-            _release_refresh_lock(key)
+        return await load_once(*_load_args(key, loader, fresh_ttl, stale_ttl))
+    except Exception as exc:
+        raise SnapshotLoaderError(f"snapshot loader failed for {key!r}") from exc
 
 
 async def snapshot_read_http(

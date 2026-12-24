@@ -1,22 +1,20 @@
 """Hackathon routes: sources settings, list, create, update, and delete."""
 
 import asyncio
-from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, Query, Response
-from app.db import ArrayUnion, SERVER_TIMESTAMP, SqlClient, get_firestore
+from app.db import get_db_client, SqlClient
 
 from app.api.routes.workspace._shared import (
     DEFAULT_PAGE_SIZE,
     MAX_PAGE_SIZE,
-    hackathon_settings_reference,
     invalidate_workspace_overview,
-    user_collection,
 )
 from app.core.auth import get_current_user
 from app.core.cache import CACHE_TTL_LONG, cache_invalidate_prefix, snapshot_read
 from app.core.errors import not_found
-from app.repositories.pagination import decode_cursor, encode_cursor
+from app.core.pagination import decode_cursor, encode_cursor
+from app.repositories.hackathons import HackathonRepository, enabled_sources, save_enabled_sources
 from app.schemas.workspace import (
     HackathonCreate,
     HackathonResponse,
@@ -39,11 +37,10 @@ def _invalidate_hackathon_snapshots(user_id: str) -> None:
 
 @router.get("/hackathon-sources")
 async def list_hackathon_sources(
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
-    snapshot = await asyncio.to_thread(hackathon_settings_reference(database, user["uid"]).get)
-    enabled = (snapshot.to_dict() or {}).get("enabled", [])
+    enabled = await asyncio.to_thread(enabled_sources, database, user["uid"])
     return {
         "sources": [
             {**source, "enabled": source["id"] in enabled}
@@ -56,27 +53,17 @@ async def list_hackathon_sources(
 async def update_hackathon_source(
     source_id: str,
     enabled: bool,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     if source_id not in SOURCE_IDS:
         raise not_found("Unknown hackathon source.")
-    reference = hackathon_settings_reference(database, user["uid"])
-    snap = await asyncio.to_thread(reference.get)
-    current = set((snap.to_dict() or {}).get("enabled", []))
+    current = set(await asyncio.to_thread(enabled_sources, database, user["uid"]))
     if enabled:
         current.add(source_id)
     else:
         current.discard(source_id)
-    await asyncio.to_thread(
-        lambda: reference.set(
-            {
-                "enabled": sorted(current),
-                "updated_at": SERVER_TIMESTAMP,
-            },
-            merge=True,
-        )
-    )
+    await asyncio.to_thread(save_enabled_sources, database, user["uid"], sorted(current))
     _invalidate_hackathon_snapshots(user["uid"])
     return {"source_id": source_id, "enabled": enabled}
 
@@ -85,36 +72,14 @@ async def update_hackathon_source(
 async def list_hackathons(
     cursor: str | None = None,
     limit: int = Query(DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
     def load_saved_data():
-        query = user_collection(
-            database,
-            user["uid"],
-            "hackathons",
-        ).order_by("starts_at")
-        settings_snapshot = hackathon_settings_reference(
-            database,
-            user["uid"],
-        ).get()
-        return list(query.stream()), (
-            (settings_snapshot.to_dict() or {}).get("enabled", [])
-        )
+        return HackathonRepository(database, user["uid"]).list_upcoming(), enabled_sources(database, user["uid"])
 
     async def load_records():
-        snapshots, enabled = await asyncio.to_thread(load_saved_data)
-        now = datetime.now(timezone.utc)
-        manual = []
-        for item in snapshots:
-            record = item.to_dict() or {}
-            if record.get("deleted"):
-                continue
-            end = record.get("ends_at")
-            if isinstance(end, str):
-                end = datetime.fromisoformat(end)
-            if end and end.astimezone(timezone.utc) >= now:
-                manual.append({"id": item.id, **record, "source": "manual"})
+        manual, enabled = await asyncio.to_thread(load_saved_data)
         connected = await fetch_enabled_hackathons(enabled)
         return sorted([*manual, *connected], key=lambda item: item["starts_at"])
 
@@ -134,86 +99,48 @@ async def list_hackathons(
 @router.post("/hackathons", response_model=HackathonResponse, status_code=201)
 async def create_hackathon(
     hackathon: HackathonCreate,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
-    reference = user_collection(database, user["uid"], "hackathons").document()
-    await asyncio.to_thread(
-        lambda: reference.set(
-            {
-                **hackathon.model_dump(mode="python"),
-                "deleted": False,
-                "created_at": SERVER_TIMESTAMP,
-                "updated_at": SERVER_TIMESTAMP,
-            },
-        )
-    )
-    snap = await asyncio.to_thread(reference.get)
+    created = await asyncio.to_thread(HackathonRepository(database, user["uid"]).create, hackathon)
     _invalidate_hackathon_snapshots(user["uid"])
-    return {"id": reference.id, **(snap.to_dict() or {})}
+    return created
 
 
 @router.get("/hackathons/{hackathon_id}", response_model=HackathonResponse)
 async def get_hackathon(
     hackathon_id: str,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
-    reference = user_collection(database, user["uid"], "hackathons").document(hackathon_id)
-    snapshot = await asyncio.to_thread(reference.get)
-    if not snapshot.exists:
+    hackathon = await asyncio.to_thread(HackathonRepository(database, user["uid"]).get, hackathon_id)
+    if hackathon is None:
         raise not_found("Hackathon not found.")
-    data = snapshot.to_dict() or {}
-    if data.get("deleted"):
-        raise not_found("Hackathon not found.")
-    return {"id": reference.id, **data}
+    return hackathon
 
 
 @router.patch("/hackathons/{hackathon_id}", response_model=HackathonResponse)
 async def update_hackathon(
     hackathon_id: str,
     changes: HackathonUpdate,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
-    reference = user_collection(database, user["uid"], "hackathons").document(hackathon_id)
-    exists = await asyncio.to_thread(lambda: reference.get().exists)
-    if not exists:
+    updated = await asyncio.to_thread(HackathonRepository(database, user["uid"]).update, hackathon_id, changes)
+    if updated is None:
         raise not_found("Hackathon not found.")
-    updates = changes.model_dump(exclude_unset=True, mode="python")
-    await asyncio.to_thread(
-        lambda: reference.update(
-            {
-                **updates,
-                "updated_at": SERVER_TIMESTAMP,
-            },
-        )
-    )
-    snap = await asyncio.to_thread(reference.get)
     _invalidate_hackathon_snapshots(user["uid"])
-    return {"id": reference.id, **(snap.to_dict() or {})}
+    return updated
 
 
 @router.delete("/hackathons/{hackathon_id}", status_code=204)
 async def delete_hackathon(
     hackathon_id: str,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
-    reference = user_collection(database, user["uid"], "hackathons").document(hackathon_id)
-    exists = await asyncio.to_thread(lambda: reference.get().exists)
-    if not exists:
+    if not await asyncio.to_thread(HackathonRepository(database, user["uid"]).delete, hackathon_id):
         raise not_found("Hackathon not found.")
-    now = datetime.now(timezone.utc)
-    await asyncio.to_thread(
-        lambda: reference.update(
-            {
-                "deleted": True,
-                "deleted_at": now.isoformat(),
-                "updated_at": SERVER_TIMESTAMP,
-            },
-        )
-    )
     _invalidate_hackathon_snapshots(user["uid"])
     return Response(status_code=204)
 
@@ -221,22 +148,11 @@ async def delete_hackathon(
 @router.post("/hackathons/{hackathon_id}/restore", response_model=HackathonResponse)
 async def restore_hackathon(
     hackathon_id: str,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
-    reference = user_collection(database, user["uid"], "hackathons").document(hackathon_id)
-    exists = await asyncio.to_thread(lambda: reference.get().exists)
-    if not exists:
+    repository = HackathonRepository(database, user["uid"])
+    if not await asyncio.to_thread(repository.restore, hackathon_id):
         raise not_found("Hackathon not found.")
-    await asyncio.to_thread(
-        lambda: reference.update(
-            {
-                "deleted": False,
-                "deleted_at": None,
-                "updated_at": SERVER_TIMESTAMP,
-            },
-        )
-    )
-    snap = await asyncio.to_thread(reference.get)
     _invalidate_hackathon_snapshots(user["uid"])
-    return {"id": reference.id, **(snap.to_dict() or {})}
+    return await asyncio.to_thread(repository.get, hackathon_id)

@@ -9,7 +9,7 @@ from typing import Any
 from sqlalchemy import delete, or_, select, tuple_, update
 from sqlalchemy.orm import Session
 
-from app.db.sql._shared import json_safe
+from app.db.sql.values import json_safe
 from app.db.sql.whatsapp._shared import NO_ACTIVITY, as_utc, insert_new, message_preview
 from app.models import WhatsAppChat, WhatsAppMessage
 

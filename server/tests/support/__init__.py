@@ -3,7 +3,7 @@
 Modules:
 - ``db``       — SQLite database lifecycle + seeding helpers
 - ``auth``     — user fixtures, real Bearer tokens, dependency override helpers
-- ``fakes``    — fake Firestore snapshots/collections and scripted AI providers
+- ``fakes``    — scripted AI providers
 - ``external`` — httpx MockTransport wiring for outbound HTTP mocking
 """
 

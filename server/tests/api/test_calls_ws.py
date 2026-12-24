@@ -46,8 +46,8 @@ class TestCallWebSocketEndpoint(unittest.TestCase):
                 pass
 
     @patch("app.api.routes.calls_ws.CallRepository")
-    @patch("app.api.routes.calls_ws.get_firestore")
-    def test_ws_accepts_valid_token(self, mock_firestore, mock_repo_class):
+    @patch("app.api.routes.calls_ws.get_db_client")
+    def test_ws_accepts_valid_token(self, mock_database, mock_repo_class):
         mock_repo = mock_repo_class.return_value
         mock_repo.list_incoming.return_value = []
         with self.client.websocket_connect(f"/ws/calls?token={self.token}") as ws:

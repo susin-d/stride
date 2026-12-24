@@ -4,13 +4,14 @@ from urllib.parse import quote
 
 import httpx
 from fastapi import APIRouter, Depends, Query
-from app.db import ArrayUnion, SERVER_TIMESTAMP, SqlClient, get_firestore
+from app.db import get_db_client, SqlClient
 from itsdangerous import URLSafeTimedSerializer
 
 from app.core.auth import get_current_user
 from app.core.cache import CACHE_TTL_LONG, cache_invalidate_prefix, snapshot_read
 from app.core.config import settings
 from app.core.errors import bad_gateway, service_unavailable
+from app.repositories.integration_accounts import IntegrationAccounts
 from app.services.google_calendar import (
     google_calendar_data,
     google_state_serializer,
@@ -22,7 +23,6 @@ from app.services.oauth import (
     format_oauth_error,
     google_profile,
     integration_account_id,
-    integration_accounts_reference,
     oauth_callback_html,
     refresh_google_token,
 )
@@ -61,8 +61,8 @@ def _invalidate_calendar_cache(user_id: str):
     cache_invalidate_prefix(f"google-calendar:data:{user_id}")
 
 
-def accounts_collection(database: SqlClient, user_id: str):
-    return integration_accounts_reference(database, user_id, "google_calendar")
+def _accounts(database: SqlClient, user_id: str) -> IntegrationAccounts:
+    return IntegrationAccounts(database, user_id, "google_calendar")
 
 
 @router.get("/authorize")
@@ -87,7 +87,7 @@ def authorize_google_calendar(
 async def google_calendar_callback(
     code: str = Query(),
     state: str = Query(),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
 ):
     try:
         state_data = google_state_serializer().loads(state, max_age=600)
@@ -99,10 +99,9 @@ async def google_calendar_callback(
         )
         profile = await google_profile(token_data["access_token"])
         subject = profile["sub"]
-        document = accounts_collection(database, user_id).document(
-            integration_account_id(subject),
-        )
-        existing = document.get().to_dict() or {}
+        accounts = _accounts(database, user_id)
+        account_id = integration_account_id(subject)
+        existing = await asyncio.to_thread(accounts.get, account_id) or {}
         refresh_token = token_data.get("refresh_token")
         encrypted_refresh_token = (
             encrypt_google_token(refresh_token)
@@ -113,19 +112,17 @@ async def google_calendar_callback(
             raise ValueError("Google did not return durable Calendar access.")
         calendar_data = await google_calendar_data(token_data["access_token"])
         await asyncio.to_thread(
-            lambda: document.set(
-                {
-                    "subject": subject,
-                    "email": profile["email"],
-                    "name": profile.get("name") or profile["email"],
-                    "picture": profile.get("picture", ""),
-                    "refresh_token": encrypted_refresh_token,
-                    "write_enabled": write_enabled or bool(existing.get("write_enabled")),
-                    "calendars": calendar_data["calendars"],
-                    "updated_at": SERVER_TIMESTAMP,
-                },
-                merge=True,
-            ),
+            accounts.save,
+            account_id,
+            {
+                "subject": subject,
+                "email": profile["email"],
+                "name": profile.get("name") or profile["email"],
+                "picture": profile.get("picture", ""),
+                "refresh_token": encrypted_refresh_token,
+                "write_enabled": write_enabled or bool(existing.get("write_enabled")),
+                "calendars": calendar_data["calendars"],
+            },
         )
         _invalidate_calendar_cache(user_id)
     except Exception as error:
@@ -136,16 +133,13 @@ async def google_calendar_callback(
 
 
 async def _fetch_google_calendar_data(database: SqlClient, user_id: str):
-    snapshots = await asyncio.to_thread(
-        lambda: list(accounts_collection(database, user_id).stream()),
-    )
-    if not snapshots:
+    accounts = await asyncio.to_thread(_accounts(database, user_id).list)
+    if not accounts:
         result = {"connections": [], "events": [], "errors": []}
         _set_calendar_cached(user_id, result)
         return result
 
-    async def process_account(snapshot):
-        account = snapshot.to_dict()
+    async def process_account(account):
         encrypted_refresh = account.get("refresh_token")
         if not encrypted_refresh:
             raise ValueError(f"Missing refresh token for {account.get('email')}.")
@@ -153,19 +147,15 @@ async def _fetch_google_calendar_data(database: SqlClient, user_id: str):
             decrypt_google_token(encrypted_refresh),
         )
         data = await google_calendar_data(access_token)
-        # Update cache in background — don't block response on DB write
         try:
             await asyncio.to_thread(
-                snapshot.reference.update,
-                {
-                    "calendars": data["calendars"],
-                    "updated_at": SERVER_TIMESTAMP,
-                },
+                _accounts(database, user_id).update, account["id"], {"calendars": data["calendars"]}
             )
-        except Exception:
-            pass
+        except Exception as error:
+            # The events are here; the saved calendar list is refreshed on the next visit
+            logger.warning("Could not save the calendar list of user %s: %s", user_id, error)
         connection = {
-            "id": snapshot.id,
+            "id": account["id"],
             "email": account["email"],
             "name": account.get("name", account["email"]),
             "picture": account.get("picture", ""),
@@ -175,21 +165,21 @@ async def _fetch_google_calendar_data(database: SqlClient, user_id: str):
         enriched_events = [
             {
                 **event,
-                "id": f"{snapshot.id}:{event['id']}",
+                "id": f"{account['id']}:{event['id']}",
                 "accountEmail": account["email"],
             }
             for event in data["events"]
         ]
         return connection, enriched_events
 
-    if len(snapshots) > 1:
+    if len(accounts) > 1:
         results = await asyncio.gather(
-            *(process_account(s) for s in snapshots),
+            *(process_account(account) for account in accounts),
             return_exceptions=True,
         )
     else:
         try:
-            results = [await process_account(s) for s in snapshots]
+            results = [await process_account(accounts[0])]
         except (KeyError, ValueError, httpx.HTTPError) as error:
             raise bad_gateway(str(error)) from None
 
@@ -210,7 +200,7 @@ async def _fetch_google_calendar_data(database: SqlClient, user_id: str):
 
 @router.get("/data")
 async def get_google_calendar_data(
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
     force_refresh: bool = Query(default=False),
 ):
@@ -229,8 +219,8 @@ async def get_google_calendar_data(
 @router.delete("/accounts/{account_id}", status_code=204)
 def disconnect_google_calendar(
     account_id: str,
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
-    accounts_collection(database, user["uid"]).document(account_id).delete()
+    _accounts(database, user["uid"]).delete(account_id)
     _invalidate_calendar_cache(user["uid"])

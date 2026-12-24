@@ -1,7 +1,7 @@
 """User account management: profile retrieval/update and account deletion."""
 
 from fastapi import APIRouter, Depends
-from app.db import SqlClient, get_firestore
+from app.db import get_db_client, SqlClient
 from pydantic import BaseModel
 
 from app.core.auth import get_current_user
@@ -26,7 +26,7 @@ class ProfileUpdateRequest(BaseModel):
 @router.delete("/account")
 def delete_account(
     user: dict = Depends(get_current_user),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
 ):
     deleted = delete_user_account(database, user["uid"])
     if not deleted:
@@ -38,7 +38,7 @@ def delete_account(
 @cached(ttl=CACHE_TTL_LONG, prefix=_AUTH_ME_PREFIX)
 def get_me(
     user: dict = Depends(get_current_user),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
 ):
     user_record = get_user_by_id(database, user["uid"])
     if user_record:
@@ -62,7 +62,7 @@ def get_me(
 def update_user_profile(
     payload: ProfileUpdateRequest,
     user: dict = Depends(get_current_user),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
 ):
     try:
         user_record = update_profile_in_db(

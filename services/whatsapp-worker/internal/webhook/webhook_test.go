@@ -1,6 +1,7 @@
 package webhook
 
 import (
+	"context"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
@@ -141,4 +142,37 @@ func TestEventThatPanicsIsSkipped(t *testing.T) {
 	SendWhenReady(t.Name(), func() map[string]interface{} { panic("broken message") })
 	Send(t.Name(), map[string]interface{}{"number": 2})
 	b.waitFor(t, []int{2})
+}
+
+func TestDrainDeliversQueuedEvents(t *testing.T) {
+	b := startBackend(t, 503, 200)
+	for i := range 20 {
+		Send(t.Name(), map[string]interface{}{"number": i})
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if left := Drain(ctx); left != 0 {
+		t.Fatalf("%d users still have events waiting", left)
+	}
+	b.lock.Lock()
+	defer b.lock.Unlock()
+	if len(b.received) != 21 { // 20 events, the first one sent twice
+		t.Fatalf("received %d requests, want 21", len(b.received))
+	}
+}
+
+func TestDrainGivesUpWhenTimeIsOver(t *testing.T) {
+	b := startBackend(t)
+	release := make(chan struct{})
+	SendWhenReady(t.Name(), func() map[string]interface{} {
+		<-release
+		return map[string]interface{}{"number": 1}
+	})
+	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	defer cancel()
+	if left := Drain(ctx); left != 1 {
+		t.Fatalf("got %d users with events waiting, want 1", left)
+	}
+	close(release)
+	b.waitFor(t, []int{1})
 }

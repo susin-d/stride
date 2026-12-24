@@ -6,7 +6,7 @@ from urllib.parse import urlencode, urlparse
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
-from app.db import SqlClient, get_firestore
+from app.db import get_db_client, SqlClient
 from app.core.http import create_async_client
 from itsdangerous import BadSignature, SignatureExpired
 
@@ -15,6 +15,7 @@ from app.core.auth import create_session_token
 from app.core.config import settings
 from app.core.cors import is_allowed_origin as _is_allowed_origin
 from app.core.errors import bad_request, service_unavailable
+from app.core.threads import run_slow
 from app.repositories.users import get_or_create_google_user
 
 router = APIRouter(prefix="/auth")
@@ -90,7 +91,7 @@ def google_login(
 async def google_callback(
     code: str = Query(...),
     state: str = Query(...),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
 ):
     try:
         state_data = state_serializer().loads(state, max_age=600)
@@ -132,7 +133,8 @@ async def google_callback(
     if not email:
         raise bad_request("Google account did not return an email address.")
 
-    user_record = get_or_create_google_user(
+    user_record = await asyncio.to_thread(
+        get_or_create_google_user,
         database=database,
         email=email,
         name=name,
@@ -141,7 +143,7 @@ async def google_callback(
 
     is_new = bool(user_record.get("is_new"))
     if is_new:
-        await asyncio.to_thread(
+        await run_slow(
             _send_welcome_email_best_effort,
             user_record["email"],
             user_record.get("display_name") or name,
@@ -150,7 +152,8 @@ async def google_callback(
     # Restore device context from state if present
     did = state_data.get("did") if isinstance(state_data, dict) else None
     dname = state_data.get("dname") if isinstance(state_data, dict) else None
-    token = create_session_token(
+    token = await asyncio.to_thread(
+        create_session_token,
         {
             "uid": user_record["uid"],
             "email": user_record["email"],

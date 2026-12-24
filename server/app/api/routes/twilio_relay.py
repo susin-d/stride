@@ -21,7 +21,7 @@ import threading
 from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
 
 from app.core.config import settings
-from app.db import get_firestore
+from app.db import get_db_client
 from app.repositories.calls import CallRepository
 from app.services.eve.voice_fast import VOICE_INSTRUCTIONS, resolve_voice_config
 from app.services.twilio.twiml import split_text_tokens
@@ -60,7 +60,7 @@ async def _send_text_turn(websocket: WebSocket, prompt_text: str, user_record: d
     token chunks to Twilio as they arrive."""
     queue: asyncio.Queue = asyncio.Queue()
     loop = asyncio.get_running_loop()
-    cfg = resolve_voice_config(None, (user_record or {}).get("uid"))
+    cfg = await asyncio.to_thread(resolve_voice_config, None, (user_record or {}).get("uid"))
 
     def producer() -> None:
         def emit(kind: str, payload) -> None:
@@ -123,8 +123,8 @@ async def twilio_relay_ws(
         await websocket.close(code=4001)
         return
     await websocket.accept()
-    database = get_firestore()
-    user_record = _resolve_user_record(database, call_id)
+    database = get_db_client()
+    user_record = await asyncio.to_thread(_resolve_user_record, database, call_id)
     if not user_record:
         # Unknown call — don't stream but keep socket to avoid info leak timing
         pass
@@ -133,13 +133,12 @@ async def twilio_relay_ws(
     if call_id:
         try:
             repo = CallRepository(database)
-            current = repo.get(call_id)
+            current = await asyncio.to_thread(repo.get, call_id)
             if current and current.get("status") == "ringing":
-                repo.update_status(call_id, "active")
+                updated = await asyncio.to_thread(repo.update_status, call_id, "active")
 
                 from app.core.ws_manager import call_ws_manager
 
-                updated = repo.get(call_id)
                 for uid in {(updated.get("caller") or {}).get("uid"), (updated.get("callee") or {}).get("uid")} - {None}:
                     await call_ws_manager.send(uid, {"type": "call_updated", "call": updated})
         except Exception as error:

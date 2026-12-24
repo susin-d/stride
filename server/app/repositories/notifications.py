@@ -1,103 +1,46 @@
-import uuid
+"""Notifications shown in the workspace."""
+
 from datetime import datetime, timezone
 from typing import Any
 
-from app.db import ArrayUnion, Query, SERVER_TIMESTAMP, SqlClient
-
-from app.repositories.pagination import paginate_collection, user_collection
+from app.db import SqlClient
+from app.db.sql import notifications as notifications_sql
+from app.db.sql.notifications import NOTIFICATIONS
+from app.repositories.user_rows import UserRows
 from app.schemas.workspace import NotificationUpdate
 
 
 class NotificationRepository:
     def __init__(self, database: SqlClient, user_id: str):
-        self.database = database
-        self.user_id = user_id
-        self.collection = user_collection(database, user_id, "notifications")
+        self._database = database
+        self._user_id = user_id
+        self._rows = UserRows(database, NOTIFICATIONS, user_id)
+        self.list_page = self._rows.page
+        self.get = self._rows.get
+        self.delete = self._rows.soft_delete
+        self.restore = self._rows.restore
 
     def create(
-        self,
-        type: str,
-        title: str,
-        message: str,
-        time: str | None = None,
-        unread: bool = True,
+        self, type: str, title: str, message: str, time: str | None = None, unread: bool = True
     ) -> dict[str, Any]:
-        notification_id = uuid.uuid4().hex
-        now = datetime.now(timezone.utc)
-        time_str = time or now.strftime("%I:%M %p").lstrip("0")
-        data = {
-            "type": type,
-            "title": title,
-            "message": message,
-            "time": time_str,
-            "unread": unread,
-            "deleted": False,
-            "created_at": SERVER_TIMESTAMP,
-            "updated_at": SERVER_TIMESTAMP,
-        }
-        self.collection.document(notification_id).set(data)
-        return {"id": notification_id, **data}
-
-    def list_page(self, cursor: str | None, limit: int):
-        return paginate_collection(self.collection, "created_at", cursor, limit)
-
-    def get(self, notification_id: str) -> dict[str, Any] | None:
-        snapshot = self.collection.document(notification_id).get()
-        if not snapshot.exists:
-            return None
-        data = snapshot.to_dict() or {}
-        if data.get("deleted"):
-            return None
-        return {"id": snapshot.id, **data}
-
-    def update(
-        self,
-        notification_id: str,
-        update_data: NotificationUpdate,
-    ) -> dict[str, Any] | None:
-        reference = self.collection.document(notification_id)
-        if not reference.get().exists:
-            return None
-        reference.update(
-            {
-                **update_data.model_dump(exclude_unset=True),
-                "updated_at": SERVER_TIMESTAMP,
-            },
+        shown_time = time or datetime.now(timezone.utc).strftime("%I:%M %p").lstrip("0")
+        return self._rows.create(
+            {"type": type, "title": title, "message": message, "time": shown_time, "read": not unread}
         )
-        return {"id": reference.id, **(reference.get().to_dict() or {})}
 
-    def delete(self, notification_id: str) -> bool:
-        reference = self.collection.document(notification_id)
-        if not reference.get().exists:
-            return False
-        reference.update({
-            "deleted": True,
-            "deleted_at": datetime.now(timezone.utc).isoformat(),
-            "updated_at": SERVER_TIMESTAMP,
-        })
-        return True
-
-    def restore(self, notification_id: str) -> bool:
-        reference = self.collection.document(notification_id)
-        if not reference.get().exists:
-            return False
-        reference.update({
-            "deleted": False,
-            "deleted_at": None,
-            "updated_at": SERVER_TIMESTAMP,
-        })
-        return True
+    def update(self, notification_id: str, changes: NotificationUpdate) -> dict[str, Any] | None:
+        values = changes.model_dump(exclude_unset=True)
+        if values.get("unread") is not None:
+            values["read"] = not values["unread"]
+        return self._rows.update(notification_id, values)
 
     def mark_all_read(self) -> int:
-        batch = self.database.batch()
-        count = 0
-        for item in self.collection.where("unread", "==", True).stream():
-            # SqlSnapshot exposes no .reference; address the doc via its id.
-            batch.update(self.collection.document(item.id), {
-                "unread": False,
-                "updated_at": SERVER_TIMESTAMP,
-            })
-            count += 1
-        if count:
-            batch.commit()
-        return count
+        with self._database.transaction() as session:
+            return notifications_sql.mark_all_read(session, self._user_id)
+
+
+
+def delete_old_read_notifications(database: SqlClient, before: datetime, limit: int) -> int:
+    """Remove read notifications of all users for good; returns how many."""
+    with database.transaction() as session:
+        return notifications_sql.delete_read_before(session, before, limit)

@@ -4,7 +4,6 @@ import hashlib
 
 import httpx
 from fastapi.responses import HTMLResponse
-from app.db import SqlClient
 from itsdangerous import URLSafeTimedSerializer
 
 
@@ -27,18 +26,8 @@ def format_oauth_error(error: Exception, provider: str = "Google") -> str:
 
 
 def integration_account_id(identifier: str) -> str:
-    """Stable Firestore document id for a connected integration account."""
+    """Stable id for a connected integration account."""
     return hashlib.sha256(identifier.lower().strip().encode()).hexdigest()
-
-
-def integration_accounts_reference(database: SqlClient, user_id: str, integration_name: str):
-    return (
-        database.collection("users")
-        .document(user_id)
-        .collection("integrations")
-        .document(integration_name)
-        .collection("accounts")
-    )
 
 
 def oauth_callback_html(frontend_url: str, feature: str, error_reason: str | None = None) -> HTMLResponse:

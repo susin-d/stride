@@ -1,10 +1,10 @@
-import hashlib
 from fastapi import APIRouter, Depends, status
-from app.db import ArrayUnion, SERVER_TIMESTAMP, SqlClient, get_firestore
+from app.db import get_db_client, SqlClient
 from pydantic import BaseModel, Field
 
 from app.core.auth import get_current_user
 from app.core.errors import internal, not_found
+from app.repositories import devices
 from app.services.notifications import send_multicast_notification, send_push_notification
 
 router = APIRouter(prefix="/notifications")
@@ -22,26 +22,13 @@ class SendNotificationRequest(BaseModel):
     target_device_token: str | None = None
 
 
-def devices_collection(database: SqlClient, user_id: str):
-    return database.collection("users").document(user_id).collection("devices")
-
-
 @router.post("/device-token", status_code=status.HTTP_201_CREATED)
 def register_device_token(
     payload: RegisterDeviceTokenRequest,
     user: dict = Depends(get_current_user),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
 ):
-    token_id = hashlib.sha256(payload.token.encode()).hexdigest()
-    doc_ref = devices_collection(database, user["uid"]).document(token_id)
-    doc_ref.set(
-        {
-            "token": payload.token,
-            "device_name": payload.device_name or "Unknown Device",
-            "updated_at": SERVER_TIMESTAMP,
-        },
-        merge=True,
-    )
+    token_id = devices.register_device(database, user["uid"], payload.token, payload.device_name)
     return {"message": "Device token registered successfully.", "token_id": token_id}
 
 
@@ -49,33 +36,33 @@ def register_device_token(
 def unregister_device_token(
     token_id: str,
     user: dict = Depends(get_current_user),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
 ):
-    devices_collection(database, user["uid"]).document(token_id).delete()
+    devices.remove_device(database, user["uid"], token_id)
 
 
 @router.get("/devices")
 def get_registered_devices(
     user: dict = Depends(get_current_user),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
 ):
-    docs = devices_collection(database, user["uid"]).stream()
-    devices = []
-    for doc in docs:
-        data = doc.to_dict()
-        devices.append({
-            "token_id": doc.id,
-            "device_name": data.get("device_name", "Unknown Device"),
-            "token_preview": data.get("token", "")[:10] + "...",
-        })
-    return {"devices": devices}
+    return {
+        "devices": [
+            {
+                "token_id": device["id"],
+                "device_name": device["device_name"],
+                "token_preview": device["token"][:10] + "...",
+            }
+            for device in devices.list_devices(database, user["uid"])
+        ]
+    }
 
 
 @router.post("/send")
 def send_notification_to_user(
     payload: SendNotificationRequest,
     user: dict = Depends(get_current_user),
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
 ):
     if payload.target_device_token:
         try:
@@ -89,8 +76,8 @@ def send_notification_to_user(
         except Exception as exc:
             raise internal(f"Failed to send push notification: {exc}") from None
 
-    docs = list(devices_collection(database, user["uid"]).stream())
-    tokens = [doc.to_dict().get("token") for doc in docs if doc.to_dict().get("token")]
+    registered = devices.list_devices(database, user["uid"])
+    tokens = [device["token"] for device in registered if device["token"]]
 
     if not tokens:
         raise not_found("No registered device tokens found for this user.")
@@ -105,9 +92,9 @@ def send_notification_to_user(
         pruned = 0
         invalid_tokens = res.get("invalid_tokens") or []
         if invalid_tokens:
-            for doc in docs:
-                if doc.to_dict().get("token") in invalid_tokens:
-                    devices_collection(database, user["uid"]).document(doc.id).delete()
+            for device in registered:
+                if device["token"] in invalid_tokens:
+                    devices.remove_device(database, user["uid"], device["id"])
                     pruned += 1
         return {
             "status": "multicast_sent",

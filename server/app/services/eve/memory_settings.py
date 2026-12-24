@@ -1,30 +1,18 @@
 """Eve memory settings — single responsibility: auto-remember preference persistence.
 
-Stored at Firestore-shaped doc ``users/{uid}/settings/eve-memory`` (SQL compat layer
-maps it to the ``user_settings`` table). Default is ON per product decision.
+Stored in the user's ``eve-memory`` setting. Default is ON per product decision.
 """
 
 from app.db import SqlClient
+from app.repositories.settings import load_setting
 
 EVE_MEMORY_SETTINGS_DOC = "eve-memory"
 DEFAULT_AUTO_REMEMBER = True
 
 
-def _reference(database: SqlClient, user_id: str):
-    return (
-        database.collection("users")
-        .document(user_id)
-        .collection("settings")
-        .document(EVE_MEMORY_SETTINGS_DOC)
-    )
-
-
 def load_memory_settings(database: SqlClient, user_id: str) -> dict:
     """Load raw settings dict; empty dict when unset."""
-    snapshot = _reference(database, user_id).get()
-    if not snapshot.exists:
-        return {}
-    return snapshot.to_dict() or {}
+    return load_setting(database, user_id, EVE_MEMORY_SETTINGS_DOC) or {}
 
 
 def resolve_auto_remember(database: SqlClient, user_id: str) -> bool:

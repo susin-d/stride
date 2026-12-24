@@ -5,7 +5,7 @@ import hmac
 import json
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Request
-from app.db import SqlClient, get_firestore
+from app.db import get_db_client, SqlClient
 
 from app.core.config import settings
 from app.core.errors import bad_request, unauthorized
@@ -25,7 +25,7 @@ def _verify_worker_signature(request: Request, raw_body: bytes):
 
 
 @router.post("/webhook")
-async def whatsapp_incoming_webhook(request: Request, background_tasks: BackgroundTasks, database: SqlClient = Depends(get_firestore)):
+async def whatsapp_incoming_webhook(request: Request, background_tasks: BackgroundTasks, database: SqlClient = Depends(get_db_client)):
     raw = await request.body()
     _verify_worker_signature(request, raw)
     try:

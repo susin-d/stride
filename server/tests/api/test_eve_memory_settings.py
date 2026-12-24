@@ -5,10 +5,10 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from app.core.auth import get_current_user
-from app.db import get_firestore
+from app.repositories.settings import load_setting, save_setting
+from tests.support.db import get_sql_client, truncate_database
 
 mock_user = {"uid": "test-user-123", "email": "test@example.com"}
-mock_db = MagicMock()
 
 client = TestClient(app)
 
@@ -16,13 +16,11 @@ client = TestClient(app)
 class TestEveMemorySettings(unittest.TestCase):
     def setUp(self):
         self._saved_current_user = app.dependency_overrides.get(get_current_user)
-        self._saved_firestore = app.dependency_overrides.get(get_firestore)
+        truncate_database()
         app.dependency_overrides[get_current_user] = lambda: mock_user
-        app.dependency_overrides[get_firestore] = lambda: mock_db
 
     def tearDown(self):
         self._restore_override(get_current_user, self._saved_current_user)
-        self._restore_override(get_firestore, self._saved_firestore)
 
     @staticmethod
     def _restore_override(dependency, previous):
@@ -31,48 +29,33 @@ class TestEveMemorySettings(unittest.TestCase):
         else:
             app.dependency_overrides[dependency] = previous
 
-    def _mock_settings_snapshot(self, data=None):
-        snapshot = MagicMock()
-        if data is None:
-            snapshot.exists = False
-        else:
-            snapshot.exists = True
-            snapshot.to_dict.return_value = data
-        document = MagicMock()
-        document.get.return_value = snapshot
-        (
-            mock_db.collection.return_value.document.return_value.collection.return_value.document.return_value
-        ) = document
-        return document
+    def _save(self, values):
+        save_setting(get_sql_client(), mock_user["uid"], "eve-memory", values)
+
+    def _saved(self):
+        return load_setting(get_sql_client(), mock_user["uid"], "eve-memory")
 
     def test_get_defaults_to_auto_remember_on(self):
-        self._mock_settings_snapshot()
-
         response = client.get("/api/v1/settings/eve-memory")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {"auto_remember": True})
 
     def test_get_returns_saved_off_state(self):
-        self._mock_settings_snapshot({"auto_remember": False})
+        self._save({"auto_remember": False})
 
         response = client.get("/api/v1/settings/eve-memory")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {"auto_remember": False})
 
     def test_put_saves_toggle(self):
-        document = self._mock_settings_snapshot({"auto_remember": True})
+        self._save({"auto_remember": True})
 
         response = client.put("/api/v1/settings/eve-memory", json={"auto_remember": False})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {"auto_remember": False})
-        document.set.assert_called_once()
-        saved_kwargs = document.set.call_args
-        self.assertFalse(saved_kwargs.args[0]["auto_remember"])
-        self.assertTrue(saved_kwargs.kwargs.get("merge"))
+        self.assertFalse(self._saved()["auto_remember"])
 
     def test_put_rejects_missing_field(self):
-        self._mock_settings_snapshot()
-
         response = client.put("/api/v1/settings/eve-memory", json={})
         self.assertEqual(response.status_code, 422)
 
@@ -93,7 +76,7 @@ class TestAutoRememberExtraction(unittest.TestCase):
             saved = self._service()(database, mock_user, messages, "Noted!")
             self.assertEqual(saved, [])
             toggle.assert_called_once()
-        database.collection.assert_not_called()
+        self.assertEqual(database.mock_calls, [])
 
     def test_saves_new_facts_and_dedupes(self):
         database = MagicMock()

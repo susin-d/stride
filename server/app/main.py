@@ -6,6 +6,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import HTTPException as FastAPIHTTPException, RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import TimeoutError as PoolTimeoutError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.router import api_router
@@ -18,6 +19,7 @@ from app.core.cors import ALLOWED_ORIGIN_REGEX, is_allowed_origin as _is_allowed
 from app.core.rate_limit import RateLimitMiddleware
 from app.core.request_log import RequestLoggingMiddleware
 from app.core.security_headers import SecurityHeadersMiddleware
+from app.core.threads import use_io_pool
 from app.core.worker import server_worker
 
 from fastapi.staticfiles import StaticFiles
@@ -42,6 +44,7 @@ async def lifespan(app: FastAPI):
         settings.openai_model,
         settings.openai_url or "https://api.openai.com/v1 (default)",
     )
+    use_io_pool()
     try:
         await init_db()
     except Exception:
@@ -117,6 +120,14 @@ def create_app() -> FastAPI:
             response.headers["Access-Control-Allow-Origin"] = origin
             response.headers["Access-Control-Allow-Credentials"] = "true"
         return response
+
+    @application.exception_handler(PoolTimeoutError)
+    async def overload_handler(request: Request, exc: PoolTimeoutError):
+        """All database connections stayed busy: ask the client to come back instead of queueing more."""
+        logger.error("No database connection was free for %s", request.url.path)
+        return await http_exception_handler(
+            request, StarletteHTTPException(503, "The server is busy. Try again shortly.", {"Retry-After": "2"})
+        )
 
     @application.exception_handler(Exception)
     async def global_exception_handler(request: Request, exc: Exception):

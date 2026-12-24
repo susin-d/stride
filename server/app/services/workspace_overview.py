@@ -8,13 +8,13 @@ imports here — thin route in ``api/routes/workspace/overview.py`` owns HTTP.
 import asyncio
 import hashlib
 import time
-from datetime import datetime, timezone
 from typing import Any
 
 import httpx
 
 from app.core.cache import snapshot_read
 from app.core.http import create_async_client
+from app.core.pagination import encode_cursor
 from app.db import SqlClient
 from app.repositories import (
     JobRepository,
@@ -23,7 +23,7 @@ from app.repositories import (
     documents,
     todos,
 )
-from app.repositories.pagination import encode_cursor, user_collection
+from app.repositories.hackathons import HackathonRepository, enabled_sources
 from app.services.contests import codechef_contests, codeforces_contests, leetcode_contests
 from app.services.hackathon_sources import fetch_enabled_hackathons
 
@@ -77,45 +77,15 @@ def _list_documents_page(database: SqlClient, user_id: str, limit: int) -> dict:
     return _page(_to_jsonable(items), next_cursor)
 
 
-def _list_hackathons_page(database: SqlClient, user_id: str, limit: int) -> dict:
-    collection = user_collection(database, user_id, "hackathons")
-    try:
-        snapshots = list(collection.order_by("starts_at").stream())
-    except Exception:
-        snapshots = []
-    try:
-        settings_snap = (
-            database.collection("users")
-            .document(user_id)
-            .collection("settings")
-            .document("hackathon_sources")
-            .get()
-        )
-        enabled = (settings_snap.to_dict() or {}).get("enabled", [])
-    except Exception:
-        enabled = []
-    now = datetime.now(timezone.utc)
-    manual: list[dict] = []
-    for item in snapshots:
-        try:
-            record = item.to_dict() or {}
-        except Exception:
-            continue
-        if record.get("deleted"):
-            continue
-        end = record.get("ends_at")
-        if isinstance(end, str):
-            try:
-                end = datetime.fromisoformat(end)
-            except ValueError:
-                end = None
-        if end is not None and end.astimezone(timezone.utc) >= now:
-            manual.append({"id": item.id, **record, "source": "manual"})
-    return {"manual": manual, "enabled": enabled}
+def _load_hackathons(database: SqlClient, user_id: str) -> dict:
+    return {
+        "manual": HackathonRepository(database, user_id).list_upcoming(),
+        "enabled": enabled_sources(database, user_id),
+    }
 
 
 async def _resolve_hackathons_page(database: SqlClient, user_id: str, limit: int) -> dict:
-    loaded = await asyncio.to_thread(_list_hackathons_page, database, user_id, limit)
+    loaded = await asyncio.to_thread(_load_hackathons, database, user_id)
     source_key = hashlib.sha256(
         ",".join(sorted(loaded["enabled"])).encode(),
     ).hexdigest()[:16]

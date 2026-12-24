@@ -180,7 +180,7 @@ class Notification(Base):
     type = Column(String(64), default="system", nullable=False)
     read = Column(Boolean, default=False, nullable=False)
     data = Column(JSON, default=dict, nullable=False)
-    # Display timestamp label (e.g. "3:45 PM") persisted from Firestore-shaped docs
+    # Display timestamp label (e.g. "3:45 PM")
     notification_time = Column(String(32), name="notification_time", nullable=True)
     deleted = Column(Boolean, default=False, nullable=False)
     created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)

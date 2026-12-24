@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.db import get_firestore
+from app.db import get_db_client
 from app.repositories import NotificationRepository, todos as todos_repo
 from app.repositories.eve_schedules import EveScheduleRepository
 from app.repositories.jobs import JobRepository
@@ -60,7 +60,7 @@ class TestProcessMessageForScheduling:
         monkeypatch.setitem(auto_schedule.PROVIDER_CLIENTS, "openai", lambda _opts: fake_client)
         monkeypatch.setattr(auto_schedule.whatsapp_ws_manager, "broadcast_to_user", fake_broadcast)
 
-        database = get_firestore()
+        database = get_db_client()
         created = await auto_schedule.process_message_for_scheduling(
             database=database,
             user_id="user-1",
@@ -103,7 +103,7 @@ class TestProcessMessageForScheduling:
             lambda _db, _uid: WhatsAppSettings(auto_schedule_enabled=False),
         )
 
-        database = get_firestore()
+        database = get_db_client()
         res = await auto_schedule.process_message_for_scheduling(
             database=database,
             user_id="user-1",
@@ -131,7 +131,7 @@ class TestProcessMessageForScheduling:
 
         monkeypatch.setattr(auto_schedule.whatsapp_ws_manager, "broadcast_to_user", noop_broadcast)
 
-        database = get_firestore()
+        database = get_db_client()
         first = await auto_schedule.process_message_for_scheduling(
             database=database,
             user_id="user-1",
@@ -167,7 +167,7 @@ class TestProcessMessageForScheduling:
 
         monkeypatch.setattr(auto_schedule.whatsapp_ws_manager, "broadcast_to_user", noop_broadcast)
 
-        database = get_firestore()
+        database = get_db_client()
 
         # Outgoing message to another contact should still be skipped.
         skipped_other = await auto_schedule.process_message_for_scheduling(

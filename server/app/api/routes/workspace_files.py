@@ -1,7 +1,6 @@
 import asyncio
 
 from fastapi import APIRouter, Depends, Query, Response, status
-from app.db import SqlClient, get_firestore
 
 from app.core.auth import get_current_user
 from app.core.cache import cache_delete, cache_get, cache_set

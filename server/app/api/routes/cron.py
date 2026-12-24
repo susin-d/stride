@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from fastapi import APIRouter, Depends, Header, Query
-from app.db import ArrayUnion, FieldFilter, SERVER_TIMESTAMP, SqlClient, get_firestore
+from app.db import get_db_client, SqlClient
 
 from app.core.config import settings
 from app.core.errors import internal, unauthorized
@@ -95,18 +95,11 @@ def run_eve_schedules_job(database: SqlClient) -> dict[str, Any]:
 
 
 def run_stale_calls_cleanup_job(database: SqlClient) -> dict[str, Any]:
-    """Job 2: Clean up calls stuck in ringing state (> 45s). Bounded 200 for e2-micro parity."""
+    """Job 2: Mark calls nobody answered as missed."""
     cleaned_count = 0
     errors = []
     try:
-        now_ts = datetime.now(timezone.utc).timestamp()
-        query = database.collection("calls").where(filter=FieldFilter("status", "==", "ringing")).limit(200)
-        for doc in query.stream():
-            data = doc.to_dict() or {}
-            created_at = data.get("created_at")
-            if hasattr(created_at, "timestamp") and (now_ts - created_at.timestamp()) > 45:
-                doc.reference.update({"status": "missed", "updated_at": SERVER_TIMESTAMP})
-                cleaned_count += 1
+        cleaned_count = CallRepository(database).expire_stale_ringing()
     except Exception as err:
         logger.error("Failed to clean up stale calls: %s", err)
         errors.append(str(err))
@@ -139,7 +132,7 @@ def run_daily_maintenance_job(database: SqlClient) -> dict[str, Any]:
 @router.api_route("/run-all", methods=["GET", "POST"])
 @router.api_route("/execute-schedules", methods=["GET", "POST"])
 def process_all_serverless_jobs(
-    database: SqlClient = Depends(get_firestore),
+    database: SqlClient = Depends(get_db_client),
     authorized: bool = Depends(_verify_cron_secret),
 ):
     """Unified Vercel Serverless Cron Endpoint.
