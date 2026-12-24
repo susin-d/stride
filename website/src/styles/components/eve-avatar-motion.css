@@ -1,0 +1,51 @@
+/* Entrance, idle and speaking motion of the avatar; after the rules it changes. */
+
+/* Inline */
+.eve-inline-avatar { width: 100%; }
+
+/* Mount entrance — one-shot fade/scale when a model (or fallback) appears */
+.eve-vrm-real,
+.eve-live2d-real,
+.eve-vrm-fallback,
+.eve-live2d-fallback {
+  animation: eve-model-enter 220ms ease-out;
+}
+
+/* Animations reuse tokens */
+@keyframes eve-avatar-pulse {
+  0%,100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.15); opacity: 1; }
+}
+
+@keyframes eve-idle-sway {
+  0%,100% { transform: scale(var(--eve-avatar-scale, 1)) translateY(0); }
+  50% { transform: scale(var(--eve-avatar-scale, 1)) translateY(-3px); }
+}
+
+@keyframes eve-model-enter {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@media (max-width: 640px) {
+  .eve-global-companion { width: min(92vw, 320px); }
+  .eve-avatar--md { max-width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eve-avatar-status-dot.is-speaking,
+  .eve-global-docked-orb,
+  .eve-vrm-head,
+  .eve-live2d-head,
+  .eve-vrm-real,
+  .eve-live2d-real,
+  .eve-vrm-fallback,
+  .eve-live2d-fallback { animation: none !important; }
+  .eve-vrm-face, .eve-live2d-face { transition: none !important; }
+}
+
+/* Motion=Reduced without the OS setting: no entrance, no sway */
+.eve-avatar.is-reduced .eve-vrm-real,
+.eve-avatar.is-reduced .eve-live2d-real,
+.eve-avatar.is-reduced .eve-vrm-fallback,
+.eve-avatar.is-reduced .eve-live2d-fallback { animation: none; }

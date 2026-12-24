@@ -11,6 +11,7 @@ import { Footer } from './sections/Footer'
 import './loopsii-base.css'
 import './loopsii-hero.css'
 import './loopsii-sections.css'
+import './loopsii-features.css'
 import './loopsii-motion.css'
 import './loopsii-responsive.css'
 

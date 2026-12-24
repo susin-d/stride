@@ -168,7 +168,9 @@ export function useCustomUI() {
     try {
       const res = await getUiPreferences()
       if (res?.preferences) fallbackApplyPrefs(res.preferences)
-    } catch {}
+    } catch (error) {
+      console.warn('Could not load the interface settings:', error)
+    }
   }, [activePage, fallbackApplyPrefs])
   useEffect(() => { if (!ctx) fallbackRefresh() }, [ctx, fallbackRefresh])
   useEffect(() => { if (!ctx && prefsRef.current) applySnapshot(prefsRef.current, activePage) }, [ctx, activePage])

@@ -82,7 +82,9 @@ export function useWebRTC({ callIdRef }) {
     for (const candidate of waiting) {
       try {
         await pc.addIceCandidate(JSON.parse(candidate))
-      } catch {}
+      } catch (error) {
+        console.warn('A network route of the call could not be used:', error)
+      }
     }
   }, [])
 

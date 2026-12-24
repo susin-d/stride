@@ -45,6 +45,15 @@ export function getStoredAuthToken() {
   return localStorage.getItem(TOKEN_KEY)
 }
 
+/** For this tab, and for the other open ones. */
+function announceAuthChange() {
+  window.dispatchEvent(new Event('stride:auth-change'))
+  if (typeof BroadcastChannel === 'undefined') return
+  const channel = new BroadcastChannel('stride-auth')
+  channel.postMessage({ type: 'auth-change' })
+  channel.close()
+}
+
 export function setStoredAuthToken(token, user = null) {
   if (token) {
     localStorage.setItem(TOKEN_KEY, token)
@@ -56,14 +65,7 @@ export function setStoredAuthToken(token, user = null) {
   } else if (user === null) {
     localStorage.removeItem(USER_KEY)
   }
-  window.dispatchEvent(new Event('stride:auth-change'))
-  try {
-    if (typeof BroadcastChannel !== 'undefined') {
-      const ch = new BroadcastChannel('stride-auth')
-      ch.postMessage({ type: 'auth-change' })
-      ch.close()
-    }
-  } catch {}
+  announceAuthChange()
 }
 
 export function getStoredUser() {
@@ -78,12 +80,5 @@ export function getStoredUser() {
 export function clearAuthSession() {
   localStorage.removeItem(TOKEN_KEY)
   localStorage.removeItem(USER_KEY)
-  window.dispatchEvent(new Event('stride:auth-change'))
-  try {
-    if (typeof BroadcastChannel !== 'undefined') {
-      const ch = new BroadcastChannel('stride-auth')
-      ch.postMessage({ type: 'auth-change' })
-      ch.close()
-    }
-  } catch {}
+  announceAuthChange()
 }
