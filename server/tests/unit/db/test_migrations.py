@@ -239,7 +239,7 @@ def test_recurring_schedules_get_the_run_they_name(engine):
     from app.db.migrations.schedule_changes import plan_recurring_schedules
     from app.models import EveSchedule, User, UserSetting
 
-    Base.metadata.create_all(engine)
+    run_migrations(engine, Base.metadata)
     wrong = datetime(2020, 1, 1, 17, 23, tzinfo=timezone.utc)
     schedules = {"daily": "0 9 * * *", "unreadable": "every day"}
     with engine.begin() as conn:
@@ -261,7 +261,7 @@ def test_time_zone_that_nobody_chose_is_unset(engine):
     from app.db.migrations.settings_changes import unset_default_timezone
     from app.models import User, UserSetting
 
-    Base.metadata.create_all(engine)
+    run_migrations(engine, Base.metadata)
     saved = {"default": {"timezone": "UTC", "work_start": "08:00"}, "chosen": {"timezone": "Asia/Tokyo"}}
     with engine.begin() as conn:
         for user_id, settings in saved.items():
