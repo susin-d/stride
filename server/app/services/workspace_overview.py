@@ -8,6 +8,7 @@ imports here — thin route in ``api/routes/workspace/overview.py`` owns HTTP.
 import asyncio
 import hashlib
 import time
+from collections import Counter
 from typing import Any
 
 import httpx
@@ -67,9 +68,19 @@ def _list_notifications_page(database: SqlClient, user_id: str, limit: int) -> d
     return _page(_to_jsonable(items), next_cursor)
 
 
-def _list_todos_page(database: SqlClient, user_id: str, limit: int) -> dict:
-    items, next_cursor, _ = todos.list_todos_page(database, user_id, None, limit)
-    return _page(_to_jsonable(items), next_cursor)
+def _list_open_todos(database: SqlClient, user_id: str) -> dict:
+    """All of them: the dashboard groups open tasks by due date, which a part of them cannot show."""
+    return _page(_to_jsonable(todos.list_open_todos(database, user_id)), None)
+
+
+def _count_records(database: SqlClient, user_id: str) -> dict:
+    """Totals of what the pages show only in part."""
+    return {
+        "completed_todos": todos.count_completed(database, user_id),
+        "projects": ProjectRepository(database, user_id).count(),
+        "jobs_by_status": JobRepository(database, user_id).count_by("status"),
+        "unread_notifications": NotificationRepository(database, user_id).count(read=False),
+    }
 
 
 def _list_documents_page(database: SqlClient, user_id: str, limit: int) -> dict:
@@ -84,7 +95,8 @@ def _load_hackathons(database: SqlClient, user_id: str) -> dict:
     }
 
 
-async def _resolve_hackathons_page(database: SqlClient, user_id: str, limit: int) -> dict:
+async def _resolve_hackathons_page(database: SqlClient, user_id: str, limit: int) -> tuple[dict, int]:
+    """The first hackathons, and how many there are."""
     loaded = await asyncio.to_thread(_load_hackathons, database, user_id)
     source_key = hashlib.sha256(
         ",".join(sorted(loaded["enabled"])).encode(),
@@ -100,10 +112,12 @@ async def _resolve_hackathons_page(database: SqlClient, user_id: str, limit: int
     page = records[:limit]
     has_more = len(records) > limit
     next_cursor = encode_cursor(str(limit)) if has_more else None
-    return _page(page, next_cursor)
+    return _page(page, next_cursor), len(records)
 
 
-async def _resolve_contests_page(limit: int) -> dict:
+async def _resolve_contests_page(limit: int) -> tuple[dict, dict[str, int]]:
+    """The next contests, and how many each platform has."""
+
     async def fetch_platforms() -> list[dict]:
         headers = {
             "User-Agent": (
@@ -139,22 +153,25 @@ async def _resolve_contests_page(limit: int) -> dict:
     if len(records) > limit:
         final = page[-1]
         next_cursor = encode_cursor(f"{final.get('startsAt','')}\t{final.get('id','')}")
-    return _page(page, next_cursor)
+    return _page(page, next_cursor), dict(Counter(record["platformId"] for record in records))
 
 
 async def get_dashboard_overview(database: SqlClient, user_id: str, limit: int = 3) -> dict:
-    """Fetch dashboard preview pages in parallel."""
+    """Fetch dashboard preview pages in parallel, with the totals behind them."""
     eff_limit = max(1, min(limit, DASHBOARD_OVERVIEW_LIMIT_MAX))
     jobs_t = asyncio.to_thread(_list_jobs_page, database, user_id, eff_limit)
     projects_t = asyncio.to_thread(_list_projects_page, database, user_id, eff_limit)
     notifications_t = asyncio.to_thread(_list_notifications_page, database, user_id, eff_limit)
-    todos_t = asyncio.to_thread(_list_todos_page, database, user_id, eff_limit)
+    todos_t = asyncio.to_thread(_list_open_todos, database, user_id)
     documents_t = asyncio.to_thread(_list_documents_page, database, user_id, eff_limit)
+    totals_t = asyncio.to_thread(_count_records, database, user_id)
     hackathons_t = _resolve_hackathons_page(database, user_id, eff_limit)
     contests_t = _resolve_contests_page(eff_limit)
-    jobs, projects, notifications, todo_page, doc_page, hackathons, contests = await asyncio.gather(
-        jobs_t, projects_t, notifications_t, todos_t, documents_t, hackathons_t, contests_t
+    jobs, projects, notifications, todo_page, doc_page, totals, hackathon_result, contest_result = await asyncio.gather(
+        jobs_t, projects_t, notifications_t, todos_t, documents_t, totals_t, hackathons_t, contests_t
     )
+    hackathons, hackathon_count = hackathon_result
+    contests, contest_counts = contest_result
     return {
         "jobs": jobs,
         "projects": projects,
@@ -163,4 +180,5 @@ async def get_dashboard_overview(database: SqlClient, user_id: str, limit: int =
         "contests": contests,
         "todos": todo_page,
         "documents": doc_page,
+        "totals": {**totals, "hackathons": hackathon_count, "contests_by_platform": contest_counts},
     }

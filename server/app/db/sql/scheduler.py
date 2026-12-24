@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any
 
+from sqlalchemy import update
+from sqlalchemy.orm import Session
+
 from app.db.sql.table import Table
+from app.db.sql.values import iso
 from app.models import TimetableBlock
 
 
@@ -15,8 +20,8 @@ def timetable_block_to_dict(b: TimetableBlock) -> dict[str, Any]:
         "title": b.title,
         "description": b.description or "",
         "block_type": b.block_type,
-        "start_at": b.start_at.isoformat() if b.start_at else "",
-        "end_at": b.end_at.isoformat() if b.end_at else "",
+        "start_at": iso(b.start_at) or "",
+        "end_at": iso(b.end_at) or "",
         "all_day": bool(b.all_day),
         "recurrence_rule": b.recurrence_rule,
         "todo_id": b.todo_id,
@@ -46,3 +51,19 @@ TIMETABLE_BLOCKS = Table(
     ),
     aliases={"metadata": "block_metadata"},
 )
+
+
+def restore_blocks_of_task(session: Session, user_id: str, todo_id: str, deleted_since: datetime) -> int:
+    """Bring back a task's blocks that were deleted at or after a time; returns how many."""
+    statement = (
+        update(TimetableBlock)
+        .where(
+            TimetableBlock.user_id == user_id,
+            TimetableBlock.todo_id == todo_id,
+            TimetableBlock.deleted.is_(True),
+            TimetableBlock.deleted_at >= deleted_since,
+        )
+        .values(deleted=False, deleted_at=None)
+        .execution_options(synchronize_session=False)
+    )
+    return session.execute(statement).rowcount

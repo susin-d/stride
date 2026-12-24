@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { apiRequest, clearRequestCache } from '../request'
+import { invalidateWorkspaceCache } from '../workspaceCache'
 
 beforeEach(() => {
   vi.stubGlobal('window', { setTimeout, clearTimeout })
@@ -48,4 +49,29 @@ it('does not cache a stale read when a mutation invalidates it before it resolve
   await expect(first).resolves.toEqual([{ id: '1' }])
   await expect(apiRequest('/todos', { authRequired: false })).resolves.toEqual([])
   expect(fetch).toHaveBeenCalledTimes(3)
+})
+
+it('leaves the content type of file uploads to the browser', async () => {
+  const fetch = vi.fn().mockImplementation(async () => new Response('[]'))
+  vi.stubGlobal('fetch', fetch)
+  const form = new FormData()
+  form.append('file', new Blob(['BEGIN:VCALENDAR']), 'class.ics')
+  await apiRequest('/scheduler/intake/quick-drop-file', { method: 'POST', body: form, authRequired: false })
+  await apiRequest('/todos', { method: 'POST', body: '{}', authRequired: false })
+  const contentTypes = fetch.mock.calls.map(([url, { method, headers, body }]) => (
+    new Request(url, { method, headers, body }).headers.get('Content-Type')
+  ))
+  expect(contentTypes[0]).toMatch(/^multipart\/form-data; boundary=/)
+  expect(contentTypes[1]).toBe('application/json')
+})
+
+it('loads workspace records again after they were changed elsewhere', async () => {
+  const fetch = vi.fn().mockImplementation(async () => new Response('[]'))
+  vi.stubGlobal('fetch', fetch)
+  const paths = ['/todos', '/jobs?limit=20', '/dashboard-overview?limit=20', '/usage/summary']
+  const loadAll = () => Promise.all(paths.map((path) => apiRequest(path, { authRequired: false })))
+  await loadAll()
+  invalidateWorkspaceCache()
+  await loadAll()
+  expect(fetch).toHaveBeenCalledTimes(paths.length + 3)
 })

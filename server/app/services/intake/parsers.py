@@ -62,6 +62,7 @@ def parse_ics_events(raw_ics: str, max_events: int = 50) -> list[dict[str, Any]]
                 "priority": "medium",
                 "confidence": 0.98,
                 "external_uid": fields.get("UID"),
+                "recurrence_id": fields.get("RECURRENCE-ID"),
                 "recurrence_rule": fields.get("RRULE"),
             }
         )

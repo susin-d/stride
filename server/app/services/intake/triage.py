@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timedelta
 from typing import Any
 
-from app.core.cache import cache_invalidate_prefix
 from app.db import SqlClient
 from app.repositories import intake as intake_repo
 from app.repositories import timetable as timetable_repo
@@ -16,9 +15,10 @@ from app.schemas.intake import IntakeApproveRequest, IntakeItemCreate
 from app.schemas.scheduler import AutoPlanRequest, TimetableBlockCreate
 from app.schemas.todo import TodoCreate
 from app.services.scheduler import expand_recurring_blocks, parse_dt, plan_schedule
+from app.services.workspace_cache import forget_cached_records
 
 
-def _check_conflicts(
+def check_conflicts(
     database: SqlClient,
     user_id: str,
     start_at: datetime | None,
@@ -26,10 +26,12 @@ def _check_conflicts(
 ) -> list[str]:
     if not start_at or not end_at or end_at <= start_at:
         return []
+    zone = timetable_repo.get_preferences(database, user_id).zone
     blocks = expand_recurring_blocks(
         timetable_repo.list_blocks(database, user_id, start_at, end_at),
         start_at,
         end_at,
+        zone,
     )
     conflicts: list[str] = []
     for blk in blocks:
@@ -70,7 +72,7 @@ def _commit_item(
                     source_ref_id=item.get("source_ref_id"),
                 ),
             )
-            cache_invalidate_prefix(f"workspace:overview:{user_id}")
+            forget_cached_records(user_id)
             return created["id"]
 
     if kind == "eve_schedule" and item.get("start_at"):
@@ -83,6 +85,7 @@ def _commit_item(
                 execute_at=str(item.get("start_at")),
             )
         )
+        forget_cached_records(user_id, "eve_schedules")
         return created["id"]
 
     # Default: create Todo (and optionally auto-slot it into timetable)
@@ -109,15 +112,61 @@ def _commit_item(
             database,
             user_id,
             AutoPlanRequest(
-                start_date=(parsed_due or datetime.now(timezone.utc).date()).isoformat(),
+                start_date=parsed_due.isoformat() if parsed_due else None,
                 days=7,
                 dry_run=False,
                 todo_ids=[created_todo.id],
             ),
         )
-    cache_invalidate_prefix(f"todos:{user_id}")
-    cache_invalidate_prefix(f"workspace:overview:{user_id}")
+    forget_cached_records(user_id, "todos")
     return created_todo.id
+
+
+def stage_candidate(
+    database: SqlClient,
+    user_id: str,
+    candidate: dict[str, Any],
+    *,
+    source: str,
+    source_ref_id: str | None,
+    source_label: str,
+    raw_excerpt: str,
+    auto_apply: bool,
+) -> dict[str, Any] | None:
+    """Put one item in the Triage Queue, and apply it right away with ``auto_apply``."""
+    title = str(candidate.get("title") or "").strip()[:300]
+    if not title:
+        return None
+    s_dt = parse_dt(candidate.get("start_at"))
+    e_dt = parse_dt(candidate.get("end_at"))
+    if s_dt and not e_dt:
+        e_dt = s_dt + timedelta(minutes=int(candidate.get("duration_minutes") or 30))
+
+    item_payload = IntakeItemCreate(
+        source=source,
+        source_ref_id=source_ref_id,
+        source_label=source_label[:255],
+        raw_excerpt=raw_excerpt[:1000],
+        proposed_kind=str(candidate.get("proposed_kind") or ("timetable_block" if s_dt else "todo")),
+        title=title,
+        notes=str(candidate.get("notes") or "")[:4000],
+        due_date=str(candidate["due_date"])[:10] if candidate.get("due_date") else None,
+        start_at=s_dt,
+        end_at=e_dt,
+        duration_minutes=max(5, min(480, int(candidate.get("duration_minutes") or 30))),
+        priority=str(candidate.get("priority") or "medium"),
+        confidence=max(0.0, min(1.0, float(candidate.get("confidence") or 0.8))),
+        conflict_summary=check_conflicts(database, user_id, s_dt, e_dt),
+        status="auto_applied" if auto_apply else "pending",
+        payload=candidate,
+    )
+    saved = intake_repo.create_intake_item(database, user_id, item_payload)
+    if not auto_apply:
+        return saved
+    target_id = _commit_item(database, user_id, saved, auto_slot=True)
+    if not target_id:
+        return saved
+    return intake_repo.update_intake_item(database, user_id, saved["id"], {"target_record_id": target_id}) or saved
 
 
 def ingest_candidates(
@@ -145,47 +194,19 @@ def ingest_candidates(
     )
 
     created_rows: list[dict[str, Any]] = []
-    for idx, cand in enumerate(candidates):
-        title = str(cand.get("title") or "").strip()[:300]
-        if not title:
-            continue
-        s_dt = parse_dt(cand.get("start_at"))
-        e_dt = parse_dt(cand.get("end_at"))
-        if s_dt and not e_dt:
-            e_dt = s_dt + timedelta(minutes=int(cand.get("duration_minutes") or 30))
-
-        conflicts = _check_conflicts(database, user_id, s_dt, e_dt)
-        ref_id = f"{source_ref_id}:{idx}" if source_ref_id and len(candidates) > 1 else source_ref_id
-
-        item_payload = IntakeItemCreate(
+    for idx, candidate in enumerate(candidates):
+        saved = stage_candidate(
+            database,
+            user_id,
+            candidate,
             source=source,
-            source_ref_id=ref_id,
-            source_label=source_label[:255],
-            raw_excerpt=raw_excerpt[:1000],
-            proposed_kind=str(cand.get("proposed_kind") or ("timetable_block" if s_dt else "todo")),
-            title=title,
-            notes=str(cand.get("notes") or "")[:4000],
-            due_date=str(cand["due_date"])[:10] if cand.get("due_date") else None,
-            start_at=s_dt,
-            end_at=e_dt,
-            duration_minutes=max(5, min(480, int(cand.get("duration_minutes") or 30))),
-            priority=str(cand.get("priority") or "medium"),
-            confidence=max(0.0, min(1.0, float(cand.get("confidence") or 0.8))),
-            conflict_summary=conflicts,
-            status="auto_applied" if auto_apply else "pending",
-            payload=cand,
+            source_ref_id=f"{source_ref_id}:{idx}" if source_ref_id and len(candidates) > 1 else source_ref_id,
+            source_label=source_label,
+            raw_excerpt=raw_excerpt,
+            auto_apply=auto_apply,
         )
-        saved = intake_repo.create_intake_item(database, user_id, item_payload)
-        if auto_apply:
-            target_id = _commit_item(database, user_id, saved, auto_slot=True)
-            if target_id:
-                saved = intake_repo.update_intake_item(
-                    database,
-                    user_id,
-                    saved["id"],
-                    {"target_record_id": target_id},
-                ) or saved
-        created_rows.append(saved)
+        if saved:
+            created_rows.append(saved)
     return created_rows
 
 

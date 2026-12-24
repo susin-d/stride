@@ -70,7 +70,9 @@ def _workspace_insight(database: SqlClient, user_id: str, kind: str, date_value:
     if kind == "export_workspace_summary":
         return {"summary": records}
     if kind in ("summarize_calendar_day", "filter_calendar_events"):
+        events = [{"resource": "calendar_events", **event} for event in records["calendar_events"]]
         matches = [item for item in deadlines if item["date"].startswith(today)]
+        matches += [event for event in events if event["date"] <= today <= event["end_date"]]
         if query:
             matches = [item for item in matches if query.lower() in _record_text(item)]
         return {"date": today, "events": matches}

@@ -233,3 +233,18 @@ def test_whatsapp_ids_become_unique_per_user(engine):
         assert conn.scalar(text("SELECT is_pinned FROM whatsapp_chats WHERE id = 'eve'"))
         conn.execute(insert(WhatsAppMessage.__table__), [_old_message("m1", "b", 1)])
     assert run_migrations(engine, Base.metadata) == []
+
+
+def test_time_zone_that_nobody_chose_is_unset(engine):
+    from app.db.migrations.settings_changes import unset_default_timezone
+    from app.models import User, UserSetting
+
+    Base.metadata.create_all(engine)
+    saved = {"default": {"timezone": "UTC", "work_start": "08:00"}, "chosen": {"timezone": "Asia/Tokyo"}}
+    with engine.begin() as conn:
+        for user_id, settings in saved.items():
+            conn.execute(insert(User.__table__).values(id=user_id, email=f"{user_id}@example.com"))
+            conn.execute(insert(UserSetting.__table__).values(user_id=user_id, category="scheduler", settings=settings))
+        unset_default_timezone(conn)
+        rows = conn.execute(select(UserSetting.user_id, UserSetting.settings)).tuples().all()
+    assert dict(rows) == {"default": {"work_start": "08:00"}, "chosen": {"timezone": "Asia/Tokyo"}}

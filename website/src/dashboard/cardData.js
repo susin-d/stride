@@ -60,15 +60,23 @@ export function daysUntil(value, now) {
   return Math.round((midnight(date) - midnight(now)) / (MINUTES_PER_DAY * MS_PER_MINUTE))
 }
 
-/** Applications grouped into stops: the fixed route, then any custom status, then closed ones. */
-export function applicationStops(jobs) {
+/**
+ * Applications grouped into stops: the fixed route, then any custom status, then closed ones.
+ * `unloaded` has the number of further applications per status.
+ */
+export function applicationStops(jobs, unloaded = {}) {
   const byStatus = new Map(PIPELINE_STAGES.map((stage) => [stage, []]))
   for (const job of jobs) {
     const status = job.status || 'Applied'
     if (!byStatus.has(status)) byStatus.set(status, [])
     byStatus.get(status).push(job)
   }
-  const stops = [...byStatus].map(([stage, items]) => ({ stage, items, closed: stage === CLOSED_STAGE }))
+  for (const status of Object.keys(unloaded)) {
+    if (!byStatus.has(status)) byStatus.set(status, [])
+  }
+  const stops = [...byStatus].map(([stage, items]) => ({
+    stage, items, count: items.length + (unloaded[stage] ?? 0), closed: stage === CLOSED_STAGE,
+  }))
   return [...stops.filter(({ closed }) => !closed), ...stops.filter(({ closed }) => closed)]
 }
 
@@ -84,7 +92,7 @@ export const EVENT_SECTIONS = {
 const WEEK_DAYS = 7
 
 /** Tasks split by urgency, for the segmented status bar. Empty groups are left out. */
-export function taskSegments(tasks, todayKey, weekEndKey) {
+export function taskSegments(tasks, todayKey, weekEndKey, unloadedDone = 0) {
   const groupOf = ({ completed, dueDate }) => {
     if (completed) return 'done'
     if (!dueDate) return 'undated'
@@ -93,7 +101,7 @@ export function taskSegments(tasks, todayKey, weekEndKey) {
   }
   const labels = { done: 'Done', week: 'This week', later: 'Later', undated: 'No date', overdue: 'Overdue' }
   return Object.entries(labels)
-    .map(([id, label]) => ({ id, label, count: tasks.filter((task) => groupOf(task) === id).length }))
+    .map(([id, label]) => ({ id, label, count: tasks.filter((task) => groupOf(task) === id).length + (id === 'done' ? unloadedDone : 0) }))
     .filter(({ count }) => count > 0)
 }
 

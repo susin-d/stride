@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { invalidateCacheForPath } from '../lib/request'
+import { invalidateWorkspaceCache } from '../lib/workspaceCache'
 import { whatsappSocket } from '../lib/whatsappSocket'
 
 export function useSyncEvents({ onInvalidate, user }) {
@@ -26,10 +26,7 @@ export function useSyncEvents({ onInvalidate, user }) {
       }
       if (event.type === 'sync_invalidate') {
         // Only bust workspace-related caches, not entire cache which defeats request.js TTL
-        invalidateCacheForPath('/workspace')
-        invalidateCacheForPath('/todos')
-        invalidateCacheForPath('/milestones')
-        invalidateCacheForPath('/workspace-files')
+        invalidateWorkspaceCache()
         scheduleInvalidate(event)
       }
       // Intentionally NOT clearing cache on call_updated/call_signal/incoming_call

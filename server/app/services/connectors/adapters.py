@@ -3,14 +3,62 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import datetime, timezone
 from typing import Any
 
 from app.core.http import create_async_client
 from app.core.threads import run_slow
 from app.db import SqlClient
 from app.repositories import sources as sources_repo
+from app.services.ai_models import any_provider_available
 from app.services.connectors.ics_feed import sync_ics_url_source
+from app.services.connectors.seen_messages import Message, remember_ids, unread_messages
 from app.services.intake import extract_candidates, ingest_candidates
+from app.services.scheduler import parse_dt
+
+
+async def _ingest_unread(
+    database: SqlClient,
+    user_id: str,
+    source_doc: dict[str, Any],
+    messages: list[Message],
+    *,
+    reference: str,
+    max_items: int,
+) -> list[dict[str, Any]]:
+    """Extract tasks from the messages that no earlier sync has read."""
+    provider = source_doc["provider"]
+    label = source_doc.get("label") or provider.capitalize()
+    unread = unread_messages(messages, source_doc)
+    created: list[dict[str, Any]] = []
+    if unread:
+        if not any_provider_available():
+            raise ValueError("Add an AI provider key in Settings to read messages from this source.")
+        text = "\n".join(message.text for message in unread)
+        candidates = await run_slow(
+            extract_candidates,
+            database,
+            user_id,
+            source=provider,
+            source_label=label,
+            text=text,
+            max_items=max_items,
+        )
+        created = await asyncio.to_thread(
+            ingest_candidates,
+            database,
+            user_id,
+            source=provider,
+            source_ref_id=f"{provider}:{reference}:{unread[0].id}",
+            source_label=label,
+            raw_excerpt=text[:500],
+            candidates=candidates,
+            force_auto_apply=bool(source_doc.get("auto_apply")),
+        )
+    await asyncio.to_thread(
+        sources_repo.save_seen_ids, database, user_id, source_doc["id"], remember_ids(messages, source_doc)
+    )
+    return created
 
 
 async def sync_notion_source(database: SqlClient, user_id: str, source_doc: dict[str, Any]) -> list[dict[str, Any]]:
@@ -41,7 +89,7 @@ async def sync_notion_source(database: SqlClient, user_id: str, source_doc: dict
         res.raise_for_status()
         pages = res.json().get("results", [])
 
-    lines: list[str] = []
+    messages = []
     for page in pages:
         props = page.get("properties") or {}
         title = ""
@@ -50,31 +98,9 @@ async def sync_notion_source(database: SqlClient, user_id: str, source_doc: dict
                 title = "".join(t.get("plain_text", "") for t in prop.get("title", []))
                 break
         if title:
-            lines.append(f"- Notion page: {title} (id: {page.get('id')})")
-    if not lines:
-        return []
-
-    text = "\n".join(lines)
-    candidates = await run_slow(
-        extract_candidates,
-        database,
-        user_id,
-        source="notion",
-        source_label=source_doc.get("label") or "Notion",
-        text=text,
-        max_items=8,
-    )
-    return await asyncio.to_thread(
-        ingest_candidates,
-        database,
-        user_id,
-        source="notion",
-        source_ref_id=f"notion:{source_doc['id']}:{hash(text)}",
-        source_label=source_doc.get("label") or "Notion",
-        raw_excerpt=text[:500],
-        candidates=candidates,
-        force_auto_apply=bool(source_doc.get("auto_apply")),
-    )
+            line = f"- Notion page: {title} (id: {page.get('id')})"
+            messages.append(Message(str(page.get("id")), parse_dt(page.get("created_time")), line))
+    return await _ingest_unread(database, user_id, source_doc, messages, reference=source_doc["id"], max_items=8)
 
 
 async def sync_slack_source(database: SqlClient, user_id: str, source_doc: dict[str, Any]) -> list[dict[str, Any]]:
@@ -94,31 +120,13 @@ async def sync_slack_source(database: SqlClient, user_id: str, source_doc: dict[
         payload = res.json()
         if not payload.get("ok"):
             raise ValueError(f"Slack error: {payload.get('error', 'unknown')}")
-        messages = payload.get("messages", [])
 
-    text = "\n".join(m.get("text", "") for m in messages if m.get("text")).strip()
-    if not text:
-        return []
-    candidates = await run_slow(
-        extract_candidates,
-        database,
-        user_id,
-        source="slack",
-        source_label=source_doc.get("label") or "Slack",
-        text=text,
-        max_items=6,
-    )
-    return await asyncio.to_thread(
-        ingest_candidates,
-        database,
-        user_id,
-        source="slack",
-        source_ref_id=f"slack:{channel_id}:{hash(text)}",
-        source_label=source_doc.get("label") or "Slack",
-        raw_excerpt=text[:500],
-        candidates=candidates,
-        force_auto_apply=bool(source_doc.get("auto_apply")),
-    )
+    messages = [
+        Message(str(m["ts"]), datetime.fromtimestamp(float(m["ts"]), timezone.utc), m["text"])
+        for m in payload.get("messages", [])
+        if m.get("text", "").strip()
+    ]
+    return await _ingest_unread(database, user_id, source_doc, messages, reference=channel_id, max_items=6)
 
 
 async def sync_discord_source(database: SqlClient, user_id: str, source_doc: dict[str, Any]) -> list[dict[str, Any]]:
@@ -135,31 +143,13 @@ async def sync_discord_source(database: SqlClient, user_id: str, source_doc: dic
             params={"limit": 15},
         )
         res.raise_for_status()
-        messages = res.json()
 
-    text = "\n".join(m.get("content", "") for m in messages if m.get("content")).strip()
-    if not text:
-        return []
-    candidates = await run_slow(
-        extract_candidates,
-        database,
-        user_id,
-        source="discord",
-        source_label=source_doc.get("label") or "Discord",
-        text=text,
-        max_items=6,
-    )
-    return await asyncio.to_thread(
-        ingest_candidates,
-        database,
-        user_id,
-        source="discord",
-        source_ref_id=f"discord:{channel_id}:{hash(text)}",
-        source_label=source_doc.get("label") or "Discord",
-        raw_excerpt=text[:500],
-        candidates=candidates,
-        force_auto_apply=bool(source_doc.get("auto_apply")),
-    )
+    messages = [
+        Message(str(m["id"]), parse_dt(m.get("timestamp")), m["content"])
+        for m in res.json()
+        if m.get("content", "").strip()
+    ]
+    return await _ingest_unread(database, user_id, source_doc, messages, reference=channel_id, max_items=6)
 
 
 async def sync_source(database: SqlClient, user_id: str, source_doc: dict[str, Any]) -> list[dict[str, Any]]:

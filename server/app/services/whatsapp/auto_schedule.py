@@ -8,7 +8,6 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from app.core.cache import cache_invalidate_prefix
 from app.core.whatsapp_ws_manager import whatsapp_ws_manager
 from app.core.threads import run_slow
 from app.db import SqlClient
@@ -24,12 +23,14 @@ from app.schemas.workspace import HackathonCreate, JobCreate
 from app.services.ai_models import PROVIDER_CLIENTS, any_provider_available, resolve_ai_config
 from app.services.notifications import send_multicast_notification
 from app.services.prompts import whatsapp_schedule_extraction_prompt
+from app.services.workspace_cache import forget_cached_records
 
 logger = logging.getLogger(__name__)
 
 MAX_SCHEDULED_ITEMS = 3
 MIN_MESSAGE_CHARS = 8
 MAX_MESSAGE_CHARS = 2000
+_RESOURCES = {"todo": "todos", "job": "jobs", "hackathon": "hackathons", "eve_schedule": "eve_schedules"}
 
 
 def parse_scheduled_items(raw: str | None) -> list[dict[str, Any]]:
@@ -105,23 +106,11 @@ def _is_eligible_message(
     return True
 
 
-def _invalidate_resource_caches(user_id: str, kind: str) -> None:
-    prefix_map = {
-        "todo": f"workspace:todos:{user_id}",
-        "job": f"workspace:jobs:{user_id}",
-        "hackathon": f"workspace:hackathons:{user_id}",
-    }
-    if kind in prefix_map:
-        cache_invalidate_prefix(prefix_map[kind])
-    cache_invalidate_prefix(f"workspace:overview:{user_id}")
-
-
 def _create_todo_item(database: SqlClient, user_id: str, item: dict[str, Any]) -> dict[str, str] | None:
     title = str(item.get("title") or "").strip()[:300]
     if not title:
         return None
-    existing = todos_repo.list_todos(database, user_id)
-    if any(t.title.strip().lower() == title.lower() and not t.completed for t in existing):
+    if any(t.title.strip().lower() == title.lower() for t in todos_repo.list_open_todos(database, user_id)):
         return None
     payload = TodoCreate(title=title, due_date=item.get("due_date") or None)
     created = todos_repo.create_todo(database, user_id, payload)
@@ -200,7 +189,7 @@ def _create_scheduled_item(
         return None
 
     if created:
-        _invalidate_resource_caches(user_id, kind)
+        forget_cached_records(user_id, _RESOURCES[kind])
     return created
 
 
@@ -221,9 +210,7 @@ def _notify_scheduled_items(
             title=title,
             message=message,
         )
-        cache_invalidate_prefix(f"workspace:notifications:{user_id}")
-        cache_invalidate_prefix(f"workspace:notifications:list:{user_id}")
-        cache_invalidate_prefix(f"workspace:overview:{user_id}")
+        forget_cached_records(user_id, "notifications")
     except Exception as exc:
         logger.warning("[WhatsApp Auto-Schedule] Could not persist notification for %s: %s", user_id, exc)
 

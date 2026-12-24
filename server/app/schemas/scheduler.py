@@ -2,8 +2,9 @@
 
 from datetime import datetime
 from typing import Any, Literal
+from zoneinfo import ZoneInfo
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 BlockType = Literal["task", "routine", "event", "focus", "external"]
 BlockStatus = Literal["scheduled", "completed", "skipped"]
@@ -69,7 +70,8 @@ class SchedulerPreferences(BaseModel):
     default_duration_minutes: int = Field(default=30, ge=10, le=240)
     schedule_weekends: bool = False
     auto_rebalance_overdue: bool = True
-    timezone: str = Field(default="UTC", max_length=64)
+    # IANA name such as "Asia/Kolkata"; unset until the app reports the one of the browser
+    timezone: str | None = Field(default=None, max_length=64)
     auto_apply_sources: dict[str, bool] = Field(
         default_factory=lambda: {
             "whatsapp": True,
@@ -84,6 +86,22 @@ class SchedulerPreferences(BaseModel):
             "discord": False,
         }
     )
+
+    @field_validator("timezone")
+    @classmethod
+    def validate_timezone(cls, value: str | None) -> str | None:
+        if not value:
+            return None
+        try:
+            ZoneInfo(value)
+        except (KeyError, ValueError, OSError) as error:
+            raise ValueError("Unknown time zone.") from error
+        return value
+
+    @property
+    def zone(self) -> ZoneInfo:
+        """The user's time zone; working hours, days and weekdays are read in it."""
+        return ZoneInfo(self.timezone or "UTC")
 
 
 class AutoPlanRequest(BaseModel):

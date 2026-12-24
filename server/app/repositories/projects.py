@@ -15,6 +15,7 @@ class ProjectRepository:
         self._rows = UserRows(database, PROJECTS, user_id)
         self.list = self._rows.list
         self.list_page = self._rows.page
+        self.count = self._rows.count
         self.get = self._rows.get
         self.delete = self._rows.soft_delete
         self.restore = self._rows.restore

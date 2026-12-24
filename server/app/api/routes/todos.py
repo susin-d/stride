@@ -9,6 +9,7 @@ from app.core.errors import not_found
 from app.repositories import todos
 
 from app.schemas.todo import TodoCreate, TodoResponse, TodoUpdate
+from app.services.scheduler import delete_task, restore_task, update_task
 
 router = APIRouter(prefix="/todos")
 
@@ -70,7 +71,7 @@ async def update_todo(
     database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
-    todo = await asyncio.to_thread(todos.update_todo, database, user["uid"], todo_id, changes)
+    todo = await asyncio.to_thread(update_task, database, user["uid"], todo_id, changes)
     if todo is None:
         raise not_found("Todo not found.")
     _invalidate_todos(user["uid"])
@@ -84,7 +85,7 @@ async def delete_todo(
     database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
-    ok = await asyncio.to_thread(todos.delete_todo, database, user["uid"], todo_id)
+    ok = await asyncio.to_thread(delete_task, database, user["uid"], todo_id)
     if not ok:
         raise not_found("Todo not found.")
     _invalidate_todos(user["uid"])
@@ -98,7 +99,7 @@ async def restore_todo(
     database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
-    ok = await asyncio.to_thread(todos.restore_todo, database, user["uid"], todo_id)
+    ok = await asyncio.to_thread(restore_task, database, user["uid"], todo_id)
     if not ok:
         raise not_found("Todo not found.")
     todo = await asyncio.to_thread(todos.get_todo, database, user["uid"], todo_id)

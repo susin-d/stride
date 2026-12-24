@@ -102,6 +102,9 @@ from app.services.eve.handlers.workspace_files import (
     handle_write_workspace_file,
 )
 
+from app.services.workspace_cache import forget_cached_records
+
+
 def _make_list_alias(resource: str):
     def _handler(database: SqlClient, user_id: str, arguments: dict) -> tuple[dict, None, None]:
         args = dict(arguments or {})
@@ -203,7 +206,10 @@ def dispatch_tool(
     """Route a tool call to its single-responsibility handler."""
     handler = _TOOL_HANDLERS.get(name)
     if handler:
-        return handler(database, user_id, arguments)
+        result, changed_resource, action = handler(database, user_id, arguments)
+        if changed_resource:
+            forget_cached_records(user_id, changed_resource)
+        return result, changed_resource, action
     return {
         "error": f"Unsupported Eve tool '{name}'. Available tools: {', '.join(sorted(_TOOL_HANDLERS.keys()))}."
     }, None, None

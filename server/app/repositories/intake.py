@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.core.rls import set_rls_user
 from app.db import SqlClient
-from app.db.sql.intake import INTAKE_ITEMS
+from app.db.sql.intake import INTAKE_ITEMS, intake_item_to_dict, items_of_source_ref
 from app.repositories.user_rows import UserRows
 from app.schemas.intake import IntakeItemCreate
 
@@ -20,10 +21,17 @@ def list_intake_items(
     return _rows(database, user_id).list(limit=limit, **({"status": status} if status else {}))
 
 
+def list_by_source_ref(database: SqlClient, user_id: str, source: str, source_ref_id: str) -> list[dict[str, Any]]:
+    """Everything that was made from one message or feed, oldest first."""
+    with database.transaction() as session:
+        set_rls_user(session, user_id)
+        return [intake_item_to_dict(i) for i in items_of_source_ref(session, user_id, source, source_ref_id)]
+
+
 def find_by_source_ref(database: SqlClient, user_id: str, source: str, source_ref_id: str) -> dict[str, Any] | None:
     if not source_ref_id:
         return None
-    found = _rows(database, user_id).list(limit=1, source=source, source_ref_id=source_ref_id)
+    found = list_by_source_ref(database, user_id, source, source_ref_id)
     return found[0] if found else None
 
 

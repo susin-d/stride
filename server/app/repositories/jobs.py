@@ -13,6 +13,8 @@ class JobRepository:
         self._rows = UserRows(database, JOBS, user_id)
         self.list = self._rows.list
         self.list_page = self._rows.page
+        self.count = self._rows.count
+        self.count_by = self._rows.count_by
         self.get = self._rows.get
         self.update = self._rows.update
         self.delete = self._rows.soft_delete

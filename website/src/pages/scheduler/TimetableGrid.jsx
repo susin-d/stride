@@ -4,6 +4,7 @@ import { AlertTriangle, Clock3, Lock, Plus, Repeat } from 'lucide-react'
 const HOURS_PER_DAY = 24
 const MINUTES_PER_DAY = HOURS_PER_DAY * 60
 const MIN_BLOCK_MINUTES = 20
+const ALL_DAY_BLOCK_MINUTES = 60
 const HOURS = Array.from({ length: HOURS_PER_DAY }, (_, hour) => hour)
 
 function toMinutesOfDay(iso) {
@@ -24,7 +25,8 @@ function dayIsoKey(date) {
 }
 
 /** Position of a block within its start day; one that runs past midnight stops at 24:00. */
-function blockPlacement({ start_at: startAt, end_at: endAt }) {
+function blockPlacement({ start_at: startAt, end_at: endAt, all_day: allDay }) {
+  if (allDay) return { '--block-top': '0%', '--block-height': `${(ALL_DAY_BLOCK_MINUTES / MINUTES_PER_DAY) * 100}%` }
   const start = Math.min(toMinutesOfDay(startAt), MINUTES_PER_DAY - MIN_BLOCK_MINUTES)
   const endsSameDay = dayIsoKey(new Date(startAt)) === dayIsoKey(new Date(endAt))
   const end = endsSameDay ? Math.max(start + MIN_BLOCK_MINUTES, toMinutesOfDay(endAt)) : MINUTES_PER_DAY
@@ -51,6 +53,11 @@ export function TimetableGrid({
     days.forEach((d) => map.set(dayIsoKey(d), []))
     for (const blk of blocks || []) {
       if (!blk.start_at) continue
+      if (blk.all_day) {
+        const isOnDay = (d) => new Date(blk.start_at) < new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1) && new Date(blk.end_at) > d
+        days.filter(isOnDay).forEach((d) => map.get(dayIsoKey(d)).push(blk))
+        continue
+      }
       const key = dayIsoKey(new Date(blk.start_at))
       if (map.has(key)) map.get(key).push(blk)
     }
@@ -101,7 +108,7 @@ export function TimetableGrid({
 
               {dayBlocks.map((blk) => {
                 const hasConflict = conflictIds.has(blk.id)
-                const startLabel = new Date(blk.start_at).toLocaleTimeString(undefined, {
+                const startLabel = blk.all_day ? 'All day' : new Date(blk.start_at).toLocaleTimeString(undefined, {
                   hour: '2-digit',
                   minute: '2-digit',
                 })

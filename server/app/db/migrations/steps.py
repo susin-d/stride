@@ -11,6 +11,7 @@ from typing import Callable, NamedTuple
 from sqlalchemy import Connection
 
 from app.db.migrations.primary_keys import scope_whatsapp_keys_to_user
+from app.db.migrations.settings_changes import unset_default_timezone
 
 
 class Step(NamedTuple):
@@ -31,4 +32,5 @@ STEPS: tuple[Step, ...] = (
         " WHERE m.user_id = whatsapp_chats.user_id AND m.chat_id = whatsapp_chats.id), '1970-01-01 00:00:00')",
         "UPDATE whatsapp_chats SET is_pinned = TRUE WHERE id = 'eve'",
     )),
+    Step("0005_unset_default_timezone", action=unset_default_timezone),
 )

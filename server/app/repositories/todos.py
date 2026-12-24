@@ -1,5 +1,7 @@
 """Tasks."""
 
+from datetime import datetime
+
 from app.db import SqlClient
 from app.db.sql.todos import TODOS
 from app.repositories.user_rows import UserRows
@@ -15,6 +17,15 @@ def _rows(database: SqlClient, user_id: str) -> UserRows:
 def list_todos(database: SqlClient, user_id: str) -> list[TodoResponse]:
     """The newest todos, at most LIST_LIMIT; prefer the paginated endpoint."""
     return [TodoResponse(**row) for row in _rows(database, user_id).list(limit=LIST_LIMIT)]
+
+
+def list_open_todos(database: SqlClient, user_id: str) -> list[TodoResponse]:
+    """Every task that is not done, however old, newest first."""
+    return [TodoResponse(**row) for row in _rows(database, user_id).list(completed=False)]
+
+
+def count_completed(database: SqlClient, user_id: str) -> int:
+    return _rows(database, user_id).count(completed=True)
 
 
 def list_todos_page(database: SqlClient, user_id: str, cursor: str | None, limit: int):
@@ -38,6 +49,11 @@ def update_todo(database: SqlClient, user_id: str, todo_id: str, changes: TodoUp
 
 def delete_todo(database: SqlClient, user_id: str, todo_id: str) -> bool:
     return _rows(database, user_id).soft_delete(todo_id)
+
+
+def deleted_at(database: SqlClient, user_id: str, todo_id: str) -> datetime | None:
+    row = _rows(database, user_id).get(todo_id, include_deleted=True)
+    return datetime.fromisoformat(row["deleted_at"]) if row and row["deleted_at"] else None
 
 
 def restore_todo(database: SqlClient, user_id: str, todo_id: str) -> bool:

@@ -13,7 +13,7 @@ import httpx
 from app.core.http import create_async_client
 from app.db import SqlClient
 from app.services.http_requests import check_request, check_response_size
-from app.services.intake import ingest_candidates, parse_ics_events
+from app.services.intake import ingest_feed_events, parse_ics_events
 
 
 def validate_public_url(url: str) -> str:
@@ -58,13 +58,11 @@ async def sync_ics_url_source(
     if not events:
         return []
     return await asyncio.to_thread(
-        ingest_candidates,
+        ingest_feed_events,
         database,
         user_id,
-        source="ics_feed",
-        source_ref_id=f"ics:{source_doc['id']}:{len(events)}",
+        source_id=source_doc["id"],
         source_label=source_doc.get("label") or "ICS Feed",
-        raw_excerpt=f"ICS feed sync ({len(events)} events)",
-        candidates=events,
-        force_auto_apply=bool(source_doc.get("auto_apply")),
+        events=events,
+        auto_apply=bool(source_doc.get("auto_apply")),
     )

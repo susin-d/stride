@@ -144,12 +144,12 @@ BROWSER_DESCRIPTIONS = {
 
 # --- CALENDAR (services/eve/tools/calendar.py) ---
 CALENDAR_DESCRIPTIONS = {
-    "create_calendar_event": "Create a calendar event (meeting, deadline, or reminder) stored in the user's calendar_events collection.",
+    "create_calendar_event": "Create a calendar event (meeting, deadline, or reminder) shown in the user's timetable. Dates and times are in the user's time zone.",
     "list_calendar_events": "List the user's calendar events.",
     "delete_calendar_event": "Delete a calendar event by its record id.",
     "create_calendar_event.title": "Event title",
     "create_calendar_event.date": "Event date in YYYY-MM-DD format",
-    "create_calendar_event.time": "Optional event time in HH:MM (24h) format",
+    "create_calendar_event.time": "Optional start time in HH:MM (24h) format; without it the event takes the whole day",
     "create_calendar_event.end_date": "Optional end date in YYYY-MM-DD format for multi-day events",
     "create_calendar_event.notes": "Optional additional details",
     "delete_calendar_event.event_id": "Id of the calendar event to delete",

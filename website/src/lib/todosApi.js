@@ -76,6 +76,7 @@ export async function updateTodo(todoId, changes) {
   if ('locked' in changes) payload.locked = Boolean(changes.locked)
   const updated = await request(`/${encodeURIComponent(todoId)}`, {
     method: 'PATCH',
+    invalidate: ['/todos', '/dashboard-overview'],
     body: JSON.stringify(payload),
   })
   return mapTodoFromApi(updated)

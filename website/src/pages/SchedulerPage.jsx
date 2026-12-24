@@ -5,6 +5,8 @@ import { Alert, EmptyState, FilterPills, LoadingState, PageTemplate } from '../c
 import { usePersistentState } from '../hooks/usePersistentState'
 import { SCHEDULER_GUIDE_PREFIX, SCHEDULER_VIEW_KEY } from '../lib/storageKeys'
 import { formatMessage } from '../lib/messages'
+import { calendarDateKey } from '../utils/calendarEvents'
+import { browserTimezone } from '../utils/timezones'
 import { schedulerMessages as messages } from './scheduler/schedulerMessages'
 import {
   approveIntakeItem,
@@ -97,6 +99,15 @@ export function SchedulerPage({ onTasksChanged, userId }) {
     }
   }, [visibleDays])
 
+  // The planner needs to know where the working hours are; the user can change it in the settings
+  const savedPreferences = overview?.preferences
+  useEffect(() => {
+    if (!savedPreferences || savedPreferences.timezone) return
+    saveSchedulerPreferences({ ...savedPreferences, timezone: browserTimezone() })
+      .then((preferences) => setOverview((current) => current && { ...current, preferences }))
+      .catch((failure) => setError(failure.message || 'Could not save your time zone.'))
+  }, [savedPreferences])
+
   useEffect(() => {
     loadOverview()
     window.addEventListener('online', loadOverview)
@@ -145,9 +156,9 @@ export function SchedulerPage({ onTasksChanged, userId }) {
     setPlanning(true)
     setError('')
     try {
-      const startIso = visibleDays[0].toISOString().slice(0, 10)
+      const startDate = calendarDateKey(visibleDays[0])
       const res = await autoPlanSchedule({
-        start_date: startIso,
+        start_date: startDate,
         days: view === 'day' ? 1 : 7,
         dry_run: true,
         todo_ids: todoIds,
@@ -164,10 +175,10 @@ export function SchedulerPage({ onTasksChanged, userId }) {
     setPlanning(true)
     setError('')
     try {
-      const startIso = visibleDays[0].toISOString().slice(0, 10)
+      const startDate = calendarDateKey(visibleDays[0])
       const todoIds = (preview?.planned || []).map((p) => p.todo_id)
       const res = await autoPlanSchedule({
-        start_date: startIso,
+        start_date: startDate,
         days: view === 'day' ? 1 : 7,
         dry_run: false,
         todo_ids: todoIds.length ? todoIds : null,

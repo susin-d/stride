@@ -1,6 +1,7 @@
 """Schedule handlers — single responsibility: Eve automated schedules."""
 
 from app.db import SqlClient
+from app.services.workspace_cache import forget_cached_records
 
 
 def handle_create_eve_schedule(database: SqlClient, user_id: str, arguments: dict) -> tuple[dict, None, dict]:
@@ -16,6 +17,7 @@ def handle_create_eve_schedule(database: SqlClient, user_id: str, arguments: dic
         cron_expression=arguments.get("cron_expression"),
     )
     created = EveScheduleRepository(database, user_id).create(payload)
+    forget_cached_records(user_id, "eve_schedules")
     return {"schedule": created, "message": f"Automated schedule '{created['title']}' created."}, None, {"type": "refresh_eve_schedules"}
 
 
@@ -32,6 +34,7 @@ def handle_delete_eve_schedule(database: SqlClient, user_id: str, arguments: dic
     deleted = EveScheduleRepository(database, user_id).delete(arguments["schedule_id"])
     if not deleted:
         raise ValueError("Schedule not found.")
+    forget_cached_records(user_id, "eve_schedules")
     return {"message": "Schedule deleted."}, None, {"type": "refresh_eve_schedules"}
 
 
@@ -56,24 +59,16 @@ def handle_rebalance_timetable(database: SqlClient, user_id: str, arguments: dic
 
 
 def handle_find_free_slots(database: SqlClient, user_id: str, arguments: dict) -> tuple[dict, None, None]:
-    from datetime import date, datetime, time, timedelta, timezone
+    from datetime import date, datetime, time, timedelta
     from app.repositories import timetable as timetable_repo
-    from app.services.scheduler import expand_recurring_blocks, find_free_slots, parse_dt
+    from app.services.scheduler import busy_intervals, expand_recurring_blocks, find_free_slots
 
-    target_day = date.fromisoformat(arguments["date"]) if arguments.get("date") else datetime.now(timezone.utc).date()
-    win_start = datetime.combine(target_day, time(0, 0), tzinfo=timezone.utc)
-    win_end = win_start + timedelta(days=1)
-    blocks = expand_recurring_blocks(
-        timetable_repo.list_blocks(database, user_id, win_start, win_end),
-        win_start,
-        win_end,
-    )
-    busy = []
-    for blk in blocks:
-        s, e = parse_dt(blk.get("start_at")), parse_dt(blk.get("end_at"))
-        if s and e and e > s:
-            busy.append((s, e))
     prefs = timetable_repo.get_preferences(database, user_id)
+    target_day = date.fromisoformat(arguments["date"]) if arguments.get("date") else datetime.now(prefs.zone).date()
+    win_start = datetime.combine(target_day, time(0, 0), tzinfo=prefs.zone)
+    win_end = win_start + timedelta(days=1)
+    blocks = timetable_repo.list_blocks(database, user_id, win_start, win_end)
+    busy = busy_intervals(expand_recurring_blocks(blocks, win_start, win_end, prefs.zone))
     slots = find_free_slots(busy, target_day, prefs, min_minutes=15)
     return {
         "date": target_day.isoformat(),

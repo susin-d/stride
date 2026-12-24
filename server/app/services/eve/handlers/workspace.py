@@ -79,6 +79,10 @@ RESOURCE_ALIASES: dict[str, str] = {
     "docs": "documents",
     "notification": "notifications",
     "notifications": "notifications",
+    "event": "calendar_events",
+    "events": "calendar_events",
+    "calendar_event": "calendar_events",
+    "calendar_events": "calendar_events",
 }
 
 

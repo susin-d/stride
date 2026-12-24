@@ -33,6 +33,7 @@ async def get_overview(
         "contests": empty_page,
         "todos": empty_page,
         "documents": empty_page,
+        "totals": {},
     }
     return await snapshot_read(
         f"{_WS_OVERVIEW_PREFIX}:{user['uid']}:{limit}",

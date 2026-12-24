@@ -24,6 +24,7 @@ export function buildAppPages({
   codingStats,
   contestSites,
   creationIntent,
+  dashboardOverflow,
   documents,
   setDocuments,
   eveChatId,
@@ -135,6 +136,8 @@ export function buildAppPages({
         hackathons={hackathons}
         notifications={notifications}
         calendarEventIndex={calendarEventIndex}
+        overflow={dashboardOverflow}
+        repositoryCount={codingStats.github?.repositories}
         onNavigate={navigateWorkspace}
         onCreate={requestCreation}
         onOpenNotifications={() => setNotificationsOpen(true)}

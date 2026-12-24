@@ -80,6 +80,15 @@ class PageResponse(BaseModel):
     has_more: bool = False
 
 
+class DashboardTotals(BaseModel):
+    completed_todos: int = 0
+    projects: int = 0
+    jobs_by_status: dict[str, int] = Field(default_factory=dict)
+    hackathons: int = 0
+    contests_by_platform: dict[str, int] = Field(default_factory=dict)
+    unread_notifications: int = 0
+
+
 class DashboardOverviewResponse(BaseModel):
     jobs: PageResponse
     projects: PageResponse
@@ -88,6 +97,7 @@ class DashboardOverviewResponse(BaseModel):
     contests: PageResponse
     todos: PageResponse
     documents: PageResponse
+    totals: DashboardTotals
 
 
 class JobUpdate(BaseModel):

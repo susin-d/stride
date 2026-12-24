@@ -17,7 +17,9 @@ from app.repositories.hackathons import HackathonRepository
 from app.schemas.document import DocumentUpsert
 from app.schemas.todo import TodoCreate, TodoUpdate
 from app.schemas.workspace import HackathonCreate, HackathonUpdate, JobCreate, JobUpdate, NotificationUpdate, ProjectCreate, ProjectUpdate
+from app.services.eve import calendar_events
 from app.services.eve.constants import MAX_RECORDS_PER_READ, SUPPORTED_RESOURCES
+from app.services.scheduler import delete_task, restore_task, update_task
 
 logger = logging.getLogger(__name__)
 
@@ -37,6 +39,8 @@ def _list_records(database: SqlClient, user_id: str, resource: str) -> list[dict
     if resource == "notifications":
         items, _, _ = NotificationRepository(database, user_id).list_page(None, MAX_RECORDS_PER_READ)
         return items
+    if resource == "calendar_events":
+        return calendar_events.list_events(database, user_id)
     raise ValueError("Unsupported workspace resource.")
 
 
@@ -110,6 +114,8 @@ def _create_record(database: SqlClient, user_id: str, resource: str, data: dict[
         return documents.upsert_document(
             database, user_id, document_id, DocumentUpsert.model_validate(data)
         ).model_dump(mode="json")
+    if resource == "calendar_events":
+        return calendar_events.create_event(database, user_id, data)
     raise ValueError("Unsupported workspace resource.")
 
 
@@ -119,7 +125,7 @@ def _update_record(
 ) -> dict[str, Any]:
     record_id = _clean_record_id(resource, record_id)
     if resource == "todos":
-        result = todos.update_todo(database, user_id, record_id, TodoUpdate.model_validate(changes))
+        result = update_task(database, user_id, record_id, TodoUpdate.model_validate(changes))
     elif resource == "projects":
         result = ProjectRepository(database, user_id).patch(
             record_id, ProjectUpdate.model_validate(changes).model_dump(exclude_unset=True)
@@ -145,6 +151,8 @@ def _update_record(
             record_id,
             NotificationUpdate.model_validate(changes),
         )
+    elif resource == "calendar_events":
+        result = calendar_events.update_event(database, user_id, record_id, changes)
     else:
         raise ValueError("Unsupported workspace resource.")
     if result is None:
@@ -189,7 +197,7 @@ def delete_workspace_record(database: SqlClient, user: dict, resource: str, reco
     user_id = user["uid"]
     record_id = _clean_record_id(resource, record_id)
     if resource == "todos":
-        deleted = todos.delete_todo(database, user_id, record_id)
+        deleted = delete_task(database, user_id, record_id)
     elif resource == "projects":
         deleted = ProjectRepository(database, user_id).delete(record_id)
     elif resource == "jobs":
@@ -200,6 +208,8 @@ def delete_workspace_record(database: SqlClient, user: dict, resource: str, reco
         deleted = documents.delete_document(database, user_id, record_id)
     elif resource == "notifications":
         deleted = NotificationRepository(database, user_id).delete(record_id)
+    elif resource == "calendar_events":
+        deleted = calendar_events.delete_event(database, user_id, record_id)
     else:
         raise ValueError("Unsupported workspace resource.")
 
@@ -213,7 +223,7 @@ def restore_workspace_record(database: SqlClient, user: dict, resource: str, rec
     user_id = user["uid"]
     record_id = _clean_record_id(resource, record_id)
     if resource == "todos":
-        restored = todos.restore_todo(database, user_id, record_id)
+        restored = restore_task(database, user_id, record_id)
     elif resource == "projects":
         restored = ProjectRepository(database, user_id).restore(record_id)
     elif resource == "jobs":
@@ -224,6 +234,8 @@ def restore_workspace_record(database: SqlClient, user: dict, resource: str, rec
         restored = documents.restore_document(database, user_id, record_id)
     elif resource == "notifications":
         restored = NotificationRepository(database, user_id).restore(record_id)
+    elif resource == "calendar_events":
+        restored = calendar_events.restore_event(database, user_id, record_id)
     else:
         raise ValueError("Unsupported workspace resource.")
 

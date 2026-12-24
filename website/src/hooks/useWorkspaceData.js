@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { loadDocuments, mapDocumentFromApi } from '../lib/documentsApi'
 import { loadPlatformCodingStats } from '../lib/codingStatsApi'
 import { loadGithubData } from '../lib/githubApi'
@@ -19,6 +19,8 @@ import {
   mapProject,
 } from '../lib/workspaceApi'
 import { ENABLED_PLATFORMS_KEY } from '../lib/storageKeys'
+import { invalidateWorkspaceCache } from '../lib/workspaceCache'
+import { NO_OVERFLOW, overviewOverflow } from '../dashboard/overflow'
 
 function useDebouncedValue(value, delayMs) {
   const [debounced, setDebounced] = useState(value)
@@ -47,6 +49,8 @@ export function useWorkspaceData(currentUser, activePage, refreshKey = 0) {
   const [hackathons, setHackathons] = useState([])
   const [pagination, setPagination] = useState({ jobs: {}, projects: {}, hackathons: {}, notifications: {}, contests: {} })
   const [loadingMore, setLoadingMore] = useState(false)
+  const [dashboardOverflow, setDashboardOverflow] = useState(NO_OVERFLOW)
+  const loadedRefreshKey = useRef(refreshKey)
   const [workspaceLoads, setWorkspaceLoads] = useState({ owner: null, resources: {} })
   const [googleCalendarEvents, setGoogleCalendarEvents] = useState([])
 
@@ -60,6 +64,7 @@ export function useWorkspaceData(currentUser, activePage, refreshKey = 0) {
     if (!currentUserId) return undefined
     return whatsappSocket.subscribe((event) => {
       if (!event || event.type !== 'workspace_scheduled') return
+      invalidateWorkspaceCache()
       if (event.notification) {
         setNotifications((prev) => [
           event.notification,
@@ -99,6 +104,11 @@ export function useWorkspaceData(currentUser, activePage, refreshKey = 0) {
   // list pages keep granular staggered loads to preserve limit=20 + pagination contracts.
   useEffect(() => {
     let active = true
+    if (loadedRefreshKey.current !== debouncedRefreshKey) {
+      // Something changed on the server; responses loaded before are out of date
+      loadedRefreshKey.current = debouncedRefreshKey
+      invalidateWorkspaceCache()
+    }
     if (!currentUserId) {
       setProjects([])
       setWorkspaceLoads({ owner: null, resources: {} })
@@ -162,6 +172,7 @@ export function useWorkspaceData(currentUser, activePage, refreshKey = 0) {
       setContestSites(groupContestItems(overview.contests?.items))
       setTasks(todoItems)
       setDocuments(docItems)
+      setDashboardOverflow(overviewOverflow(overview, readEnabledPlatforms()))
       setPagination({
         jobs: overview.jobs ?? {},
         projects: overview.projects ?? {},
@@ -194,6 +205,7 @@ export function useWorkspaceData(currentUser, activePage, refreshKey = 0) {
     })
 
     const loadGranularFallback = () => {
+      setDashboardOverflow(NO_OVERFLOW)
       void fetchCalendar()
       void fetchResource('documents', loadDocuments, setDocuments)
       void fetchResource('todos', () => staggered(loadTodos, 120), setTasks)
@@ -210,7 +222,7 @@ export function useWorkspaceData(currentUser, activePage, refreshKey = 0) {
       const idleGcal = window.requestIdleCallback
         ? window.requestIdleCallback(fetchCalendar, { timeout: 2000 })
         : window.setTimeout(fetchCalendar, 800)
-      loadDashboardOverview(3)
+      loadDashboardOverview()
         .then(applyOverview)
         .catch((error) => {
           console.error('Dashboard overview failed, falling back to granular loads:', error)
@@ -240,7 +252,11 @@ export function useWorkspaceData(currentUser, activePage, refreshKey = 0) {
       if (type === 'jobs') setJobs((current) => [...current, ...next.items])
       if (type === 'projects') setProjects((current) => [...current.filter((item) => item.source === 'github'), ...next.items])
       if (type === 'hackathons') setHackathons((current) => [...current, ...next.items])
-      if (type === 'notifications') setNotifications((current) => [...current, ...next.items])
+      if (type === 'notifications') {
+        setNotifications((current) => [...current, ...next.items])
+        const unread = next.items.filter((item) => item.unread).length
+        setDashboardOverflow((current) => ({ ...current, unreadNotifications: Math.max(0, current.unreadNotifications - unread) }))
+      }
       if (type === 'contests') setContestSites((current) => {
         const result = current.map((site) => ({ ...site, contests: [...site.contests] }))
         next.items.forEach((contest) => {
@@ -368,6 +384,7 @@ export function useWorkspaceData(currentUser, activePage, refreshKey = 0) {
     setImportedIcsEvents,
     calendarEventIndex,
     pagination,
+    dashboardOverflow,
     loadingMore,
     workspaceLoads: workspaceLoads.owner === currentUserId ? workspaceLoads.resources : {},
     loadMore,
