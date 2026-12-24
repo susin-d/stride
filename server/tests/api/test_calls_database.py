@@ -18,7 +18,6 @@ from app.repositories.notifications import NotificationRepository
 from tests.support.auth import TEST_USER, headers_for
 
 ME, FRIEND = TEST_USER["uid"], "friend"
-NOW = datetime.now(timezone.utc)
 
 
 @pytest.fixture()
@@ -30,7 +29,7 @@ def calls(db):
                 session.add(User(id=uid, email=f"{uid}@example.com", display_name=uid, combined_accounts=[]))
 
     def add(call_id, minutes_ago=0, receiver=FRIEND, **values):
-        when = NOW - timedelta(minutes=minutes_ago)
+        when = datetime.now(timezone.utc) - timedelta(minutes=minutes_ago)
         with Session(sync_engine) as session, session.begin():
             row = {"status": "ringing", "messages": [], "created_at": when, "updated_at": when, **values}
             session.add(Call(id=call_id, caller_id=ME, receiver_id=receiver, **row))
