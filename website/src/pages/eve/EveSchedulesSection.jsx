@@ -71,7 +71,7 @@ export function EveSchedulesSection({ onScheduleTriggered }) {
 
       if (scheduleType === 'one_time') {
         const runAt = new Date(Date.now() + Number(timeOffsetHours) * 3600 * 1000).toISOString()
-        payload.run_at = runAt
+        payload.execute_at = runAt
       } else {
         payload.cron_expression = cronExpression.trim()
       }
@@ -228,7 +228,7 @@ export function EveSchedulesSection({ onScheduleTriggered }) {
               </div>
             ) : (
               <div className="form-group">
-                <label className="input-label">Cron Expression (UTC)</label>
+                <label className="input-label">Cron expression (your time zone)</label>
                 <input
                   type="text"
                   className="form-input font-mono"
@@ -238,7 +238,7 @@ export function EveSchedulesSection({ onScheduleTriggered }) {
                   required
                 />
                 <small className="form-help-text">
-                  Examples: <code>0 9 * * *</code> (Daily at 9:00 AM UTC), <code>0 9 * * 1-5</code> (Weekdays at 9:00 AM)
+                  Examples: <code>0 9 * * *</code> (Daily at 9:00 AM), <code>0 9 * * 1-5</code> (Weekdays at 9:00 AM)
                 </small>
               </div>
             )}
@@ -337,8 +337,8 @@ export function EveSchedulesSection({ onScheduleTriggered }) {
                   <span>
                     {schedule.schedule_type === 'recurring'
                       ? `Recurring (${schedule.cron_expression || 'Cron'})`
-                      : schedule.run_at
-                        ? `Runs at ${new Date(schedule.run_at).toLocaleString(undefined, {
+                      : schedule.execute_at
+                        ? `Runs at ${new Date(schedule.execute_at).toLocaleString(undefined, {
                             month: 'short',
                             day: 'numeric',
                             hour: '2-digit',

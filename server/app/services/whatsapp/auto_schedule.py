@@ -13,13 +13,13 @@ from app.db import SqlClient
 from app.repositories import NotificationRepository, todos as todos_repo
 from app.repositories import whatsapp as whatsapp_repo
 from app.repositories.devices import push_tokens
-from app.repositories.eve_schedules import EveScheduleRepository
 from app.repositories.hackathons import HackathonRepository
 from app.repositories.jobs import JobRepository
 from app.schemas.eve_schedule import EveScheduleCreate
 from app.schemas.todo import TodoCreate
 from app.schemas.workspace import HackathonCreate, JobCreate
 from app.services.ai_models import PROVIDER_CLIENTS, any_provider_available, resolve_ai_config
+from app.services.eve_schedules import create_schedule
 from app.services.notifications import send_multicast_notification
 from app.services.prompts import whatsapp_schedule_extraction_prompt
 from app.services.user_time import describe_now, user_zone, with_readable_utc_times
@@ -166,7 +166,7 @@ def _create_eve_schedule_item(database: SqlClient, user_id: str, item: dict[str,
         action_type="chat_prompt",
         execute_at=str(execute_at),
     )
-    created = EveScheduleRepository(database, user_id).create(payload)
+    created = create_schedule(database, user_id, payload)
     return {"kind": "eve_schedule", "id": created["id"], "label": f"Reminder: {title}"}
 
 

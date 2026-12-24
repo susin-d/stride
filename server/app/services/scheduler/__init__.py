@@ -7,7 +7,7 @@ from app.services.scheduler.planner import (
     plan_schedule,
     rebalance_schedule,
 )
-
+from app.services.scheduler.preferences import save_preferences
 from app.services.scheduler.task_blocks import (
     create_block,
     delete_block,
@@ -30,6 +30,7 @@ __all__ = [
     "plan_schedule",
     "rebalance_schedule",
     "restore_task",
+    "save_preferences",
     "update_block",
     "update_task",
 ]

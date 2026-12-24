@@ -238,6 +238,7 @@ SCHEDULE_DESCRIPTIONS = {
     "make_twilio_call": "Make a real phone PSTN call via Twilio to any number, with an optional spoken message. Requires Twilio to be configured. The call is not placed right away: the user sees the number and the message in Stride and has to approve them first. Never say the call was made; say it is waiting for their approval.",
     "create_eve_schedule": "Create an automated scheduled task or reminder that auto-prompts Eve or triggers an incoming voice call from Eve at a specified time or interval.",
     "create_eve_schedule.execute_at": "When a one_time schedule runs: the user's local time as YYYY-MM-DDTHH:MM, without an offset.",
+    "create_eve_schedule.cron_expression": "Required for a recurring schedule: 5 cron fields in the user's local time, such as '0 9 * * 1-5' for weekdays at 9:00.",
     "list_eve_schedules": "List the user's active automated Eve schedules and reminders.",
     "delete_eve_schedule": "Delete or cancel an automated Eve schedule/reminder by its id.",
     "trigger_eve_call.provider": "in_app = browser call, twilio = real phone call",

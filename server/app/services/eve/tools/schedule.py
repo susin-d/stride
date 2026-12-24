@@ -46,7 +46,7 @@ SCHEDULE_TOOLS = [
                 "schedule_type": {"type": "string", "enum": ["one_time", "recurring"]},
                 "action_type": {"type": "string", "enum": ["chat_prompt", "voice_call"]},
                 "execute_at": {"type": "string", "description": D["create_eve_schedule.execute_at"]},
-                "cron_expression": {"type": "string"},
+                "cron_expression": {"type": "string", "description": D["create_eve_schedule.cron_expression"]},
             },
             "required": ["title", "prompt"],
             "additionalProperties": False,

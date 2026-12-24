@@ -13,11 +13,10 @@ from app.core.auth import get_current_user
 from app.core.cache import cache_invalidate_prefix
 from app.core.config import settings
 from app.core.dependencies import CurrentUserId, DbClient
-from app.core.errors import bad_request, not_found, service_unavailable, unauthorized
+from app.core.errors import bad_request, not_found, service_unavailable, unauthorized, unprocessable
 from app.core.sync import broadcast_data_change
 from app.repositories import todos as todos_repo
 from app.repositories.integration_accounts import IntegrationAccounts
-from app.repositories.eve_schedules import EveScheduleRepository
 from app.schemas.eve_schedule import EveScheduleCreate
 from app.schemas.gmail import (
     GmailLabelItem,
@@ -30,6 +29,7 @@ from app.schemas.gmail import (
     ScheduleTodoFromGmailRequest,
 )
 from app.schemas.todo import TodoCreate
+from app.services.eve_schedules import create_schedule
 from app.services.google_gmail import (
     GOOGLE_GMAIL_SCOPES,
     fetch_gmail_labels,
@@ -398,20 +398,19 @@ async def schedule_eve_from_gmail(
         or f"Follow up on email from {payload.sender}: {payload.subject}\n\n{payload.snippet[:1000]}"
     ).strip()[:2000]
 
-    schedule_repo = EveScheduleRepository(database, user["uid"])
-    created_schedule = await asyncio.to_thread(
-        schedule_repo.create,
-        EveScheduleCreate(
-            title=title,
-            prompt=prompt,
-            schedule_type=payload.schedule_type,
-            action_type=payload.action_type,
-            execute_at=payload.execute_at,
-            cron_expression=payload.cron_expression,
-            enabled=True,
-        ),
+    schedule = EveScheduleCreate(
+        title=title,
+        prompt=prompt,
+        schedule_type=payload.schedule_type,
+        action_type=payload.action_type,
+        execute_at=payload.execute_at,
+        cron_expression=payload.cron_expression,
+        enabled=True,
     )
-    cache_invalidate_prefix(f"eve:schedules:{user['uid']}")
+    try:
+        created_schedule = await asyncio.to_thread(create_schedule, database, user["uid"], schedule)
+    except ValueError as error:
+        raise unprocessable(str(error)) from error
     return {"schedule": created_schedule, "gmail_message_id": payload.gmail_message_id}
 
 

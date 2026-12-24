@@ -25,6 +25,7 @@ from app.services.scheduler import (
     get_scheduler_overview,
     plan_schedule,
     rebalance_schedule,
+    save_preferences,
     update_block,
 )
 
@@ -136,7 +137,7 @@ async def update_scheduler_preferences(
     database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
-    saved = await asyncio.to_thread(timetable_repo.save_preferences, database, user["uid"], prefs)
+    saved = await asyncio.to_thread(save_preferences, database, user["uid"], prefs)
     await broadcast_data_change(user["uid"], "scheduler_preferences", "update", None)
     return saved
 

@@ -11,6 +11,7 @@ from typing import Callable, NamedTuple
 from sqlalchemy import Connection
 
 from app.db.migrations.primary_keys import scope_whatsapp_keys_to_user
+from app.db.migrations.schedule_changes import plan_recurring_schedules
 from app.db.migrations.settings_changes import unset_default_timezone
 
 
@@ -33,4 +34,5 @@ STEPS: tuple[Step, ...] = (
         "UPDATE whatsapp_chats SET is_pinned = TRUE WHERE id = 'eve'",
     )),
     Step("0005_unset_default_timezone", action=unset_default_timezone),
+    Step("0006_plan_recurring_schedules", action=plan_recurring_schedules),
 )

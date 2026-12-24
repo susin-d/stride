@@ -9,11 +9,11 @@ from app.db import SqlClient
 from app.repositories import intake as intake_repo
 from app.repositories import timetable as timetable_repo
 from app.repositories import todos as todos_repo
-from app.repositories.eve_schedules import EveScheduleRepository
 from app.schemas.eve_schedule import EveScheduleCreate
 from app.schemas.intake import IntakeApproveRequest, IntakeItemCreate
 from app.schemas.scheduler import AutoPlanRequest, TimetableBlockCreate
 from app.schemas.todo import TodoCreate
+from app.services.eve_schedules import create_schedule
 from app.services.scheduler import expand_recurring_blocks, parse_dt, plan_schedule
 from app.services.workspace_cache import forget_cached_records
 
@@ -77,16 +77,17 @@ def _commit_item(
             return created["id"]
 
     if kind == "eve_schedule" and item.get("start_at"):
-        created = EveScheduleRepository(database, user_id).create(
+        created = create_schedule(
+            database,
+            user_id,
             EveScheduleCreate(
                 title=title[:120],
                 prompt=str(item.get("notes") or title)[:2000],
                 schedule_type="one_time",
                 action_type="chat_prompt",
                 execute_at=str(item.get("start_at")),
-            )
+            ),
         )
-        forget_cached_records(user_id, "eve_schedules")
         return created["id"]
 
     # Default: create Todo (and optionally auto-slot it into timetable)
