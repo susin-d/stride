@@ -11,15 +11,16 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from app.core.cache import _get_redis, note_redis_error
 from app.core.config import settings
 
-# Route-group limits: (window_s, max_requests)
+# (window in seconds, requests) per address. The longest prefix that fits a path decides,
+# and each prefix is counted on its own.
 LIMITS: dict[str, tuple[int, int]] = {
-    "/api/v1/auth": (60, 10),       # 10/min per IP for signup/login/forgot
-    "/api/v1/auth/google": (60, 5),  # tighter for OAuth
-    "/api/v1/eve": (60, 20),         # 20/min for eve chat/stream/voice
+    "/api/v1/auth": (60, 10),  # signup, login, forgot password
+    "/api/v1/auth/google": (60, 10),  # a sign-in takes two requests, and an office shares one address
+    "/api/v1/eve": (60, 20),
     "/api/v1/cron": (60, 10),
     "/api/v1/calls/twilio": (60, 30),
-    "/api/v1/workspace": (60, 100),
-    "/api/v1/workspace-files": (60, 30),
+    # The editor saves after every pause in typing and reloads all open files when one changes
+    "/api/v1/workspace-files": (60, 100),
 }
 
 # In-memory fallback buckets: key -> deque[timestamps]
@@ -36,11 +37,10 @@ def _drop_idle_buckets(now: float) -> None:
         del _mem_buckets[next(iter(_mem_buckets))]
 
 
-def _group_for_path(path: str) -> tuple[int, int] | None:
-    for prefix, lim in LIMITS.items():
-        if path.startswith(prefix):
-            return lim
-    return None
+def _group_for_path(path: str) -> str | None:
+    """The prefix in LIMITS that applies to the path."""
+    matches = [prefix for prefix in LIMITS if path == prefix or path.startswith(f"{prefix}/")]
+    return max(matches, key=len, default=None)
 
 
 def _is_allowed(key: str, window: int, limit: int) -> bool:
@@ -111,12 +111,11 @@ class RateLimitMiddleware:
             await self.app(scope, receive, send)
             return
         request = Request(scope)
-        path = request.url.path
         # Rate-limit even in serverless — Vercel has no nginx limit_req
-        if lim := _group_for_path(path):
-            window, limit = lim
+        if group := _group_for_path(request.url.path):
+            window, limit = LIMITS[group]
             ip = request.client.host if request.client else "unknown"
-            key = f"{path.split('/')[3] if len(path.split('/'))>3 else path}:{ip}:{window}"
+            key = f"{group}:{ip}:{window}"
             if not _is_allowed(key, window, limit):
                 await _too_many_requests(request, window)(scope, receive, send)
                 return
