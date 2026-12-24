@@ -189,7 +189,9 @@ export async function apiRequest(
   // Default retries: idempotent GETs retry on 429/503/network; mutations do not
   if (retries === 0 && method === 'GET') retries = DEFAULT_RETRIES_FOR_IDEMPOTENT
   const fullUrl = `${API_URL}${basePath}${path}`
-  const dedupKey = cacheKey(method, fullUrl + JSON.stringify(fetchOptions.body || ''))
+  const token = authRequired ? getStoredAuthToken() : null
+  // The token is part of the key: after switching accounts, nobody may see the other one's answers
+  const dedupKey = cacheKey(method, `${fullUrl}${JSON.stringify(fetchOptions.body || '')}|${token ?? ''}`)
   const effectiveUseCache = shouldCacheGet(path, useCache, useCacheTtl, method)
   const revision = cacheRevision
 
@@ -208,7 +210,6 @@ export async function apiRequest(
 
   const headers = {}
   if (authRequired) {
-    const token = getStoredAuthToken()
     if (!token) throw requestError(missingTokenMessage, 'authentication')
     headers.Authorization = `Bearer ${token}`
   }
@@ -272,7 +273,8 @@ export async function apiRequest(
         // response was not valid JSON (e.g. HTML error page)
       }
       // Multi-device: revoked/expired token → force sign out so other device sees 401
-      if (response.status === 401 && authRequired) {
+      // An answer that comes late, after signing in again, says nothing about the new session
+      if (response.status === 401 && authRequired && getStoredAuthToken() === token) {
         try {
           clearAuthSession()
           window.dispatchEvent(new CustomEvent('stride:session-revoked'))

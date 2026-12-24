@@ -268,9 +268,9 @@ def fetch_web_page(url: str, max_chars: int = DEFAULT_PAGE_CHARS) -> dict[str, A
             response.raise_for_status()
             final_url = str(response.url)
     except httpx.TimeoutException:
-        raise ValueError(f"Request to {url} timed out.")
+        raise ValueError(f"Request to {url} timed out.") from None
     except httpx.HTTPStatusError as e:
-        raise ValueError(f"HTTP error {e.response.status_code} while fetching {url}.")
+        raise ValueError(f"HTTP error {e.response.status_code} while fetching {url}.") from None
     except ValueError:
         raise
     except Exception as e:

@@ -2,7 +2,6 @@ import asyncio
 import logging
 from urllib.parse import quote
 
-import httpx
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import RedirectResponse
 from app.db import get_db_client, SqlClient
@@ -12,13 +11,14 @@ from app.core.cache import CACHE_TTL_LONG, cache_invalidate_prefix, snapshot_rea
 from app.core.config import settings
 from app.core.errors import service_unavailable
 from app.repositories.settings import delete_integration, load_integration, save_integration
-from app.services.github import fetch_github_data, state_serializer
+from app.services.github import fetch_github_data
 from app.services.oauth import (
     build_github_authorize_url,
     decrypt_token,
     encrypt_token,
     exchange_code,
     format_oauth_error,
+    github_state_serializer,
 )
 
 logger = logging.getLogger(__name__)
@@ -32,7 +32,7 @@ GITHUB_SCOPES = "read:user repo"
 @router.get("/authorize")
 def authorize_github(user: dict = Depends(get_current_user)):
     try:
-        state = state_serializer().dumps({"uid": user["uid"]})
+        state = github_state_serializer().dumps({"uid": user["uid"]})
     except RuntimeError as error:
         raise service_unavailable(str(error)) from None
     url = build_github_authorize_url(
@@ -50,7 +50,7 @@ async def github_callback(
     database: SqlClient = Depends(get_db_client),
 ):
     try:
-        user_id = state_serializer().loads(state, max_age=600)["uid"]
+        user_id = github_state_serializer().loads(state, max_age=600)["uid"]
         token_data = await exchange_code(code)
         await asyncio.to_thread(
             save_integration,

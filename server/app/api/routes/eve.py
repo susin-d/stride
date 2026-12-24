@@ -2,15 +2,13 @@ import asyncio
 import logging
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
-from fastapi.responses import Response, StreamingResponse
-from app.db import get_db_client, SqlClient
-
-logger = logging.getLogger(__name__)
+from fastapi.responses import StreamingResponse
 
 from app.core.auth import get_current_user
 from app.core.cache import CACHE_TTL_MEDIUM, CACHE_TTL_SHORT, cache_invalidate_prefix, cached
 from app.core.errors import bad_gateway, bad_request, not_found, unprocessable
 from app.core.threads import run_slow
+from app.db import SqlClient, get_db_client
 from app.repositories import eve_sessions
 from app.repositories.eve import add_memory, delete_memory, list_memories, search_memories
 from app.schemas.eve import (
@@ -21,8 +19,6 @@ from app.schemas.eve import (
     EveMemoriesResponse,
     EveMemoryCreate,
     EveMemoryDeleteResponse,
-    EveRestoreRequest,
-    EveRestoreResponse,
     EveSessionCreateRequest,
     EveSessionListResponse,
     EveSessionResponse,
@@ -31,7 +27,7 @@ from app.schemas.eve_speech import (
     EveSynthesizeRequest,
     EveTranscribeResponse,
 )
-from app.services.eve import chat_with_eve, delete_workspace_record, restore_workspace_record
+from app.services.eve import chat_with_eve, delete_workspace_record
 from app.services.eve.chat import EveChatError
 from app.services.speech import (
     SpeechServiceError,
@@ -39,10 +35,11 @@ from app.services.speech import (
     resolve_tts_engine,
     stream_speech_openrouter,
     synthesize_speech,
-    synthesize_speech_openrouter,
     transcribe_audio,
     transcribe_audio_deepgram,
 )
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/eve")
 

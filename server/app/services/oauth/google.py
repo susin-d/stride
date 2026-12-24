@@ -4,7 +4,6 @@ import base64
 import hashlib
 from urllib.parse import urlencode
 
-import httpx
 from cryptography.fernet import Fernet
 from itsdangerous import URLSafeTimedSerializer
 

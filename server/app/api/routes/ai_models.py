@@ -148,10 +148,7 @@ async def save_ai_models(
 
     await asyncio.to_thread(save_setting, database, user["uid"], AI_MODELS_SETTINGS_DOC, update_payload)
     # Invalidate cached AI config so next chat uses new provider/model
-    try:
-        invalidate_ai_config_cache(user["uid"])
-    except Exception:
-        pass
+    invalidate_ai_config_cache(user["uid"])
     _invalidate_ai_models(user["uid"])
 
     default_model = AI_PROVIDERS.get(DEFAULT_PROVIDER, {}).get("default_model", settings.openai_model)

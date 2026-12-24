@@ -17,11 +17,9 @@ import logging
 import time
 from typing import Any
 
-import httpx
 
-from app.core.config import settings
 from app.services.ai_models.catalog import AI_PROVIDERS, _format_model_label
-from app.services.ai_models.config import effective_api_key
+from app.services.ai_models.config import effective_api_key, effective_base_url
 from app.services.ai_models.discovery import _get_models_json, get_gemini_models_json, key_fingerprint
 
 logger = logging.getLogger(__name__)
@@ -272,12 +270,7 @@ async def discover_all_models(user_keys: dict[str, str] | None = None, include_f
         # OpenRouter models listing is public — allow unauthenticated fetch
         if not api_key and provider_id != "openrouter":
             continue
-        base_url = None
-        try:
-            from app.services.ai_models.config import effective_base_url
-            base_url = effective_base_url(provider_id)
-        except Exception:
-            pass
+        base_url = effective_base_url(provider_id)
         if provider_id == "openai":
             add(_fetch_openai_unified(api_key or "", base_url), "openai")
         elif provider_id == "anthropic":

@@ -1,5 +1,6 @@
 // Single source of truth for Eve avatar — tokens, limits, catalog.
 import { AVATAR_PREFS_KEY, UI_CACHE_KEY } from '../../../lib/storageKeys'
+import { API_URL } from '../../../lib/request'
 export const AVATAR_STORAGE_KEY = AVATAR_PREFS_KEY
 export const AVATAR_BC_CHANNEL = 'stride-avatar'
 export const AVATAR_OVERLAY_BC_CHANNEL = 'stride-avatar-overlay'
@@ -118,4 +119,9 @@ export function clampUserPan(pan) {
   const x = Math.min(AVATAR_LIMITS.PAN_MAX, Math.max(AVATAR_LIMITS.PAN_MIN, Number(pan?.x ?? AVATAR_DEFAULTS.userPan.x)))
   const y = Math.min(AVATAR_LIMITS.PAN_MAX, Math.max(AVATAR_LIMITS.PAN_MIN, Number(pan?.y ?? AVATAR_DEFAULTS.userPan.y)))
   return { x, y }
+}
+
+/** Uploaded models are on the API server, and the ones that come with Stride on this site. */
+export function avatarModelUrl(url) {
+  return url?.startsWith('/api/') ? new URL(url, new URL(API_URL, window.location.href)).href : url
 }

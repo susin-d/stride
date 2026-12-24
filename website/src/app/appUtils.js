@@ -20,23 +20,15 @@ export function detectNativeApp() {
   return false
 }
 
+/** The token of a password reset link: `#reset-token=…`, or the older `reset_token` and `?token=` forms. */
 export function parseResetToken() {
-  const hash = window.location.hash || ''
-  const search = window.location.search || ''
-  const full = hash + search
-  if (full.includes('reset-token=')) {
-    const val = full.split('reset-token=')[1] || ''
-    return decodeURIComponent(val.split('&')[0] || '').trim() || null
+  const hash = new URLSearchParams((window.location.hash || '').replace(/^#/, ''))
+  const search = new URLSearchParams(window.location.search || '')
+  for (const name of ['reset-token', 'reset_token']) {
+    const token = (hash.get(name) || search.get(name))?.trim()
+    if (token) return token
   }
-  if (full.includes('reset_token=')) {
-    const val = full.split('reset_token=')[1] || ''
-    return decodeURIComponent(val.split('&')[0] || '').trim() || null
-  }
-  if (search.includes('token=')) {
-    const val = search.split('token=')[1] || ''
-    return decodeURIComponent(val.split('&')[0] || '').trim() || null
-  }
-  return null
+  return search.get('token')?.trim() || null
 }
 
 export function buildUserProfile(activeUser) {

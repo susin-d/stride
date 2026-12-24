@@ -109,6 +109,7 @@ export function useWebRTC({ callIdRef }) {
   const resetWebRTC = useCallback(() => {
     cleanupPeer()
     stopLocalMedia()
+    remoteStreamRef.current = null
     setRemoteStream(null)
     setMuted(false)
     setVideoOff(false)

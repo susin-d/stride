@@ -8,10 +8,7 @@ from app.core.auth import get_current_user
 from app.core.cache import CACHE_TTL_LONG, snapshot_read
 from app.core.errors import not_found
 from app.repositories.coding_profile import load_coding_profile
-from app.services.coding_stats import (
-    load_coding_stats,
-    load_platform_coding_stats,
-)
+from app.services.coding_stats import load_platform_coding_stats
 
 router = APIRouter(prefix="/stats/competitive-coding")
 

@@ -7,7 +7,7 @@ from app.db import get_db_client, SqlClient
 
 from app.core.auth import get_current_user
 from app.core.config import settings
-from app.core.errors import bad_request, forbidden, service_unavailable, unauthorized
+from app.core.errors import bad_request, forbidden, service_unavailable
 from app.repositories import contacts as contacts_repo
 from app.repositories.integration_accounts import IntegrationAccounts
 from app.schemas.contact import ContactCreate
@@ -194,9 +194,9 @@ async def import_google_contacts(
                         google_msg = str(refresh_err)
                     raise forbidden(f"Google People API access denied (403): {google_msg or 'Enable Google People API in Google Cloud Console.'}",
                     ) from None
-                raise unauthorized("Google Contacts session expired. Please reconnect your Google account.") from None
+                raise bad_request("Google Contacts session expired. Please reconnect your Google account.") from None
         else:
-            raise unauthorized(f"Could not load contacts from Google: {initial_err}") from None
+            raise bad_request(f"Could not load contacts from Google: {initial_err}") from None
 
     imported_count = await asyncio.to_thread(_save_new_contacts, database, user_uid, raw_contacts)
     return {

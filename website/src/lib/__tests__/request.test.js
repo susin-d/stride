@@ -1,5 +1,6 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiRequest, clearRequestCache } from '../request'
+import { AUTH_TOKEN_KEY } from '../storageKeys'
 
 beforeEach(() => {
   vi.stubGlobal('window', { setTimeout, clearTimeout })
@@ -48,4 +49,41 @@ it('does not cache a stale read when a mutation invalidates it before it resolve
   await expect(first).resolves.toEqual([{ id: '1' }])
   await expect(apiRequest('/todos', { authRequired: false })).resolves.toEqual([])
   expect(fetch).toHaveBeenCalledTimes(3)
+})
+
+describe('switching accounts', () => {
+  let token
+
+  beforeEach(() => {
+    token = 'first'
+    vi.stubGlobal('window', { setTimeout, clearTimeout, dispatchEvent: vi.fn() })
+    vi.stubGlobal('localStorage', {
+      getItem: (key) => (key === AUTH_TOKEN_KEY ? token : null),
+      setItem: () => {},
+      removeItem: (key) => { if (key === AUTH_TOKEN_KEY) token = null },
+    })
+  })
+
+  it('does not show what the other account loaded', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (_, { headers }) => new Response(JSON.stringify([headers.Authorization]))))
+    await expect(apiRequest('/todos')).resolves.toEqual(['Bearer first'])
+    token = 'second'
+    await expect(apiRequest('/todos')).resolves.toEqual(['Bearer second'])
+  })
+
+  it('keeps the new session when the old one is refused late', async () => {
+    let answer
+    vi.stubGlobal('fetch', vi.fn(() => new Promise((resolve) => { answer = resolve })))
+    const late = apiRequest('/todos')
+    token = 'second'
+    answer(new Response('{}', { status: 401 }))
+    await expect(late).rejects.toMatchObject({ status: 401 })
+    expect(token).toBe('second')
+  })
+
+  it('ends the session that is refused', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 401 })))
+    await expect(apiRequest('/todos')).rejects.toMatchObject({ status: 401 })
+    expect(token).toBeNull()
+  })
 })

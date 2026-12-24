@@ -2,7 +2,7 @@
 
 import asyncio
 
-from fastapi import APIRouter, Header
+from fastapi import APIRouter, Header, status
 
 from app.core.auth import bearer_token, forget_session_checks, try_get_user_from_token
 from app.core.dependencies import CurrentUser
@@ -11,12 +11,21 @@ from app.core.whatsapp_ws_manager import whatsapp_ws_manager
 from app.repositories import user_sessions
 
 router = APIRouter(prefix="/auth/sessions", tags=["auth"])
+logout_router = APIRouter(prefix="/auth", tags=["auth"])
 
 
 def _current_jti(authorization: str | None = Header(default=None)) -> str | None:
     token = bearer_token(authorization)
     user = try_get_user_from_token(token) if token else None
     return user.get("jti") if user else None
+
+
+@logout_router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+def logout(user: CurrentUser, authorization: str | None = Header(default=None)):
+    """End the session of the token that makes this request."""
+    if jti := _current_jti(authorization):
+        user_sessions.end_session(user["uid"], jti)
+        forget_session_checks()
 
 
 @router.get("", response_model=dict)

@@ -1,33 +1,31 @@
 """Eve avatar service — preferences stored in ui_preferences doc + upload validation."""
 
-import base64
-import re
-import uuid
-import zipfile
-from io import BytesIO
+from datetime import datetime, timezone
 
+from app.core.config import settings
 from app.db import SqlClient
 from app.repositories.settings import load_setting, save_setting
+from app.services import avatar_files
 
 AVATAR_PREF_KEY = "eve_avatar"
-MAX_UPLOAD_BYTES = 12 * 1024 * 1024
-MAX_SINGLE_BYTES = 8 * 1024 * 1024
+MAX_UPLOADS = 20
 # Mirrors ui_preferences.MAX_HISTORY (kept local: importing ui_preferences here
 # would cycle through app.services.eve.handlers.ui depending on import order).
 MAX_HISTORY = 20
 
-ALLOWED_EXTS = {".vrm", ".glb", ".gltf", ".zip"}
-# model3.json checked via endswith
 CATALOG = [
     {"id": "eve-anime-vrm", "label": "Eve Anime (VRM 10MB)", "renderer": "vrm", "url": "/avatars/vrm/eve-anime.vrm", "attribution": "Anime VRM — VRM1 Twist Sample (pixiv/three-vrm) 10.3MB"},
     {"id": "haru-greeter-live2d", "label": "Haru Greeter (Live2D Anime)", "renderer": "live2d", "url": "/avatars/live2d/haru/haru_greeter_t03.model3.json", "attribution": "Haru Greeter — pixi-live2d-display (moc3 0.37MB + 2.7MB textures)"},
 ]
 
+
 def _read_ui_raw(database: SqlClient, user_id: str) -> dict:
     return load_setting(database, user_id, "ui-preferences") or {}
 
+
 def _write_ui_raw(database: SqlClient, user_id: str, raw: dict) -> None:
     save_setting(database, user_id, "ui-preferences", raw)
+
 
 def get_prefs(database: SqlClient, user_id: str) -> dict:
     raw = _read_ui_raw(database, user_id)
@@ -35,6 +33,7 @@ def get_prefs(database: SqlClient, user_id: str) -> dict:
     if not prefs:
         return {"enabled": True, "renderer": "auto", "modelId": "eve-anime-vrm", "modelUrl": None, "scale": 1.0, "zoom": 1.0, "userPan": {"x": 0.0, "y": 0.0}, "autoRotate": False, "position": {"x": 92, "y": 88}, "docked": True, "motion": "auto", "inlineEnabled": True, "orbFallback": True}
     return prefs
+
 
 def save_prefs(database: SqlClient, user_id: str, patch: dict) -> dict:
     raw = _read_ui_raw(database, user_id)
@@ -102,13 +101,14 @@ def save_prefs(database: SqlClient, user_id: str, patch: dict) -> dict:
         raw["version"] = 1
     # simple push history for avatar changes
     hist = raw.get("history", [])
-    hist.append({"version": raw.get("version", 1), "at": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat(), "cause": "avatar:prefs", "snapshot": {"eve_avatar": dict(next_prefs)}})
+    hist.append({"version": raw.get("version", 1), "at": datetime.now(timezone.utc).isoformat(), "cause": "avatar:prefs", "snapshot": {"eve_avatar": dict(next_prefs)}})
     if len(hist) > MAX_HISTORY:
         hist = hist[-MAX_HISTORY:]
     raw["history"] = hist
     raw["version"] = int(raw.get("version", 1)) + 1
     _write_ui_raw(database, user_id, raw)
     return next_prefs
+
 
 def list_models(database: SqlClient, user_id: str, limit: int = 20, cursor: str | None = None) -> dict:
     raw = _read_ui_raw(database, user_id)
@@ -119,7 +119,7 @@ def list_models(database: SqlClient, user_id: str, limit: int = 20, cursor: str 
     if cursor:
         try:
             start = int(cursor)
-        except:
+        except ValueError:
             start = 0
     sliced = combined[start:start + limit + 1]
     has_more = len(sliced) > limit
@@ -128,71 +128,17 @@ def list_models(database: SqlClient, user_id: str, limit: int = 20, cursor: str 
     next_cursor = str(start + limit) if has_more else None
     return {"models": sliced, "has_more": has_more, "next_cursor": next_cursor}
 
-def _validate_upload(filename: str, data: bytes) -> str:
-    if len(data) > MAX_UPLOAD_BYTES:
-        raise ValueError("File too large — max 12MB")
-    low = filename.lower()
-    if low.endswith(".model3.json"):
-        if len(data) > MAX_SINGLE_BYTES:
-            raise ValueError("model3.json too large")
-        # must be json
-        try:
-            import json
-            json.loads(data.decode("utf-8"))
-        except Exception:
-            raise ValueError("Invalid model3.json — not valid JSON")
-        return "live2d"
-    if low.endswith(".vrm") or low.endswith(".glb") or low.endswith(".gltf"):
-        if len(data) > MAX_SINGLE_BYTES:
-            raise ValueError("Model too large — max 8MB for single file")
-        if low.endswith(".vrm"):
-            if not data.startswith(b"VRM") and not data[:4] == b"glTF":
-                # allow glTF-based VRM
-                pass
-        return "vrm" if low.endswith(".vrm") else "vrm"
-    if low.endswith(".zip"):
-        try:
-            bio = BytesIO(data)
-            with zipfile.ZipFile(bio) as zf:
-                names = zf.namelist()
-                # must contain exactly one .model3.json
-                m3 = [n for n in names if n.lower().endswith(".model3.json")]
-                if len(m3) != 1:
-                    raise ValueError("Zip must contain exactly one .model3.json")
-                # traversal guard
-                for n in names:
-                    if ".." in n or n.startswith("/") or ":\\" in n:
-                        raise ValueError("Zip contains unsafe path")
-        except zipfile.BadZipFile:
-            raise ValueError("Invalid zip file")
-        return "live2d"
-    raise ValueError("Unsupported file type — use .vrm, .glb, .gltf, .model3.json or .zip")
 
 def save_upload(database: SqlClient, user_id: str, filename: str, data: bytes) -> dict:
-    renderer = _validate_upload(filename, data)
-    # write to workspace storage (reuse existing path logic)
-    import os
-    base = os.environ.get("WORKSPACE_STORAGE_PATH", "/tmp/stride-workspace")
-    # sanitize filename
-    safe_name = re.sub(r"[^a-zA-Z0-9._-]", "_", filename.split("/")[-1].split("\\")[-1])[:120]
-    uid = uuid.uuid4().hex[:10]
-    subdir = os.path.join(base, "avatars", user_id)
-    os.makedirs(subdir, exist_ok=True)
-    dest = os.path.join(subdir, f"{uid}_{safe_name}")
-    # realpath guard
-    real_base = os.path.realpath(subdir)
-    real_dest = os.path.realpath(dest)
-    if not real_dest.startswith(real_base):
-        raise ValueError("Invalid destination path")
-    with open(dest, "wb") as handle:
-        handle.write(data)
-    model_id = f"upload:{uid}"
-    url = f"/avatars/{user_id}/{uid}_{safe_name}"
-    # also store via static /updates alias? For now return url and persist meta
+    renderer = avatar_files.renderer_for(filename, data)
+    file_id, stored = avatar_files.save(user_id, filename, data)
+    safe_name = stored.removeprefix(f"{file_id}_")
+    model_id = f"upload:{file_id}"
+    url = f"{settings.api_v1_prefix}/eve/avatar/files/{user_id}/{stored}"
     raw = _read_ui_raw(database, user_id)
     uploads = raw.get("eve_avatar_uploads", [])
     uploads.append({"id": model_id, "label": safe_name, "renderer": renderer, "url": url, "filename": safe_name, "attribution": "Uploaded by user"})
-    raw["eve_avatar_uploads"] = uploads[-20:]
+    raw["eve_avatar_uploads"] = uploads[-MAX_UPLOADS:]
     # also set as active
     prefs = raw.get(AVATAR_PREF_KEY) or get_prefs(database, user_id)
     prefs["modelId"] = model_id
@@ -204,6 +150,7 @@ def save_upload(database: SqlClient, user_id: str, filename: str, data: bytes) -
     raw["version"] = int(raw["version"]) + 1
     _write_ui_raw(database, user_id, raw)
     return {"preferences": prefs, "model": {"id": model_id, "url": url, "renderer": renderer}}
+
 
 def delete_upload(database: SqlClient, user_id: str, model_id: str) -> None:
     if not model_id.startswith("upload:"):
@@ -222,18 +169,4 @@ def delete_upload(database: SqlClient, user_id: str, model_id: str) -> None:
         raw[AVATAR_PREF_KEY] = prefs
     raw["version"] = int(raw.get("version", 1)) + 1
     _write_ui_raw(database, user_id, raw)
-    # try delete file
-    try:
-        import os
-        base = os.environ.get("WORKSPACE_STORAGE_PATH", "/tmp/stride-workspace")
-        # find file by model_id prefix
-        subdir = os.path.join(base, "avatars", user_id)
-        if os.path.isdir(subdir):
-            for fname in os.listdir(subdir):
-                if model_id.split(":")[1] in fname:
-                    try:
-                        os.remove(os.path.join(subdir, fname))
-                    except:
-                        pass
-    except:
-        pass
+    avatar_files.delete(user_id, model_id.removeprefix("upload:"))

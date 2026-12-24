@@ -1,17 +1,8 @@
-"""GitHub data service: OAuth helpers (re-exported) and GraphQL data fetching."""
+"""GitHub data service: GraphQL data fetching."""
 
 from collections import Counter
 
 from app.core.http import create_async_client
-from app.services.oauth import (
-    decrypt_token,
-    encrypt_token,
-    exchange_code,
-    github_state_serializer as state_serializer,
-    github_token_cipher as token_cipher,
-    require_oauth_config,
-)
-
 
 GITHUB_QUERY = """
 query StrideGitHub($cursor: String, $repositoryLimit: Int!, $includeStats: Boolean!) {

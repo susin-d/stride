@@ -253,53 +253,6 @@ async def parse_codechef(client: httpx.AsyncClient, value: str) -> dict:
     }
 
 
-async def load_coding_stats(settings: dict) -> dict:
-    parsers = {
-        "codeforces": parse_codeforces,
-        "codechef": parse_codechef,
-        "leetcode": parse_leetcode,
-    }
-    cache_key = tuple(settings.get(platform, "").strip() for platform in parsers)
-    cached = _stats_cache.get(cache_key)
-    if cached and cached[0] > time.monotonic():
-        return cached[1]
-
-    async def run_parser(
-        client: httpx.AsyncClient,
-        platform: str,
-        parser,
-    ) -> tuple[str, dict]:
-        try:
-            result = await parser(client, settings.get(platform, ""))
-        except (httpx.HTTPError, ValueError, KeyError, TypeError) as error:
-            result = {
-                "configured": bool(settings.get(platform, "").strip()),
-                "status": "unavailable",
-                "error": str(error),
-            }
-        return platform, result
-
-    async with create_async_client(
-        timeout=TIMEOUT,
-        follow_redirects=True,
-        headers={"User-Agent": USER_AGENT},
-    ) as client:
-        parsed = await asyncio.gather(
-            *(
-                run_parser(client, platform, parser)
-                for platform, parser in parsers.items()
-            ),
-        )
-    results = dict(parsed)
-    cache_seconds = (
-        STATS_CACHE_TTL
-        if all(result["status"] != "unavailable" for result in results.values())
-        else 30
-    )
-    _stats_cache[cache_key] = (time.monotonic() + cache_seconds, results)
-    return results
-
-
 async def load_platform_coding_stats(platform: str, value: str) -> dict:
     parsers = {
         "codeforces": parse_codeforces,

@@ -1,8 +1,12 @@
 """What Eve remembers about a user."""
 
+import logging
+
 from app.db import SqlClient
 from app.db.sql.eve import EVE_MEMORIES, search_eve_memories
 from app.repositories.user_rows import UserRows
+
+logger = logging.getLogger(__name__)
 
 
 def list_memories(database: SqlClient, user_id: str, limit: int = 100) -> list[dict]:
@@ -21,7 +25,8 @@ def search_memories(database: SqlClient, user_id: str, query_text: str, limit: i
             return list_memories(database, user_id, limit)
         with database.transaction() as session:
             return search_eve_memories(session, user_id, query_vec, limit)
-    except Exception:
+    except Exception as error:  # noqa: BLE001 - the newest memories are better than none
+        logger.warning("Memory search failed, using the newest ones: %s", error)
         return list_memories(database, user_id, limit)
 
 
@@ -33,8 +38,8 @@ def add_memory(database: SqlClient, user_id: str, content: str) -> dict:
 
         if is_embedding_available():
             data["embedding"] = generate_embedding(content) or None
-    except Exception:
-        pass
+    except Exception as error:  # noqa: BLE001 - it can still be found by date
+        logger.warning("Saving a memory without its embedding: %s", error)
     return UserRows(database, EVE_MEMORIES, user_id).create(data)
 
 

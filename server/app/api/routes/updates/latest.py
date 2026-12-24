@@ -4,7 +4,6 @@ Public, no auth. Serves file-based manifests with Cache-Control.
 Tauri updater expects GET /api/v1/updates/latest.json exactly.
 """
 
-import json
 import logging
 from pathlib import Path
 

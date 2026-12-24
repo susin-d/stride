@@ -22,7 +22,6 @@ from app.core.auth import get_current_user_from_token_async
 from app.core.ws_manager import call_ws_manager
 from app.db import get_db_client
 from app.repositories.calls import CallRepository
-from app.schemas.call import CallResponse
 
 logger = logging.getLogger(__name__)
 

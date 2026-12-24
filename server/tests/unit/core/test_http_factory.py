@@ -80,8 +80,8 @@ class TestSyncClientFactory:
 
 def test_certificates_are_loaded_once(monkeypatch):
     created = []
-    original = httpx.createssl_context
-    monkeypatch.setattr(httpx, "createssl_context", lambda: created.append(1) or original())
+    original = httpx.create_ssl_context
+    monkeypatch.setattr(httpx, "create_ssl_context", lambda: created.append(1) or original())
     http_module.ssl_context.cache_clear()
     create_async_client()
     create_sync_client()

@@ -1,5 +1,9 @@
 """Endpoint inventory — cached after first openapi generation to keep health fast."""
 
+import logging
+
+logger = logging.getLogger(__name__)
+
 _ENDPOINTS_CACHE: list[dict] | None = None
 
 
@@ -35,8 +39,8 @@ def collect_endpoints(app) -> list[dict]:
                 endpoints.sort(key=lambda e: (e["path"], e["methods"]))
                 _ENDPOINTS_CACHE = endpoints
                 return endpoints
-            except Exception:
-                pass
+            except Exception as error:  # noqa: BLE001 - the routes below are the fallback
+                logger.warning("Could not read the OpenAPI schema, listing the routes: %s", error)
         for route in getattr(app, "routes", []) if app else []:
             path = getattr(route, "path", None)
             methods = getattr(route, "methods", None)
@@ -50,7 +54,7 @@ def collect_endpoints(app) -> list[dict]:
             if hasattr(route, "tags") and route.tags:
                 tag = route.tags[0]
             endpoints.append({"path": path, "methods": methods, "tag": tag})
-    except Exception:
-        pass
+    except Exception as error:  # noqa: BLE001 - the health page works without them
+        logger.warning("Could not list the endpoints: %s", error)
     endpoints.sort(key=lambda e: e["path"])
     return endpoints

@@ -19,7 +19,7 @@ import { publicRoute } from './app/publicRoute'
 import { buildUserProfile, detectNativeApp, parseResetToken, resolveLayoutPage } from './app/appUtils'
 import { useAccountDeepLinks, useAppTheme, useAppTitle, useAuthRedirects, useSectionColor, useSessionEvents } from './app/useAppEffects'
 import { updateNotification } from './lib/workspaceApi'
-import { clearAuthSession } from './lib/authApi'
+import { clearAuthSession, logout } from './lib/authApi'
 import { CALENDAR_REMINDER_PREFIX } from './utils/calendarReminders'
 import { useAuth } from './hooks/useAuth'
 import { eveChatIdFromPath, useRouter } from './hooks/useRouter'
@@ -179,7 +179,7 @@ function App() {
   }
 
   const handleSignOut = () => {
-    clearAuthSession()
+    logout()
     setSessionUser(null)
     navigateRoute('/login')
   }

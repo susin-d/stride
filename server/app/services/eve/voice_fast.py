@@ -13,7 +13,7 @@ from app.db import SqlClient
 
 from app.core.config import settings
 from app.services.ai_models.catalog import DEFAULT_PROVIDER
-from app.services.ai_models.config import build_ai_config, has_server_key
+from app.services.ai_models.config import build_ai_config, has_server_key, resolve_ai_config
 from app.services.ai_models.contracts import AiConfig
 from app.services.prompts import VOICE_INSTRUCTIONS
 
@@ -25,35 +25,23 @@ _SENTENCE_RE = re.compile(r"[^.!?]+[.!?]+[\s]*")
 
 def resolve_voice_config(database: SqlClient | None, user_uid: str | None) -> AiConfig:
     """Pick fastest available model for voice: ollama > groq 8b instant > gpt-4o-mini > user default."""
-    # Prefer Ollama when a local URL is configured — no API key required
-    if has_server_key("ollama"):
-        model = settings.ollama_model or "llama3.1"
+    fastest_first = []
+    if has_server_key("ollama"):  # a local URL is configured, no API key required
+        fastest_first.append(("ollama", settings.ollama_model or "llama3.1"))
+    if has_server_key("groq"):  # ~250ms to the first token
+        fastest_first.append(("groq", settings.groq_voice_model or "llama-3.1-8b-instant"))
+    if has_server_key("openai") and not settings.openai_url:  # custom endpoints may not carry this model
+        fastest_first.append(("openai", "gpt-4o-mini"))
+    for provider, model in fastest_first:
         try:
-            return build_ai_config("ollama", model)
-        except Exception:
-            pass
-    # Prefer groq 8b instant if groq key exists (fastest ~250ms TTFT)
-    if has_server_key("groq"):
-        model = settings.groq_voice_model or "llama-3.1-8b-instant"
-        try:
-            return build_ai_config("groq", model)
-        except Exception:
-            pass
-    # Fallback to openai gpt-4o-mini only when the server key is present AND
-    # no custom base URL is configured (custom endpoints may not carry that model)
-    if has_server_key("openai") and not settings.openai_url:
-        try:
-            return build_ai_config("openai", "gpt-4o-mini")
-        except Exception:
-            pass
-    # Fallback to the user's resolved AI config (respects their chosen provider/model)
+            return build_ai_config(provider, model)
+        except Exception as error:  # noqa: BLE001 - the next model is tried instead
+            logger.warning("Voice model %s/%s cannot be used: %s", provider, model, error)
     if database is not None and user_uid:
-        from app.services.ai_models.config import resolve_ai_config
-
         try:
             return resolve_ai_config(database, user_uid)
-        except Exception:
-            pass
+        except Exception as error:  # noqa: BLE001 - the default provider is tried instead
+            logger.warning("The AI settings of user %s cannot be used for voice: %s", user_uid, error)
     return build_ai_config(DEFAULT_PROVIDER)
 
 

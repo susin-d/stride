@@ -318,8 +318,8 @@ def _extract_and_schedule_sync(
                         target_record_id=item["id"],
                     ),
                 )
-        except Exception:
-            pass
+        except Exception as error:  # noqa: BLE001 - the items themselves are saved
+            logger.warning("Could not list scheduled WhatsApp items in the intake: %s", error)
 
     notification = _notify_scheduled_items(database, user_id, sender_name, created_items)
     logger.info(

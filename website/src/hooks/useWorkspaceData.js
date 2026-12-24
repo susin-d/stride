@@ -71,10 +71,10 @@ export function useWorkspaceData(currentUser, activePage, refreshKey = 0) {
         loadTodos().then(setTasks).catch(() => {})
       }
       if (kinds.has('job')) {
-        loadJobs().then((page) => setJobs((page.items || []).map(mapJob))).catch(() => {})
+        loadJobs().then((page) => setJobs(page.items || [])).catch(() => {})
       }
       if (kinds.has('hackathon')) {
-        loadHackathons().then((page) => setHackathons((page.items || []).map(mapHackathon))).catch(() => {})
+        loadHackathons().then((page) => setHackathons(page.items || [])).catch(() => {})
       }
     })
   }, [currentUserId])

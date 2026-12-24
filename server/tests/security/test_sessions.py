@@ -39,3 +39,15 @@ def test_tokens_die_with_the_account(status):
     assert status(token) == 200
     delete_user_account(get_sql_client(), "user-1")
     assert status(token) == 401
+
+
+def test_logging_out_ends_this_session_only(client):
+    seed_user(uid="user-1", email="user@example.com")
+    user = {"uid": "user-1", "email": "user@example.com"}
+    here, other = (
+        {"Authorization": f"Bearer {create_session_token(user, device_id=device)}"} for device in ("here", "other")
+    )
+    assert client.get("/api/v1/auth/me", headers=here).status_code == 200
+    assert client.post("/api/v1/auth/logout", headers=here).status_code == 204
+    assert client.get("/api/v1/auth/me", headers=here).status_code == 401
+    assert client.get("/api/v1/auth/me", headers=other).status_code == 200

@@ -73,6 +73,11 @@ def revoke_session(user_id: str, session_id: str, current_jti: str | None = None
         return "ok", jti
 
 
+def end_session(user_id: str, jti: str) -> None:
+    with get_db_client().transaction() as session:
+        sessions_sql.revoke_sessions(session, user_id, UserSession.token_jti == jti)
+
+
 def revoke_other_sessions(user_id: str, keep_jti: str) -> int:
     with get_db_client().transaction() as session:
         return sessions_sql.revoke_sessions(session, user_id, UserSession.token_jti != keep_jti)
