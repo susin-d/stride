@@ -1,13 +1,13 @@
 # Stride Context & Project Map
 
 Rules: `AGENTS.md`; build/deploy/security: `docs/OPERATIONS.md`.
-Last updated: 2026-12-25 — Payments page: subscription and bill deadlines with reminders.
+Last updated: 2026-12-25 — Eve chat: long chats, tool steps, queue, attachments.
 
 ---
 
 ## 1. Overview & Repository Layout
 
-Stride is an AI timetable & task scheduler uniting Gmail, WhatsApp, calendars, Google Chat, calls, Quick Drop and webhooks with workspace modules (projects, jobs, tasks, payments, documents, code IDE, hackathons, contests, EVE AI assistant).
+AI timetable & task scheduler uniting messages, mail, calendars, calls and webhooks with workspace modules and the EVE AI assistant.
 
 ```text
 stride/
@@ -63,7 +63,7 @@ stride/
 | `/app/todo` | `TodoPage` (`pages/todo/`) | List / Board tabs, milestones measured by tasks, a number or a percentage |
 | `/app/payments` | `PaymentsPage` (`pages/payments/`) | Subscriptions and bills by deadline, mark as paid, reminders, monthly cost per currency |
 | `/app/workspace` | `WorkspacePage` | Code IDE + Terminal + Browser |
-| `/app/eve` (+ `/chat/<id>`, `/sessions`, `/memory`, `/call`, `/schedules`) | `EvePage` | Chat, sessions, memory, voice, schedules; global `EveGlobalCompanion` dock |
+| `/app/eve` (+ `/chat/<id>`, `/sessions`, `/memory`, `/call`, `/schedules`) | `EvePage` | Chat (`pages/eve/useEveChat.js`), sessions, memory, voice, schedules; global `EveGlobalCompanion` dock |
 | `/app/compete`, `/app/stats` | `CompetitiveCodingPage`, `StatsPage` | Contests list; coding stats (each its own Opportunities tab) |
 | `/app/calls` | `CallsPage` | WebRTC in-app + Twilio PSTN |
 | `/app/whatsapp` | `WhatsAppPage` | Chat list + conversation; hooks in `pages/whatsapp/`, pure list updates in `whatsappState.js` |
@@ -75,7 +75,7 @@ stride/
 ### Design System (Current)
 - **Themes**: Light-first **Loopsii Paper** (`#F4F7FB` canvas + `28px` `#E2E8F0` grid, `#FFFFFF` cards, `#111418` ink), **Drafting Dark** (`#0F131A` canvas, `#1E2633` grid, `#161C26` cards, `#F8FAFC` ink), and preserved **Void Obsidian IDE** (`html.void-theme` in `void.css`/`void-shell.css`).
 - **Accents & Fonts**: `--accent-{orange,blue,lime,sage}` + chromatic `--module-*`; zero violet/lavender. Fonts: `Plus Jakarta Sans` (default), `Instrument Serif`, `Caveat`, `JetBrains Mono`.
-- **Auto-updates**: `vite` defines `__APP_VERSION__`; desktop (Tauri) + Android + Capgo OTA updaters in `lib/*Updater.js` & Settings → Updates.
+- **Auto-updates**: `__APP_VERSION__` from `vite`; desktop, Android and Capgo OTA updaters in `lib/*Updater.js`.
 
 ---
 
@@ -100,7 +100,7 @@ stride/
 ## 4. Key Runtime Behavior & Snapshot Notes
 
 - **EVE latency & streaming**: Memory extraction runs post-`done` on a daemon thread; 30s RAG cache, `MAX_INJECTED_MEMORIES=15`, 5-min session cache, `asyncio.Queue` SSE bridge. `openai_compat` caps `max_tokens` per provider. Voice (`voice_fast.py`) uses Groq 8b-instant + `POST /eve/voice/stream` + Twilio `ConversationRelay`.
-- **Eve live replies**: `POST /eve/chat/stream` saves the user's message, sends `{type: session}` first, and runs in a background thread (`live_runs.py`, in-process: one server worker). `GET /eve/chat/stream/{id}?after=N` rejoins it, `POST …/{id}/stop` ends it.
+- **Eve live replies**: `POST /eve/chat/stream` saves the user's message, sends `{type: session}` first, and runs in a thread (`live_runs.py`, in-process: one server worker). `GET …/{id}?after=N` rejoins it, `POST …/{id}/stop` ends it. `services/eve/chat_history.py` decides what the model gets (the newest 120k characters) and what is saved (also tool steps and attached text).
 - **WhatsApp data flow**: `whatsapp_chats`/`whatsapp_messages` use `(user_id, id)` keys. `services/whatsapp/`: `incoming.py` (webhook events), `outbound.py` (`store_and_send`; status `sent`/`failed`, retry route), `worker_client.py`, `mapping.py`. Message lists carry only thumbnails; files come from `GET …/messages/{id}/media`. Worker: `internal/webhook/queue.go` sends events in order per user. Read-only routes use `sessions.Existing`. `WHATSAPP_WORKER_SECRET` (from `server/.env`, read by both containers) signs webhooks and is the Bearer token for the worker's `/session/*` routes.
 - **Scheduler**: change tasks and blocks through `services/scheduler/task_blocks.py`, which keeps both in step. Working hours, weekdays and all AI-read times use `SchedulerPreferences.zone` (`services/user_time.py`). Eve's calendar events are timetable blocks without a task (`services/eve/calendar_events.py`).
 - **Eve schedules**: go through `services/eve_schedules.py`; cron expressions (`core/cron_expression.py`) are in the user's time zone.

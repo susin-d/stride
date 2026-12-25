@@ -386,20 +386,6 @@
   overflow-y: auto;
 }
 
-.eve-panel-tool {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  align-self: flex-start;
-  padding: 5px 10px;
-  border-radius: var(--radius-full);
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-medium);
-  color: var(--text-secondary);
-}
-
 .eve-composer-meta {
   display: flex;
   align-items: center;

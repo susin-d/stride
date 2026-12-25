@@ -3,13 +3,31 @@ from datetime import datetime
 from pydantic import BaseModel, Field
 
 
+MAX_MESSAGE_CHARS = 100_000
+MAX_MESSAGES = 500
+MAX_ATTACHMENTS = 10
+MAX_ATTACHMENT_CHARS = 60_000
+MAX_IMAGE_URL_CHARS = 7_000_000
+
+
+class EveAttachment(BaseModel):
+    name: str = Field(min_length=1, max_length=255)
+    mime_type: str = Field(default="", max_length=127)
+    size: int = Field(default=0, ge=0)
+    text: str | None = Field(default=None, max_length=MAX_ATTACHMENT_CHARS)
+    data_url: str | None = Field(
+        default=None, max_length=MAX_IMAGE_URL_CHARS, pattern=r"^data:image/(png|jpeg|webp|gif);base64,"
+    )
+
+
 class EveMessage(BaseModel):
     role: str = Field(pattern="^(user|assistant)$")
-    content: str = Field(min_length=1, max_length=4000)
+    content: str = Field(min_length=1, max_length=MAX_MESSAGE_CHARS)
+    attachments: list[EveAttachment] = Field(default_factory=list, max_length=MAX_ATTACHMENTS)
 
 
 class EveChatRequest(BaseModel):
-    messages: list[EveMessage] = Field(min_length=1, max_length=60)
+    messages: list[EveMessage] = Field(min_length=1, max_length=MAX_MESSAGES)
     session_id: str | None = Field(default=None, max_length=200)
     provider: str | None = Field(default=None, min_length=1, max_length=64)
     model: str | None = Field(default=None, min_length=1, max_length=128)
@@ -46,7 +64,7 @@ class EveRestoreResponse(BaseModel):
 
 
 class EveSessionCreateRequest(BaseModel):
-    messages: list[EveMessage] = Field(default_factory=list, max_length=60)
+    messages: list[EveMessage] = Field(default_factory=list, max_length=MAX_MESSAGES)
 
 
 class EveSessionResponse(BaseModel):

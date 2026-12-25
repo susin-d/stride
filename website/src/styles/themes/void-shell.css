@@ -133,7 +133,7 @@ html.void-theme .eve-composer-field:focus-within {
 /* ── 5. Recessed Neumorphic Inputs & Search Wells ────────────────────────── */
 
 html.void-theme input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
-html.void-theme textarea:not(.eve-composer textarea),
+html.void-theme textarea:not(.eve-composer textarea, .eve-composer-textarea),
 html.void-theme select,
 html.void-theme .search-bar {
   background: var(--neu-surface-well);
@@ -142,7 +142,7 @@ html.void-theme .search-bar {
 }
 
 html.void-theme input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
-html.void-theme textarea:not(.eve-composer textarea):focus,
+html.void-theme textarea:not(.eve-composer textarea, .eve-composer-textarea):focus,
 html.void-theme select:focus,
 html.void-theme .search-bar:focus-within {
   background: #080808;

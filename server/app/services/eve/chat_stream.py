@@ -15,6 +15,7 @@ from app.services.ai_models.contracts import AiConfig, ProviderClient
 from app.services.eve.auto_memory import extract_and_save_memories
 from app.services.eve.chat import UNEXPECTED_ERROR
 from app.services.eve.chat_context import ChatContext, resolve_chat_context
+from app.services.eve.chat_history import keep_saved_details, record_step, reply_message, visible_history
 from app.services.eve.failover import other_models
 
 logger = logging.getLogger(__name__)
@@ -49,27 +50,14 @@ def _session_cache_add(user_id: str, session_id: str) -> None:
         _session_cache[user_id] = (now + _SESSION_CACHE_TTL, {session_id})
 
 
-_CONTEXT_LINE_PREFIX = "[Context]"
-
-
-def _visible_history(messages: list[dict[str, str]]) -> list[dict[str, str]]:
-    """Messages as the user saw them, without the page context added for the model."""
-    history = []
-    for entry in messages:
-        lines = entry["content"].split("\n")
-        while lines and lines[0].startswith(_CONTEXT_LINE_PREFIX):
-            lines.pop(0)
-        history.append({"role": entry["role"], "content": "\n".join(lines).strip() or entry["content"]})
-    return history
-
-
 def _save_history(
-    database: SqlClient, user_id: str, session_id: str | None, history: list[dict[str, str]],
+    database: SqlClient, user_id: str, session_id: str | None, history: list[dict[str, Any]],
 ) -> str | None:
     """Save the conversation, creating its session when needed. Returns the session id."""
     try:
         if session_id:
-            eve_sessions.save_messages(database, user_id, session_id, history)
+            saved = eve_sessions.get_session(database, user_id, session_id)["messages"] or []
+            eve_sessions.save_messages(database, user_id, session_id, keep_saved_details(history, saved))
         else:
             session_id = eve_sessions.create_session(database, user_id, history)["id"]
         _session_cache_add(user_id, session_id)
@@ -90,10 +78,12 @@ def stream_chat_with_eve(
 ) -> Iterator[dict[str, Any]]:
     """Stream one turn (see ``_stream_turn``). Closing it early saves the partial reply."""
     partial: list[str] = []
+    steps: list[dict[str, Any]] = []
     answered = False
-    turn = _stream_turn(database, user, messages, session_id, provider, model)
+    turn = _stream_turn(database, user, messages, session_id, provider, model, steps)
     try:
         for event in turn:
+            record_step(steps, event)
             if event["type"] == "session":
                 session_id = event["session_id"]
             elif event["type"] == "delta":
@@ -105,7 +95,7 @@ def stream_chat_with_eve(
         turn.close()
         text = "".join(partial).strip()
         if text and session_id and not answered:
-            history = [*_visible_history(messages), {"role": "assistant", "content": text}]
+            history = [*visible_history(messages), reply_message(text, steps)]
             _save_history(database, user["uid"], session_id, history)
         raise
 
@@ -171,6 +161,7 @@ def _stream_turn(
     session_id: str | None,
     provider: str | None,
     model: str | None,
+    steps: list[dict[str, Any]],
 ) -> Iterator[dict[str, Any]]:
     """Yield streaming events for an Eve chat turn.
 
@@ -178,7 +169,7 @@ def _stream_turn(
     - {type: session, session_id: str} - first event, once the user's message is saved
     - {type: delta, text: str}
     - {type: tool_start, name: str} / {type: tool_end, name: str}
-    - {type: done, message: str, changed_resources: [...], actions: [...], session_id: str}
+    - {type: done, message: str, steps: [...], changed_resources: [...], actions: [...], session_id: str}
     - {type: error, detail: str}
 
     The user's message is saved before the reply starts, so a reload can find the
@@ -227,8 +218,8 @@ def _stream_turn(
         yield _error_event("Eve AI service error", error)
         return
 
-    visible_history = _visible_history(messages)
-    session_id = _save_history(database, user_id, session_id, visible_history)
+    history = visible_history(messages)
+    session_id = _save_history(database, user_id, session_id, history)
     if session_id:
         yield {"type": "session", "session_id": session_id}
 
@@ -237,8 +228,9 @@ def _stream_turn(
         return
 
     assistant_reply = done_event["message"]
+    done_event["steps"] = steps
     done_event["session_id"] = _save_history(
-        database, user_id, session_id, [*visible_history, {"role": "assistant", "content": assistant_reply}],
+        database, user_id, session_id, [*history, reply_message(assistant_reply, steps)],
     )
 
     # P4/P5: Yield done to the client FIRST, then extract memories in a daemon

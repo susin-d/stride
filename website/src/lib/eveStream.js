@@ -114,7 +114,7 @@ const wait = (ms) => new Promise((resolve) => { window.setTimeout(resolve, ms) }
  *
  * Handlers: onSession(id), onDelta(text), onThinking(text),
  * onToolStart(name, args, callId), onToolEnd(name, output, callId),
- * onDone({ message, changed_resources, actions, session_id }).
+ * onDone({ message, steps, changed_resources, actions, session_id }).
  */
 async function followReply(open, knownSessionId, { signal: outerSignal, ...handlers }) {
   const controller = new AbortController()

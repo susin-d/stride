@@ -9,7 +9,7 @@ function isTauri() {
 
 // Host mounts inside providers and feeds Eve live state if available via window events.
 // Keeps global companion decoupled from AppLayout.
-export function EveGlobalCompanionHost() {
+export function EveGlobalCompanionHost({ keepsComposerFree = false }) {
   const { prefs, setPrefs, activeModel } = useEveAvatar()
   const [eveState, setEveState] = useState({ isSending: false, isEveSpeaking: false, isEveThinking: false, activeTool: null, streamText: '', error: '' })
 
@@ -45,6 +45,7 @@ export function EveGlobalCompanionHost() {
 
   return (
     <EveGlobalCompanion
+      keepsComposerFree={keepsComposerFree}
       prefs={prefs}
       activeModel={activeModel}
       isSending={eveState.isSending}

@@ -1,4 +1,6 @@
 import { useMemo } from 'react'
+import { CodeBlock } from './CodeBlock'
+import { isListLine, readList } from './markdownLists'
 
 const INLINE_REGEX =
   /(`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*|~~[^~]+~~|~[^~]+~|_[^_]+_|\[[^\]]+\]\([^)]+\)|https?:\/\/[^\s<]+[^<.,:;"')\]\s])/g
@@ -57,6 +59,20 @@ function renderInline(text, keyPrefix = '') {
   })
 }
 
+function renderList(list, key) {
+  const Tag = list.ordered ? 'ol' : 'ul'
+  return (
+    <Tag key={key} className="md-list" start={list.ordered && list.start !== 1 ? list.start : undefined}>
+      {list.items.map((item, itemIndex) => (
+        <li key={itemIndex}>
+          {renderInline(item.text, `${key}-${itemIndex}`)}
+          {item.lists.map((nested, nestedIndex) => renderList(nested, `${key}-${itemIndex}-${nestedIndex}`))}
+        </li>
+      ))}
+    </Tag>
+  )
+}
+
 function renderBlocks(content) {
   const lines = content.replace(/\r\n/g, '\n').split('\n')
   const blocks = []
@@ -65,19 +81,17 @@ function renderBlocks(content) {
   while (index < lines.length) {
     const line = lines[index]
 
-    const fenceMatch = line.match(/^```(\w*)\s*$/)
+    const fenceMatch = line.match(/^\s*```([\w+#.-]*)[^`]*$/)
     if (fenceMatch) {
       const codeLines = []
       index++
-      while (index < lines.length && !/^```\s*$/.test(lines[index])) {
+      while (index < lines.length && !/^\s*```\s*$/.test(lines[index])) {
         codeLines.push(lines[index])
         index++
       }
       index++
       blocks.push(
-        <pre key={blocks.length} className="md-code-block">
-          <code>{codeLines.join('\n')}</code>
-        </pre>,
+        <CodeBlock key={blocks.length} code={codeLines.join('\n')} language={fenceMatch[1]} />,
       )
       continue
     }
@@ -124,35 +138,10 @@ function renderBlocks(content) {
       continue
     }
 
-    if (/^[-*+]\s+/.test(line)) {
-      const items = []
-      while (index < lines.length && /^[-*+]\s+/.test(lines[index])) {
-        items.push(lines[index].replace(/^[-*+]\s+/, ''))
-        index++
-      }
-      blocks.push(
-        <ul key={blocks.length} className="md-list">
-          {items.map((item, itemIndex) => (
-            <li key={itemIndex}>{renderInline(item, `ul${blocks.length}-${itemIndex}`)}</li>
-          ))}
-        </ul>,
-      )
-      continue
-    }
-
-    if (/^\d+\.\s+/.test(line)) {
-      const items = []
-      while (index < lines.length && /^\d+\.\s+/.test(lines[index])) {
-        items.push(lines[index].replace(/^\d+\.\s+/, ''))
-        index++
-      }
-      blocks.push(
-        <ol key={blocks.length} className="md-list">
-          {items.map((item, itemIndex) => (
-            <li key={itemIndex}>{renderInline(item, `ol${blocks.length}-${itemIndex}`)}</li>
-          ))}
-        </ol>,
-      )
+    if (isListLine(line)) {
+      const { list, nextIndex } = readList(lines, index)
+      index = nextIndex
+      blocks.push(renderList(list, `list${blocks.length}`))
       continue
     }
 
@@ -205,11 +194,10 @@ function renderBlocks(content) {
     while (
       index < lines.length &&
       lines[index].trim() &&
-      !/^```/.test(lines[index]) &&
+      !/^\s*```/.test(lines[index]) &&
       !/^(#{1,6})\s/.test(lines[index]) &&
       !/^>\s?/.test(lines[index]) &&
-      !/^[-*+]\s+/.test(lines[index]) &&
-      !/^\d+\.\s+/.test(lines[index]) &&
+      !isListLine(lines[index]) &&
       !(
         lines[index].includes('|') &&
         index + 1 < lines.length &&

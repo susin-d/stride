@@ -39,12 +39,13 @@
   border-radius: var(--radius-xs);
 }
 
+.whatsapp-message-bubble .markdown-renderer .md-code {
+  margin: 6px 0;
+}
+
 .whatsapp-message-bubble .markdown-renderer .md-code-block {
   background: rgba(0, 0, 0, 0.4);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm);
   padding: 8px 10px;
-  margin: 6px 0;
   overflow-x: auto;
   font-size: 0.8125rem;
 }

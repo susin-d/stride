@@ -9,7 +9,7 @@ export function useEveReply() {
   const [isSending, setIsSending] = useState(false)
   const [streamText, setStreamText] = useState('')
   const [thinkingText, setThinkingText] = useState('')
-  const [toolCalls, setToolCalls] = useState([])
+  const [steps, setSteps] = useState([])
   const [activeTool, setActiveTool] = useState(null)
   const controllerRef = useRef(null)
 
@@ -17,7 +17,7 @@ export function useEveReply() {
     setIsSending(false)
     setStreamText('')
     setThinkingText('')
-    setToolCalls([])
+    setSteps([])
     setActiveTool(null)
   }, [])
 
@@ -28,8 +28,8 @@ export function useEveReply() {
     const isCurrent = () => controllerRef.current === controller
     clear()
 
-    const reply = { text: '', thinking: '', toolCalls: [], done: null, error: null, found: true }
-    const showTools = () => { if (isCurrent()) setToolCalls([...reply.toolCalls]) }
+    const reply = { text: '', thinking: '', steps: [], done: null, error: null, found: true }
+    const showSteps = () => { if (isCurrent()) setSteps([...reply.steps]) }
 
     try {
       reply.found = await start({
@@ -44,15 +44,15 @@ export function useEveReply() {
           if (isCurrent()) setThinkingText(reply.thinking)
         },
         onToolStart: (name, args, callId) => {
-          reply.toolCalls.push({ id: callId || `${name}-${reply.toolCalls.length}`, name, arguments: args, status: 'running' })
+          reply.steps.push({ id: callId || `${name}-${reply.steps.length}`, name, arguments: args, status: 'running' })
           if (isCurrent()) setActiveTool(name)
-          showTools()
+          showSteps()
         },
         onToolEnd: (name, output, callId) => {
-          const index = reply.toolCalls.findIndex((tool) => (callId ? tool.id === callId : tool.name === name && tool.status === 'running'))
-          if (index !== -1) reply.toolCalls[index] = { ...reply.toolCalls[index], output, status: 'done' }
+          const index = reply.steps.findIndex((tool) => (callId ? tool.id === callId : tool.name === name && tool.status === 'running'))
+          if (index !== -1) reply.steps[index] = { ...reply.steps[index], output, status: 'done' }
           if (isCurrent()) setActiveTool(null)
-          showTools()
+          showSteps()
         },
         onDone: (payload) => { reply.done = payload },
       }) !== false
@@ -76,5 +76,5 @@ export function useEveReply() {
     settle()
   }, [settle])
 
-  return { isSending, streamText, thinkingText, toolCalls, activeTool, follow, settle, stop, detach }
+  return { isSending, streamText, thinkingText, steps, activeTool, follow, settle, stop, detach }
 }

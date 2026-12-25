@@ -9,7 +9,8 @@ from unittest.mock import MagicMock
 import pytest
 
 from app.services.ai_models.contracts import AIServiceError
-from app.services.ai_models.openai_compat import OpenAiCompatibleClient, _parse_arguments
+from app.services.ai_models.contracts import parse_tool_arguments
+from app.services.ai_models.openai_compat import OpenAiCompatibleClient
 
 
 def make_client():
@@ -43,21 +44,19 @@ def completion_response(message):
 
 class TestParseArguments:
     def test_valid_json(self):
-        assert _parse_arguments('{"a": 1}') == {"a": 1}
+        assert parse_tool_arguments('{"a": 1}') == ({"a": 1}, False)
 
     def test_empty_string(self):
-        assert _parse_arguments("") == {}
+        assert parse_tool_arguments("") == ({}, False)
 
     def test_none(self):
-        assert _parse_arguments(None) == {}
+        assert parse_tool_arguments(None) == ({}, False)
 
-    def test_invalid_json_returns_error_payload_not_crash(self):
-        result = _parse_arguments("{broken")
-        assert isinstance(result, dict)
-        assert result or True  # must be dict either way
+    def test_invalid_json_counts_as_cut_off(self):
+        assert parse_tool_arguments("{broken") == ({}, True)
 
     def test_dict_passthrough(self):
-        assert _parse_arguments({"k": "v"}) == {"k": "v"}
+        assert parse_tool_arguments({"k": "v"}) == ({"k": "v"}, False)
 
 
 class TestBlockingToolCallExtraction:

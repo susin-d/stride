@@ -7,9 +7,8 @@ import {
   sendEveMessage,
   streamEveMessage,
 } from '../../lib/eveApi'
-import { toVisibleMessages } from '../../utils/eveMessages'
+import { buildApiMessages, toVisibleMessages } from '../../utils/eveMessages'
 import { previewFor } from '../../utils/evePreview'
-import { buildSiteContextPrefix } from '../../utils/eveSiteContext'
 import { dispatchEveActions } from '../../utils/eveActions'
 
 const FILE_TOOLS = ['write_workspace_file', 'delete_workspace_file', 'run_workspace_command']
@@ -22,7 +21,7 @@ export function useEvePanelChat({ onNavigate, onWorkspaceChanged, callCenter }) 
   const [isSending, setIsSending] = useState(false)
   const [streamText, setStreamText] = useState('')
   const [thinkingText, setThinkingText] = useState('')
-  const [activeTool, setActiveTool] = useState(null)
+  const [steps, setSteps] = useState([])
   const [selectedModel, setSelectedModel] = useState(null)
   const [sessions, setSessions] = useState([])
   const [activeSessionId, setActiveSessionId] = useState(null)
@@ -164,7 +163,7 @@ export function useEvePanelChat({ onNavigate, onWorkspaceChanged, callCenter }) 
     setError('')
     setStreamText('')
     setThinkingText('')
-    setActiveTool(null)
+    setSteps([])
 
     let nextSessionId = sessionIdOverride
     let sessionTitle = sessions.find((session) => session.id === nextSessionId)?.title ?? 'New chat'
@@ -179,12 +178,7 @@ export function useEvePanelChat({ onNavigate, onWorkspaceChanged, callCenter }) 
       ])
     }
 
-    const contextPrefix = buildSiteContextPrefix()
-    const cleanHistory = sanitizedBase.map((m) => ({ role: m.role, content: m.content.trim() }))
-    const apiMessages = [
-      ...cleanHistory,
-      { role: 'user', content: contextPrefix ? `${contextPrefix}\n\n${trimmed}` : trimmed },
-    ]
+    const apiMessages = buildApiMessages(nextMessages)
 
     const controller = new AbortController()
     abortRef.current = controller
@@ -192,6 +186,7 @@ export function useEvePanelChat({ onNavigate, onWorkspaceChanged, callCenter }) 
     let donePayload = null
     let fallbackToRest = false
     const touchedTools = new Set()
+    let turnSteps = []
 
     try {
       try {
@@ -211,11 +206,15 @@ export function useEvePanelChat({ onNavigate, onWorkspaceChanged, callCenter }) 
           onThinking: (delta) => {
             setThinkingText((current) => current + delta)
           },
-          onToolStart: (name) => {
+          onToolStart: (name, args, callId) => {
             touchedTools.add(name)
-            setActiveTool(name)
+            turnSteps = [...turnSteps, { id: callId, name, arguments: args, status: 'running' }]
+            setSteps(turnSteps)
           },
-          onToolEnd: () => setActiveTool(null),
+          onToolEnd: (name, output, callId) => {
+            turnSteps = turnSteps.map((step) => (step.id === callId ? { ...step, output, status: 'done' } : step))
+            setSteps(turnSteps)
+          },
           onDone: (payload) => {
             donePayload = payload
           },
@@ -248,7 +247,9 @@ export function useEvePanelChat({ onNavigate, onWorkspaceChanged, callCenter }) 
       const assistantText = typeof (donePayload?.message ?? receivedText) === 'string'
         ? (donePayload?.message ?? receivedText).trim()
         : ''
-      const assistantMessage = assistantText ? { role: 'assistant', content: assistantText } : null
+      const assistantMessage = assistantText
+        ? { role: 'assistant', content: assistantText, steps: donePayload?.steps ?? turnSteps }
+        : null
       const finalMessages = assistantMessage ? [...nextMessages, assistantMessage] : nextMessages
       setMessages(finalMessages)
       setSessions((current) => [
@@ -272,7 +273,7 @@ export function useEvePanelChat({ onNavigate, onWorkspaceChanged, callCenter }) 
       abortRef.current = null
       setStreamText('')
       setThinkingText('')
-      setActiveTool(null)
+      setSteps([])
     }
   }
 
@@ -305,7 +306,6 @@ export function useEvePanelChat({ onNavigate, onWorkspaceChanged, callCenter }) 
 
   return {
     activeSessionId,
-    activeTool,
     clearQueue,
     confirmDeleteSession,
     draft,
@@ -325,6 +325,7 @@ export function useEvePanelChat({ onNavigate, onWorkspaceChanged, callCenter }) 
     setSelectedModel,
     setSessionToDelete,
     startNewChat,
+    steps,
     stopGenerating,
     streamText,
     thinkingText,
