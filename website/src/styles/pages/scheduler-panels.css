@@ -1,203 +1,289 @@
-/* Scheduler Side Panels (Triage Inbox, Task Queue & Modals) — Loopsii Tactile Editorial */
+/* Scheduler Docked Inspector (Task Queue, AI Triage) & Modals — Notion-inspired calm surfaces */
 
-.sched-rail-stack {
+.sched-inspector {
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  border-left: 1px solid var(--border-color);
+  background: color-mix(in srgb, var(--bg-secondary) 35%, var(--bg-card));
 }
 
-.sched-triage,
-.sched-queue {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
-  padding: var(--space-sm);
+.sched-inspector-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-bottom: 1px solid var(--border-color);
   background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
+  flex-shrink: 0;
 }
 
-.sched-triage-item {
-  display: flex;
-  flex-direction: column;
+.sched-inspector-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   gap: 6px;
-  padding: var(--space-xs);
+  height: 44px;
+  padding: 0 12px;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-normal);
+  cursor: pointer;
+  transition: color var(--transition-fast), background var(--transition-fast);
+}
+
+.sched-inspector-tab:hover {
+  color: var(--text-primary);
+  background: var(--bg-hover-subtle);
+}
+
+.sched-inspector-tab.is-active {
+  color: var(--text-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.sched-inspector-tab.is-active::after {
+  content: '';
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--color-primary);
+}
+
+.sched-tab-count {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-full);
   background: var(--bg-secondary);
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
-}
-
-.sched-triage-item:hover {
-  border-color: var(--border-heavy);
-  box-shadow: var(--shadow-sm);
-  transform: translateY(-1px);
-}
-
-.sched-triage-item strong {
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-semibold);
-  color: var(--text-primary);
-}
-
-.sched-triage-meta {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+  color: var(--text-secondary);
   font-size: var(--text-2xs);
-  color: var(--text-muted);
-}
-
-.sched-triage-conf {
-  margin-left: auto;
-  font-family: var(--font-mono);
   font-weight: var(--font-weight-semibold);
-  color: var(--accent-sage-ink);
-  background: var(--accent-sage-soft);
-  padding: 1px 6px;
-  border-radius: var(--radius-full);
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+  text-align: center;
 }
 
-.sched-triage-src {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-}
-
-.sched-triage-conflict {
+.sched-inspector-body {
   display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 8px;
-  border-radius: var(--radius-sm);
-  background: var(--badge-danger-bg);
-  font-size: var(--text-xs);
-  color: var(--badge-danger);
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
 }
 
-.sched-triage-actions {
+.sched-pane {
   display: flex;
-  gap: 6px;
-  padding-top: 2px;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
-.sched-queue-head {
+.sched-pane-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-xs);
-  padding-bottom: var(--space-2xs);
+  gap: 8px;
+  padding: 10px 14px;
   border-bottom: 1px solid var(--border-light);
 }
 
-.sched-queue-head h2 {
-  margin: 0;
-  font-size: var(--text-md);
-  font-weight: var(--font-weight-semibold);
-  color: var(--text-primary);
-}
-
-.sched-queue-head p {
-  margin: 2px 0 0;
+.sched-pane-meta {
   font-size: var(--text-xs);
   color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
-.sched-quick-task {
+/* ── Inline Task Composer ── */
+.sched-composer {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2xs);
+  gap: 8px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border-light);
+  background: var(--bg-card);
 }
 
-.sched-quick-task-meta {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+.sched-composer-input-row {
+  display: flex;
+  align-items: center;
   gap: 6px;
 }
 
-.sched-queue-list {
+.sched-composer-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--sched-radius-sm);
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: var(--text-sm);
+  transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.sched-composer-input::placeholder {
+  color: var(--text-muted);
+}
+
+.sched-composer-input:focus {
+  outline: none;
+  border-color: var(--border-heavy);
+  background: var(--bg-card);
+}
+
+.sched-composer-submit {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--sched-radius-sm);
+  border: 1px solid var(--border-color);
+  background: var(--color-primary);
+  color: var(--on-fill);
+  cursor: pointer;
+  transition: opacity var(--transition-fast);
+}
+
+.sched-composer-submit:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.sched-composer-meta {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.sched-composer-meta .custom-dropdown-trigger {
+  min-height: 28px;
+  padding: 0 8px;
+  font-size: var(--text-xs);
+  border-radius: var(--sched-radius-sm);
+}
+
+/* ── Flat Hairline Lists (Zero Nested Cards) ── */
+.sched-list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2xs);
-  max-height: 520px;
-  overflow-y: auto;
 }
 
-.sched-queue-item {
+.sched-task-row,
+.sched-triage-row {
   display: flex;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border-light);
+  transition: background var(--transition-fast);
+}
+
+.sched-task-row:hover,
+.sched-triage-row:hover {
+  background: var(--bg-hover-subtle);
+}
+
+.sched-task-row {
   align-items: flex-start;
-  gap: var(--space-2xs);
-  padding: var(--space-xs);
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  transition: border-color var(--transition-fast), background var(--transition-fast);
+  gap: 10px;
 }
 
-.sched-queue-item:hover {
-  border-color: var(--border-heavy);
-  background: var(--bg-card-hover);
-}
-
-.sched-queue-check {
+.sched-task-check {
   flex-shrink: 0;
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   margin-top: 2px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--radius-xs);
+  border-radius: 4px;
   border: 1.5px solid var(--border-heavy);
-  background: var(--bg-card);
+  background: transparent;
   cursor: pointer;
   color: var(--text-primary);
   transition: border-color var(--transition-fast), background var(--transition-fast);
 }
 
-.sched-queue-check:hover {
+.sched-task-check:hover {
   border-color: var(--color-primary);
   background: var(--color-primary-light);
 }
 
-.sched-queue-copy {
+.sched-task-copy {
   min-width: 0;
   flex: 1;
 }
 
-.sched-queue-copy strong {
+.sched-row-title {
   display: block;
   font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
   color: var(--text-primary);
+  line-height: 1.35;
 }
 
-.sched-queue-tags {
+.sched-task-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  margin-top: 4px;
+  margin-top: 5px;
   font-size: var(--text-2xs);
   color: var(--text-muted);
 }
 
-.sched-pill {
-  padding: 2px 8px;
-  border-radius: var(--radius-full);
+.sched-task-dur {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.sched-tag {
+  padding: 1px 6px;
+  border-radius: 4px;
   border: 1px solid var(--border-color);
   background: var(--bg-card);
   color: var(--text-secondary);
-  font-weight: var(--font-weight-semibold);
-  text-transform: uppercase;
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-medium);
+  text-transform: capitalize;
 }
 
-.sched-pill.is-slotted {
+.sched-tag--urgent {
+  background: var(--badge-danger-bg);
+  color: var(--badge-danger);
+  border-color: transparent;
+}
+
+.sched-tag--high {
+  background: var(--badge-warning-bg);
+  color: var(--badge-warning);
+  border-color: transparent;
+}
+
+.sched-tag.is-slotted {
   background: var(--accent-lime-soft);
   color: var(--accent-lime-ink);
-  border-color: color-mix(in srgb, var(--accent-lime) 32%, transparent);
+  border-color: transparent;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 .sched-slot-link {
@@ -212,6 +298,96 @@
   cursor: pointer;
 }
 
+/* ── Triage Rows ── */
+.sched-triage-row {
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sched-triage-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-2xs);
+  color: var(--text-muted);
+}
+
+.sched-triage-conf {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-weight-semibold);
+  color: var(--accent-sage-ink);
+  background: var(--accent-sage-soft);
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+
+.sched-triage-src {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.sched-triage-conflict {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border-radius: var(--sched-radius-sm);
+  background: var(--badge-danger-bg);
+  font-size: var(--text-xs);
+  color: var(--badge-danger);
+}
+
+.sched-triage-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 2px;
+}
+
+.sched-btn-xs {
+  min-height: 26px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--sched-radius-sm);
+  font-size: var(--text-xs);
+}
+
+/* ── Quiet Unboxed Empty State ── */
+.sched-quiet-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  flex: 1 1 auto;
+  padding: 36px 24px;
+  gap: 6px;
+}
+
+.sched-quiet-empty-icon {
+  color: var(--text-muted);
+  opacity: 0.7;
+  margin-bottom: 4px;
+}
+
+.sched-quiet-empty-title {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+}
+
+.sched-quiet-empty-desc {
+  margin: 0;
+  max-width: 24ch;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+/* ── Scheduler Modals (Block Editor, Settings, Auto-Plan Preview) ── */
 .sched-modal-form,
 .sched-preview-body {
   display: flex;
@@ -259,7 +435,9 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2xs);
+  border: 1px solid var(--border-color);
+  border-radius: var(--sched-radius-md);
+  overflow: hidden;
   max-height: 300px;
   overflow-y: auto;
 }
@@ -269,10 +447,13 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-xs);
-  padding: var(--space-xs);
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border-light);
+}
+
+.sched-preview-item:last-child {
+  border-bottom: none;
 }
 
 .sched-preview-item strong {
@@ -290,7 +471,16 @@
   align-items: center;
   gap: 4px;
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: var(--text-xs);
   color: var(--color-primary);
   white-space: nowrap;
+}
+
+@media (max-width: 1024px) {
+  .sched-inspector {
+    border-left: none;
+    border-top: 1px solid var(--border-color);
+    height: auto;
+  }
 }

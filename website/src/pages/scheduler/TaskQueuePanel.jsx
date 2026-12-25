@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
-import { Bot, Check, Clock3, Plus } from 'lucide-react'
-import { Alert, CustomDropdown, EmptyState } from '../../components/ui'
+import { Bot, Check, CheckCircle2, Clock3, Plus } from 'lucide-react'
+import { Alert, CustomDropdown } from '../../components/ui'
 import { formatMessage } from '../../lib/messages'
 import { schedulerMessages as messages } from './schedulerMessages'
 
@@ -50,34 +50,46 @@ export function TaskQueuePanel({
   }
 
   return (
-    <aside className="sched-queue" id="scheduler-task-queue" aria-label="Task queue" tabIndex={-1}>
-      <div className="sched-queue-head">
-        <div>
-          <h2>{formatMessage(messages.queueTitle)}</h2>
-          <p>{formatMessage(messages.queueCounts, { unscheduled: number.format(unscheduled.length), open: number.format(openTodos.length) })}</p>
-        </div>
+    <section className="sched-pane" id="scheduler-task-queue" aria-label="Task queue" tabIndex={-1}>
+      <div className="sched-pane-bar">
+        <span className="sched-pane-meta">
+          {formatMessage(messages.queueCounts, {
+            unscheduled: number.format(unscheduled.length),
+            open: number.format(openTodos.length),
+          })}
+        </span>
         <button
           type="button"
-          className="primary-button sched-btn-compact"
+          className="sched-ghost-btn sched-ghost-btn--accent"
           disabled={planning || unscheduled.length === 0}
           onClick={onAutoPlanAll}
         >
-          <Bot size={14} />
+          <Bot size={13} aria-hidden="true" />
           <span>{planning ? 'Planning…' : 'Auto-slot'}</span>
         </button>
       </div>
 
-      <form className="sched-quick-task" onSubmit={handleSubmit} aria-busy={saving}>
-        <input
-          type="text"
-          className="form-input"
-          aria-label="Task name"
-          placeholder="Add task to schedule..."
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          disabled={saving}
-        />
-        <div className="sched-quick-task-meta">
+      <form className="sched-composer" onSubmit={handleSubmit} aria-busy={saving}>
+        <div className="sched-composer-input-row">
+          <input
+            type="text"
+            className="sched-composer-input"
+            aria-label="Task name"
+            placeholder="Add a task to schedule…"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            disabled={saving}
+          />
+          <button
+            type="submit"
+            className="sched-composer-submit"
+            aria-label="Add task"
+            disabled={saving || !title.trim()}
+          >
+            <Plus size={14} aria-hidden="true" />
+          </button>
+        </div>
+        <div className="sched-composer-meta">
           <CustomDropdown
             value={durationMinutes}
             onChange={setDurationMinutes}
@@ -113,42 +125,45 @@ export function TaskQueuePanel({
               { value: 'evening', label: 'Evening' },
             ]}
           />
-          <button type="submit" className="secondary-button sched-btn-compact" disabled={saving || !title.trim()}>
-            <Plus size={14} />
-            <span>Add</span>
-          </button>
         </div>
       </form>
+
       {saveError && <Alert variant="error" onDismiss={() => setSaveError('')}>{saveError}</Alert>}
 
       {openTodos.length === 0 ? (
-        <EmptyState
-          icon={Check}
-          title="Queue is clear"
-          description="Add a task above or ingest items from your sources."
-        />
+        <div className="sched-quiet-empty">
+          <CheckCircle2 size={18} className="sched-quiet-empty-icon" aria-hidden="true" />
+          <p className="sched-quiet-empty-title">Queue is clear</p>
+          <p className="sched-quiet-empty-desc">
+            Add a task above or pull items from your connected sources.
+          </p>
+        </div>
       ) : (
-        <ul className="sched-queue-list">
+        <ul className="sched-list">
           {openTodos.map((todo) => {
             const schedStart = todo.scheduled_start || todo.scheduledStart
             const duration = todo.duration_minutes || todo.durationMinutes || 30
             return (
-              <li key={todo.id} className="sched-queue-item">
+              <li key={todo.id} className="sched-task-row">
                 <button
                   type="button"
-                  className="sched-queue-check"
+                  className="sched-task-check"
                   onClick={() => onToggleTodo(todo)}
                   aria-label={`Complete ${todo.title}`}
                 >
-                  {todo.completed && <Check size={12} />}
+                  {todo.completed && <Check size={11} />}
                 </button>
-                <div className="sched-queue-copy">
-                  <strong>{todo.title}</strong>
-                  <div className="sched-queue-tags">
-                    <span><Clock3 size={11} /> {duration}m</span>
-                    <span className="sched-pill">{todo.priority || 'medium'}</span>
+                <div className="sched-task-copy">
+                  <strong className="sched-row-title">{todo.title}</strong>
+                  <div className="sched-task-meta">
+                    <span className="sched-task-dur">
+                      <Clock3 size={11} aria-hidden="true" /> {duration}m
+                    </span>
+                    <span className={`sched-tag sched-tag--${todo.priority || 'medium'}`}>
+                      {todo.priority || 'medium'}
+                    </span>
                     {schedStart ? (
-                      <span className="sched-pill is-slotted">
+                      <span className="sched-tag is-slotted">
                         {new Date(schedStart).toLocaleString(undefined, {
                           weekday: 'short',
                           hour: '2-digit',
@@ -172,6 +187,6 @@ export function TaskQueuePanel({
           })}
         </ul>
       )}
-    </aside>
+    </section>
   )
 }

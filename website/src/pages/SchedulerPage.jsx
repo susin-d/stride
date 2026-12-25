@@ -1,9 +1,26 @@
 import '../styles/pages/scheduler.css'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Bot, ChevronLeft, ChevronRight, FileUp, Plus, RefreshCw, SlidersHorizontal } from 'lucide-react'
+import {
+  Bot,
+  ChevronLeft,
+  ChevronRight,
+  FileUp,
+  Inbox,
+  ListTodo,
+  PanelRightClose,
+  PanelRightOpen,
+  Plus,
+  RefreshCw,
+  SlidersHorizontal,
+} from 'lucide-react'
 import { Alert, EmptyState, FilterPills, LoadingState, PageTemplate } from '../components/ui'
 import { usePersistentState } from '../hooks/usePersistentState'
-import { SCHEDULER_GUIDE_PREFIX, SCHEDULER_VIEW_KEY } from '../lib/storageKeys'
+import {
+  SCHEDULER_GUIDE_PREFIX,
+  SCHEDULER_RAIL_OPEN_KEY,
+  SCHEDULER_RAIL_TAB_KEY,
+  SCHEDULER_VIEW_KEY,
+} from '../lib/storageKeys'
 import { formatMessage } from '../lib/messages'
 import { calendarDateKey } from '../utils/calendarEvents'
 import { schedulerMessages as messages } from './scheduler/schedulerMessages'
@@ -41,6 +58,8 @@ function startOfWeek(date) {
 
 export function SchedulerPage({ onTasksChanged, userId }) {
   const [view, setView] = usePersistentState(SCHEDULER_VIEW_KEY, 'week')
+  const [railOpen, setRailOpen] = usePersistentState(SCHEDULER_RAIL_OPEN_KEY, true)
+  const [railTab, setRailTab] = usePersistentState(SCHEDULER_RAIL_TAB_KEY, 'queue')
   const [guide, setGuide] = usePersistentState(`${SCHEDULER_GUIDE_PREFIX}${userId}`, '')
   const [anchorDate, setAnchorDate] = useState(() => new Date())
   const [overview, setOverview] = useState(null)
@@ -88,7 +107,6 @@ export function SchedulerPage({ onTasksChanged, userId }) {
         setIntakeItems(data.pending_intake)
         setIntakeError(false)
       } else {
-        // Fallback for older backends that do not bundle pending_intake
         try {
           const pending = await fetchIntakeItems('pending')
           if (revision !== loadRevision.current) return
@@ -233,28 +251,127 @@ export function SchedulerPage({ onTasksChanged, userId }) {
       return first.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })
     }
     const last = visibleDays[visibleDays.length - 1]
+    const sameMonth = first.getMonth() === last.getMonth()
+    if (sameMonth) {
+      return `${first.toLocaleDateString(undefined, { month: 'long' })} ${first.getDate()} – ${last.getDate()}, ${last.getFullYear()}`
+    }
     return `${first.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} – ${last.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`
   }, [visibleDays, view])
+
+  const openTodoCount = useMemo(
+    () => (overview?.todos || []).filter((t) => !t.completed).length,
+    [overview?.todos],
+  )
+  const pendingIntakeCount = intakeItems.length
+  const totalRailBadge = openTodoCount + pendingIntakeCount
 
   return (
     <PageTemplate
       title="Scheduler"
-      description="AI-managed timetable and task queue — pack open slots, resolve conflicts, and rebalance your week."
-      actions={
-        <>
-          <button type="button" className="secondary-button" onClick={() => setQuickDropOpen(true)}>
-            <FileUp size={14} /> <span>Quick Drop</span>
-          </button>
-          <button type="button" className="secondary-button" onClick={() => setSettingsOpen(true)}>
-            <SlidersHorizontal size={14} /> <span>Hours</span>
-          </button>
-          <button type="button" className="secondary-button" onClick={handleRebalance} disabled={planning}>
-            <RefreshCw size={14} /> <span>Rebalance</span>
-          </button>
-          <button type="button" className="primary-button" onClick={() => handlePreviewPlan(null)} disabled={planning}>
-            <Bot size={14} /> <span>{planning ? 'Planning…' : 'AI Auto-Plan'}</span>
-          </button>
-        </>
+      variant="fill"
+      className="sched-page"
+      header={
+        <div className="sched-topbar">
+          <div className="sched-nav-group">
+            <button
+              type="button"
+              className="sched-subtle-btn"
+              onClick={() => setAnchorDate(new Date())}
+            >
+              Today
+            </button>
+            <div className="sched-step-group">
+              <button
+                type="button"
+                className="sched-icon-btn"
+                aria-label="Previous"
+                onClick={() => shiftRange(-1)}
+              >
+                <ChevronLeft size={15} />
+              </button>
+              <button
+                type="button"
+                className="sched-icon-btn"
+                aria-label="Next"
+                onClick={() => shiftRange(1)}
+              >
+                <ChevronRight size={15} />
+              </button>
+            </div>
+            <h2 className="sched-range-title">{rangeTitle}</h2>
+          </div>
+
+          <div className="sched-actions-group">
+            <FilterPills
+              ariaLabel="Timetable view"
+              items={[{ id: 'day', label: 'Day' }, { id: 'week', label: 'Week' }]}
+              activeId={view}
+              onChange={setView}
+            />
+
+            <span className="sched-divider" aria-hidden="true" />
+
+            <button
+              type="button"
+              className="sched-ghost-btn"
+              onClick={() => handleSelectSlot(visibleDays[0], 9)}
+            >
+              <Plus size={14} aria-hidden="true" />
+              <span>Block</span>
+            </button>
+            <button
+              type="button"
+              className="sched-ghost-btn"
+              onClick={() => setQuickDropOpen(true)}
+            >
+              <FileUp size={14} aria-hidden="true" />
+              <span>Quick Drop</span>
+            </button>
+            <button
+              type="button"
+              className="sched-ghost-btn"
+              onClick={() => setSettingsOpen(true)}
+            >
+              <SlidersHorizontal size={14} aria-hidden="true" />
+              <span>Hours</span>
+            </button>
+            <button
+              type="button"
+              className="sched-ghost-btn"
+              onClick={handleRebalance}
+              disabled={planning}
+            >
+              <RefreshCw size={14} aria-hidden="true" />
+              <span>Rebalance</span>
+            </button>
+
+            <button
+              type="button"
+              className="primary-button sched-autoplan-btn"
+              onClick={() => handlePreviewPlan(null)}
+              disabled={planning}
+            >
+              <Bot size={14} aria-hidden="true" />
+              <span>{planning ? 'Planning…' : 'AI Auto-Plan'}</span>
+            </button>
+
+            <button
+              type="button"
+              className={`sched-icon-btn sched-rail-toggle ${railOpen ? 'is-active' : ''}`}
+              aria-label={railOpen ? 'Hide inspector panel' : 'Show inspector panel'}
+              aria-expanded={railOpen}
+              onClick={() => setRailOpen((v) => !v)}
+              title={railOpen ? 'Hide inspector' : 'Show Queue & Triage'}
+            >
+              {railOpen ? <PanelRightClose size={15} /> : <PanelRightOpen size={15} />}
+              {!railOpen && totalRailBadge > 0 && (
+                <span className="sched-rail-dot" aria-label={`${totalRailBadge} items`}>
+                  {totalRailBadge}
+                </span>
+              )}
+            </button>
+          </div>
+        </div>
       }
       notices={
         <>
@@ -266,7 +383,16 @@ export function SchedulerPage({ onTasksChanged, userId }) {
                 <li>{formatMessage(guide === 'task-created' ? messages.guideTaskAdded : messages.guideAddTask)}</li>
                 <li>{formatMessage(messages.guideChooseTime)}</li>
               </ol>
-              <a className="secondary-button" href="#scheduler-task-queue">{formatMessage(messages.guideQueueLink)}</a>
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => {
+                  setRailOpen(true)
+                  setRailTab('queue')
+                }}
+              >
+                {formatMessage(messages.guideQueueLink)}
+              </button>
             </Alert>
           )}
           {overviewError && overview && (
@@ -276,34 +402,6 @@ export function SchedulerPage({ onTasksChanged, userId }) {
             </Alert>
           )}
         </>
-      }
-      toolbar={
-        <div className="sched-toolbar">
-          <div className="sched-nav-group">
-            <button type="button" className="secondary-button sched-btn-compact" onClick={() => setAnchorDate(new Date())}>
-              Today
-            </button>
-            <button type="button" className="icon-button" aria-label="Previous" onClick={() => shiftRange(-1)}>
-              <ChevronLeft size={16} />
-            </button>
-            <button type="button" className="icon-button" aria-label="Next" onClick={() => shiftRange(1)}>
-              <ChevronRight size={16} />
-            </button>
-            <h2 className="sched-range-title">{rangeTitle}</h2>
-          </div>
-
-          <div className="sched-view-group">
-            <FilterPills
-              ariaLabel="Timetable view"
-              items={[{ id: 'day', label: 'Day' }, { id: 'week', label: 'Week' }]}
-              activeId={view}
-              onChange={setView}
-            />
-            <button type="button" className="secondary-button sched-btn-compact" onClick={() => handleSelectSlot(visibleDays[0], 9)}>
-              <Plus size={14} /> <span>Add block</span>
-            </button>
-          </div>
-        </div>
       }
       overlays={
         <>
@@ -359,51 +457,94 @@ export function SchedulerPage({ onTasksChanged, userId }) {
           action={<button type="button" className="secondary-button" onClick={loadOverview}>{formatMessage(messages.retry)}</button>}
         />
       ) : (
-        <div className="sched-layout" aria-busy={loading}>
+        <div className={`sched-workspace ${railOpen ? 'has-rail' : ''}`} aria-busy={loading}>
           <TimetableGrid
             days={visibleDays}
             blocks={overview?.blocks || []}
             conflicts={overview?.conflicts || []}
+            preferences={overview?.preferences}
             onSelectSlot={handleSelectSlot}
             onSelectBlock={(blk) => setEditorState({ open: true, block: blk })}
           />
-          <div className="sched-rail-stack">
-            {intakeError && <Alert variant="error">Could not refresh the intake inbox. <button type="button" className="secondary-button" onClick={loadOverview}>Retry</button></Alert>}
-            {(!intakeError || intakeItems.length > 0) && <IntakeTriagePanel
-              items={intakeItems}
-              syncing={syncingSources}
-              onSyncAll={async () => {
-                setSyncingSources(true)
-                try {
-                  const res = await syncAllIntakeSources()
-                  setStatusMsg(`Scanned sources: ${res.total || 0} new item(s) found.`)
-                  await loadOverview()
-                } catch (err) {
-                  setError(err.message || 'Source scan failed.')
-                } finally {
-                  setSyncingSources(false)
-                }
-              }}
-              onApprove={async (item) => {
-                await approveIntakeItem(item.id, { auto_slot: true })
-                setStatusMsg(`Approved “${item.title}”.`)
-                await loadOverview()
-                onTasksChanged?.()
-              }}
-              onDismiss={async (id) => {
-                await dismissIntakeItem(id)
-                await loadOverview()
-              }}
-            />}
-            <TaskQueuePanel
-              todos={overview?.todos || []}
-              onAddTodo={handleAddTodo}
-              onToggleTodo={handleToggleTodo}
-              onAutoPlanTodo={(id) => handlePreviewPlan([id])}
-              onAutoPlanAll={() => handlePreviewPlan(null)}
-              planning={planning}
-            />
-          </div>
+
+          {railOpen && (
+            <aside className="sched-inspector" aria-label="Scheduler inspector">
+              <div className="sched-inspector-tabs" role="tablist" aria-label="Inspector sections">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={railTab === 'queue'}
+                  className={`sched-inspector-tab ${railTab === 'queue' ? 'is-active' : ''}`}
+                  onClick={() => setRailTab('queue')}
+                >
+                  <ListTodo size={13} aria-hidden="true" />
+                  <span>Queue</span>
+                  {openTodoCount > 0 && <span className="sched-tab-count">{openTodoCount}</span>}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={railTab === 'triage'}
+                  className={`sched-inspector-tab ${railTab === 'triage' ? 'is-active' : ''}`}
+                  onClick={() => setRailTab('triage')}
+                >
+                  <Inbox size={13} aria-hidden="true" />
+                  <span>Triage</span>
+                  {pendingIntakeCount > 0 && <span className="sched-tab-count">{pendingIntakeCount}</span>}
+                </button>
+              </div>
+
+              <div className="sched-inspector-body">
+                {railTab === 'triage' ? (
+                  <>
+                    {intakeError && (
+                      <Alert variant="error">
+                        Could not refresh the intake inbox.{' '}
+                        <button type="button" className="secondary-button" onClick={loadOverview}>Retry</button>
+                      </Alert>
+                    )}
+                    {(!intakeError || intakeItems.length > 0) && (
+                      <IntakeTriagePanel
+                        items={intakeItems}
+                        syncing={syncingSources}
+                        onSyncAll={async () => {
+                          setSyncingSources(true)
+                          try {
+                            const res = await syncAllIntakeSources()
+                            setStatusMsg(`Scanned sources: ${res.total || 0} new item(s) found.`)
+                            await loadOverview()
+                          } catch (err) {
+                            setError(err.message || 'Source scan failed.')
+                          } finally {
+                            setSyncingSources(false)
+                          }
+                        }}
+                        onApprove={async (item) => {
+                          await approveIntakeItem(item.id, { auto_slot: true })
+                          setStatusMsg(`Approved “${item.title}”.`)
+                          await loadOverview()
+                          onTasksChanged?.()
+                        }}
+                        onDismiss={async (id) => {
+                          await dismissIntakeItem(id)
+                          await loadOverview()
+                        }}
+                      />
+                    )}
+                  </>
+                ) : (
+                  <TaskQueuePanel
+                    todos={overview?.todos || []}
+                    onAddTodo={handleAddTodo}
+                    onToggleTodo={handleToggleTodo}
+                    onAutoPlanTodo={(id) => handlePreviewPlan([id])}
+                    onAutoPlanAll={() => handlePreviewPlan(null)}
+                    planning={planning}
+                  />
+                )}
+              </div>
+            </aside>
+          )}
         </div>
       )}
     </PageTemplate>

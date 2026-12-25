@@ -1,356 +1,662 @@
-/* Scheduler Timetable & Toolbar — Loopsii Tactile Editorial */
+/* Scheduler — Notion Calendar–inspired vertical timetable & unified workspace */
 @import './scheduler-panels.css';
 
-.sched-toolbar {
+/* ── Page shell override: single unified full-height frame ── */
+.sched-page {
+  --sched-radius-sm: 6px;
+  --sched-radius-md: 8px;
+  --sched-radius-frame: 10px;
+  --sched-hour-height: 60px;
+  --sched-gutter-width: 56px;
+  --sched-inspector-width: 320px;
+  --page-gap: 8px;
+}
+
+.sched-page > .page-template-body {
+  overflow: hidden;
+}
+
+/* ── Unified Notion-style Command Bar ── */
+.sched-topbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-xs);
-  padding: var(--space-xs) var(--space-sm);
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
+  gap: var(--space-2xs) var(--space-xs);
+  min-height: 40px;
 }
 
 .sched-nav-group,
-.sched-view-group {
+.sched-actions-group {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2xs);
+  gap: 6px;
 }
 
-.sched-view-group .filter-pills {
-  padding: 3px;
-  border-radius: var(--radius-full);
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-color);
+.sched-step-group {
+  display: inline-flex;
+  align-items: center;
   gap: 2px;
-}
-
-.sched-view-group .filter-pill-btn {
-  min-height: 28px;
-  padding: 3px 12px;
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-}
-
-.sched-view-group .filter-pill-btn.active {
-  background: var(--bg-card);
-  color: var(--text-primary);
-  border-color: var(--border-color);
-  box-shadow: var(--shadow-pill);
 }
 
 .sched-range-title {
-  margin: 0 0 0 var(--space-2xs);
-  font-size: var(--text-md);
+  margin: 0 0 0 6px;
+  font-size: var(--text-lg);
   font-weight: var(--font-weight-semibold);
   color: var(--text-primary);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
 }
 
-.sched-btn-compact {
-  min-height: 34px;
-  padding: 0 var(--space-xs);
-  font-size: var(--text-sm);
+.sched-divider {
+  width: 1px;
+  height: 18px;
+  margin: 0 2px;
+  background: var(--border-color);
 }
 
-.sched-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 336px;
-  gap: var(--space-sm);
-  align-items: start;
-}
-
-@media (max-width: 1024px) {
-  .sched-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.sched-grid-wrap {
-  overflow-x: auto;
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
-}
-
-.sched-grid {
-  --sched-day-col-width: 72px;
-  --sched-hour-width: 72px;
-  --sched-row-height: 72px;
-  display: flex;
-  flex-direction: column;
-  width: max-content;
-  min-width: 100%;
-}
-
-.sched-grid.is-day {
-  --sched-row-height: 92px;
-}
-
-.sched-header-row,
-.sched-day-row {
-  display: grid;
-  grid-template-columns: var(--sched-day-col-width) minmax(calc(var(--sched-hour-width) * 24), 1fr);
-}
-
-.sched-grid-corner {
-  position: sticky;
-  left: 0;
-  z-index: 3;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-2xs);
-  border-bottom: 1px solid var(--border-color);
-  border-right: 1px solid var(--border-color);
-  background: var(--bg-secondary);
-  color: var(--text-muted);
-}
-
-.sched-time-gutter {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(24, minmax(var(--sched-hour-width), 1fr));
-  border-bottom: 1px solid var(--border-color);
-  background: var(--bg-secondary);
-}
-
-.sched-day-end {
-  position: absolute;
-  right: 4px;
-  top: 50%;
-  transform: translateY(-50%);
-}
-
-.sched-hour-label,
-.sched-day-end {
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  color: var(--text-muted);
-}
-
-.sched-hour-label {
-  height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  padding: 0 0 0 var(--space-2xs);
-  border-right: 1px solid var(--border-light);
-}
-
-.sched-hour-label:last-of-type {
-  border-right: none;
-}
-
-.sched-day-row {
-  border-bottom: 1px solid var(--border-light);
-}
-
-.sched-day-row:last-child {
-  border-bottom: none;
-}
-
-.sched-day-head {
-  position: sticky;
-  left: 0;
-  z-index: 3;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  padding: var(--space-2xs);
-  border-right: 1px solid var(--border-color);
-  background: var(--bg-secondary);
-  font-size: var(--text-xs);
-  color: var(--text-secondary);
-}
-
-.sched-day-head strong {
-  font-size: var(--text-md);
-  color: var(--text-primary);
-}
-
-.sched-day-head.is-today {
-  background: var(--color-primary-light);
-  color: var(--color-primary);
-}
-
-.sched-day-head.is-today strong {
+/* Quiet Notion controls (6px radius, low chrome) */
+.sched-subtle-btn,
+.sched-ghost-btn,
+.sched-icon-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: var(--sched-radius-sm);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-normal);
+  color: var(--text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.sched-subtle-btn {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+}
+
+.sched-subtle-btn:hover {
+  background: var(--bg-hover-subtle);
+  border-color: var(--border-heavy);
+}
+
+.sched-ghost-btn {
+  background: transparent;
+  border: 1px solid transparent;
+}
+
+.sched-ghost-btn:hover:not(:disabled) {
+  background: var(--bg-hover-subtle);
+  color: var(--text-primary);
+}
+
+.sched-ghost-btn--accent {
+  color: var(--text-primary);
+  border-color: var(--border-color);
+  background: var(--bg-card);
+}
+
+.sched-ghost-btn--accent:hover:not(:disabled) {
+  background: var(--bg-hover-subtle);
+  border-color: var(--border-heavy);
+}
+
+.sched-ghost-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.sched-icon-btn {
+  position: relative;
+  width: 30px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid transparent;
+}
+
+.sched-icon-btn:hover {
+  background: var(--bg-hover-subtle);
+  color: var(--text-primary);
+}
+
+.sched-rail-toggle.is-active {
+  background: var(--bg-hover-subtle);
+  color: var(--text-primary);
+  border-color: var(--border-color);
+}
+
+.sched-rail-dot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
   border-radius: var(--radius-full);
+  background: var(--color-primary);
+  color: var(--on-fill);
+  font-size: 10px;
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: 15px;
+  text-align: center;
+}
+
+.sched-autoplan-btn {
+  height: 30px;
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: var(--sched-radius-sm);
+  font-size: var(--text-sm);
+}
+
+/* Segmented Day / Week control */
+.sched-actions-group .filter-pills {
+  padding: 2px;
+  border-radius: var(--sched-radius-sm);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  gap: 2px;
+}
+
+.sched-actions-group .filter-pill-btn {
+  min-height: 24px;
+  padding: 2px 10px;
+  border-radius: 4px;
+  font-size: var(--text-sm);
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  box-shadow: none;
+}
+
+.sched-actions-group .filter-pill-btn:hover {
+  color: var(--text-primary);
+}
+
+.sched-actions-group .filter-pill-btn.active {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border-color: var(--border-color);
+  box-shadow: var(--shadow-sm);
+}
+
+/* ── Unified Split Workspace Frame (Calendar + Docked Inspector) ── */
+.sched-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1 1 auto;
+  min-height: 0;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--sched-radius-frame);
+  overflow: hidden;
+}
+
+.sched-workspace.has-rail {
+  grid-template-columns: minmax(0, 1fr) var(--sched-inspector-width);
+}
+
+/* ── Vertical Hourly Calendar Grid ── */
+.sched-cal {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  background: var(--bg-card);
+}
+
+.sched-cal-header {
+  display: grid;
+  grid-template-columns: var(--sched-gutter-width) minmax(0, 1fr);
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-card);
+  flex-shrink: 0;
+}
+
+.sched-cal-tz {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 0 8px 8px 4px;
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  color: var(--text-muted);
+  border-right: 1px solid var(--border-light);
+  font-variant-numeric: tabular-nums;
+}
+
+.sched-cal-day-headers {
+  display: grid;
+  grid-template-columns: repeat(var(--day-count, 7), minmax(0, 1fr));
+}
+
+.sched-cal-day-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 8px;
+  border-right: 1px solid var(--border-light);
+  color: var(--text-secondary);
+}
+
+.sched-cal.is-day .sched-cal-day-head {
+  justify-content: flex-start;
+  padding-left: 14px;
+}
+
+.sched-cal-day-head:last-child {
+  border-right: none;
+}
+
+.sched-cal-weekday {
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-normal);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.sched-cal-daynum {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 5px;
+  border-radius: var(--sched-radius-sm);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.sched-cal-day-head.is-today .sched-cal-weekday {
+  color: var(--text-primary);
+  font-weight: var(--font-weight-medium);
+}
+
+.sched-cal-day-head.is-today .sched-cal-daynum {
   background: var(--color-primary);
   color: var(--on-fill);
 }
 
-.sched-day-track {
-  position: relative;
+/* Compact All-Day Strip */
+.sched-cal-allday {
   display: grid;
-  grid-template-columns: repeat(24, minmax(var(--sched-hour-width), 1fr));
+  grid-template-columns: var(--sched-gutter-width) minmax(0, 1fr);
+  border-bottom: 1px solid var(--border-color);
+  background: color-mix(in srgb, var(--bg-secondary) 45%, var(--bg-card));
+  flex-shrink: 0;
 }
 
-.sched-hour-cell {
+.sched-cal-allday-label {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-end;
+  padding: 6px 8px 6px 4px;
+  font-size: var(--text-2xs);
+  color: var(--text-muted);
+  border-right: 1px solid var(--border-light);
+}
+
+.sched-cal-allday-cols {
+  display: grid;
+  grid-template-columns: repeat(var(--day-count, 7), minmax(0, 1fr));
+}
+
+.sched-cal-allday-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 4px 6px;
+  min-height: 28px;
+  border-right: 1px solid var(--border-light);
+}
+
+.sched-cal-allday-cell:last-child {
+  border-right: none;
+}
+
+.sched-allday-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   width: 100%;
-  height: var(--sched-row-height);
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid color-mix(in srgb, var(--accent-blue) 26%, var(--border-color));
+  background: color-mix(in srgb, var(--accent-blue) 12%, var(--bg-card));
+  color: var(--text-primary);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-normal);
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.sched-allday-chip span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Scrollable 24-hour Canvas */
+.sched-cal-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+.sched-cal-body {
+  display: grid;
+  grid-template-columns: var(--sched-gutter-width) minmax(0, 1fr);
+  min-height: calc(var(--sched-hour-height) * 24);
+}
+
+.sched-cal.is-week .sched-cal-body,
+.sched-cal.is-week .sched-cal-header,
+.sched-cal.is-week .sched-cal-allday {
+  min-width: 680px;
+}
+
+.sched-cal-gutter {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--border-light);
+  user-select: none;
+}
+
+.sched-cal-gutter-hour {
+  position: relative;
+  height: var(--sched-hour-height);
+  flex-shrink: 0;
+}
+
+.sched-cal-gutter-hour span {
+  position: absolute;
+  top: -7px;
+  right: 8px;
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.sched-cal-cols {
+  display: grid;
+  grid-template-columns: repeat(var(--day-count, 7), minmax(0, 1fr));
+}
+
+.sched-cal-col {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--border-light);
+}
+
+.sched-cal-col:last-child {
+  border-right: none;
+}
+
+.sched-cal-col.is-today {
+  background: color-mix(in srgb, var(--color-primary) 2.5%, transparent);
+}
+
+/* Interactive Hour Slots */
+.sched-cal-slot {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  width: 100%;
+  height: var(--sched-hour-height);
+  padding: 4px 6px;
   background: transparent;
   border: none;
-  border-right: 1px solid var(--border-light);
+  border-bottom: 1px solid var(--border-light);
   cursor: pointer;
   color: var(--text-muted);
   transition: background var(--transition-fast);
 }
 
-.sched-hour-cell:last-of-type {
-  border-right: none;
+.sched-cal-slot:last-of-type {
+  border-bottom: none;
 }
 
-.sched-hour-cell:hover {
+.sched-cal-slot.is-off-hours {
+  background: color-mix(in srgb, var(--bg-secondary) 44%, transparent);
+}
+
+.sched-cal-slot:hover {
   background: var(--bg-hover-subtle);
 }
 
-.sched-hour-plus {
+.sched-cal-slot-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-variant-numeric: tabular-nums;
   opacity: 0;
   transition: opacity var(--transition-fast);
 }
 
-.sched-hour-cell:hover .sched-hour-plus {
-  opacity: 0.75;
+.sched-cal-slot:hover .sched-cal-slot-hint,
+.sched-cal-slot:focus-visible .sched-cal-slot-hint {
+  opacity: 0.72;
 }
 
-/* Tactile Chromatic Timetable Blocks */
+/* Live Current-Time Line (Notion Calendar signature) */
+.sched-now-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--now-top);
+  height: 1.5px;
+  background: var(--badge-danger, var(--color-danger));
+  z-index: 4;
+  pointer-events: none;
+}
+
+.sched-now-dot {
+  position: absolute;
+  left: -4px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--badge-danger, var(--color-danger));
+  transform: translateY(-50%);
+}
+
+/* ── Notion-Style Event Blocks ── */
 .sched-block {
   position: absolute;
-  top: 6px;
-  bottom: 6px;
-  left: var(--block-left);
-  width: var(--block-width);
+  top: calc(var(--block-top) + 1px);
+  height: calc(var(--block-height) - 2px);
+  left: calc(var(--block-left) + 3px);
+  width: calc(var(--block-width) - 6px);
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 2px;
-  padding: 4px 8px;
-  container-type: inline-size;
-  border-radius: var(--radius-md);
+  padding: 5px 7px;
+  border-radius: var(--sched-radius-sm);
   border: 1px solid color-mix(in srgb, var(--accent-blue) 28%, var(--border-color));
-  border-left: 3px solid var(--accent-blue);
-  background: var(--accent-blue-soft);
+  background: color-mix(in srgb, var(--accent-blue) 12%, var(--bg-card));
   color: var(--text-primary);
   text-align: left;
   cursor: pointer;
   overflow: hidden;
-  box-shadow: var(--shadow-sm);
-  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+  z-index: 2;
+  transition: background var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .sched-block:hover {
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-card);
-  z-index: 2;
+  background: color-mix(in srgb, var(--accent-blue) 18%, var(--bg-card));
+  border-color: color-mix(in srgb, var(--accent-blue) 48%, var(--border-color));
+  box-shadow: var(--shadow-sm);
+  z-index: 3;
 }
 
+.sched-block.is-compact {
+  padding: 2px 6px;
+  justify-content: center;
+}
+
+.sched-block-dot {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--accent-blue);
+}
+
+/* Semantic block types (uniform 1px border + colored dot + soft tinted surface) */
 .sched-block--task {
-  background: var(--accent-orange-soft);
-  border-color: color-mix(in srgb, var(--accent-orange) 32%, var(--border-color));
-  border-left: 3px solid var(--accent-orange);
+  background: color-mix(in srgb, var(--accent-orange) 12%, var(--bg-card));
+  border-color: color-mix(in srgb, var(--accent-orange) 28%, var(--border-color));
+}
+.sched-block--task:hover {
+  background: color-mix(in srgb, var(--accent-orange) 18%, var(--bg-card));
+  border-color: color-mix(in srgb, var(--accent-orange) 48%, var(--border-color));
+}
+.sched-block--task .sched-block-dot {
+  background: var(--accent-orange);
 }
 
 .sched-block--routine {
-  background: var(--accent-sage-soft);
-  border-color: color-mix(in srgb, var(--accent-sage) 32%, var(--border-color));
-  border-left: 3px solid var(--accent-sage);
+  background: color-mix(in srgb, var(--accent-sage) 12%, var(--bg-card));
+  border-color: color-mix(in srgb, var(--accent-sage) 28%, var(--border-color));
   border-style: dashed;
-  border-left-style: solid;
+}
+.sched-block--routine:hover {
+  background: color-mix(in srgb, var(--accent-sage) 18%, var(--bg-card));
+  border-color: color-mix(in srgb, var(--accent-sage) 48%, var(--border-color));
+}
+.sched-block--routine .sched-block-dot {
+  background: var(--accent-sage);
 }
 
 .sched-block--focus {
-  background: var(--accent-lime-soft);
-  border-color: color-mix(in srgb, var(--accent-lime) 36%, var(--border-color));
-  border-left: 3px solid var(--accent-lime);
+  background: color-mix(in srgb, var(--accent-lime) 14%, var(--bg-card));
+  border-color: color-mix(in srgb, var(--accent-lime) 32%, var(--border-color));
+}
+.sched-block--focus:hover {
+  background: color-mix(in srgb, var(--accent-lime) 20%, var(--bg-card));
+  border-color: color-mix(in srgb, var(--accent-lime) 50%, var(--border-color));
+}
+.sched-block--focus .sched-block-dot {
+  background: var(--accent-lime);
 }
 
 .sched-block.is-conflict {
-  box-shadow: 0 0 0 2px var(--color-danger);
+  border-color: var(--badge-danger, var(--color-danger));
 }
 
 .sched-block.is-completed {
-  opacity: 0.58;
+  opacity: 0.52;
+}
+
+.sched-block.is-completed .sched-block-title {
   text-decoration: line-through;
 }
 
-.sched-block-head {
+.sched-block-top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 4px;
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  color: var(--accent-blue-ink);
+  gap: 5px;
+  min-width: 0;
 }
 
-.sched-block--task .sched-block-head {
-  color: var(--accent-orange-ink);
-}
-
-.sched-block--routine .sched-block-head {
-  color: var(--accent-sage-ink);
-}
-
-.sched-block--focus .sched-block-head {
-  color: var(--accent-lime-ink);
+.sched-block-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .sched-block-icons {
   display: inline-flex;
   align-items: center;
   gap: 3px;
+  flex-shrink: 0;
+  color: var(--text-muted);
 }
 
-.sched-block-title {
-  flex-shrink: 0;
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-semibold);
-  line-height: 1.25;
+.sched-block-time {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+  padding-left: 11px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.sched-block-source {
-  font-size: var(--text-2xs);
-  opacity: 0.78;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
+/* ── Focus rings & reduced motion ── */
+.sched-page :is(button, input):focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
 }
 
-/* Narrow blocks keep the title and drop whatever no longer fits horizontally */
-@container (max-width: 96px) {
-  .sched-block-source {
-    display: none;
+@keyframes schedSpin {
+  to {
+    transform: rotate(360deg);
   }
 }
 
-@container (max-width: 56px) {
-  .sched-block-head {
-    display: none;
+.sched-spin {
+  animation: schedSpin 0.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sched-spin {
+    animation: none;
   }
 }
 
-@container (max-width: 36px) {
-  .sched-block-title {
-    font-size: var(--text-2xs);
-    line-height: 1.1;
+/* ── Responsive ── */
+@media (max-width: 1024px) {
+  .sched-workspace.has-rail {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(420px, 1fr) auto;
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 720px) {
+  .sched-divider {
+    display: none;
+  }
+
+  .sched-range-title {
+    font-size: var(--text-md);
+  }
+
+  .sched-ghost-btn span {
+    display: none;
+  }
+
+  .sched-ghost-btn {
+    padding: 0 8px;
   }
 }

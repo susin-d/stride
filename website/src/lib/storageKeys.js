@@ -42,6 +42,8 @@ export const CALENDAR_VIEW_KEY = 'stride.calendar.view'
 export const CALENDAR_FOCUS_KEY = 'stride.calendar-focus'
 export const SCHEDULER_VIEW_KEY = 'stride.scheduler.view'
 export const SCHEDULER_GUIDE_PREFIX = 'stride:scheduler:guide:'
+export const SCHEDULER_RAIL_OPEN_KEY = 'stride.scheduler.rail_open'
+export const SCHEDULER_RAIL_TAB_KEY = 'stride.scheduler.rail_tab'
 
 export const ACTIVE_WORKSPACE_KEY = 'stride.workspace.active_id'
 const BROWSER_URL_BASE = 'stride.workspace.browser-url'
