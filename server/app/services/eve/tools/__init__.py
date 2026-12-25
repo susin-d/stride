@@ -1,5 +1,6 @@
 """Eve tool catalog — composes per-domain tool lists into EVE_TOOLS."""
 
+from app.services.eve.tools.artifacts import ARTIFACT_TOOLS
 from app.services.eve.tools.browser import BROWSER_TOOLS
 from app.services.eve.tools.calendar import CALENDAR_TOOLS
 from app.services.eve.tools.files import FILES_TOOLS
@@ -33,6 +34,7 @@ EVE_TOOLS = (
     + WEB_TOOLS
     + STUDIO_TOOLS
     + SKILL_TOOLS
+    + ARTIFACT_TOOLS
     + MEDIA_TOOLS
     + BROWSER_TOOLS
     + UTILITY_TOOLS

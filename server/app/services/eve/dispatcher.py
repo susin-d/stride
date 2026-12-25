@@ -10,6 +10,13 @@ from app.services.eve.handlers.calendar import (
     handle_delete_calendar_event,
     handle_list_calendar_events,
 )
+from app.services.eve.handlers.documents import (
+    handle_create_document,
+    handle_create_presentation,
+    handle_list_artifacts,
+    handle_read_artifact,
+    handle_update_artifact,
+)
 from app.services.eve.handlers.links import (
     handle_link_records,
     handle_list_linked_records,
@@ -179,6 +186,11 @@ _TOOL_HANDLERS: dict[str, Any] = {
     "fetch_web_page": handle_fetch_web_page,
     "read_web_page": handle_fetch_web_page,
     "use_skill": handle_use_skill,
+    "create_document": handle_create_document,
+    "create_presentation": handle_create_presentation,
+    "list_artifacts": handle_list_artifacts,
+    "read_artifact": handle_read_artifact,
+    "update_artifact": handle_update_artifact,
     "create_studio_project": handle_create_studio_project,
     "list_studio_projects": handle_list_studio_projects,
     "get_studio_project": handle_get_studio_project,

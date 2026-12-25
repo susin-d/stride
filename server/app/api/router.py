@@ -13,6 +13,7 @@ from app.api.routes import (
     documents,
     email,
     eve,
+    eve_artifacts,
     eve_avatar,
     eve_memory_settings,
     eve_schedules,
@@ -62,6 +63,7 @@ api_router.include_router(documents.router, tags=["documents"])
 api_router.include_router(eve.router, tags=["Eve AI assistant"])
 api_router.include_router(eve_stream.router, tags=["Eve AI assistant"])
 api_router.include_router(eve_schedules.router, tags=["Eve automated schedules"])
+api_router.include_router(eve_artifacts.router, tags=["Eve documents and presentations"])
 api_router.include_router(eve_skills.router, tags=["Eve skills"])
 api_router.include_router(eve_memory_settings.router, tags=["Eve memory settings"])
 api_router.include_router(eve_speech.router, tags=["Eve speech settings"])

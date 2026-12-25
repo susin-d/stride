@@ -153,9 +153,9 @@ function renderBlocks(content) {
       const splitCells = (rowText) =>
         rowText
           .replace(/^\s*\|/, '')
-          .replace(/\|\s*$/, '')
-          .split('|')
-          .map((c) => c.trim())
+          .replace(/(?<!\\)\|\s*$/, '')
+          .split(/(?<!\\)\|/)
+          .map((c) => c.trim().replaceAll('\\|', '|'))
 
       const headers = splitCells(line)
       index += 2
@@ -220,6 +220,11 @@ function renderBlocks(content) {
   }
 
   return blocks
+}
+
+/** Bold, links and code within one line, without block elements. */
+export function InlineMarkdown({ text }) {
+  return <>{renderInline(text)}</>
 }
 
 export function Markdown({ content, className = '' }) {

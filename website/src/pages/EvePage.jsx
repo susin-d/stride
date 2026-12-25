@@ -9,6 +9,7 @@ import "../styles/pages/eve-call-stage.css"
 import "../styles/pages/eve-call-live.css"
 import { useState } from 'react'
 import { useEveAvatar } from '../components/eve/avatar/useEveAvatar'
+import { closeResult } from '../components/eve/results/openResult'
 import { EveActiveView } from './eve/EveActiveView'
 import { useEveChat } from './eve/useEveChat'
 import { useEveSkills } from './eve/useEveSkills'
@@ -47,6 +48,7 @@ export function EvePage({
 
   const startNewChat = () => {
     chat.clearChat()
+    closeResult()
     rememberChat(null)
     setActiveTab('chat')
     onNavigate?.('eve')
@@ -58,6 +60,7 @@ export function EvePage({
   }
 
   const resumeSession = (session) => {
+    closeResult()
     setActiveTab('chat')
     onOpenChat?.(session.id)
   }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { isListLine, readList } from '../../components/ui/markdownLists'
 import { attachmentKind, readAttachment } from '../eveAttachments'
 import { buildApiMessages, toVisibleMessages } from '../eveMessages'
-import { describeStep, imagePaths, summarizeSteps } from '../eveSteps'
+import { describeStep, imagePaths, summarizeSteps, madeArtifacts, stepResult } from '../eveSteps'
 
 describe('Eve steps', () => {
   it('puts live and saved steps in words', () => {
@@ -67,5 +67,27 @@ describe('Markdown lists', () => {
     expect(readList(['- a', '1. b'], 0).nextIndex).toBe(1)
     expect(readList(['3. c', '', '4. d'], 0).list).toMatchObject({ start: 3, items: [{ text: 'c' }, { text: 'd' }] })
     expect(isListLine('**bold** text')).toBe(false)
+  })
+})
+
+describe('what Eve made', () => {
+  const step = (id, name, artifact) => describeStep({ id, name, status: 'done', result: { artifact } })
+  const deck = { id: 'a', kind: 'presentation', title: 'Deck', version: 1 }
+  const steps = [
+    step('1', 'create_presentation', deck),
+    step('2', 'update_artifact', { ...deck, title: 'Better deck', version: 2 }),
+    describeStep({ id: '3', name: 'search_web', status: 'done', result: {} }),
+  ]
+
+  it('shows each document once, as it is now', () => {
+    expect(madeArtifacts(steps)).toEqual([{ ...deck, title: 'Better deck', version: 2 }])
+  })
+
+  it('opens only new ones by itself', () => {
+    expect(steps.map(stepResult)).toEqual([
+      { type: 'artifact', id: 'a', version: 1, isNew: true },
+      { type: 'artifact', id: 'a', version: 2, isNew: false },
+      null,
+    ])
   })
 })

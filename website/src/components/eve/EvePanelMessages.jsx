@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { Markdown } from '../ui/Markdown'
 import { EveSteps } from './EveSteps'
 
-export function EvePanelMessages({ messages, isSending, streamText, thinkingText, steps, error }) {
+export function EvePanelMessages({ messages, isSending, streamText, thinkingText, steps, error, onOpenResult }) {
   const messagesListRef = useRef(null)
 
   /* Auto-scroll messages container only (never scrolls outer page/layout) */
@@ -18,7 +18,7 @@ export function EvePanelMessages({ messages, isSending, streamText, thinkingText
         <div className={`eve-message ${message.role}`} key={`${message.role}-${index}`}>
           {message.role === 'assistant' ? (
             <>
-              <EveSteps steps={message.steps} />
+              <EveSteps steps={message.steps} onOpenResult={onOpenResult} />
               <div className="eve-message-md">
                 <Markdown content={message.content} />
               </div>
@@ -34,7 +34,7 @@ export function EvePanelMessages({ messages, isSending, streamText, thinkingText
           <span className="eve-panel-thinking-text">{thinkingText}</span>
         </div>
       )}
-      <EveSteps steps={steps} />
+      <EveSteps steps={steps} onOpenResult={onOpenResult} />
       {streamText && (
         <div className="eve-message assistant">
           <div className="eve-message-md">

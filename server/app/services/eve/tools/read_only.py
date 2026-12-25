@@ -26,4 +26,5 @@ READ_ONLY_TOOL_NAMES = frozenset(
 # Links can lead to the user's contacts and payments, so nobody else gets to read them.
 REPEATABLE_TOOL_NAMES = READ_ONLY_TOOL_NAMES | {
     "browse_web", "fetch_web_page", "list_linked_records", "navigate_page", "open_record", "use_skill",
+    "list_artifacts", "read_artifact",
 }

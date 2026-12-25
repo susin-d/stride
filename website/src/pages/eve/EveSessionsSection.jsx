@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ArrowRight, MessageSquare, Plus, Trash2 } from 'lucide-react'
+import { EveArtifactList } from './EveArtifactList'
 import { EmptyState, FilterBar, LoadingState, SearchBar } from '../../components/ui'
 
 export function EveSessionsSection({
@@ -10,6 +11,7 @@ export function EveSessionsSection({
   onRemoveSession,
   onStartNewChat,
   isSending,
+  onOpenResult,
 }) {
   const [searchQuery, setSearchQuery] = useState('')
 
@@ -134,6 +136,8 @@ export function EveSessionsSection({
           })}
         </div>
       )}
+
+      <EveArtifactList onOpen={onOpenResult} />
     </section>
   )
 }

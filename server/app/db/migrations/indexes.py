@@ -30,6 +30,7 @@ _QUERY_INDEXES = {
     "ix_calls_status_updated": "calls(status, updated_at) WHERE status='ringing'",
     "ix_whatsapp_messages_user_chat_ts": "whatsapp_messages(user_id, chat_id, timestamp DESC)",
     "ix_whatsapp_chats_user_order": "whatsapp_chats(user_id, is_pinned DESC, updated_at DESC, id DESC)",
+    "ix_eve_artifacts_user_updated": "eve_artifacts(user_id, updated_at DESC, id DESC) WHERE deleted=false",
     "ix_eve_skills_user_deleted": "eve_skills(user_id, deleted)",
     "ix_eve_schedules_due": "eve_schedules(next_run_at) WHERE enabled",
     "ix_calls_participants_created": "calls(caller_id, receiver_id, created_at DESC)",

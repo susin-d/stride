@@ -1,7 +1,7 @@
 # Stride Context & Project Map
 
 Rules: `AGENTS.md`; build/deploy/security: `docs/OPERATIONS.md`.
-Last updated: 2026-12-25 — Linked records: any record can be linked with any other.
+Last updated: 2026-12-25 — Eve documents and presentations.
 
 ---
 
@@ -39,13 +39,14 @@ stride/
 |---|---|
 | `components/ui/` | Shared primitives, listed in `AGENTS.md` §4, plus `EveUiBanner`, `FilterPills`, `MetricGrid`, `ModalActions`, `UndoAction`. `PageTemplate` = layout of every `/app` page: `flow` scrolls the page, `fill` has scrolling panes, `nested` for embedded pages |
 | `components/eve/avatar/` | VRM + Live2D avatar |
+| `components/eve/results/` | What Eve made, beside the chat: `openResult` (what is open), `ResultPanel`, `ArtifactPanel` with previews |
 | `components/calls/` | `CallScreen`, `IncomingCallOverlay`, `CallDialer`, cards of the Calls page |
 | `components/links/` | `LinkedRecords` panel (+ `LinkPicker`, `linkKinds.js`) on project and hackathon pages and in the edit dialogs of other records; `hooks/useRecordFromUrl` opens `?record=<id>` |
 | `components/whatsapp/` | `WhatsAppChatList`, `WhatsAppAvatar`, `conversation/` package, `WhatsAppQrModal`, `WhatsAppInfoDrawer` |
 | `components/Sidebar.jsx` & `Header.jsx` | Docked sidebar, `.topbar` with theme toggle + `⌘K` search, mobile drawer + `MobileTabBar` |
 | `components/StrideLogo.jsx` | Brushstroke "S" mask |
 | `hooks/` | `useAuth`, `useRouter`, `useThemeCustomizer`, `useWorkspaceData`, `useCustomUI`, `useDevices`, `useSyncEvents`, `useAutoUpdater`, `usePersistentState`, `call/` (`useWebRTC`, `useEveVoice`, `useCallCenter`) |
-| `lib/` | API clients via `request.js` (`apiRequest`: dedup, 30s/15s cache, concurrency 6, retries, `X-Device-Id`, 401 logout): `authApi`, `eveApi`, `eveSkillsApi`, `eveAvatarApi`, `eveSpeechApi`, `schedulerApi`, `sourcesApi`, `callsApi`, `reconnectingSocket` (base of `callsSocket` and `whatsappSocket`), `whatsappApi`, `whatsappMedia` (attachment files), `workspaceFilesApi`, `workspaceApi/`, `todosApi`, `milestonesApi`, `paymentsApi`, `linksApi`, `mcpApi`, `documentsApi`, `contactsApi`, `gmailApi`, `googleCalendar`, `googleContacts`, `googleDriveApi`, `githubApi`, `aiModelsApi`, `uiPreferencesApi`, `updatesApi` |
+| `lib/` | API clients via `request.js` (`apiRequest`: dedup, 30s/15s cache, concurrency 6, retries, `X-Device-Id`, 401 logout): `authApi`, `eveApi`, `eveSkillsApi`, `eveArtifactsApi`, `eveAvatarApi`, `eveSpeechApi`, `schedulerApi`, `sourcesApi`, `callsApi`, `reconnectingSocket` (base of `callsSocket` and `whatsappSocket`), `whatsappApi`, `whatsappMedia` (attachment files), `workspaceFilesApi`, `workspaceApi/`, `todosApi`, `milestonesApi`, `paymentsApi`, `linksApi`, `mcpApi`, `documentsApi`, `contactsApi`, `gmailApi`, `googleCalendar`, `googleContacts`, `googleDriveApi`, `githubApi`, `aiModelsApi`, `uiPreferencesApi`, `updatesApi` |
 | `pages/` | Route pages (below) + `settings/`, `workspace/`, `projects/`, `contacts/`, `whatsapp/`, `landing/` |
 | `styles/` & `themes/` | `tokens.css`, `base.css`, `utilities.css`, `responsive.css`, `layout-symmetry.css`, `components/`, `pages/`, `themes/{index,dark,void}.css`; `themes/themeApplicator.js` |
 | `config/` & `utils/` | `config/navigation.js`, `config/search/`, `dashboard/dashboardConfig.js`, pure transformers in `utils/` |
@@ -74,7 +75,7 @@ stride/
 | `/app/custom/:slug`, `/app/avatar-overlay` | Special | User-defined pages, Tauri desktop avatar overlay |
 
 ### Design System (Current)
-- **Themes**: Light-first **Loopsii Paper** (`#F4F7FB` canvas + `28px` `#E2E8F0` grid, `#FFFFFF` cards, `#111418` ink), **Drafting Dark** (`#0F131A` canvas, `#1E2633` grid, `#161C26` cards, `#F8FAFC` ink), **Void Obsidian IDE** (`html.void-theme` in `void.css`/`void-shell.css`).
+- **Themes**: Light-first **Loopsii Paper** (light canvas, white cards), **Drafting Dark** (`html.dark-theme`), **Void Obsidian IDE** (`html.void-theme` in `void.css`/`void-shell.css`).
 - **Accents & Fonts**: `--accent-{orange,blue,lime,sage}` + chromatic `--module-*`. Fonts: `Plus Jakarta Sans` (default), `Instrument Serif`, `Caveat`, `JetBrains Mono`.
 - **Auto-updates**: desktop, Android and Capgo OTA in `lib/*Updater.js`.
 
@@ -88,12 +89,12 @@ stride/
 ### Directory Map
 | Path | Contents |
 |---|---|
-| `api/router.py` & `api/routes/` | `auth/` (oauth, credentials, password, account, combine, sessions + logout), `workspace/` (jobs, hackathons, projects, notifications, contests, calendar), `whatsapp/` (status, chats, messages, settings, webhook), `eve.py`, `eve_stream.py`, `calls.py`, `calls_twilio.py`, `calls_ws.py`, `whatsapp_ws.py`, `workspace_files.py`, `ai_models.py`, `eve_speech.py`, `gmail.py`, `gmail_schedule.py`, `google_calendar.py`, `google_chat.py`, `google_contacts.py`, `google_drive.py`, `github.py`, `updates.py`, `cron.py`, `mcp.py`, `health.py`, scheduler/sources routes |
+| `api/router.py` & `api/routes/` | `auth/` (oauth, credentials, password, account, combine, sessions + logout), `workspace/` (jobs, hackathons, projects, notifications, contests, calendar), `whatsapp/` (status, chats, messages, settings, webhook), `eve.py`, `eve_stream.py`, `calls.py`, `calls_*.py`, `whatsapp_ws.py`, `workspace_files.py`, `ai_models.py`, `eve_speech.py`, `gmail*.py`, `google_*.py`, `github.py`, `updates.py`, `cron.py`, `mcp.py`, `health.py`, scheduler/sources routes |
 | `core/` | `config.py`, `auth.py` (Bearer `itsdangerous` + 30d/10-LRU `user_sessions`), `errors.py`, `http.py`, `public_http.py` & `public_proxy.py` (addresses users name: public only; the proxy is for the headless browser), `one_time_code.py` (emailed codes), `dependencies.py`, `pagination.py`, `cache/` (Redis/LRU + SWR snapshots, `flight.py` one load per key), `threads.py` (`run_slow`), `rate_limit.py`, `security_headers.py`, `worker.py`, `rls.py`, `app_logging.py` (7-day Docker rotation / serverless stdout), `ws/` |
 | `db/` & `models/` | `db/session.py`, `db/migrations/` (automatic migrations: `runner`, `schema_sync`, `indexes`, `steps`), `db/sql/` (`table.py` ownership, soft delete and paging for all tables; one file per entity); `models/` SQLAlchemy models + mixins |
 | `repositories/` | One per entity (`users`, `projects`, `jobs`, `todos`, `milestones`, `payments`, `record_links`, `documents`, `contacts`, `calls`, `eve`, `eve_sessions`, `workspace_files/`, `whatsapp`, `account_deletion`, etc.); `user_rows.py` (shared CRUD + RLS), `settings.py`, `integration_accounts.py` |
 | `schemas/` | Pydantic request/response models mirroring route groups |
-| `services/` | `eve/` (chat, stream, `failover.py`, `schedule_runner.py` claims and runs due schedules, tools, handlers, memories, context), `ai_models/` (one client per provider, `AIServiceError`, fallback order; `key_encryption.py` encrypts users' own keys with the Google OAuth state secret), `prompts/`, `links/` (`records.py`, `found.py`, `summaries.py`), `mcp/` (`protocol.py`, `tools.py`), `payments/` (`dates.py` deadlines, `records.py`, `reminders.py`), `speech/`, `twilio/`, `whatsapp/` + `whatsapp_trigger.py`, `oauth/` (google, github), `google_gmail.py`, `web_browsing/`, `embeddings.py`, `ui_preferences.py` |
+| `services/` | `eve/` (chat, stream, `failover.py`, `schedule_runner.py` claims and runs due schedules, tools, handlers, memories, context), `ai_models/` (one client per provider, `AIServiceError`, fallback order; `key_encryption.py` encrypts users' own keys with the Google OAuth state secret), `artifacts/` (`store.py` versions, `slide_design.py`, `docx_export.py`, `pptx_export.py`), `prompts/`, `links/` (`records.py`, `found.py`, `summaries.py`), `mcp/` (`protocol.py`, `tools.py`), `payments/` (`dates.py` deadlines, `records.py`, `reminders.py`), `speech/`, `twilio/`, `whatsapp/` + `whatsapp_trigger.py`, `oauth/` (google, github), `google_gmail.py`, `web_browsing/`, `embeddings.py`, `ui_preferences.py` |
 | `sql/` (repo root) | `extensions.sql` → `schema.sql` → `migrations.sql` → `indexes.sql` |
 
 ---
@@ -103,6 +104,7 @@ stride/
 - **EVE latency & streaming**: Memory extraction runs post-`done` on a daemon thread; 30s RAG cache, `MAX_INJECTED_MEMORIES=15`, 5-min session cache, `asyncio.Queue` SSE bridge. Voice (`voice_fast.py`): Groq 8b-instant, `POST /eve/voice/stream`, Twilio `ConversationRelay`.
 - **Eve live replies**: `POST /eve/chat/stream` saves the user's message, sends `{type: session}` first, and runs in a thread (`live_runs.py`, in-process: one server worker). `GET …/{id}?after=N` rejoins it, `POST …/{id}/stop` ends it. `services/eve/chat_history.py` decides what the model gets (the newest 120k characters) and what is saved (also tool steps and attached text).
 - **Skills**: built-in ones are in `services/prompts/skills.py`, own ones in `eve_skills`; `services/eve/skills.py` joins them. Chosen by the user (`skill_id`, `/command`) or loaded by Eve (`use_skill`).
+- **Eve's documents**: `eve_artifacts` keeps the content (Markdown or slides) and the last 10 versions; Word and PowerPoint files are made on download, PDF through the print dialog.
 - **WhatsApp data flow**: `whatsapp_chats`/`whatsapp_messages` use `(user_id, id)` keys. `services/whatsapp/`: `incoming.py` (webhook events), `outbound.py` (`store_and_send`; status `sent`/`failed`, retry route), `worker_client.py`, `mapping.py`. Read-only routes use `sessions.Existing`. `WHATSAPP_WORKER_SECRET` (from `server/.env`, read by both containers) signs webhooks and is the Bearer token for the worker's `/session/*` routes.
 - **Scheduler**: change tasks and blocks through `services/scheduler/task_blocks.py`, which keeps both in step. Working hours, weekdays and all AI-read times use `SchedulerPreferences.zone` (`services/user_time.py`). Eve's calendar events are timetable blocks without a task (`services/eve/calendar_events.py`).
 - **Eve schedules**: go through `services/eve_schedules.py`; cron expressions (`core/cron_expression.py`) are in the user's time zone.
@@ -112,7 +114,7 @@ stride/
 - **Stale lists**: after writing outside a route call `forget_cached_records` (`services/workspace_cache.py`); the app uses `lib/workspaceCache.js`.
 - **Approvals**: Eve never messages a contact or dials a number herself. Her tools and `@eve` replies only add a row to `whatsapp_approvals` / `call_approvals` (`services/whatsapp/approvals.py`, `services/twilio/approvals.py`); it goes out when the user approves it (`components/approvals/ApprovalsCard.jsx`). Calls inside the browser ring right away.
 - **WhatsApp Eve reply gate**: `services/whatsapp_trigger.py:should_eve_reply` is the sole authority — real chats are answered only on a bounded `@eve` token; in-app `eve` chat answers incoming only.
-- **Caching & Health**: Database reads use `asyncio.to_thread` (`IO_THREADS=32`); anything that waits on AI, Twilio, git or mail uses `run_slow` (`SLOW_THREADS=16`). DB pool `DB_POOL_SIZE=10` + `DB_MAX_OVERFLOW=5`, connections pinged after 5s idle (`db/idle_ping.py`); when it stays full, requests get a 503 with `Retry-After`. `/health/ready` is zero-I/O liveness.
+- **Caching & Health**: Database reads use `asyncio.to_thread` (`IO_THREADS=32`); anything that waits on AI, Twilio, git or mail uses `run_slow` (`SLOW_THREADS=16`). A full DB pool answers 503 with `Retry-After`. `/health/ready` is zero-I/O liveness.
 - **Read-only Eve**: replies that a WhatsApp contact triggers only get `READ_ONLY_TOOL_NAMES`, never see `PRIVATE_RESOURCES` (contacts, payments; `services/eve/visibility.py`) and save no memories.
 - **401 means the Stride session ended**: the website signs out on any 401, so problems with Google or an AI key answer 400.
 - **Auth**: Bearer `itsdangerous` tokens + Google/GitHub OAuth (web popup + native deep-link `com.stride.app://` / `app.stride.workspace://`). Firebase is only used for FCM push. Password sign-up (`services/signup.py`) makes the account only after the emailed code; its answers and those of the reset never tell who has an account.

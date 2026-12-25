@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { TabNav, PageTemplate } from '../../components/ui'
+import { openResult } from '../../components/eve/results/openResult'
 import { EveCallSection } from './EveCallSection'
 import { EveChatSection } from './EveChatSection'
 import { EveMemorySection } from './EveMemorySection'
@@ -68,6 +69,10 @@ export function EveActiveView({
             onRemoveSession={library.removeSession}
             onStartNewChat={startNewChat}
             isSending={isSending}
+            onOpenResult={(result) => {
+              openResult(result)
+              onTabChange('chat')
+            }}
           />
         )}
 

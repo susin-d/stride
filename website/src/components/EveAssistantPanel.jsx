@@ -5,6 +5,7 @@ import { ConfirmDialog } from './ui/ConfirmDialog'
 import { EveModalSessions } from './eve/EveModalSessions'
 import { EvePanelComposer } from './eve/EvePanelComposer'
 import { EvePanelMessages } from './eve/EvePanelMessages'
+import { openResult } from './eve/results/openResult'
 import { useEvePanelChat } from './eve/useEvePanelChat'
 
 /**
@@ -69,6 +70,12 @@ export function EveAssistantPanel({
     const nextExpanded = !isExpanded
     setIsExpanded(nextExpanded)
     onResize(nextExpanded ? Math.min(maxWidth, Math.round(window.innerWidth * 0.65)) : 480)
+  }
+
+  // Results open beside the chat of the full page
+  const showResult = (result) => {
+    openResult(result)
+    onNavigate?.('eve')
   }
 
   return (
@@ -142,6 +149,7 @@ export function EveAssistantPanel({
           thinkingText={chat.thinkingText}
           steps={chat.steps}
           error={chat.error}
+          onOpenResult={showResult}
         />
       </div>
 

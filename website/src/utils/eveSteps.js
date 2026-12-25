@@ -31,6 +31,11 @@ const LABELS = {
   write_studio_files: ['Writing project files', 'Wrote project files'],
   generate_image: ['Creating an image', 'Created an image', 'prompt'],
   generate_video: ['Creating a video', 'Created a video', 'prompt'],
+  create_document: ['Writing the document', 'Wrote a document', 'title'],
+  create_presentation: ['Making the slides', 'Made a presentation', 'title'],
+  update_artifact: ['Changing the document', 'Changed the document'],
+  read_artifact: ['Reading the document', 'Read the document'],
+  list_artifacts: ['Looking through your documents', 'Looked through your documents'],
   use_skill: ['Reading a skill', 'Used a skill', 'command'],
   create_chart: ['Drawing a chart', 'Drew a chart', 'title'],
   generate_qr_code: ['Making a QR code', 'Made a QR code'],
@@ -63,6 +68,7 @@ export function describeStep(step, index = 0) {
   const isRunning = step.status === 'running'
   const status = isRunning ? 'running' : result.error ? 'failed' : 'done'
   return {
+    name: step.name || '',
     id: step.id || `${step.name}-${index}`,
     label: isRunning ? running : finished,
     detail: detailKey ? String(step.arguments?.[detailKey] ?? '') : '',
@@ -78,6 +84,21 @@ export function summarizeSteps(steps) {
   const failed = steps.filter((step) => step.status === 'failed').length
   if (steps.length === 1) return failed ? `${steps[0].label}: did not work` : steps[0].label
   return `${steps.length} steps${failed ? `, ${failed} did not work` : ''}`
+}
+
+/** What a step made or changed that can be opened beside the chat. */
+export function stepResult(step) {
+  const { artifact } = step.result
+  return artifact ? { type: 'artifact', id: artifact.id, version: artifact.version, isNew: step.name.startsWith('create_') } : null
+}
+
+/** Documents and presentations of these steps, each once with its latest title and version. */
+export function madeArtifacts(steps) {
+  const latest = new Map()
+  for (const { result: { artifact } } of steps) {
+    if (artifact) latest.set(artifact.id, artifact)
+  }
+  return [...latest.values()]
 }
 
 /** Images that Eve made in these steps, as workspace file paths. */
