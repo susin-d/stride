@@ -44,11 +44,18 @@ def handle_read_workspace_file(database: SqlClient, user_id: str, arguments: dic
 
 
 def handle_write_workspace_file(database: SqlClient, user_id: str, arguments: dict) -> tuple[dict, str, None]:
+    from app.repositories import studio as studio_repo
     from app.repositories import workspace_files as ws_repo
 
     ws_id = arguments.get("workspace_id", "default")
     size = ws_repo.write_file(user_id, arguments["path"], arguments["content"], workspace_id=ws_id)
-    return {"path": arguments["path"], "size": size, "written": True}, "workspace-files", None
+    result: dict = {"path": arguments["path"], "size": size, "written": True}
+    try:
+        project = studio_repo.get_studio_project(user_id, ws_id)
+        result["project"] = {"id": ws_id, "name": project["name"]}
+    except FileNotFoundError:
+        pass
+    return result, "workspace-files", None
 
 
 def handle_delete_workspace_file(database: SqlClient, user_id: str, arguments: dict) -> tuple[dict, str, None]:

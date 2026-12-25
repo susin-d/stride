@@ -1,13 +1,13 @@
 import { useState } from 'react'
-import { Code, Download, ExternalLink, Monitor, RotateCw, Smartphone } from 'lucide-react'
+import { Code, Download, ExternalLink, Hammer, Monitor, RotateCw, Smartphone } from 'lucide-react'
 import { ACTIVE_WORKSPACE_KEY } from '../../../lib/storageKeys'
-import { downloadStudioProject } from '../../../lib/studioApi'
+import { downloadStudioProject, runStudioCommand } from '../../../lib/studioApi'
 import { Alert, EmptyState, LoadingState } from '../../ui'
 import { PanelFrame } from './PanelFrame'
 import { SandboxFrame } from './SandboxFrame'
 import { useProjectPreview } from './useProjectPreview'
 
-function Preview({ project, preview, files, loadCount, isPhone }) {
+function Preview({ project, preview, files, loadCount, isPhone, isBuilding, onBuild }) {
   if (!files.length) {
     return <EmptyState icon={Code} title="No files yet" description="The preview appears when Eve has written the first page." />
   }
@@ -17,8 +17,13 @@ function Preview({ project, preview, files, loadCount, isPhone }) {
         icon={Code}
         title="This app has to be built first"
         description={preview.canBuild
-          ? 'Ask Eve to install the packages and build it. Then it appears here.'
+          ? 'Build the project to render a live website preview right here.'
           : 'This server does not run builds. Download the files and run "npm install" and "npm run dev" on your computer.'}
+        action={preview.canBuild && (
+          <button type="button" className="primary-button" disabled={isBuilding} onClick={onBuild}>
+            <Hammer size={14} aria-hidden="true" /> {isBuilding ? 'Building preview…' : 'Build & preview'}
+          </button>
+        )}
       />
     )
   }
@@ -29,6 +34,24 @@ function Preview({ project, preview, files, loadCount, isPhone }) {
 export function ProjectPanel({ id, change, onNavigate, onClose }) {
   const { project, preview, files, loadCount, error, setError, reload } = useProjectPreview(id, change)
   const [isPhone, setIsPhone] = useState(false)
+  const [isBuilding, setIsBuilding] = useState(false)
+
+  const buildAndPreview = async () => {
+    setIsBuilding(true)
+    setError('')
+    try {
+      const result = await runStudioCommand(id, 'npm install && npm run build')
+      if (result?.exit_code && result.exit_code !== 0) {
+        setError(result.stderr || result.stdout || 'Build failed.')
+        return
+      }
+      await reload()
+    } catch (buildError) {
+      setError(buildError.message || 'Could not build preview.')
+    } finally {
+      setIsBuilding(false)
+    }
+  }
 
   if (!project) {
     return (
@@ -67,7 +90,7 @@ export function ProjectPanel({ id, change, onNavigate, onClose }) {
         </>
       }
     >
-      <Preview {...{ project, preview, files, loadCount, isPhone }} />
+      <Preview {...{ project, preview, files, loadCount, isPhone, isBuilding, onBuild: buildAndPreview }} />
       {files.length > 0 && (
         <details className="eve-project-files">
           <summary>{files.length} {files.length === 1 ? 'file' : 'files'}</summary>

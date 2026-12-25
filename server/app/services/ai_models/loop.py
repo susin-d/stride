@@ -17,10 +17,17 @@ logger = logging.getLogger(__name__)
 
 MAX_TOOL_OUTPUT_CHARS = 24_000
 _MAX_PARALLEL_TOOLS = 4
+MAX_CALLS_PER_ROUND = 10
+MAX_TOTAL_TOOL_CALLS = 32
+MAX_IDENTICAL_CALLS = 3
 
 _CUT_OFF_ERROR = (
     "This call was cut off because it was too long, so nothing was done. "
     "Repeat it in smaller parts: write less text or fewer files in each call."
+)
+_LOOP_BREAK_ERROR = (
+    "Skipped repeated or excessive tool call. Stop calling this tool and answer "
+    "with the information you already have."
 )
 _NO_RESPONSE_FALLBACK = "I could not generate a response. Please try again."
 _SYNTHESIS_NUDGE = (
@@ -200,6 +207,40 @@ def _synthesize_stream(
     }
 
 
+def _call_signature(call: Any) -> str:
+    return f"{call.name}:{json.dumps(call.arguments or {}, sort_keys=True, default=str)}"
+
+
+def _partition_round_calls(
+    calls: list[Any],
+    call_counts: dict[str, int],
+    total_calls: int,
+) -> tuple[list[Any], dict[str, str], int]:
+    """Filter a round's calls against per-round, per-turn, and duplicate-call limits.
+
+    Returns ``(to_run, skipped_outputs_by_call_id, new_total_calls)``.
+    """
+    to_run: list[Any] = []
+    skipped: dict[str, str] = {}
+    seen_this_round: set[str] = set()
+    for call in calls:
+        sig = _call_signature(call)
+        prior = call_counts.get(sig, 0)
+        if (
+            sig in seen_this_round
+            or prior >= MAX_IDENTICAL_CALLS
+            or len(to_run) >= MAX_CALLS_PER_ROUND
+            or total_calls >= MAX_TOTAL_TOOL_CALLS
+        ):
+            skipped[call.call_id] = _serialize_tool_output({"error": _LOOP_BREAK_ERROR, "tool": call.name})
+            continue
+        seen_this_round.add(sig)
+        call_counts[sig] = prior + 1
+        total_calls += 1
+        to_run.append(call)
+    return to_run, skipped, total_calls
+
+
 def run_tool_loop(
     client: ProviderClient,
     config: AiConfig,
@@ -215,6 +256,8 @@ def run_tool_loop(
     conversation = client.normalize_messages(conversation)
     changed_resources: list[str] = []
     actions: list[dict[str, Any]] = []
+    call_counts: dict[str, int] = {}
+    total_calls = 0
     for _round_idx in range(MAX_TOOL_ROUNDS):
         response = client.call(config.model, instructions, conversation, tools)
         if usage_user_id:
@@ -225,10 +268,25 @@ def run_tool_loop(
                 changed_resources,
                 actions,
             )
+        to_run, skipped, total_calls = _partition_round_calls(response.tool_calls, call_counts, total_calls)
         conversation.extend(client.continuation(response))
-        outputs = _run_batch(run_tool, response.tool_calls, parallel_tool_names, changed_resources, actions)
-        for call, output in zip(response.tool_calls, outputs):
+        if not to_run:
+            for call in response.tool_calls:
+                conversation.extend(client.tool_result_blocks(call, skipped[call.call_id]))
+            logger.warning("[AI Tool Loop] Broke out of repeated tool-call loop for %s/%s", config.provider, config.model)
+            break
+        ran_outputs = dict(
+            zip(
+                (c.call_id for c in to_run),
+                _run_batch(run_tool, to_run, parallel_tool_names, changed_resources, actions),
+            )
+        )
+        for call in response.tool_calls:
+            output = ran_outputs.get(call.call_id) or skipped[call.call_id]
             conversation.extend(client.tool_result_blocks(call, output))
+        if total_calls >= MAX_TOTAL_TOOL_CALLS:
+            logger.warning("[AI Tool Loop] Reached max total tool calls (%d) for %s/%s", MAX_TOTAL_TOOL_CALLS, config.provider, config.model)
+            break
     text = _synthesize_blocking(client, config, instructions, conversation, usage_user_id, usage_kind)
     return text, changed_resources, actions
 
@@ -248,6 +306,8 @@ def run_tool_loop_stream(
     conversation = client.normalize_messages(conversation)
     changed_resources: list[str] = []
     actions: list[dict[str, Any]] = []
+    call_counts: dict[str, int] = {}
+    total_calls = 0
     for _round_idx in range(MAX_TOOL_ROUNDS):
         final_response: ProviderResponse | None = None
         for chunk in client.call_stream(config.model, instructions, conversation, tools):
@@ -270,21 +330,42 @@ def run_tool_loop_stream(
                 "actions": actions,
             }
             return
+        to_run, skipped, total_calls = _partition_round_calls(response.tool_calls, call_counts, total_calls)
         conversation.extend(client.continuation(response))
-        if _can_run_parallel(response.tool_calls, parallel_tool_names):
+        if not to_run:
             for call in response.tool_calls:
+                conversation.extend(client.tool_result_blocks(call, skipped[call.call_id]))
+            logger.warning("[AI Tool Loop] Broke out of repeated tool-call loop for %s/%s", config.provider, config.model)
+            break
+        if _can_run_parallel(to_run, parallel_tool_names):
+            for call in to_run:
                 yield {"type": "tool_start", "name": call.name, "arguments": call.arguments, "call_id": call.call_id}
-            outputs = _run_batch(run_tool, response.tool_calls, parallel_tool_names, changed_resources, actions)
-            for call, output in zip(response.tool_calls, outputs):
-                yield {"type": "tool_end", "name": call.name, "output": output, "call_id": call.call_id}
-                conversation.extend(client.tool_result_blocks(call, output))
+            ran_outputs = dict(
+                zip(
+                    (c.call_id for c in to_run),
+                    _run_batch(run_tool, to_run, parallel_tool_names, changed_resources, actions),
+                )
+            )
+            for call in response.tool_calls:
+                output = ran_outputs.get(call.call_id)
+                if output is not None:
+                    yield {"type": "tool_end", "name": call.name, "output": output, "call_id": call.call_id}
+                    conversation.extend(client.tool_result_blocks(call, output))
+                else:
+                    conversation.extend(client.tool_result_blocks(call, skipped[call.call_id]))
         else:
             for call in response.tool_calls:
+                if call.call_id in skipped:
+                    conversation.extend(client.tool_result_blocks(call, skipped[call.call_id]))
+                    continue
                 yield {"type": "tool_start", "name": call.name, "arguments": call.arguments, "call_id": call.call_id}
                 output, changed_resource, action = _execute_one(run_tool, call)
                 _record_side_effects(changed_resource, action, changed_resources, actions)
                 yield {"type": "tool_end", "name": call.name, "output": output, "call_id": call.call_id}
                 conversation.extend(client.tool_result_blocks(call, output))
+        if total_calls >= MAX_TOTAL_TOOL_CALLS:
+            logger.warning("[AI Tool Loop] Reached max total tool calls (%d) for %s/%s", MAX_TOTAL_TOOL_CALLS, config.provider, config.model)
+            break
     yield from _synthesize_stream(
         client, config, instructions, conversation, changed_resources, actions, usage_user_id, usage_kind
     )

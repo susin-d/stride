@@ -131,3 +131,33 @@ def test_page_context_instructions_formats_active_screen():
     assert "project-detail" in out
     assert "proj-42" in out
     assert page_context_instructions(None) == ""
+
+
+def test_duplicate_tool_calls_in_round_are_deduplicated_and_loop_breaks():
+    dup_round = [
+        ToolCall(call_id=f"c{i}", name="list_ui_history", arguments={})
+        for i in range(15)
+    ]
+    client = _FakeClient([
+        ProviderResponse(text="", tool_calls=dup_round, raw={}),
+        ProviderResponse(text="", tool_calls=[ToolCall(call_id="r2", name="list_ui_history", arguments={})], raw={}),
+        ProviderResponse(text="", tool_calls=[ToolCall(call_id="r3", name="list_ui_history", arguments={})], raw={}),
+        ProviderResponse(text="", tool_calls=[ToolCall(call_id="r4", name="list_ui_history", arguments={})], raw={}),
+        ProviderResponse(text="Stopped looping", tool_calls=[], raw={}),
+    ])
+    executed = []
+
+    def run_tool(name, args):
+        executed.append(name)
+        return {"history": []}, None, None
+
+    events = list(run_tool_loop_stream(
+        client, _cfg(), "sys", [{"role": "user", "content": "hi"}],
+        [{"name": "list_ui_history"}], run_tool, parallel_tool_names={"list_ui_history"},
+    ))
+    done = next(e for e in events if e["type"] == "done")
+    assert done["message"] == "Stopped looping"
+    # Executed once per round up to MAX_IDENTICAL_CALLS (3), never 15x in one round
+    assert len(executed) == 3
+    # Final synthesis call passed tools=[]
+    assert client.calls[-1][3] == []

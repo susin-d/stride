@@ -47,7 +47,7 @@ const LABELS = {
   send_whatsapp_message: ['Drafting a WhatsApp message', 'Drafted a WhatsApp message'],
 }
 
-const WRITES_FILES = 'write_studio_files'
+const WRITES_FILES = new Set(['write_studio_files', 'write_workspace_file'])
 const OPENS_PAGES = new Set(['fetch_web_page', 'read_web_page', 'browse_web'])
 const SEARCHES_WEB = new Set(['search_web', 'web_search'])
 const MAX_SOURCES = 10
@@ -97,7 +97,7 @@ export function summarizeSteps(steps) {
 export function stepResult(step) {
   const { artifact, project } = step.result
   if (artifact) return { type: 'artifact', id: artifact.id, version: artifact.version, isNew: step.name.startsWith('create_') }
-  if (project && step.name === WRITES_FILES) return { type: 'project', id: project.id, version: step.id, isNew: true }
+  if (project && WRITES_FILES.has(step.name)) return { type: 'project', id: project.id, version: step.id, isNew: true }
   return null
 }
 
@@ -112,7 +112,7 @@ export function madeArtifacts(steps) {
 
 /** Websites and apps that got files in these steps. */
 export function writtenProjects(steps) {
-  const written = steps.filter((step) => step.name === WRITES_FILES && step.result.project)
+  const written = steps.filter((step) => WRITES_FILES.has(step.name) && step.result.project)
   return [...new Map(written.map(({ result: { project } }) => [project.id, project])).values()]
 }
 

@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Check, CircleCheck, Hammer, MessageSquare } from 'lucide-react'
+import { Check, CircleCheck, Hammer, MessageSquare, PanelRightOpen } from 'lucide-react'
 import { getStudioProject, setPlanStatus } from '../../../lib/studioApi'
 import { Alert } from '../../ui'
+import { openResult } from './openResult'
 
-const APPROVED_MESSAGE = 'I approve the plan. Please build it now.'
+const approvedMessage = (projectId) =>
+  `I approve the plan for project "${projectId}". Please build it now using write_studio_files.`
 
 /**
  * The plan of a website or app. Eve can only write files after the user approved it here;
@@ -63,7 +65,7 @@ export function BuildPlanCard({ plan, onReply, onChangePlan }) {
       {error && <Alert variant="error">{error}</Alert>}
       {isOpen && (
         <footer>
-          <button type="button" className="primary-button" disabled={isSaving} onClick={() => decide('approved', () => onReply(APPROVED_MESSAGE))}>
+          <button type="button" className="primary-button" disabled={isSaving} onClick={() => decide('approved', () => onReply(approvedMessage(plan.project_id)))}>
             <Check size={14} aria-hidden="true" /> Approve and build
           </button>
           <button type="button" className="secondary-button" disabled={isSaving} onClick={() => decide('rejected', () => onChangePlan('Change the plan: '))}>
@@ -74,7 +76,18 @@ export function BuildPlanCard({ plan, onReply, onChangePlan }) {
       {project && !isOpen && (
         <p className="eve-plan-state">
           {!isLatest && 'Replaced by a newer plan'}
-          {isLatest && project.plan_status === 'approved' && <><CircleCheck size={14} aria-hidden="true" /> You approved this plan</>}
+          {isLatest && project.plan_status === 'approved' && (
+            <>
+              <CircleCheck size={14} aria-hidden="true" /> You approved this plan
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => openResult({ type: 'project', id: plan.project_id })}
+              >
+                <PanelRightOpen size={14} aria-hidden="true" /> Preview
+              </button>
+            </>
+          )}
           {isLatest && project.plan_status === 'rejected' && 'You asked for changes'}
         </p>
       )}

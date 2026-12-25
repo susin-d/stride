@@ -32,6 +32,13 @@ export async function openStudioPreview(projectId) {
   }
 }
 
+export function runStudioCommand(projectId, command, timeoutSeconds = 300) {
+  return request(projectId, '/commands', {
+    method: 'POST',
+    body: JSON.stringify({ command, timeout_seconds: timeoutSeconds }),
+  })
+}
+
 export async function downloadStudioProject({ id, name }) {
   const blob = await fetchFileBlob(`${BASE_PATH}/${encodeURIComponent(id)}/archive`)
   saveBlob(blob, `${name.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'project'}.zip`)
