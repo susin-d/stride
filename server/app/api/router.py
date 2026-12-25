@@ -16,6 +16,7 @@ from app.api.routes import (
     eve_artifacts,
     eve_attachments,
     eve_avatar,
+    eve_instructions,
     eve_memory_settings,
     eve_schedules,
     eve_skills,
@@ -67,6 +68,7 @@ api_router.include_router(eve_schedules.router, tags=["Eve automated schedules"]
 api_router.include_router(eve_attachments.router, tags=["Eve attachments"])
 api_router.include_router(eve_artifacts.router, tags=["Eve documents and presentations"])
 api_router.include_router(eve_skills.router, tags=["Eve skills"])
+api_router.include_router(eve_instructions.router, tags=["Eve custom instructions"])
 api_router.include_router(eve_memory_settings.router, tags=["Eve memory settings"])
 api_router.include_router(eve_speech.router, tags=["Eve speech settings"])
 api_router.include_router(eve_avatar.router, tags=["Eve avatar"])

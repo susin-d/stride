@@ -6,6 +6,7 @@ import {
   deleteEveSession,
   listEveMemories,
   listEveSessions,
+  updateEveSession,
 } from '../../lib/eveApi'
 
 const DEFAULT_MODEL = { provider: 'openrouter', model: 'openrouter/free', label: 'Free Models Router' }
@@ -70,6 +71,15 @@ export function useEveLibrary({ notifyError, onActiveSessionDeleted }) {
     }
   }
 
+  const changeSession = async (sessionId, changes) => {
+    try {
+      await updateEveSession(sessionId, changes)
+      refreshSidebar()
+    } catch (sessionError) {
+      notifyError?.(sessionError.message || 'Could not change that chat.')
+    }
+  }
+
   const addMemory = async (e) => {
     e.preventDefault()
     const content = memoryDraft.trim()
@@ -110,6 +120,7 @@ export function useEveLibrary({ notifyError, onActiveSessionDeleted }) {
     refreshSidebar,
     handleSelectAiModel,
     removeSession,
+    changeSession,
     addMemory,
     removeMemory,
   }

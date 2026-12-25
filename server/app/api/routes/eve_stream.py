@@ -75,8 +75,10 @@ async def chat_stream(
 ):
     model_choice = (payload.provider, payload.model) if payload.provider or payload.model else ()
     messages = [item.model_dump(exclude_unset=True) for item in payload.messages]
-    skill_choice = {"skill_id": payload.skill_id} if payload.skill_id else {}
-    stream = stream_chat_with_eve(database, user, messages, payload.session_id, *model_choice, **skill_choice)
+    options = {"skill_id": payload.skill_id} if payload.skill_id else {}
+    if payload.temporary:
+        options["temporary"] = True
+    stream = stream_chat_with_eve(database, user, messages, payload.session_id, *model_choice, **options)
     return _run_response(start_run(user["uid"], stream, lambda: invalidate_eve_cache(user["uid"])))
 
 

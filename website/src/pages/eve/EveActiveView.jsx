@@ -67,6 +67,7 @@ export function EveActiveView({
             activeSessionId={library.activeSessionId}
             isLoading={library.isLoadingSidebar}
             onResumeSession={resumeSession}
+            onChangeSession={library.changeSession}
             onRemoveSession={library.removeSession}
             onStartNewChat={startNewChat}
             isSending={isSending}

@@ -1,7 +1,7 @@
 import asyncio
 import logging
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 from fastapi.responses import StreamingResponse
 
 from app.core.auth import get_current_user
@@ -19,9 +19,11 @@ from app.schemas.eve import (
     EveMemoriesResponse,
     EveMemoryCreate,
     EveMemoryDeleteResponse,
+    EveSessionChange,
     EveSessionCreateRequest,
     EveSessionListResponse,
     EveSessionResponse,
+    EveSessionSummary,
 )
 from app.schemas.eve_speech import (
     EveSynthesizeRequest,
@@ -203,6 +205,31 @@ async def create_session(
     )
     invalidate_eve_cache(user["uid"])
     return {"session": session}
+
+
+@router.get("/sessions/search", response_model=list[EveSessionSummary])
+async def search_sessions(
+    q: str = Query(min_length=1, max_length=200),
+    database: SqlClient = Depends(get_db_client),
+    user: dict = Depends(get_current_user),
+):
+    return await asyncio.to_thread(eve_sessions.search_sessions, database, user["uid"], q.strip()) if q.strip() else []
+
+
+@router.patch("/sessions/{session_id}", response_model=EveSessionSummary)
+async def change_session(
+    session_id: str,
+    payload: EveSessionChange,
+    database: SqlClient = Depends(get_db_client),
+    user: dict = Depends(get_current_user),
+):
+    changes = payload.model_dump(exclude_none=True)
+    try:
+        session = await asyncio.to_thread(eve_sessions.change_session, database, user["uid"], session_id, changes)
+    except ValueError as error:
+        raise not_found(str(error)) from error
+    invalidate_eve_cache(user["uid"])
+    return session
 
 
 @router.get("/sessions/{session_id}", response_model=EveSessionResponse)

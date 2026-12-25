@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Brain, Plus, Trash2 } from 'lucide-react'
+import { EveInstructionsCard } from './EveInstructionsCard'
 import { EmptyState, FilterBar, LoadingState, SearchBar } from '../../components/ui'
 
 export function EveMemorySection({
@@ -21,6 +22,8 @@ export function EveMemorySection({
 
   return (
     <section className="eve-memory-section" aria-label="Eve Memory">
+      <EveInstructionsCard />
+
       <div className="eve-memory-composer-card">
         <div className="eve-memory-composer-heading">
           <Brain size={16} />

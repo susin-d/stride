@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import json
+from collections.abc import Iterator
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import select, update
+from sqlalchemy import Text, cast, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.db.sql.table import Table
@@ -19,6 +21,7 @@ def eve_session_to_dict(s: EveSession) -> dict[str, Any]:
         "id": s.id,
         "title": s.title,
         "messages": s.messages or [],
+        "pinned": bool(s.pinned),
         "created_at": s.created_at.isoformat() if s.created_at else "",
         "updated_at": s.updated_at.isoformat() if s.updated_at else "",
     }
@@ -29,10 +32,28 @@ EVE_SESSIONS = Table(
     eve_session_to_dict,
     writable=frozenset(
         {
-            "title", "messages",
+            "title", "messages", "pinned",
         }
     ),
 )
+
+
+def find_eve_sessions(session: Session, user_id: str, text: str) -> Iterator[dict[str, Any]]:
+    """Chats, newest first, whose title or stored messages contain the text.
+
+    The messages are searched as stored, so a hit can also be in a name of a field: check the content.
+    """
+    stored = cast(EveSession.messages, Text)
+    # JSON keeps quotes and letters like "ü" escaped
+    escaped = json.dumps(text)[1:-1]
+    found = or_(
+        EveSession.title.icontains(text, autoescape=True),
+        stored.icontains(text, autoescape=True),
+        stored.icontains(escaped, autoescape=True),
+    )
+    statement = select(EveSession).where(EveSession.user_id == user_id, found).order_by(EveSession.updated_at.desc())
+    for row in session.scalars(statement.execution_options(yield_per=20)):
+        yield eve_session_to_dict(row)
 
 
 def eve_memory_to_dict(m: EveMemory) -> dict[str, Any]:

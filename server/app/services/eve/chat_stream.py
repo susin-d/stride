@@ -6,6 +6,7 @@ import threading
 import time
 from collections.abc import Generator, Iterator
 from typing import Any
+from uuid import uuid4
 
 from app.db import SqlClient
 
@@ -77,12 +78,16 @@ def stream_chat_with_eve(
     provider: str | None = None,
     model: str | None = None,
     skill_id: str | None = None,
+    temporary: bool = False,
 ) -> Iterator[dict[str, Any]]:
-    """Stream one turn (see ``_stream_turn``). Closing it early saves the partial reply."""
+    """Stream one turn (see ``_stream_turn``). Closing it early saves the partial reply.
+
+    A ``temporary`` chat is not saved, and nothing from it is remembered.
+    """
     partial: list[str] = []
     steps: list[dict[str, Any]] = []
     answered = False
-    turn = _stream_turn(database, user, messages, session_id, provider, model, skill_id, steps)
+    turn = _stream_turn(database, user, messages, session_id, provider, model, skill_id, steps, temporary)
     try:
         for event in turn:
             record_step(steps, event)
@@ -96,7 +101,7 @@ def stream_chat_with_eve(
     except GeneratorExit:
         turn.close()
         text = "".join(partial).strip()
-        if text and session_id and not answered:
+        if text and session_id and not answered and not temporary:
             history = [*visible_history(messages), reply_message(text, steps)]
             _save_history(database, user["uid"], session_id, history)
         raise
@@ -165,6 +170,7 @@ def _stream_turn(
     model: str | None,
     skill_id: str | None,
     steps: list[dict[str, Any]],
+    temporary: bool,
 ) -> Iterator[dict[str, Any]]:
     """Yield streaming events for an Eve chat turn.
 
@@ -196,7 +202,7 @@ def _stream_turn(
 
     # P3: Skip the DB read for session validation on continuation turns using
     # a short-lived in-memory cache of known-valid session IDs.
-    if session_id:
+    if session_id and not temporary:
         if _session_cache_has(user_id, session_id):
             pass  # cache hit -- skip DB read
         else:
@@ -213,7 +219,7 @@ def _stream_turn(
 
     try:
         skill = get_skill(database, user_id, skill_id) if skill_id else None
-        context = resolve_chat_context(database, user_id, messages, provider, model, skill=skill)
+        context = resolve_chat_context(database, user_id, messages, provider, model, skill=skill, temporary=temporary)
     except SkillError as error:
         yield {"type": "error", "detail": str(error), "code": "skill_not_found", "status": 404}
         return
@@ -228,7 +234,8 @@ def _stream_turn(
     history = visible_history(messages)
     if skill:
         history[-1]["skill"] = {"id": skill["id"], "name": skill["name"]}
-    session_id = _save_history(database, user_id, session_id, history)
+    # Without a saved chat, the id only serves to stop the reply or to rejoin it
+    session_id = f"temporary-{uuid4()}" if temporary else _save_history(database, user_id, session_id, history)
     if session_id:
         yield {"type": "session", "session_id": session_id}
 
@@ -238,6 +245,9 @@ def _stream_turn(
 
     assistant_reply = done_event["message"]
     done_event["steps"] = steps
+    if temporary:
+        yield done_event
+        return
     done_event["session_id"] = _save_history(
         database, user_id, session_id, [*history, reply_message(assistant_reply, steps)],
     )

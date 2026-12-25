@@ -16,6 +16,12 @@
 ALTER TABLE calls ADD COLUMN IF NOT EXISTS messages JSON NOT NULL DEFAULT '[]';
 
 -- ---------------------------------------------------------------------------
+-- eve_sessions.pinned
+-- ---------------------------------------------------------------------------
+
+ALTER TABLE eve_sessions ADD COLUMN IF NOT EXISTS pinned BOOLEAN NOT NULL DEFAULT FALSE;
+
+-- ---------------------------------------------------------------------------
 -- whatsapp_messages backfills
 -- ---------------------------------------------------------------------------
 

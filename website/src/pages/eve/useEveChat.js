@@ -36,6 +36,7 @@ export function useEveChat({
   const [messages, setMessages] = useState([])
   const [draft, setDraft] = useState('')
   const [skill, setSkillState] = useState(null)
+  const [isTemporary, setIsTemporary] = useState(false)
   const reply = useEveReply()
   const { isSending, follow, settle, detach } = reply
   const [isLoadingChat, setIsLoadingChat] = useState(false)
@@ -62,6 +63,7 @@ export function useEveChat({
   const clearChat = useCallback(() => {
     detach()
     setMessages([])
+    setIsTemporary(false)
     setDraft('')
     setSkill(null)
     setError('')
@@ -141,7 +143,8 @@ export function useEveChat({
         messages: apiMessages,
         sessionId: activeSessionRef.current,
         skillId: usedSkill?.id,
-        onSession: openChat,
+        isTemporary,
+        onSession: isTemporary ? undefined : openChat,
         ...handlers,
       })
     })
@@ -156,9 +159,9 @@ export function useEveChat({
     try {
       if (failure && !failure.aborted) {
         const isRateLimit = failure.code === 'rate_limit' || failure.status === 429
-        // The classic endpoint knows no skills
+        // The classic endpoint knows no skills, and it saves the chat
         const usesSkill = Boolean(baseMessages.at(-1)?.skill)
-        const canRetry = apiMessages && !text && !thinking && !steps.length && !isRateLimit && !usesSkill
+        const canRetry = apiMessages && !text && !thinking && !steps.length && !isRateLimit && !usesSkill && !isTemporary
         if (canRetry) {
           // The stream produced nothing: use the classic endpoint once.
           const response = await runNonStreamedTurn(apiMessages, baseMessages)
@@ -279,6 +282,8 @@ export function useEveChat({
     skill,
     setSkill,
     isLoadingChat,
+    isTemporary,
+    setIsTemporary,
     isBusy: isSending || isLoadingChat,
     lastUserIndex,
     submit,

@@ -10,6 +10,7 @@ from app.db import SqlClient
 from app.services.ai_models import PROVIDER_CLIENTS, resolve_ai_config
 from app.services.ai_models.contracts import AiConfig, ProviderClient
 from app.services.eve.chat_history import model_messages
+from app.services.eve.custom_instructions import custom_instructions
 from app.services.eve.dispatcher import dispatch_tool
 from app.services.eve.memories import build_memory_instructions
 from app.services.eve.tools import EVE_TOOLS, READ_ONLY_TOOL_NAMES, REPEATABLE_TOOL_NAMES
@@ -17,10 +18,14 @@ from app.services.eve.skills import list_enabled_skills
 from app.services.eve.visibility import answering_somebody_else
 from app.services.prompts import eve_time_instructions
 from app.services.prompts.artifacts import ARTIFACT_INSTRUCTIONS
+from app.services.prompts.chats import TEMPORARY_CHAT_INSTRUCTIONS
 from app.services.prompts.skills import chosen_skill_instructions, skill_catalog_instructions
 from app.services.prompts.studio import studio_instructions
 from app.services.studio.commands import can_build
 from app.services.user_time import describe_now, user_zone
+
+
+_REMEMBERING_TOOL = "remember_memory"
 
 
 def last_user_query(messages: list[dict[str, str]]) -> str | None:
@@ -39,18 +44,22 @@ class ChatContext:
     client: ProviderClient
     conversation: list[dict[str, str]]
     read_only: bool = False
+    temporary: bool = False
     # Whether Eve used a tool that must not run a second time
     changed_something: bool = field(default=False, init=False)
 
+    def _may_use(self, name: str) -> bool:
+        if self.read_only:
+            return name in READ_ONLY_TOOL_NAMES
+        return not (self.temporary and name == _REMEMBERING_TOOL)
+
     @property
     def tools(self) -> list[dict[str, Any]]:
-        if self.read_only:
-            return [tool for tool in EVE_TOOLS if tool["name"] in READ_ONLY_TOOL_NAMES]
-        return EVE_TOOLS
+        return [tool for tool in EVE_TOOLS if self._may_use(tool["name"])]
 
     def run_tool(self, name: str, arguments: dict[str, Any]) -> tuple[dict[str, Any], str | None, dict[str, Any] | None]:
         # Checked here as well: a model can name a tool it was not offered
-        if self.read_only and name not in READ_ONLY_TOOL_NAMES:
+        if not self._may_use(name):
             return {"error": f"The tool '{name}' is not available in this conversation."}, None, None
         if name not in REPEATABLE_TOOL_NAMES:
             self.changed_something = True
@@ -68,14 +77,18 @@ def resolve_chat_context(
     model: str | None = None,
     read_only: bool = False,
     skill: dict[str, Any] | None = None,
+    temporary: bool = False,
 ) -> ChatContext:
     """Build RAG memory instructions and resolve the user's AI provider client."""
     config = resolve_ai_config(database, user_id, provider_override=provider, model_override=model)
     instructions = build_memory_instructions(database, user_id, query=last_user_query(messages))
     instructions += eve_time_instructions(describe_now(user_zone(database, user_id)))
     if not read_only:
+        instructions += custom_instructions(database, user_id)
         instructions += ARTIFACT_INSTRUCTIONS + studio_instructions(can_build())
         instructions += skill_catalog_instructions(list_enabled_skills(database, user_id))
+    if temporary:
+        instructions += TEMPORARY_CHAT_INSTRUCTIONS
     if skill:
         instructions += chosen_skill_instructions(skill["name"], skill["instructions"])
     return ChatContext(
@@ -86,4 +99,5 @@ def resolve_chat_context(
         client=PROVIDER_CLIENTS[config.provider](config.client_options),
         conversation=model_messages(messages),
         read_only=read_only,
+        temporary=temporary,
     )

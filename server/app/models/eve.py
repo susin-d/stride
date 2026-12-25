@@ -14,6 +14,7 @@ class EveSession(Base):
     user_id = Column(String(64), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
     title = Column(String(255), default="New chat", nullable=False)
     messages = Column(JSON, default=list, nullable=False)
+    pinned = Column(Boolean, default=False, nullable=False)
     created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
     updated_at = Column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
 

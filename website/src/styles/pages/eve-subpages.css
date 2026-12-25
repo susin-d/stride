@@ -88,8 +88,11 @@
 /* ── Sessions Cards Grid ── */
 .eve-sessions-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
   gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .eve-session-card {
@@ -120,6 +123,25 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+}
+
+.eve-session-tools,
+.eve-session-title-form {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.eve-session-tools .icon-button {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  background: transparent;
+}
+
+.eve-session-title-form input {
+  flex: 1;
+  min-width: 0;
 }
 
 .eve-session-badge {
@@ -241,6 +263,17 @@
 .eve-memory-create-form textarea:focus {
   border-color: var(--color-primary);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 16%, transparent);
+}
+
+.eve-instructions-card label {
+  display: grid;
+  gap: 0.35rem;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+}
+
+.eve-instructions-card textarea {
+  font-weight: var(--font-weight-normal);
 }
 
 .eve-memory-form-footer {

@@ -2,8 +2,9 @@
 
 from typing import Any
 
+from app.core.rls import set_rls_user
 from app.db import SqlClient
-from app.db.sql.eve import EVE_SESSIONS
+from app.db.sql.eve import EVE_SESSIONS, find_eve_sessions
 from app.repositories.user_rows import UserRows
 
 DEFAULT_TITLE = "New chat"
@@ -13,6 +14,7 @@ STARTER_MESSAGE = {
 }
 MAX_TITLE_LENGTH = 48
 MAX_PREVIEW_LENGTH = 60
+EXCERPT_LEAD = 20
 
 
 def _rows(database: SqlClient, user_id: str) -> UserRows:
@@ -44,16 +46,53 @@ def _preview(messages: list[dict[str, Any]]) -> str:
     return DEFAULT_TITLE
 
 
+def _summary(session: dict[str, Any], preview: str | None = None) -> dict[str, Any]:
+    return {
+        **{name: session[name] for name in ("id", "title", "pinned", "updated_at")},
+        "preview": preview or _preview(session["messages"]),
+    }
+
+
 def list_sessions(database: SqlClient, user_id: str, limit: int = 50) -> list[dict[str, Any]]:
-    return [
-        {
-            "id": session["id"],
-            "title": session["title"],
-            "updated_at": session["updated_at"],
-            "preview": _preview(session["messages"]),
-        }
-        for session in _rows(database, user_id).list(order_by="updated_at", limit=limit)
-    ]
+    """Pinned chats first, then the newest."""
+    rows = _rows(database, user_id)
+    pinned = rows.list(order_by="updated_at", pinned=True)
+    newest = rows.list(order_by="updated_at", pinned=False, limit=limit)
+    return [_summary(session) for session in [*pinned, *newest]]
+
+
+def _excerpt(session: dict[str, Any], text: str) -> str | None:
+    """The words around the text in the newest message that has it."""
+    wanted = text.casefold()
+    for message in reversed(session["messages"]):
+        content = " ".join(str(message.get("content") or "").split())
+        position = content.casefold().find(wanted)
+        if position >= 0:
+            start = max(0, position - EXCERPT_LEAD)
+            return ("\u2026" if start else "") + _clip(content[start:], MAX_PREVIEW_LENGTH + len(text))
+    return None
+
+
+def search_sessions(database: SqlClient, user_id: str, text: str, limit: int = 50) -> list[dict[str, Any]]:
+    """Chats with the text in the title or a message. The preview shows the place."""
+    results: list[dict[str, Any]] = []
+    with database.transaction() as session:
+        set_rls_user(session, user_id)
+        for chat in find_eve_sessions(session, user_id, text):
+            excerpt = _excerpt(chat, " ".join(text.split()))
+            if excerpt or text.casefold() in chat["title"].casefold():
+                results.append(_summary(chat, excerpt))
+            if len(results) == limit:
+                break
+    return results
+
+
+def change_session(database: SqlClient, user_id: str, session_id: str, changes: dict[str, Any]) -> dict[str, Any]:
+    """Rename or pin a chat."""
+    changed = _rows(database, user_id).update(session_id, changes)
+    if changed is None:
+        raise ValueError("Session not found.")
+    return _summary(changed)
 
 
 def create_session(

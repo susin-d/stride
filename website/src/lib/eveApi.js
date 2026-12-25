@@ -28,7 +28,7 @@ export function sendEveMessage(messages, sessionId, modelSelection = null) {
 }
 
 export function listEveSessions() {
-  return request('/eve/sessions')
+  return request('/eve/sessions', { useCache: false }) // changes with every message, rename and pin
 }
 
 export function createEveSession(messages) {
@@ -40,6 +40,23 @@ export function createEveSession(messages) {
 
 export function getEveSession(sessionId) {
   return request(`/eve/sessions/${encodeURIComponent(sessionId)}`, { useCache: false })
+}
+
+export function searchEveSessions(text) {
+  return request(`/eve/sessions/search?q=${encodeURIComponent(text)}`, { useCache: false })
+}
+
+/** Renames (`title`) or pins (`pinned`) a chat. */
+export function updateEveSession(sessionId, changes) {
+  return request(`/eve/sessions/${encodeURIComponent(sessionId)}`, { method: 'PATCH', body: JSON.stringify(changes) })
+}
+
+export function getEveInstructions() {
+  return request('/settings/eve-instructions', { useCache: false })
+}
+
+export function saveEveInstructions(instructions) {
+  return request('/settings/eve-instructions', { method: 'PUT', body: JSON.stringify(instructions) })
 }
 
 export function deleteEveSession(sessionId) {
