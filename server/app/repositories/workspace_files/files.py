@@ -12,6 +12,7 @@ from app.repositories.workspace_files.paths import is_inside, is_registry_file, 
 
 _MB = 1024 * 1024
 MAX_READ_BYTES = 1 * _MB
+MAX_DOWNLOAD_BYTES = 50 * _MB
 MAX_BINARY_WRITE_BYTES = 2 * _MB
 MAX_TEXT_WRITE_BYTES = 10 * _MB
 MAX_MATCHES = 100
@@ -81,6 +82,17 @@ def read_file(user_id: str, relative_path: str, workspace_id: str = "default") -
         raise ValueError("File too large to read (max 1MB).")
     with open(full_path, encoding="utf-8", errors="replace") as file:
         return file.read(), size
+
+
+def read_file_bytes(user_id: str, relative_path: str, workspace_id: str = "default") -> bytes:
+    """The unchanged content of a file, for images and downloads."""
+    full_path = safe_path(user_id, relative_path, workspace_id)
+    if not os.path.isfile(full_path):
+        raise FileNotFoundError(f"File not found: {relative_path}")
+    if os.path.getsize(full_path) > MAX_DOWNLOAD_BYTES:
+        raise ValueError("File too large to download (max 50MB).")
+    with open(full_path, "rb") as file:
+        return file.read()
 
 
 def _decode(content: str, encoding: str) -> bytes:

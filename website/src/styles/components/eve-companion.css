@@ -235,3 +235,10 @@
   margin: 0;
   word-break: break-word;
 }
+
+/* On a phone the chat needs the whole screen */
+@media (max-width: 640px) {
+  .eve-global-companion.is-in-chat {
+    display: none;
+  }
+}

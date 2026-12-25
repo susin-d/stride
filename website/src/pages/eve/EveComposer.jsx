@@ -1,139 +1,50 @@
-import { useRef, useState } from 'react'
-import {
-  Clock,
-  Edit3,
-  GripVertical,
-  ListPlus,
-  Mic,
-  MicOff,
-  Paperclip,
-  Plus,
-  Send,
-  Square,
-  X,
-} from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Mic, MicOff, Paperclip, Plus, Send, Square, X } from 'lucide-react'
 import { ModelSelectorDropdown } from '../../components/ui/ModelSelectorDropdown'
 import { formatFileSize } from '../../utils/fileSize'
+import { EveQueue } from './EveQueue'
 import { useEveAttachments } from './useEveAttachments'
 import { useEveDictation } from './useEveDictation'
 
-const MAX_CHARS = 4000
+const MAX_CHARS = 20_000
 
-export function EveComposer({
-  draft,
-  setDraft,
-  isSending,
-  onStop,
-  promptQueue,
-  addToQueue,
-  removeFromQueue,
-  handleSubmit,
-  aiProviders = [],
-  activeModel,
-  onSelectAiModel,
-}) {
+export function EveComposer({ chat, library }) {
+  const { draft, setDraft, isSending, isBusy, isQueuePaused, queue, removeFromQueue, resumeQueue } = chat
   const composerRef = useRef(null)
   const fileInputRef = useRef(null)
-  const [queueCollapsed, setQueueCollapsed] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
-  const { attachments, processFiles, removeAttachment, clearAttachments } = useEveAttachments({ composerRef })
+  const { attachments, attachmentError, processFiles, removeAttachment, clearAttachments } = useEveAttachments({ composerRef })
   const { isRecording, toggleVoiceRecording } = useEveDictation({ setDraft })
+  const isEmpty = !draft.trim() && attachments.length === 0
 
-  const handleEditQueueItem = (index) => {
-    const item = promptQueue[index]
-    if (item) {
-      setDraft(item)
-      removeFromQueue(index)
-      composerRef.current?.focus()
-    }
-  }
-
-  const handleRunSingleQueueItem = (index) => {
-    const item = promptQueue[index]
-    if (item) {
-      removeFromQueue(index)
-      setDraft(item)
-      setTimeout(() => {
-        const form = composerRef.current?.form
-        if (form) {
-          form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }))
-        }
-      }, 0)
-    }
-  }
+  // Text that comes from elsewhere, such as a starter, is there to be completed
+  useEffect(() => {
+    const field = composerRef.current
+    if (draft && document.activeElement !== field && !isRecording) field?.focus()
+  }, [draft, isRecording])
 
   const onFormSubmit = (e) => {
-    e?.preventDefault()
-    if (!draft.trim() && attachments.length === 0) return
-    handleSubmit(e, attachments)
+    e.preventDefault()
+    if (isEmpty) return
+    chat.submit(attachments)
     clearAttachments()
   }
 
   return (
     <div className="eve-composer-container">
-      {promptQueue.length > 0 && (
-        <div className="eve-queued-panel" aria-label="Queued Messages">
-          <div className="eve-queued-header">
-            <div className="eve-queued-header-left">
-              <span className="eve-queued-title">Queued messages {promptQueue.length}</span>
-            </div>
-            <div className="eve-queued-header-right">
-              <span className="eve-queued-hint">Sends after agent finishes</span>
-              <button
-                type="button"
-                className="eve-queue-collapse-btn"
-                onClick={() => setQueueCollapsed((c) => !c)}
-                aria-label={queueCollapsed ? 'Expand queued messages' : 'Collapse queued messages'}
-              >
-                <Clock size={14} />
-              </button>
-            </div>
-          </div>
+      <EveQueue
+        queue={queue}
+        isPaused={isQueuePaused}
+        isBusy={isBusy}
+        onResume={resumeQueue}
+        onRemove={removeFromQueue}
+        onEdit={(item) => {
+          setDraft(item.content)
+          removeFromQueue(item.id)
+        }}
+      />
 
-          {!queueCollapsed && (
-            <div className="eve-queued-list">
-              {promptQueue.map((queuedPrompt, index) => (
-                <div className="eve-queued-item-row" key={`${queuedPrompt}-${index}`}>
-                  <div className="eve-queued-item-preview">
-                    <GripVertical size={14} className="eve-queued-grip" />
-                    <span className="eve-queued-item-text">{queuedPrompt}</span>
-                  </div>
-                  <div className="eve-queued-item-actions">
-                    <button
-                      type="button"
-                      className="eve-queue-pill-btn"
-                      onClick={() => handleEditQueueItem(index)}
-                      title="Edit prompt"
-                    >
-                      <Edit3 size={12} />
-                      <span>edit</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="eve-queue-pill-btn primary"
-                      onClick={() => handleRunSingleQueueItem(index)}
-                      disabled={isSending}
-                      title="Send now"
-                    >
-                      <Send size={12} />
-                      <span>send</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="eve-queued-action-btn delete"
-                      onClick={() => removeFromQueue(index)}
-                      title="Delete from queue"
-                      aria-label="Delete from queue"
-                    >
-                      <X size={13} />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+      {attachmentError && <p className="eve-attachment-error" role="alert">{attachmentError}</p>}
 
       <form
         className="eve-page-composer"
@@ -158,10 +69,10 @@ export function EveComposer({
         <div className={`eve-composer-card ${isDragging ? 'dragging' : ''}`}>
           {attachments.length > 0 && (
             <div className="eve-composer-attachments-row" aria-label="Attached files">
-              {attachments.map((file) => (
-                <div key={file.id} className="eve-composer-attachment-chip">
-                  {file.isImage && file.dataUrl ? (
-                    <img src={file.dataUrl} alt={file.name} className="eve-attachment-thumb" />
+              {attachments.map((file, index) => (
+                <div key={`${file.name}-${index}`} className="eve-composer-attachment-chip">
+                  {file.data_url ? (
+                    <img src={file.data_url} alt={file.name} className="eve-attachment-thumb" />
                   ) : (
                     <Paperclip size={13} className="eve-attachment-icon" />
                   )}
@@ -174,7 +85,7 @@ export function EveComposer({
                   <button
                     type="button"
                     className="eve-attachment-remove-btn"
-                    onClick={() => removeAttachment(file.id)}
+                    onClick={() => removeAttachment(index)}
                     title={`Remove ${file.name}`}
                     aria-label={`Remove ${file.name}`}
                   >
@@ -198,10 +109,11 @@ export function EveComposer({
             }}
             placeholder={
               attachments.length > 0
-                ? 'Add a message about the attached files (or press Enter to send)…'
-                : 'Message Eve…'
+                ? 'Say what to do with the attached files…'
+                : isSending ? 'Write the next message, it is sent after this reply…' : 'Message Eve…'
             }
-            rows={4}
+            rows={2}
+            aria-label="Message Eve"
             maxLength={MAX_CHARS}
           />
 
@@ -209,7 +121,7 @@ export function EveComposer({
             ref={fileInputRef}
             type="file"
             multiple
-            style={{ display: 'none' }}
+            hidden
             onChange={(e) => {
               if (e.target.files) {
                 processFiles(e.target.files)
@@ -232,24 +144,13 @@ export function EveComposer({
 
               <ModelSelectorDropdown
                 direction="up"
-                activeModel={activeModel}
-                onSelectModel={onSelectAiModel}
-                providers={aiProviders}
+                activeModel={library.activeModel}
+                onSelectModel={library.handleSelectAiModel}
+                providers={library.aiProviders}
               />
             </div>
 
             <div className="eve-composer-bottom-right">
-              <button
-                type="button"
-                className="eve-bottom-icon-btn"
-                onClick={addToQueue}
-                disabled={!draft.trim()}
-                title="Add to queue"
-                aria-label="Add to queue"
-              >
-                <ListPlus size={16} />
-              </button>
-
               <button
                 type="button"
                 className={`eve-bottom-icon-btn ${isRecording ? 'recording' : ''}`}
@@ -260,23 +161,24 @@ export function EveComposer({
                 {isRecording ? <MicOff size={16} /> : <Mic size={16} />}
               </button>
 
-              {isSending ? (
+              {isSending && (
                 <button
                   type="button"
                   className="eve-stop-btn eve-stop-btn--dark"
-                  onClick={onStop}
+                  onClick={chat.stop}
                   title="Stop generating"
                   aria-label="Stop generating"
                 >
                   <Square size={12} />
                 </button>
-              ) : (
+              )}
+              {!(isSending && isEmpty) && (
                 <button
                   type="submit"
                   className="eve-bottom-send-btn"
-                  disabled={!draft.trim() && attachments.length === 0}
-                  aria-label="Send message to Eve"
-                  title="Send"
+                  disabled={isEmpty}
+                  aria-label={isSending ? 'Send after this reply' : 'Send message to Eve'}
+                  title={isSending ? 'Send after this reply' : 'Send'}
                 >
                   <Send size={15} />
                 </button>

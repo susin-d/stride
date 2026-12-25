@@ -4,7 +4,11 @@ import { AVATAR_LIMITS } from './avatarConstants'
 import { EveAvatar } from './EveAvatar'
 import { COMPANION_EXPANDED_KEY } from '../../../lib/storageKeys'
 
+// Space for the message field at the bottom of the chat, from there to the middle of the companion
+const COMPOSER_SPACE = { expanded: '420px', docked: '250px' }
+
 export function EveGlobalCompanion({
+  keepsComposerFree = false,
   prefs,
   activeModel,
   isSending,
@@ -21,12 +25,15 @@ export function EveGlobalCompanion({
   onOpenSettings,
   onToggleRenderer,
 }) {
-  const [expanded, setExpanded] = useState(() => {
+  const [isExpandedElsewhere, setExpanded] = useState(() => {
     if (typeof window === 'undefined') return true
     const saved = localStorage.getItem(COMPANION_EXPANDED_KEY)
     if (saved !== null) return saved === 'true'
     return true
   })
+  // The chat starts with the small version, so that messages stay readable
+  const [isExpandedInChat, setIsExpandedInChat] = useState(false)
+  const expanded = keepsComposerFree ? isExpandedInChat : isExpandedElsewhere
   const [dragging, setDragging] = useState(false)
   const rootRef = useRef(null)
   const pos = prefs?.position || { x: 90, y: 80 }
@@ -37,6 +44,10 @@ export function EveGlobalCompanion({
 
   const toggleExpanded = (val) => {
     const next = typeof val === 'function' ? val(expanded) : val
+    if (keepsComposerFree) {
+      setIsExpandedInChat(next)
+      return
+    }
     setExpanded(next)
     try {
       localStorage.setItem(COMPANION_EXPANDED_KEY, String(next))
@@ -98,7 +109,9 @@ export function EveGlobalCompanion({
 
   const style = {
     left: `${pos.x}%`,
-    top: `${pos.y}%`,
+    top: keepsComposerFree
+      ? `min(${pos.y}%, calc(100% - ${expanded ? COMPOSER_SPACE.expanded : COMPOSER_SPACE.docked}))`
+      : `${pos.y}%`,
     transform: 'translate(-50%, -50%)',
   }
 
@@ -107,7 +120,7 @@ export function EveGlobalCompanion({
   return (
     <aside
       ref={rootRef}
-      className={`eve-global-companion ${expanded ? 'is-expanded' : 'is-docked'} ${dragging ? 'is-dragging' : ''}`}
+      className={`eve-global-companion ${expanded ? 'is-expanded' : 'is-docked'} ${dragging ? 'is-dragging' : ''} ${keepsComposerFree ? 'is-in-chat' : ''}`}
       style={style}
       data-eve-target="eve-global-companion"
       aria-label="Eve 3D desktop companion"
@@ -136,7 +149,7 @@ export function EveGlobalCompanion({
       </div>
 
       {/* Floating Speech/Thought Bubble when speaking */}
-      {expanded && hasSpeech && (
+      {expanded && hasSpeech && !keepsComposerFree && (
         <div className="eve-global-speech" role="status" aria-live="polite">
           <p>{streamText || thinkingText}</p>
         </div>

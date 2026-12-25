@@ -34,6 +34,22 @@ class TestMultiWorkspace(unittest.TestCase):
         object.__setattr__(settings, "workspace_storage_path", "workspaces")
         shutil.rmtree(self.temp_dir, ignore_errors=True)
 
+    def test_raw_files_are_unchanged_downloads(self):
+        content = b"\x89PNG\r\n\x00\xff"
+        os.makedirs(os.path.join(self.temp_dir, "test-user-ws", "default", "media"))
+        with open(os.path.join(self.temp_dir, "test-user-ws", "default", "media", "a.png"), "wb") as file:
+            file.write(content)
+
+        response = self.client.get("/api/v1/workspace-files/raw", params={"path": "media/a.png"})
+        self.assertEqual((response.status_code, response.content), (200, content))
+        self.assertEqual(response.headers["content-disposition"], "attachment")
+
+        def status(path):
+            return self.client.get("/api/v1/workspace-files/raw", params={"path": path}).status_code
+
+        self.assertEqual(status("media/none.png"), 404)
+        self.assertEqual(status("../other/a.png"), 400)
+
     def test_workspaces_crud_and_isolation(self):
         # 1. List initial workspaces - default is created
         res = self.client.get("/api/v1/workspace-files/workspaces")

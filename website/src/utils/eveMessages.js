@@ -19,23 +19,13 @@ export function untilLastUserMessage(messages) {
   return messages.slice(0, messages.findLastIndex(({ role }) => role === 'user') + 1)
 }
 
-function describeAttachment(attachment) {
-  return attachment.textContent
-    ? `[Attached file: ${attachment.name}]\n\`\`\`\n${attachment.textContent}\n\`\`\``
-    : `[Attached file: ${attachment.name} (${attachment.type || 'file'})]`
-}
-
-/** Messages in the shape the API expects, with file contents and page context added. */
+/** Messages in the shape the API expects, with page context added to the last one. */
 export function buildApiMessages(messages) {
-  const formatted = messages
-    .map((message) => (message.role === 'user' && message.attachments?.length
-      ? {
-          role: 'user',
-          content: `${message.attachments.map(describeAttachment).join('\n\n')}\n\n${message.content || 'Please review the attached file(s).'}`,
-        }
-      : { role: message.role, content: message.content }))
-    .filter(hasText)
-    .map(({ role, content }) => ({ role, content: content.trim() }))
+  const formatted = messages.filter(hasText).map(({ role, content, attachments }) => ({
+    role,
+    content: content.trim(),
+    ...(role === 'user' && attachments?.length ? { attachments } : {}),
+  }))
 
   const contextPrefix = buildSiteContextPrefix()
   const last = formatted.at(-1)

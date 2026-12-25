@@ -123,6 +123,28 @@ async def get_file_tree(
     return WorkspaceTreeResponse(root="/", files=files)
 
 
+@router.get("/raw", response_class=Response)
+async def download_file(
+    path: str = Query(min_length=1, max_length=1000),
+    workspace_id: str = Query(default="default"),
+    user: dict = Depends(get_current_user),
+):
+    """The file as it is on disk, such as an image that Eve made."""
+    _require_non_serverless()
+    try:
+        data = await asyncio.to_thread(workspace_files.read_file_bytes, user["uid"], path, workspace_id)
+    except FileNotFoundError:
+        raise not_found("File not found.") from None
+    except ValueError as error:
+        raise bad_request(str(error)) from error
+    # Always a download: a file somebody else wrote must not open as a page of this server
+    return Response(
+        data,
+        media_type="application/octet-stream",
+        headers={"Content-Disposition": "attachment", "X-Content-Type-Options": "nosniff"},
+    )
+
+
 @router.get("/{file_path:path}", response_model=WorkspaceFileReadResponse)
 async def read_file(
     file_path: str,

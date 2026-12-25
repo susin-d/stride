@@ -1,0 +1,159 @@
+/* What Eve did for a reply: tool steps and the images she made */
+
+.eve-steps {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.eve-steps-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  max-width: 100%;
+  min-height: 28px;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.78rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.eve-steps-toggle:hover {
+  color: var(--text-primary);
+  border-color: var(--border-heavy);
+}
+
+.eve-steps-chevron {
+  flex-shrink: 0;
+  transition: transform var(--transition-fast);
+}
+
+.eve-steps-toggle[aria-expanded='true'] .eve-steps-chevron {
+  transform: rotate(180deg);
+}
+
+.eve-step-icon {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.eve-step-icon.done {
+  color: var(--color-success);
+}
+
+.eve-step-icon.failed {
+  color: var(--color-danger);
+}
+
+.eve-step-icon.running {
+  animation: eve-step-spin 1s linear infinite;
+}
+
+@keyframes eve-step-spin {
+  to { transform: rotate(360deg); }
+}
+
+.eve-steps-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+  margin: 0;
+  padding: 0 0 0 0.6rem;
+  list-style: none;
+}
+
+.eve-steps-list li {
+  display: flex;
+  gap: 0.5rem;
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.eve-steps-list .eve-step-icon {
+  margin-top: 0.18rem;
+}
+
+.eve-steps-list li > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.eve-step-label {
+  color: var(--text-primary);
+}
+
+.eve-step-detail,
+.eve-step-error {
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.eve-step-error {
+  color: var(--color-danger);
+}
+
+.eve-image {
+  width: min(100%, 520px);
+  margin: 0;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  overflow: hidden;
+}
+
+.eve-image[aria-busy='true'] {
+  min-height: 160px;
+  background: var(--bg-secondary);
+}
+
+.eve-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.eve-image figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.35rem 0.6rem;
+  border-top: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+}
+
+.eve-image figcaption span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.eve-image-missing {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eve-step-icon.running {
+    animation: none;
+  }
+
+  .eve-steps-chevron {
+    transition: none;
+  }
+}

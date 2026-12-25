@@ -9,6 +9,7 @@ from app.db import SqlClient
 
 from app.services.ai_models import PROVIDER_CLIENTS, resolve_ai_config
 from app.services.ai_models.contracts import AiConfig, ProviderClient
+from app.services.eve.chat_history import model_messages
 from app.services.eve.dispatcher import dispatch_tool
 from app.services.eve.memories import build_memory_instructions
 from app.services.eve.tools import EVE_TOOLS, READ_ONLY_TOOL_NAMES, REPEATABLE_TOOL_NAMES
@@ -72,6 +73,6 @@ def resolve_chat_context(
         instructions=instructions,
         config=config,
         client=PROVIDER_CLIENTS[config.provider](config.client_options),
-        conversation=[{"role": message["role"], "content": message["content"]} for message in messages],
+        conversation=model_messages(messages),
         read_only=read_only,
     )

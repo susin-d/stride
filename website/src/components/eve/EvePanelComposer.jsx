@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { Play, Send, Square, X } from 'lucide-react'
 import { ModelSelectorDropdown } from '../ui/ModelSelectorDropdown'
 
-const MAX_CHARS = 4000
+const MAX_CHARS = 20_000
 
 /** Message field of the Eve side panel, with the prompts waiting for the current answer. */
 export function EvePanelComposer({ chat, isOpen }) {

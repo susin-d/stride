@@ -125,6 +125,15 @@ cd ~/stride && TAG=latest bash scripts/vm-deploy.sh
 | OOM on e2-micro | Check `docker stats --no-stream` + `free -h`, run `docker system prune` |
 | Gradle `java.home` / `local.properties` | Set `JAVA_HOME` (JDK 21) and `sdk.dir=$env:ANDROID_HOME` in `website/android/local.properties` |
 
+### MCP Server (Claude Code, Cursor and other AI apps)
+- Endpoint: `https://api.stride.susindran.in/api/v1/mcp` (locally `http://127.0.0.1:8000/api/v1/mcp`). It runs inside the API; nothing extra to deploy.
+- Create a token in Stride under Settings → Integrations → AI apps (MCP), then paste the shown command or configuration:
+  ```bash
+  claude mcp add --transport http stride https://api.stride.susindran.in/api/v1/mcp --header "Authorization: Bearer <token>"
+  ```
+- Tokens last 90 days and are revoked under Settings → Account → Devices & sessions. "Revoke other devices" and a password reset end them too.
+- Apps that can only sign in with OAuth, such as custom connectors on claude.ai, are not supported.
+
 ---
 
 ## 3. Security

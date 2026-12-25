@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react'
-import { Wrench } from 'lucide-react'
 import { Markdown } from '../ui/Markdown'
+import { EveSteps } from './EveSteps'
 
-export function EvePanelMessages({ messages, isSending, streamText, thinkingText, activeTool, error }) {
+export function EvePanelMessages({ messages, isSending, streamText, thinkingText, steps, error }) {
   const messagesListRef = useRef(null)
 
   /* Auto-scroll messages container only (never scrolls outer page/layout) */
@@ -10,16 +10,19 @@ export function EvePanelMessages({ messages, isSending, streamText, thinkingText
     const container = messagesListRef.current
     if (!container) return
     container.scrollTop = container.scrollHeight
-  }, [messages, isSending, streamText, thinkingText, activeTool])
+  }, [messages, isSending, streamText, thinkingText, steps])
 
   return (
     <div ref={messagesListRef} className="eve-messages" aria-live="polite" aria-label="Eve conversation">
       {messages.map((message, index) => (
         <div className={`eve-message ${message.role}`} key={`${message.role}-${index}`}>
           {message.role === 'assistant' ? (
-            <div className="eve-message-md">
-              <Markdown content={message.content} />
-            </div>
+            <>
+              <EveSteps steps={message.steps} />
+              <div className="eve-message-md">
+                <Markdown content={message.content} />
+              </div>
+            </>
           ) : (
             <p>{message.content}</p>
           )}
@@ -31,12 +34,7 @@ export function EvePanelMessages({ messages, isSending, streamText, thinkingText
           <span className="eve-panel-thinking-text">{thinkingText}</span>
         </div>
       )}
-      {activeTool && (
-        <div className="eve-panel-tool">
-          <Wrench size={12} />
-          <span>Using tool: {activeTool}</span>
-        </div>
-      )}
+      <EveSteps steps={steps} />
       {streamText && (
         <div className="eve-message assistant">
           <div className="eve-message-md">
@@ -44,7 +42,7 @@ export function EvePanelMessages({ messages, isSending, streamText, thinkingText
           </div>
         </div>
       )}
-      {isSending && !streamText && !thinkingText && !activeTool && (
+      {isSending && !streamText && !thinkingText && !steps.length && (
         <div className="eve-message assistant">
           <p>
             <span className="eve-typing-dots" aria-label="Eve is thinking">

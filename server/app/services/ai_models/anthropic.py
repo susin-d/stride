@@ -77,6 +77,9 @@ class AnthropicProviderClient(ProviderClient):
             for block in response.content
             if block.type == "tool_use"
         ]
+        # Only the last block can be incomplete when the reply reached the output limit
+        if getattr(response, "stop_reason", None) == "max_tokens" and response.content[-1:] and tool_calls:
+            tool_calls[-1].cut_off = response.content[-1].type == "tool_use"
         return ProviderResponse(text=text, tool_calls=tool_calls, raw=response)
 
     def call(

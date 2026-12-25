@@ -1,167 +1,26 @@
-/* Eve Thoughts, Tools & Prompts — Loopsii Tactile Editorial */
+/* Eve chat: thoughts, the stop button and the empty chat */
 
 .eve-thought-container {
   display: flex;
   flex-direction: column;
-  margin-bottom: 0.6rem;
-  border-radius: var(--radius-md);
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  overflow: hidden;
-  font-size: 0.8rem;
-}
-
-.eve-thought-container.live {
-  border-color: color-mix(in srgb, var(--color-primary) 40%, var(--border-color));
-}
-
-.eve-thought-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  padding: 0.45rem 0.75rem;
-  background: transparent;
-  border: none;
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: 0.75rem;
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  text-align: left;
-  transition: background var(--transition-fast);
-}
-
-.eve-thought-header:hover {
-  background: var(--bg-hover-subtle);
-  color: var(--text-primary);
-}
-
-.eve-thought-header-left {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.eve-thought-header-left svg.pulse {
-  animation: eve-pulse 1.6s ease-in-out infinite;
-  color: var(--color-primary);
-}
-
-@keyframes eve-pulse {
-  0%, 100% { opacity: 0.4; transform: scale(0.95); }
-  50% { opacity: 1; transform: scale(1.08); }
-}
-
-.eve-thought-content {
-  padding: 0.6rem 0.85rem;
-  border-top: 1px solid var(--border-color);
-  color: var(--text-secondary);
-  font-size: 0.78rem;
-  line-height: 1.5;
-  background: var(--bg-card);
-  max-height: 280px;
-  overflow-y: auto;
-}
-
-.eve-thought-content p {
-  margin: 0 0 0.4rem;
-}
-
-.eve-thought-content p:last-child {
-  margin-bottom: 0;
-}
-
-.eve-thought-preview {
-  font-weight: var(--font-weight-light);
-  color: var(--text-muted);
-  font-size: 0.72rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 180px;
-  margin-left: 6px;
-}
-
-.eve-thought-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-muted);
-  flex-shrink: 0;
-}
-
-.eve-thought-container.collapsed .eve-thought-header {
-  border-bottom: 0;
-}
-
-.eve-thought-container.open .eve-thought-header {
-  border-bottom: 1px solid transparent;
-}
-
-/* Tool Calls Container */
-.eve-tool-calls-container {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 0.6rem;
-}
-
-.eve-tool-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0.35rem 0.7rem;
-  border-radius: var(--radius-full);
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  color: var(--text-secondary);
-  font-size: 0.72rem;
-  font-weight: var(--font-weight-medium);
+  align-items: flex-start;
+  gap: 0.4rem;
   max-width: 100%;
 }
 
-.eve-tool-chip.running {
-  background: var(--accent-orange-soft);
-  border-color: color-mix(in srgb, var(--accent-orange) 36%, var(--border-color));
-  color: var(--accent-orange-ink);
-}
-
-.eve-tool-chip-name {
-  font-family: var(--font-mono);
-  color: var(--text-primary);
-}
-
-.eve-tool-chip-args {
-  font-family: var(--font-mono);
-  color: var(--text-muted);
-  font-size: 0.68rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 200px;
-}
-
-.eve-tool-check {
-  color: var(--color-success);
-  flex-shrink: 0;
-}
-
-.eve-tool-activity {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 0.55rem 0.9rem;
-  border: 1px solid color-mix(in srgb, var(--color-primary) 30%, var(--border-color));
+.eve-thought-content {
+  max-width: 76ch;
+  max-height: 280px;
+  padding: 0.6rem 0.85rem;
+  overflow-y: auto;
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
-  background: var(--color-primary-light);
-  color: var(--color-primary);
-  font-size: 0.75rem;
-  font-weight: var(--font-weight-medium);
-}
-
-.eve-tool-activity .spin {
-  color: var(--color-primary);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .eve-stop-btn {
@@ -187,25 +46,83 @@
   color: var(--on-fill);
 }
 
-.eve-empty-feed {
+.eve-starters {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 0.3rem;
-  margin-top: 1rem;
-  padding: 1.5rem 1rem;
-  text-align: center;
+  justify-content: center;
+  gap: 1rem;
+  width: min(100%, 720px);
+  margin: auto;
 }
 
-.eve-empty-title {
-  font-size: 0.9rem;
-  font-weight: var(--font-weight-semibold);
+.eve-starters h2 {
+  margin: 0;
   color: var(--text-primary);
-  margin: 0;
+  font-size: 1.35rem;
+  text-align: center;
+  text-wrap: balance;
 }
 
-.eve-empty-hint {
-  font-size: 0.78rem;
-  color: var(--text-muted);
+.eve-starters ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 0.6rem;
   margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.eve-starters button {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  width: 100%;
+  height: 100%;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.eve-starters button:hover {
+  border-color: var(--border-heavy);
+  background: var(--bg-secondary);
+}
+
+.eve-starters button svg {
+  flex-shrink: 0;
+}
+
+.eve-starters button span {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.eve-starters strong {
+  color: var(--text-primary);
+  font-size: 0.9rem;
+}
+
+.eve-starters small {
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+}
+
+@media (max-width: 640px) {
+  .eve-starters {
+    gap: 0.75rem;
+  }
+
+  .eve-starters h2 {
+    font-size: 1.15rem;
+  }
+
+  .eve-starters small {
+    display: none;
+  }
 }

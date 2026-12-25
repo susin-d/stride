@@ -140,7 +140,7 @@ export function EveAssistantPanel({
           isSending={chat.isSending}
           streamText={chat.streamText}
           thinkingText={chat.thinkingText}
-          activeTool={chat.activeTool}
+          steps={chat.steps}
           error={chat.error}
         />
       </div>

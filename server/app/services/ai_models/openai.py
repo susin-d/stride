@@ -1,4 +1,3 @@
-import json
 import logging
 from typing import Any
 
@@ -12,18 +11,10 @@ from app.services.ai_models.contracts import (
     ToolCall,
     classify_provider_error,
     extract_image_attachments,
+    make_tool_call,
 )
 
 logger = logging.getLogger(__name__)
-
-
-def _parse_arguments(raw: Any) -> dict[str, Any]:
-    if isinstance(raw, dict):
-        return raw
-    try:
-        return json.loads(raw) if raw else {}
-    except (json.JSONDecodeError, TypeError):
-        return {}
 
 
 class OpenAiProviderClient(ProviderClient):
@@ -51,11 +42,7 @@ class OpenAiProviderClient(ProviderClient):
 
     def _response_from(self, response: Any) -> ProviderResponse:
         tool_calls = [
-            ToolCall(
-                call_id=item.call_id,
-                name=item.name,
-                arguments=_parse_arguments(item.arguments),
-            )
+            make_tool_call(item.call_id, item.name, item.arguments)
             for item in response.output
             if item.type == "function_call"
         ]
@@ -123,7 +110,7 @@ class OpenAiProviderClient(ProviderClient):
                     delta_text = getattr(event, "delta", "") or ""
                     if delta_text:
                         yield StreamChunk(kind="thinking_delta", text=delta_text)
-                elif event_type == "response.completed":
+                elif event_type in ("response.completed", "response.incomplete"):
                     completed = getattr(event, "response", None)
                     if completed is None:
                         raise AIServiceError("OpenAI stream completed without a response payload.")

@@ -4,6 +4,7 @@ Provider adapters (openai.py, anthropic.py, gemini.py, openai_compat.py) subclas
 ProviderClient so the shared tool loops in loop.py stay provider-agnostic.
 """
 
+import json
 from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any
@@ -121,6 +122,26 @@ class ToolCall:
     call_id: str
     name: str
     arguments: dict[str, Any]
+    # The reply reached the output limit in the middle of this call, so its arguments are not complete
+    cut_off: bool = False
+
+
+def parse_tool_arguments(raw: Any) -> tuple[dict[str, Any], bool]:
+    """Arguments of a tool call, and whether they were cut off."""
+    if isinstance(raw, dict):
+        return raw, False
+    if not raw:
+        return {}, False
+    try:
+        arguments = json.loads(raw)
+    except (json.JSONDecodeError, TypeError):
+        return {}, True
+    return (arguments, False) if isinstance(arguments, dict) else ({}, False)
+
+
+def make_tool_call(call_id: str, name: str, raw_arguments: Any) -> ToolCall:
+    arguments, cut_off = parse_tool_arguments(raw_arguments)
+    return ToolCall(call_id=call_id, name=name, arguments=arguments, cut_off=cut_off)
 
 
 @dataclass

@@ -53,6 +53,7 @@
    (App.css keeps only global tokens/components; page CSS is lazy via JS imports) */
 
 @import './styles/components/device-section.css';
+@import './styles/components/mcp-section.css';
 @import './styles/components/appearance-section.css';
 @import './styles/components/update-section.css';
 @import './styles/components/update-banner.css';

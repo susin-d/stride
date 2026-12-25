@@ -338,7 +338,7 @@ function App() {
           <EveUiBanner />
           <ApprovalsCard />
           <Suspense fallback={null}>
-            <EveGlobalCompanionHost />
+            <EveGlobalCompanionHost keepsComposerFree={activePage === 'eve' || activePage === 'eve-chat'} />
           </Suspense>
           <Suspense fallback={null}>
             <AvatarOverlayManager />

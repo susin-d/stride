@@ -10,6 +10,7 @@ from app.services.ai_models import AIServiceError, any_provider_available, run_t
 from app.services.ai_models.contracts import AiConfig, ProviderClient
 from app.services.eve.auto_memory import extract_and_save_memories
 from app.services.eve.chat_context import ChatContext, resolve_chat_context
+from app.services.eve.chat_history import keep_saved_details, reply_message, visible_history
 from app.services.eve.failover import other_models
 
 logger = logging.getLogger(__name__)
@@ -80,9 +81,10 @@ def chat_with_eve(
             status_code=503,
         )
 
+    saved_messages: list[dict[str, Any]] = []
     if session_id:
         try:
-            eve_sessions.get_session(database, user_id, session_id)
+            saved_messages = eve_sessions.get_session(database, user_id, session_id)["messages"] or []
         except ValueError as error:
             logger.warning(f"[Eve Chat] Session '{session_id}' not found for user {user_id}: {error}")
             raise EveChatError(str(error), status_code=404) from error
@@ -103,11 +105,7 @@ def chat_with_eve(
             database,
             user["uid"],
             session_id,
-            [
-                {"role": entry["role"], "content": entry["content"]}
-                for entry in messages
-            ]
-            + [{"role": "assistant", "content": message}],
+            [*keep_saved_details(visible_history(messages), saved_messages), reply_message(message, [])],
         )
 
     # Auto-remember: capture durable facts from this exchange when enabled.

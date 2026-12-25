@@ -20,6 +20,8 @@ LIMITS: dict[str, tuple[int, int]] = {
     "/api/v1/cron": (60, 10),
     "/api/v1/email": (60, 10),
     "/api/v1/calls/twilio": (60, 30),
+    "/api/v1/mcp": (60, 120),  # an agent makes many small calls in a row
+    "/api/v1/mcp/tokens": (60, 10),
     # The editor saves after every pause in typing and reloads all open files when one changes
     "/api/v1/workspace-files": (60, 100),
 }

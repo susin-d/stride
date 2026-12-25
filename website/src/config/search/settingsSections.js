@@ -51,7 +51,7 @@ export const SETTINGS_SECTIONS_ITEMS = [
     page: 'setting',
     hash: 'settings-apps',
     icon: Layers,
-    keywords: ['integrations', 'google', 'github', 'mail webhook', 'google drive', 'google chat', 'oauth', 'ics feeds'],
+    keywords: ['integrations', 'google', 'github', 'mail webhook', 'google drive', 'google chat', 'oauth', 'ics feeds', 'mcp', 'claude code', 'cursor', 'ai apps'],
   },
   {
     id: 'setting-whatsapp',

@@ -1,4 +1,3 @@
-import json
 import logging
 from collections.abc import Iterator
 from types import SimpleNamespace
@@ -14,18 +13,19 @@ from app.services.ai_models.contracts import (
     ToolCall,
     classify_provider_error,
     extract_image_attachments,
+    make_tool_call,
+    parse_tool_arguments,
 )
 
 logger = logging.getLogger(__name__)
 
-# Conservative max output tokens to avoid OpenRouter 402 credit checks
-# (free tier can only afford ~3810 total tokens; request + prompt must fit).
-# OpenRouter is most constrained, so use 1024 there, 4096 elsewhere.
+# OpenRouter answers 402 when the credit does not cover this many tokens; the call is then repeated
+# with fewer (see _LOW_CREDIT_TOKENS).
 DEFAULT_MAX_TOKENS = 4096
-OPENROUTER_MAX_TOKENS = 1024
+_LOW_CREDIT_TOKENS = 1024
 
 _PROVIDER_MAX_TOKENS: dict[str, int] = {
-    "openrouter": OPENROUTER_MAX_TOKENS,
+    "openrouter": 4096,
     "groq": 4096,
     "ollama": 8192,
     "opencode": 4096,
@@ -58,15 +58,6 @@ def _max_tokens_for(client: Any) -> int:
         return _PROVIDER_MAX_TOKENS.get(_provider_label(client), DEFAULT_MAX_TOKENS)
     except Exception:
         return DEFAULT_MAX_TOKENS
-
-
-def _parse_arguments(raw: Any) -> dict[str, Any]:
-    if isinstance(raw, dict):
-        return raw
-    try:
-        return json.loads(raw) if raw else {}
-    except (json.JSONDecodeError, TypeError):
-        return {}
 
 
 def _convert_tool(tool: dict[str, Any]) -> dict[str, Any]:
@@ -158,10 +149,10 @@ class OpenAiCompatibleClient(ProviderClient):
             logger.error(f"[OpenAI-Compatible Provider] API call failed for model '{model}': {type(error).__name__}: {error}", exc_info=True)
             prov = _provider_label(self.client)
             classified = classify_provider_error(error, prov, model)
-            # Quota 402 often due to max_tokens too high on free tier — retry once with halved tokens
-            if classified.kind == "quota" and max_tokens > 512:
+            # Quota 402 often due to max_tokens too high on free tier — retry once with fewer
+            if classified.kind == "quota" and max_tokens > _LOW_CREDIT_TOKENS:
                 try:
-                    retry_tokens = max(512, max_tokens // 2)
+                    retry_tokens = _LOW_CREDIT_TOKENS
                     logger.warning(f"[OpenAI-Compatible Provider] Retrying {model} with max_tokens={retry_tokens} after quota error")
                     response = self.client.chat.completions.create(
                         model=model,
@@ -181,10 +172,10 @@ class OpenAiCompatibleClient(ProviderClient):
         choice = response.choices[0] if response.choices else None
         message = choice.message if choice else None
         tool_calls = [
-            ToolCall(
-                call_id=getattr(tc, "id", None) or getattr(getattr(tc, "function", None), "name", None) or "tool",
-                name=getattr(getattr(tc, "function", None), "name", None) or getattr(tc, "name", ""),
-                arguments=_parse_arguments(getattr(getattr(tc, "function", None), "arguments", None)),
+            make_tool_call(
+                getattr(tc, "id", None) or getattr(getattr(tc, "function", None), "name", None) or "tool",
+                getattr(getattr(tc, "function", None), "name", None) or getattr(tc, "name", ""),
+                getattr(getattr(tc, "function", None), "arguments", None),
             )
             for tc in (message.tool_calls or [])
         ] if message else []
@@ -213,9 +204,9 @@ class OpenAiCompatibleClient(ProviderClient):
             logger.error(f"[OpenAI-Compatible Provider] Streaming call failed for model '{model}': {type(error).__name__}: {error}", exc_info=True)
             prov = _provider_label(self.client)
             classified = classify_provider_error(error, prov, model)
-            if classified.kind == "quota" and max_tokens > 512:
+            if classified.kind == "quota" and max_tokens > _LOW_CREDIT_TOKENS:
                 try:
-                    retry_tokens = max(512, max_tokens // 2)
+                    retry_tokens = _LOW_CREDIT_TOKENS
                     logger.warning(f"[OpenAI-Compatible Provider] Retrying stream {model} with max_tokens={retry_tokens} after quota error")
                     stream = self.client.chat.completions.create(
                         model=model,
@@ -317,11 +308,7 @@ class OpenAiCompatibleClient(ProviderClient):
             response=ProviderResponse(
                 text="".join(text_parts) or None,
                 tool_calls=[
-                    ToolCall(
-                        call_id=slot["id"] or slot["name"],
-                        name=slot["name"],
-                        arguments=_parse_arguments(slot["arguments"]),
-                    )
+                    make_tool_call(slot["id"] or slot["name"], slot["name"], slot["arguments"])
                     for slot in content_slots
                     if slot["name"]
                 ],
@@ -343,7 +330,8 @@ class OpenAiCompatibleClient(ProviderClient):
                     "type": "function",
                     "function": {
                         "name": tc.function.name,
-                        "arguments": tc.function.arguments,
+                        # Providers refuse a conversation with arguments that are not valid JSON
+                        "arguments": "{}" if parse_tool_arguments(tc.function.arguments)[1] else tc.function.arguments,
                     },
                 }
                 for tc in choice.message.tool_calls

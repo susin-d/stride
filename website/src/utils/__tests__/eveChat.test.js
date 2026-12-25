@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest'
+import { isListLine, readList } from '../../components/ui/markdownLists'
+import { attachmentKind, readAttachment } from '../eveAttachments'
+import { buildApiMessages, toVisibleMessages } from '../eveMessages'
+import { describeStep, imagePaths, summarizeSteps } from '../eveSteps'
+
+describe('Eve steps', () => {
+  it('puts live and saved steps in words', () => {
+    const live = describeStep({ id: '1', name: 'search_web', arguments: { query: 'cats' }, status: 'running' })
+    expect(live).toMatchObject({ label: 'Searching the web', detail: 'cats', status: 'running' })
+    const saved = describeStep({ id: '2', name: 'create_chart', arguments: {}, result: { path: 'media/chart.png' } })
+    expect(saved).toMatchObject({ label: 'Drew a chart', status: 'done' })
+    expect(imagePaths([live, saved])).toEqual(['media/chart.png'])
+    expect(describeStep({ name: 'some_new_tool' }).label).toBe('Some new tool')
+  })
+
+  it('shows failures and survives output that is not JSON', () => {
+    const failed = describeStep({ name: 'fetch_web_page', output: '{"error":"No answer"}', status: 'done' })
+    expect(failed).toMatchObject({ status: 'failed', error: 'No answer' })
+    const plain = describeStep({ name: 'fetch_web_page', output: 'just text', status: 'done' })
+    expect(summarizeSteps([failed, plain])).toBe('2 steps, 1 did not work')
+    expect(summarizeSteps([plain])).toBe('Read a web page')
+  })
+})
+
+describe('attachments', () => {
+  it('knows what Eve can read', () => {
+    expect(attachmentKind({ name: 'a.png', type: 'image/png' })).toBe('image')
+    expect(attachmentKind({ name: 'main.py', type: '' })).toBe('text')
+    expect(attachmentKind({ name: 'tool.exe', type: 'application/x-msdownload' })).toBeNull()
+  })
+
+  it('refuses other files and shortens long text', async () => {
+    await expect(readAttachment(new File(['x'], 'tool.exe'))).rejects.toThrow('cannot read tool.exe')
+    const { text } = await readAttachment(new File(['a'.repeat(50_000)], 'a.txt', { type: 'text/plain' }))
+    expect(text.length).toBeLessThan(41_000)
+  })
+})
+
+describe('messages', () => {
+  it('sends attachments beside the text and leaves out what only the page needs', () => {
+    const file = { name: 'a.txt', text: 'hi' }
+    const [question, reply] = buildApiMessages([
+      { role: 'user', content: ' Read ', attachments: [file] },
+      { role: 'assistant', content: 'Done', steps: [{ name: 'x' }], thinking: 'hm' },
+    ])
+    expect(question).toEqual({ role: 'user', content: 'Read', attachments: [file] })
+    expect(reply).toEqual({ role: 'assistant', content: 'Done' })
+  })
+
+  it('keeps the steps of saved replies', () => {
+    const saved = [{ role: 'assistant', content: 'Done', steps: [{ name: 'x' }] }]
+    expect(toVisibleMessages(saved)).toEqual(saved)
+  })
+})
+
+describe('Markdown lists', () => {
+  it('reads lists inside lists', () => {
+    const { list, nextIndex } = readList(['1. One', '   - a', '   - b', '     more', '2. Two', '', 'Text'], 0)
+    expect(nextIndex).toBe(5)
+    expect(list).toMatchObject({ ordered: true, start: 1 })
+    expect(list.items.map(({ text }) => text)).toEqual(['One', 'Two'])
+    expect(list.items[0].lists[0].items.map(({ text }) => text)).toEqual(['a', 'b more'])
+  })
+
+  it('stops at another kind of list and keeps its first number', () => {
+    expect(readList(['- a', '1. b'], 0).nextIndex).toBe(1)
+    expect(readList(['3. c', '', '4. d'], 0).list).toMatchObject({ start: 3, items: [{ text: 'c' }, { text: 'd' }] })
+    expect(isListLine('**bold** text')).toBe(false)
+  })
+})

@@ -14,6 +14,10 @@ from app.services.usage import log_usage
 
 logger = logging.getLogger(__name__)
 
+_CUT_OFF_ERROR = (
+    "This call was cut off because it was too long, so nothing was done. "
+    "Repeat it in smaller parts: write less text or fewer files in each call."
+)
 _NO_RESPONSE_FALLBACK = "I could not generate a response. Please try again."
 
 
@@ -25,6 +29,9 @@ def _run_tool_call(
 ) -> str:
     """Execute one tool call, record its side-effect metadata, and serialize the
     result for the provider conversation."""
+    if call.cut_off:
+        logger.warning("[AI Tool Loop] Tool '%s' was cut off by the output limit", call.name)
+        return json.dumps({"error": _CUT_OFF_ERROR})
     try:
         result, changed_resource, action = run_tool(call.name, call.arguments)
         if changed_resource and changed_resource not in changed_resources:

@@ -10,6 +10,7 @@ from app.repositories.workspace_files.files import (
     delete_file,
     list_tree,
     read_file,
+    read_file_bytes,
     search_files,
     write_file,
 )
@@ -33,6 +34,7 @@ __all__ = [
     "list_workspaces",
     "load_registry",
     "read_file",
+    "read_file_bytes",
     "rename_workspace",
     "safe_path",
     "sanitize_workspace_id",

@@ -162,7 +162,7 @@ async def chat(
     user: dict = Depends(get_current_user),
 ):
     # Offload heavy LLM + tool loop to thread to keep event loop responsive; LLM calls are sync httpx
-    messages = [item.model_dump() for item in payload.messages]
+    messages = [item.model_dump(exclude_unset=True) for item in payload.messages]
     try:
         result = await run_slow(
             chat_with_eve,
@@ -199,7 +199,7 @@ async def create_session(
         eve_sessions.create_session,
         database,
         user["uid"],
-        [item.model_dump() for item in payload.messages],
+        [item.model_dump(exclude_unset=True) for item in payload.messages],
     )
     invalidate_eve_cache(user["uid"])
     return {"session": session}

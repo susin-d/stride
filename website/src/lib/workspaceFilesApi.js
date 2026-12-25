@@ -1,3 +1,4 @@
+import { fetchFileBlob } from './fileDownloads'
 import { apiRequest } from './request'
 
 const ERROR_MESSAGE = 'Workspace file operation failed.'
@@ -58,4 +59,13 @@ export async function writeFile(filePath, content, encoding = 'utf-8', workspace
 export async function deleteFile(filePath, workspaceId = 'default') {
   const query = workspaceId ? `?workspace_id=${encodeURIComponent(workspaceId)}` : ''
   return request(`/${filePath}${query}`, { method: 'DELETE' })
+}
+
+const IMAGE_TYPES = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif' }
+
+/** An image of the workspace as a Blob. */
+export function loadWorkspaceImage(path, workspaceId = 'default') {
+  const query = new URLSearchParams({ path, workspace_id: workspaceId })
+  const type = IMAGE_TYPES[path.split('.').pop().toLowerCase()]
+  return fetchFileBlob(`/workspace-files/raw?${query}`, { type, errorMessage: 'This image is not available.' })
 }
