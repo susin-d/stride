@@ -15,7 +15,6 @@
   padding: 0 var(--space-2xs) var(--space-2xs);
   background: var(--bg-card);
   border: 0;
-  border-right: 1px solid var(--border-color);
   border-radius: 0;
   box-shadow: none;
   transition: width 220ms cubic-bezier(0.32, 0.72, 0, 1);

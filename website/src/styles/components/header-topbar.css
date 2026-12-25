@@ -51,7 +51,6 @@
   gap: var(--space-sm);
   background: var(--bg-card);
   border: 0;
-  border-bottom: 1px solid var(--border-color);
   border-radius: 0;
   box-shadow: none;
 }
