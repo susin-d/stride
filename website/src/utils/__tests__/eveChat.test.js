@@ -28,11 +28,14 @@ describe('attachments', () => {
   it('knows what Eve can read', () => {
     expect(attachmentKind({ name: 'a.png', type: 'image/png' })).toBe('image')
     expect(attachmentKind({ name: 'main.py', type: '' })).toBe('text')
+    expect(attachmentKind({ name: 'Sales.CSV', type: 'application/vnd.ms-excel' })).toBe('upload')
+    expect(attachmentKind({ name: 'cv.pdf', type: 'application/pdf' })).toBe('upload')
     expect(attachmentKind({ name: 'tool.exe', type: 'application/x-msdownload' })).toBeNull()
   })
 
   it('refuses other files and shortens long text', async () => {
     await expect(readAttachment(new File(['x'], 'tool.exe'))).rejects.toThrow('cannot read tool.exe')
+    await expect(readAttachment(new File(['x'], 'a.xlsx'))).rejects.toThrow('as a CSV file')
     const { text } = await readAttachment(new File(['a'.repeat(50_000)], 'a.txt', { type: 'text/plain' }))
     expect(text.length).toBeLessThan(41_000)
   })

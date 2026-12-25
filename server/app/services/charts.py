@@ -12,6 +12,7 @@ MAX_DATA_POINTS = 60
 FIGSIZE_INCHES = (8, 5)
 DPI = 120
 MAX_TITLE_LENGTH = 100
+MAX_LABEL_CHARS_IN_A_ROW = 70
 
 
 class ChartError(ValueError):
@@ -42,6 +43,8 @@ def render_chart(chart_type: str, labels: list[str], values: list[float], title:
             grayscale = plt.cm.gray([0.15 + 0.75 * i / max(len(values) - 1, 1) for i in range(len(values))])
             ax.pie(values, labels=labels, colors=grayscale)
             ax.set_title(title)
+        if chart_type != "pie" and sum(len(str(label)) for label in labels) > MAX_LABEL_CHARS_IN_A_ROW:
+            plt.setp(ax.get_xticklabels(), rotation=45, ha="right")
         fig.tight_layout()
         buffer = io.BytesIO()
         fig.savefig(buffer, format="png")

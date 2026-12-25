@@ -39,6 +39,7 @@ const LABELS = {
   read_artifact: ['Reading the file', 'Read the file'],
   list_artifacts: ['Looking through your files', 'Looked through your files'],
   use_skill: ['Reading a skill', 'Used a skill', 'command'],
+  analyze_table: ['Calculating with the table', 'Calculated with the table', 'source'],
   create_chart: ['Drawing a chart', 'Drew a chart', 'title'],
   generate_qr_code: ['Making a QR code', 'Made a QR code'],
   read_pdf_file: ['Reading a PDF', 'Read a PDF', 'source'],

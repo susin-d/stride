@@ -5,6 +5,7 @@ ProviderClient so the shared tool loops in loop.py stay provider-agnostic.
 """
 
 import json
+import re
 from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any
@@ -58,6 +59,14 @@ def _extract_status_code(error: Exception) -> int | None:
     return None
 
 
+# Not "image format" or "image size": there the picture is at fault, not the model
+_NO_IMAGES = re.compile(
+    r"(support|accept|handle|process)\w*( \w+)? (image|vision|multimodal)(?!s?[ _](format|type|media|size))"
+    r"|image[ _]?(input|url|content)s?\b.{0,40}not (supported|allowed|enabled|available)"
+    r"|not a (vision|multimodal) model"
+)
+
+
 def classify_provider_error(error: Exception, provider: str, model: str | None = None) -> AIServiceError:
     """Map a raw SDK exception to a kinded AIServiceError with a user-facing message."""
     raw_msg = str(error) or type(error).__name__
@@ -71,6 +80,9 @@ def classify_provider_error(error: Exception, provider: str, model: str | None =
     is_context = any(k in low for k in ("context_length", "maximum context", "context window", "too many tokens", "input too long"))
     is_quota = status == 402 or "insufficient_quota" in low or "billing" in low or "payment required" in low
     is_server = status in (500, 502, 503, 504) or any(k in low for k in ("overloaded", "service unavailable", "internal server error", "temporarily unavailable"))
+
+    # Checked before "not found": OpenRouter answers 404 when no provider of the model takes images
+    is_blind = status in (None, 400, 404, 415, 422) and bool(_NO_IMAGES.search(low))
 
     # Retry-After extraction
     retry_after = None
@@ -94,6 +106,9 @@ def classify_provider_error(error: Exception, provider: str, model: str | None =
     if is_auth:
         msg = f"{label} authentication failed. Please check your API key in Settings > AI Models or the server env ({provider.upper()}_API_KEY)."
         return AIServiceError(msg, kind="auth", status_code=400, provider=provider)
+    if is_blind:
+        msg = f"The model{f' {model}' if model else ''} cannot see images. Choose another model, or send the message without the image."
+        return AIServiceError(msg, kind="no_vision", status_code=422, provider=provider)
     if is_notfound:
         mid = f" '{model}'" if model else ""
         msg = f"Model{mid} not found for {label}. Please pick an available model in Settings > AI Models."

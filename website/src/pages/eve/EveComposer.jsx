@@ -16,7 +16,7 @@ export function EveComposer({ chat, library, skills }) {
   const composerRef = useRef(null)
   const fileInputRef = useRef(null)
   const [isDragging, setIsDragging] = useState(false)
-  const { attachments, attachmentError, processFiles, removeAttachment, clearAttachments } = useEveAttachments({ composerRef })
+  const { attachments, readingCount, attachmentError, processFiles, removeAttachment, clearAttachments } = useEveAttachments({ composerRef })
   const { isRecording, toggleVoiceRecording } = useEveDictation({ setDraft })
   const isEmpty = !draft.trim() && attachments.length === 0 && !skill
   const skillMenu = useSkillMenu({
@@ -36,7 +36,7 @@ export function EveComposer({ chat, library, skills }) {
 
   const onFormSubmit = (e) => {
     e.preventDefault()
-    if (isEmpty) return
+    if (isEmpty || readingCount) return
     chat.submit(attachments)
     clearAttachments()
   }
@@ -115,6 +115,8 @@ export function EveComposer({ chat, library, skills }) {
               ))}
             </div>
           )}
+
+          {readingCount > 0 && <p className="eve-attachment-reading" role="status">{readingCount === 1 ? 'Reading the file…' : `Reading ${readingCount} files…`}</p>}
 
           <textarea
             ref={composerRef}
@@ -212,7 +214,7 @@ export function EveComposer({ chat, library, skills }) {
                 <button
                   type="submit"
                   className="eve-bottom-send-btn"
-                  disabled={isEmpty}
+                  disabled={isEmpty || readingCount > 0}
                   aria-label={isSending ? 'Send after this reply' : 'Send message to Eve'}
                   title={isSending ? 'Send after this reply' : 'Send'}
                 >

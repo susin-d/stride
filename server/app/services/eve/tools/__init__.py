@@ -14,6 +14,7 @@ from app.services.eve.tools.schedule import SCHEDULE_TOOLS
 from app.services.eve.tools.search import SEARCH_TOOLS
 from app.services.eve.tools.skills import SKILL_TOOLS
 from app.services.eve.tools.studio import STUDIO_TOOLS
+from app.services.eve.tools.tables import TABLE_TOOLS
 from app.services.eve.tools.ui import UI_TOOLS
 from app.services.eve.tools.utility import UTILITY_TOOLS
 from app.services.eve.tools.web import WEB_TOOLS
@@ -38,6 +39,7 @@ EVE_TOOLS = (
     + MEDIA_TOOLS
     + BROWSER_TOOLS
     + UTILITY_TOOLS
+    + TABLE_TOOLS
     + CALENDAR_TOOLS
     + HTTP_TOOLS
     + UI_TOOLS

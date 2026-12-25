@@ -98,6 +98,7 @@ from app.services.eve.handlers.workspace import (
     handle_update_workspace_record,
     handle_workspace_insight,
 )
+from app.services.eve.handlers.tables import handle_analyze_table
 from app.services.eve.handlers.utility import (
     handle_create_chart,
     handle_extract_text_from_image,
@@ -211,6 +212,7 @@ _TOOL_HANDLERS: dict[str, Any] = {
     "browser_screenshot": handle_browser_screenshot,
     "generate_qr_code": handle_generate_qr_code,
     "create_chart": handle_create_chart,
+    "analyze_table": handle_analyze_table,
     "read_pdf_file": handle_read_pdf_file,
     "extract_text_from_image": handle_extract_text_from_image,
     "create_calendar_event": handle_create_calendar_event,
