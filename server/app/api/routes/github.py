@@ -67,11 +67,11 @@ async def github_callback(
         logger.error("GitHub OAuth callback error: %s", error, exc_info=True)
         reason = quote(format_oauth_error(error, "GitHub"))
         return RedirectResponse(
-            f"{settings.frontend_url}/app/setting?github=error&reason={reason}",
+            f"{settings.frontend_url}/setting?github=error&reason={reason}",
             status_code=302,
         )
     return RedirectResponse(
-        f"{settings.frontend_url}/app/setting?github=connected",
+        f"{settings.frontend_url}/setting?github=connected",
         status_code=302,
     )
 

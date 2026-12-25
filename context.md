@@ -1,7 +1,7 @@
 # Stride Context & Project Map
 
 Rules: `AGENTS.md`; build/deploy/security: `docs/OPERATIONS.md`.
-Last updated: 2026-12-25 — External MCP server connections for Eve, custom SKILL.md installer (file/URL/paste), and Eve AI 5-pillar upgrade.
+Last updated: 2026-12-25 — Removed /app/ URL prefix (with legacy /app/* redirect) and removed sidebar/navbar border lines.
 
 ---
 
@@ -55,24 +55,24 @@ stride/
 | Route | Page | Notes |
 |---|---|---|
 | `/`, `/login`, `/onboarding`, `/privacy`, `/terms` | Public pages | `LandingPage`, `AuthPage`, `OnboardingPage`, legal pages |
-| `/app/scheduler` | `SchedulerPage` | Default home: Day/Week timetable, AI Auto-Plan, Task Queue, Triage Inbox & Quick Drop |
-| `/app/sources` | `SourcesPage` | Connected channels, ICS feeds, Notion/Slack/Discord & signed webhooks |
-| `/app/dashboard` | `DashboardPage` | Chart tiles (`pages/dashboard/cards/`), `HeadlineStats` totals, inline `TodoWidget` |
-| `/app/projects`, `/app/projects/:id` | `ProjectsPage` → `ProjectDetailPage` | Lifecycle phases |
-| `/app/jobs` | `JobsPage` | Application timeline chart |
-| `/app/hackathons`, `/app/hackathons/:id` | `HackathonsPage` → `HackathonDetailPage` | Sources + manual entry |
-| `/app/documents`, `/app/documents/:id` | `DocumentsPage` → `DocumentOpenerPage` | Monaco editor |
-| `/app/todo` | `TodoPage` (`pages/todo/`) | List / Board tabs, milestones measured by tasks, a number or a percentage |
-| `/app/payments` | `PaymentsPage` (`pages/payments/`) | Subscriptions and bills by deadline, mark as paid, reminders, monthly cost per currency |
-| `/app/workspace` | `WorkspacePage` | Code IDE + Terminal + Browser |
-| `/app/eve` (+ `/chat/<id>`, `/sessions`, `/skills`, `/memory`, `/call`, `/schedules`) | `EvePage` | Chat (`pages/eve/useEveChat.js`) and a tab each; global `EveGlobalCompanion` dock |
-| `/app/compete`, `/app/stats` | `CompetitiveCodingPage`, `StatsPage` | Contests list; coding stats (each its own Opportunities tab) |
-| `/app/calls` | `CallsPage` | WebRTC in-app + Twilio PSTN |
-| `/app/whatsapp` | `WhatsAppPage` | Chat list + conversation |
-| `/app/mails` | `MailsPage` | Gmail OAuth inbox + Calendar/Todo/Eve scheduling |
-| `/app/chats`, `/app/contacts`, `/app/calendar` | Team/Comms | Team chats, `contacts/` package, Google Calendar + ICS |
-| `/app/usage`, `/app/setting`, `/app/themes`, `/app/profile` | Account | AI usage, `settings/`, Themes, Profile |
-| `/app/custom/:slug`, `/app/avatar-overlay` | Special | User-defined pages, Tauri desktop avatar overlay |
+| `/scheduler` | `SchedulerPage` | Default home: Day/Week timetable, AI Auto-Plan, Task Queue, Triage Inbox & Quick Drop |
+| `/sources` | `SourcesPage` | Connected channels, ICS feeds, Notion/Slack/Discord & signed webhooks |
+| `/dashboard` | `DashboardPage` | Chart tiles (`pages/dashboard/cards/`), `HeadlineStats` totals, inline `TodoWidget` |
+| `/projects`, `/projects/:id` | `ProjectsPage` → `ProjectDetailPage` | Lifecycle phases |
+| `/jobs` | `JobsPage` | Application timeline chart |
+| `/hackathons`, `/hackathons/:id` | `HackathonsPage` → `HackathonDetailPage` | Sources + manual entry |
+| `/documents`, `/documents/:id` | `DocumentsPage` → `DocumentOpenerPage` | Monaco editor |
+| `/todo` | `TodoPage` (`pages/todo/`) | List / Board tabs, milestones measured by tasks, a number or a percentage |
+| `/payments` | `PaymentsPage` (`pages/payments/`) | Subscriptions and bills by deadline, mark as paid, reminders, monthly cost per currency |
+| `/workspace` | `WorkspacePage` | Code IDE + Terminal + Browser |
+| `/eve` (+ `/chat/<id>`, `/sessions`, `/skills`, `/memory`, `/call`, `/schedules`) | `EvePage` | Chat (`pages/eve/useEveChat.js`) and a tab each; global `EveGlobalCompanion` dock |
+| `/compete`, `/stats` | `CompetitiveCodingPage`, `StatsPage` | Contests list; coding stats (each its own Opportunities tab) |
+| `/calls` | `CallsPage` | WebRTC in-app + Twilio PSTN |
+| `/whatsapp` | `WhatsAppPage` | Chat list + conversation |
+| `/mails` | `MailsPage` | Gmail OAuth inbox + Calendar/Todo/Eve scheduling |
+| `/chats`, `/contacts`, `/calendar` | Team/Comms | Team chats, `contacts/` package, Google Calendar + ICS |
+| `/usage`, `/setting`, `/themes`, `/profile` | Account | AI usage, `settings/`, Themes, Profile |
+| `/custom/:slug`, `/avatar-overlay` | Special | User-defined pages, Tauri desktop avatar overlay (legacy `/app/*` redirects automatically) |
 
 ### Design System (Current)
 - **Themes**: Light-first **Loopsii Paper** (light canvas, white cards), **Drafting Dark** (`html.dark-theme`), **Void Obsidian IDE** (`html.void-theme` in `void.css`/`void-shell.css`).

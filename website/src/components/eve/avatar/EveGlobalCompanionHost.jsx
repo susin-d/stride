@@ -28,7 +28,7 @@ export function EveGlobalCompanionHost({ keepsComposerFree = false }) {
   }
 
   const handleOpenSettings = () => {
-    window.history.pushState({}, '', '/app/setting#settings-eve-avatar')
+    window.history.pushState({}, '', '/setting#settings-eve-avatar')
     window.dispatchEvent(new PopStateEvent('popstate'))
   }
 

@@ -94,7 +94,7 @@ export function buildActivePageContext(activePage) {
   if (recordParam) {
     context.record_id = recordParam
   }
-  const detailMatch = pathname.match(/^\/app\/(projects|documents|hackathons)\/([^/]+)/)
+  const detailMatch = pathname.match(/^\/(?:app\/)?(projects|documents|hackathons)\/([^/]+)/)
   if (detailMatch) {
     const kindMap = { projects: 'project', documents: 'document', hackathons: 'hackathon' }
     context.record_type = kindMap[detailMatch[1]]

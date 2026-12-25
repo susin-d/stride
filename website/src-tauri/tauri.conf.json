@@ -29,7 +29,7 @@
       {
         "label": "eve-overlay",
         "title": "Eve",
-        "url": "/app/avatar-overlay",
+        "url": "/avatar-overlay",
         "width": 320,
         "height": 480,
         "minWidth": 200,

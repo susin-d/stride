@@ -30,7 +30,7 @@ export function consumeAuthTokenFromHash() {
 }
 
 function nativeOAuthDestination(url) {
-  return new URL(url).searchParams.get('onboarding') === '1' ? '/onboarding' : '/app/dashboard'
+  return new URL(url).searchParams.get('onboarding') === '1' ? '/onboarding' : '/dashboard'
 }
 
 /** For the deep links that open the Android and desktop apps. */

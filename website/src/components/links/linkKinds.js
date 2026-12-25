@@ -4,20 +4,20 @@ import {
 
 const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/
 const projectPageId = (id) => (id.startsWith('github-') ? id : `project-${id}`)
-const listPath = (page) => (id) => `/app/${page}?record=${encodeURIComponent(id)}`
+const listPath = (page) => (id) => `/${page}?record=${encodeURIComponent(id)}`
 
 export const LINK_KINDS = {
   todos: { label: 'Task', icon: CheckSquare, path: listPath('todo') },
   milestones: { label: 'Milestone', icon: Flag, path: listPath('todo') },
-  projects: { label: 'Project', icon: FolderKanban, path: (id) => `/app/projects/${encodeURIComponent(projectPageId(id))}` },
+  projects: { label: 'Project', icon: FolderKanban, path: (id) => `/projects/${encodeURIComponent(projectPageId(id))}` },
   contacts: { label: 'Contact', icon: Users, path: listPath('contacts') },
   documents: { label: 'Document', icon: FileText, path: listPath('documents') },
   jobs: { label: 'Job', icon: BriefcaseBusiness, path: listPath('jobs') },
-  hackathons: { label: 'Hackathon', icon: Rocket, path: (id) => `/app/hackathons/${encodeURIComponent(id)}` },
+  hackathons: { label: 'Hackathon', icon: Rocket, path: (id) => `/hackathons/${encodeURIComponent(id)}` },
   payments: { label: 'Payment', icon: CreditCard, path: listPath('payments') },
-  calendar_events: { label: 'Timetable', icon: CalendarDays, path: () => '/app/scheduler' },
-  whatsapp_chats: { label: 'Chat', icon: MessageCircle, path: () => '/app/whatsapp' },
-  calls: { label: 'Call', icon: Phone, path: () => '/app/calls' },
+  calendar_events: { label: 'Timetable', icon: CalendarDays, path: () => '/scheduler' },
+  whatsapp_chats: { label: 'Chat', icon: MessageCircle, path: () => '/whatsapp' },
+  calls: { label: 'Call', icon: Phone, path: () => '/calls' },
 }
 
 /** A record as links know it. The app puts "project-" before the ids of projects; the server does not know it. */

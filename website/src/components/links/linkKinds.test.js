@@ -5,9 +5,9 @@ const task = { kind: 'todos', id: '1' }
 
 describe('linked records', () => {
   it('opens each record on its own page', () => {
-    expect(LINK_KINDS.projects.path('7')).toBe('/app/projects/project-7')
-    expect(LINK_KINDS.projects.path('github-me-app')).toBe('/app/projects/github-me-app')
-    expect(LINK_KINDS.todos.path('a b')).toBe('/app/todo?record=a%20b')
+    expect(LINK_KINDS.projects.path('7')).toBe('/projects/project-7')
+    expect(LINK_KINDS.projects.path('github-me-app')).toBe('/projects/github-me-app')
+    expect(LINK_KINDS.todos.path('a b')).toBe('/todo?record=a%20b')
   })
 
   it('keeps a plain day on that day in every time zone', () => {

@@ -68,7 +68,7 @@ def oauth_callback_html(frontend_url: str, feature: str, error_reason: str | Non
   }} catch (e) {{}}
   window.close();
   setTimeout(function() {{
-    window.location.href = {script_json(f"{frontend_url}/app/setting?{result}")};
+    window.location.href = {script_json(f"{frontend_url}/setting?{result}")};
   }}, 800);
 </script>
 </body>

@@ -93,22 +93,31 @@ export function useAuthRedirects({ authReady, activeUser, resetToken, route, set
       !resetToken &&
       (route === '/' || route === '/login' || route === '/signup' || route === '/forgot-password' || route === '/auth')
     ) {
-      window.history.replaceState({}, '', '/app/scheduler')
-      setRoute('/app/scheduler')
+      window.history.replaceState({}, '', '/scheduler')
+      setRoute('/scheduler')
       setActivePage('scheduler')
       setSelectedProjectId(null)
     }
   }, [authReady, activeUser, route, setRoute, setActivePage, setSelectedProjectId, resetToken])
 
   useEffect(() => {
-    if (route === '/app') {
-      window.history.replaceState({}, '', '/app/scheduler')
-      setRoute('/app/scheduler')
+    if (route === '/app' || route === '/app/') {
+      const next = `/scheduler${window.location.search}${window.location.hash}`
+      window.history.replaceState({}, '', next)
+      setRoute('/scheduler')
       setActivePage('scheduler')
+      return
     }
-    if (route === '/app/competitive') {
-      window.history.replaceState({}, '', '/app/competitive-coding')
-      setRoute('/app/competitive-coding')
+    if (route.startsWith('/app/')) {
+      const stripped = route.slice(4) || '/scheduler'
+      const next = `${stripped}${window.location.search}${window.location.hash}`
+      window.history.replaceState({}, '', next)
+      setRoute(stripped)
+      return
+    }
+    if (route === '/competitive') {
+      window.history.replaceState({}, '', '/competitive-coding')
+      setRoute('/competitive-coding')
       setActivePage('competitive-coding')
     }
   }, [route, setRoute, setActivePage])

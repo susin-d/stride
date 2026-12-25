@@ -70,7 +70,7 @@ export function EveUiBanner() {
   const handleReview = () => {
     // App's useRouter syncs on `popstate` (not `hashchange`), so dispatch
     // popstate for the SPA route to update, then scroll to the anchor.
-    window.history.pushState({}, '', '/app/setting#settings-appearance')
+    window.history.pushState({}, '', '/setting#settings-appearance')
     window.dispatchEvent(new PopStateEvent('popstate'))
     setVisible(false)
     setTimeout(() => {

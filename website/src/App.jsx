@@ -22,7 +22,7 @@ import { updateNotification } from './lib/workspaceApi'
 import { clearAuthSession, logout } from './lib/authApi'
 import { CALENDAR_REMINDER_PREFIX } from './utils/calendarReminders'
 import { useAuth } from './hooks/useAuth'
-import { eveChatIdFromPath, useRouter } from './hooks/useRouter'
+import { eveChatIdFromPath, isWorkspaceRoute, useRouter } from './hooks/useRouter'
 import { useWorkspaceData } from './hooks/useWorkspaceData'
 import { useCallCenter } from './hooks/call/useCallCenter'
 import { useSyncEvents } from './hooks/useSyncEvents'
@@ -118,7 +118,7 @@ function App() {
   useAppTitle({ activePage, route, previousRouteRef })
   useAccountDeepLinks({ setSessionUser, setWorkspaceRefreshKey })
   useAppTheme()
-  useSectionColor(activePage, route.startsWith('/app'))
+  useSectionColor(activePage, isWorkspaceRoute(route))
   useAuthRedirects({ authReady, activeUser, resetToken, route, setRoute, setActivePage, setSelectedProjectId })
   useSessionEvents({ setSessionUser, setWorkspaceRefreshKey, clearAuthSession })
 
@@ -137,7 +137,7 @@ function App() {
 
   const beginOnboarding = (user, isNew = false) => {
     setSessionUser(user)
-    navigateRoute(isNew ? '/onboarding' : '/app/scheduler')
+    navigateRoute(isNew ? '/onboarding' : '/scheduler')
   }
 
   const completeOnboarding = (user, displayName) => {
@@ -148,7 +148,7 @@ function App() {
       providerData: user.providerData,
     })
     setWorkspaceRefreshKey((current) => current + 1)
-    navigateRoute('/app/scheduler')
+    navigateRoute('/scheduler')
   }
 
   const userProfile = useMemo(() => buildUserProfile(activeUser), [activeUser])
@@ -280,7 +280,7 @@ function App() {
     }
     return publicRoute(<OnboardingPage user={activeUser} onComplete={completeOnboarding} />)
   }
-  if (route === '/app/avatar-overlay') {
+  if (route === '/avatar-overlay' || route === '/app/avatar-overlay') {
     return (
       <EveAvatarProvider>
         <Suspense fallback={null}>

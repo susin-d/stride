@@ -121,7 +121,7 @@ export function CalendarDetailPanel({ selectedDate, eventsByDate, onClose, onNav
                     }`}
                     key={task.id}
                     data-record-id={task.id}
-                    href="/app/todo"
+                    href="/todo"
                     onClick={(event) => navigateFromLink(event, onNavigate, 'todo')}
                   >
                     {task.completed ? (
@@ -154,7 +154,7 @@ export function CalendarDetailPanel({ selectedDate, eventsByDate, onClose, onNav
                       className="calendar-detail-contest"
                       key={contest.id}
                       data-record-id={contest.id}
-                      href="/app/compete"
+                      href="/compete"
                       onClick={(event) => navigateFromLink(event, onNavigate, 'compete')}
                     >
                       <div className="calendar-detail-contest-logo">
@@ -195,7 +195,7 @@ export function CalendarDetailPanel({ selectedDate, eventsByDate, onClose, onNav
                     className="calendar-detail-record"
                     key={hackathon.id}
                     data-record-id={hackathon.id}
-                    href={`/app/hackathons/${encodeURIComponent(hackathon.id)}`}
+                    href={`/hackathons/${encodeURIComponent(hackathon.id)}`}
                     onClick={(event) => navigateFromLink(event, onNavigate, 'hackathon-detail', hackathon.id)}
                   >
                     <div className="calendar-detail-record-icon">
@@ -229,7 +229,7 @@ export function CalendarDetailPanel({ selectedDate, eventsByDate, onClose, onNav
                     className="calendar-detail-record"
                     key={project.id}
                     data-record-id={project.id}
-                    href="/app/projects"
+                    href="/projects"
                     onClick={(event) => navigateFromLink(event, onNavigate, 'projects')}
                   >
                     <div className="calendar-detail-record-icon">
@@ -261,7 +261,7 @@ export function CalendarDetailPanel({ selectedDate, eventsByDate, onClose, onNav
                     className="calendar-detail-record"
                     key={`${job.id}-${job.calendarKind}`}
                     data-record-id={job.id}
-                    href="/app/jobs"
+                    href="/jobs"
                     onClick={(event) => navigateFromLink(event, onNavigate, 'jobs')}
                   >
                     <div className="calendar-detail-record-icon">
@@ -295,7 +295,7 @@ export function CalendarDetailPanel({ selectedDate, eventsByDate, onClose, onNav
                     className="calendar-detail-record"
                     key={payment.id}
                     data-record-id={payment.id}
-                    href="/app/payments"
+                    href="/payments"
                     onClick={(event) => navigateFromLink(event, onNavigate, 'payments')}
                   >
                     <div className="calendar-detail-record-icon">

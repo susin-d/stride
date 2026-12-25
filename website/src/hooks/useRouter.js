@@ -35,15 +35,40 @@ const workspacePages = new Set([
   'usage',
 ])
 
-/** Id of the open Eve chat, from /app/eve/chat/<id>. */
+const PUBLIC_ROUTES = new Set([
+  '/',
+  '/login',
+  '/signup',
+  '/forgot-password',
+  '/onboarding',
+  '/privacy',
+  '/terms',
+  '/auth',
+])
+
+function stripAppPrefix(pathname) {
+  if (pathname === '/app' || pathname === '/app/') return '/scheduler'
+  if (pathname.startsWith('/app/')) return pathname.slice(4)
+  return pathname
+}
+
+export function isWorkspaceRoute(pathname) {
+  const normalized = stripAppPrefix(pathname)
+  return !PUBLIC_ROUTES.has(normalized) && normalized !== '/avatar-overlay'
+}
+
+/** Id of the open Eve chat, from /eve/chat/<id>. */
 export function eveChatIdFromPath(pathname) {
-  const [, root, page, section, chatId] = pathname.split('/')
-  return root === 'app' && page === 'eve' && section === 'chat' && chatId ? decodeURIComponent(chatId) : null
+  const [, page, section, chatId] = stripAppPrefix(pathname).split('/')
+  return page === 'eve' && section === 'chat' && chatId ? decodeURIComponent(chatId) : null
 }
 
 function workspaceStateFromPath(pathname) {
-  const [, root, page, detailId] = pathname.split('/')
-  if (root !== 'app') return { page: 'scheduler', projectId: null, documentId: null, hackathonId: null }
+  const normalized = stripAppPrefix(pathname)
+  if (!isWorkspaceRoute(normalized)) {
+    return { page: 'scheduler', projectId: null, documentId: null, hackathonId: null }
+  }
+  const [, page, detailId] = normalized.split('/')
   if (page === 'custom' && detailId) {
     return { page: `custom-${detailId}`, projectId: null, documentId: null, hackathonId: null }
   }
@@ -100,7 +125,7 @@ export function useRouter() {
       const pathname = window.location.pathname
       const workspace = workspaceStateFromPath(pathname)
       setRoute(pathname)
-      if (pathname.startsWith('/app')) {
+      if (isWorkspaceRoute(pathname)) {
         setActivePage(workspace.page)
         setSelectedProjectId(workspace.projectId)
         setSelectedDocumentId(workspace.documentId)
@@ -113,44 +138,44 @@ export function useRouter() {
   }, [])
 
   const navigate = useCallback((page, options = {}) => {
-    let path = '/app/scheduler'
+    let path = '/scheduler'
 
     if (page.startsWith('custom-')) {
       const slug = page.slice(7)
-      path = `/app/custom/${slug}`
+      path = `/custom/${slug}`
     } else if (page === 'landing') path = '/'
     else if (page === 'auth') path = '/login'
     else if (page === 'privacy') path = '/privacy'
     else if (page === 'terms') path = '/terms'
     else if (page === 'onboarding') path = '/onboarding'
     else if (page === 'project-detail' && options.projectId) {
-      path = `/app/projects/${options.projectId}`
+      path = `/projects/${options.projectId}`
     } else if (page === 'document-opener' && options.documentId) {
-      path = `/app/documents/${options.documentId}`
+      path = `/documents/${options.documentId}`
     } else if (page === 'hackathon-detail' && options.hackathonId) {
-      path = `/app/hackathons/${options.hackathonId}`
+      path = `/hackathons/${options.hackathonId}`
     } else if (page === 'competitive-coding') {
-      path = '/app/competitive'
+      path = '/competitive-coding'
     } else if (page === 'eve-sessions') {
-      path = '/app/eve/sessions'
+      path = '/eve/sessions'
     } else if (page === 'eve-skills') {
-      path = '/app/eve/skills'
+      path = '/eve/skills'
     } else if (page === 'eve-memory') {
-      path = '/app/eve/memory'
+      path = '/eve/memory'
     } else if (page === 'eve-call') {
-      path = '/app/eve/call'
+      path = '/eve/call'
     } else if (page === 'eve-schedules') {
-      path = '/app/eve/schedules'
+      path = '/eve/schedules'
     } else if (page === 'eve' || page === 'eve-chat') {
-      path = options.eveChatId ? `/app/eve/chat/${encodeURIComponent(options.eveChatId)}` : '/app/eve'
+      path = options.eveChatId ? `/eve/chat/${encodeURIComponent(options.eveChatId)}` : '/eve'
     } else if (workspacePages.has(page)) {
-      path = `/app/${page}`
+      path = `/${page}`
     }
 
     window.history[options.replace ? 'replaceState' : 'pushState']({}, '', path)
     setRoute(path)
 
-    if (path.startsWith('/app')) {
+    if (isWorkspaceRoute(path)) {
       setActivePage(page)
       setSelectedProjectId(options.projectId ?? null)
       setSelectedDocumentId(options.documentId ?? null)
