@@ -9,7 +9,6 @@ import {
   MicOff,
   PhoneOff,
   Send,
-  Sparkles,
   Video,
   VideoOff,
   Volume2,
@@ -162,7 +161,7 @@ export function CallScreen({ callCenter, myUid }) {
               </div>
             </div>
             <div className="eve-visualizer-badge">
-              <Sparkles size={14} />
+              <Bot size={14} />
               <span>Eve AI Voice Session</span>
             </div>
           </div>

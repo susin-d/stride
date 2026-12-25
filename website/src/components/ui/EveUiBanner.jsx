@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Sparkles, RotateCcw, X } from 'lucide-react'
+import { Bot, RotateCcw, X } from 'lucide-react'
 import { restoreUiVersion, getUiHistory } from '../../lib/uiPreferencesApi'
 import { UI_CACHE_KEY } from '../../lib/storageKeys'
 
@@ -87,7 +87,7 @@ export function EveUiBanner() {
 
   return (
     <div className="eve-ui-banner" role="status" aria-live="polite">
-      <Sparkles size={14} />
+      <Bot size={14} />
       <span>
         Eve updated UI — <strong>v{detail.version}</strong>
       </span>

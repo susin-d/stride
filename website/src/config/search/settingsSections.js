@@ -1,4 +1,4 @@
-import { BrainCog, Code2, Layers, MessageCircle, Palette, PhoneCall, Rocket, Shield, Sparkles, UserCheck } from 'lucide-react'
+import { Bot, BrainCog, Code2, Layers, MessageCircle, Palette, PhoneCall, Rocket, Shield, UserCheck } from 'lucide-react'
 
 export const SETTINGS_SECTIONS_ITEMS = [
   {
@@ -76,7 +76,7 @@ export const SETTINGS_SECTIONS_ITEMS = [
     badge: 'Settings > AI Models',
     page: 'setting',
     hash: 'settings-ai-models',
-    icon: Sparkles,
+    icon: Bot,
     keywords: ['ai models', 'openai', 'gpt-5', 'gpt-4o', 'anthropic', 'claude', 'gemini', 'api key', 'llm'],
   },
   {

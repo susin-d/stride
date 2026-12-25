@@ -9,7 +9,6 @@ import {
   PhoneCall,
   PhoneOff,
   Send,
-  Sparkles,
   Volume2,
   VolumeX,
   Radio,
@@ -222,7 +221,7 @@ export function EveCallSection({ callCenter, avatarPrefs, avatarModel, onToggleA
             {isEveThinking ? (
               <Loader size={36} className="eve-call-spin-icon" />
             ) : isEveSpeaking ? (
-              <Sparkles size={36} className="eve-call-speaking-icon" />
+              <Bot size={36} className="eve-call-speaking-icon" />
             ) : inProgress ? (
               <Bot size={36} className="eve-call-bot-icon" />
             ) : (

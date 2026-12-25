@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { FileUp, Sparkles } from 'lucide-react'
+import { Bot, FileUp } from 'lucide-react'
 import { Alert, Modal } from '../../components/ui'
 
 export function QuickDropModal({ isOpen, onClose, onSubmitText, onSubmitFile }) {
@@ -98,7 +98,7 @@ export function QuickDropModal({ isOpen, onClose, onSubmitText, onSubmitFile }) 
                 Cancel
               </button>
               <button type="submit" className="primary-button" disabled={submitting || !text.trim()}>
-                <Sparkles size={14} />
+                <Bot size={14} />
                 <span>{submitting ? 'Extracting…' : 'Extract & Schedule'}</span>
               </button>
             </div>

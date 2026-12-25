@@ -1,6 +1,6 @@
 import '../../styles/pages/whatsapp-drawer.css'
 import { useCallback, useMemo, useState } from 'react'
-import { X, Bot, Image as ImageIcon, FileText, Sparkles, Star, User, ShieldCheck, Download } from 'lucide-react'
+import { X, Bot, Image as ImageIcon, FileText, Star, User, ShieldCheck, Download } from 'lucide-react'
 import { WhatsAppAvatar } from './WhatsAppAvatar'
 import { WhatsAppLightbox } from './conversation/WhatsAppLightbox'
 import { saveWhatsAppMedia, useSeen, useWhatsAppMedia } from './conversation/useWhatsAppMedia'
@@ -157,7 +157,7 @@ export function WhatsAppInfoDrawer({ chat, messages, onClose, onNotify, onToggle
                 className="secondary-button whatsapp-drawer-full-btn"
                 onClick={() => onSummarizeChat(chat.id)}
               >
-                <Sparkles size={14} />
+                <Bot size={14} />
                 Generate Summary & Action Items
               </button>
             </div>

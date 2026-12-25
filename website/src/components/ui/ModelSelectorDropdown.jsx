@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Check, ChevronDown, ChevronUp, Search, Sparkles, X } from 'lucide-react'
+import { Bot, Check, ChevronDown, ChevronUp, Search, X } from 'lucide-react'
 import { loadAiModels } from '../../lib/aiModelsApi'
 
 export function ModelSelectorDropdown({
@@ -146,7 +146,7 @@ export function ModelSelectorDropdown({
         aria-expanded={isOpen}
         title={`Current AI Model: ${displayLabel}`}
       >
-        {showIcon && <Sparkles size={13} className="model-selector-sparkle" aria-hidden="true" />}
+        {showIcon && <Bot size={13} className="model-selector-sparkle" aria-hidden="true" />}
         <span className="model-selector-label">{displayLabel}</span>
         {isUpward ? (
           <ChevronUp size={13} className="model-selector-chevron" aria-hidden="true" />

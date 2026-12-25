@@ -5,7 +5,6 @@ import { Modal } from '../ui/Modal'
 import { Markdown } from '../ui/Markdown'
 import {
   Bot,
-  Sparkles,
   Send,
   Copy,
   Check,
@@ -153,7 +152,7 @@ export function WhatsAppSummaryModal({
               className={`whatsapp-summary-tab ${activeTab === 'all' ? 'active' : ''}`}
               onClick={() => setActiveTab('all')}
             >
-              <Sparkles size={14} />
+              <Bot size={14} />
               Summary & Chat
             </button>
             <button
@@ -211,7 +210,7 @@ export function WhatsAppSummaryModal({
               style={activeTab === 'all' ? { cursor: 'pointer' } : {}}
             >
               <div className="whatsapp-summary-card-title">
-                <Sparkles size={15} />
+                <Bot size={15} />
                 <span>Key Points & Action Items</span>
               </div>
               {activeTab === 'all' && (

@@ -1,6 +1,6 @@
 /** Composer — single responsibility: message input and attachments. */
 import { useRef } from 'react'
-import { Bot, Paperclip, Send, Smile, Sparkles, X } from 'lucide-react'
+import { Bot, Paperclip, Send, Smile, X } from 'lucide-react'
 import { WhatsAppQuotedText } from './WhatsAppQuotedText'
 
 export function WhatsAppComposer({
@@ -40,7 +40,7 @@ export function WhatsAppComposer({
             <span>Need assistance responding?</span>
           </div>
           <button type="button" className="whatsapp-eve-btn" onClick={handleApplyEveDraft} disabled={isDrafting}>
-            <Sparkles size={12} />
+            <Bot size={12} />
             {isDrafting ? 'Drafting reply...' : 'Ask Eve to draft reply'}
           </button>
         </div>

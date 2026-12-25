@@ -1,5 +1,5 @@
 /** Message menu — single responsibility: list what can be done with one message. */
-import { Copy, CornerUpLeft, Info, Pin, Share2, Sparkles, Star, Trash2 } from 'lucide-react'
+import { Bot, Copy, CornerUpLeft, Info, Pin, Share2, Star, Trash2 } from 'lucide-react'
 
 const QUICK_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏']
 
@@ -45,7 +45,7 @@ export function WhatsAppMessageMenu({ msg, placement, menuRef, actions }) {
         <span>{msg.is_pinned ? 'Unpin' : 'Pin'}</span>
       </button>
       <button type="button" className="whatsapp-context-item eve-action" onClick={() => run(actions.askEve, msg)}>
-        <Sparkles size={15} />
+        <Bot size={15} />
         <span>Ask Eve AI</span>
       </button>
       <button

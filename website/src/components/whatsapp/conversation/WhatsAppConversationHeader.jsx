@@ -1,5 +1,5 @@
 /** Header — single responsibility: conversation header with contact info and actions. */
-import { ArrowLeft, Info, Loader2, Search, Sparkles } from 'lucide-react'
+import { ArrowLeft, Bot, Info, Loader2, Search } from 'lucide-react'
 import { WhatsAppAvatar } from '../WhatsAppAvatar'
 import { chatDisplayName } from './utils'
 
@@ -68,7 +68,7 @@ export function WhatsAppConversationHeader({
             title={isSummarizing ? 'Summarizing conversation...' : 'Summarize conversation with Eve'}
             aria-label="Summarize conversation with Eve"
           >
-            {isSummarizing ? <Loader2 size={14} className="spin" /> : <Sparkles size={14} />}
+            {isSummarizing ? <Loader2 size={14} className="spin" /> : <Bot size={14} />}
             <span>{isSummarizing ? 'Summarizing...' : 'Summarize'}</span>
           </button>
         )}

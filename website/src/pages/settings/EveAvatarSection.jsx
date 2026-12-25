@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Bot, Eye, Orbit, RotateCcw, Upload, Trash2, Monitor, Smartphone, GlassWater, Sparkles } from 'lucide-react'
+import { Bot, Eye, Orbit, RotateCcw, Upload, Trash2, Monitor, Smartphone, GlassWater } from 'lucide-react'
 import { CustomDropdown } from '../../components/ui/CustomDropdown'
 import { SettingsCard } from '../../components/ui/SettingsCard'
 import { SettingsSection } from '../../components/ui/SettingsSection'
@@ -272,7 +272,7 @@ export function EveAvatarSection() {
       </SettingsCard>
 
       <SettingsCard
-        icon={<Sparkles size={16} />}
+        icon={<Bot size={16} />}
         title="Example models"
         description="Bundled CC0 examples. Pick one — auto applies renderer."
       >

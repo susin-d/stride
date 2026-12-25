@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Check, Clock3, Plus, Sparkles } from 'lucide-react'
+import { Bot, Check, Clock3, Plus } from 'lucide-react'
 import { Alert, CustomDropdown, EmptyState } from '../../components/ui'
 import { formatMessage } from '../../lib/messages'
 import { schedulerMessages as messages } from './schedulerMessages'
@@ -62,7 +62,7 @@ export function TaskQueuePanel({
           disabled={planning || unscheduled.length === 0}
           onClick={onAutoPlanAll}
         >
-          <Sparkles size={14} />
+          <Bot size={14} />
           <span>{planning ? 'Planning…' : 'Auto-slot'}</span>
         </button>
       </div>

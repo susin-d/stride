@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowUpRight, Sparkles } from 'lucide-react'
+import { ArrowUpRight, Bot } from 'lucide-react'
 import { heroSourcePresets, queuedTasks } from '../data'
 
 export function AppDemoStage({ onNavigate }) {
@@ -48,7 +48,7 @@ export function AppDemoStage({ onNavigate }) {
                     className="lp-triage-btn"
                     onClick={() => setAutoSlotted((v) => !v)}
                   >
-                    <Sparkles size={13} aria-hidden="true" />
+                    <Bot size={13} aria-hidden="true" />
                     {autoSlotted ? 'Reset slots' : 'Auto-slot tasks'}
                   </button>
                 </div>

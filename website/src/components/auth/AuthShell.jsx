@@ -1,4 +1,4 @@
-import { ArrowLeft, CalendarClock, Inbox, Sparkles } from 'lucide-react'
+import { ArrowLeft, Bot, CalendarClock, Inbox } from 'lucide-react'
 import { StrideLogo } from '../StrideLogo'
 import '../../styles/pages/auth-split.css'
 
@@ -52,7 +52,7 @@ export function AuthShell({ backLabel, onBack, onHome, panel, children }) {
             </div>
             <div className="auth-split__chip-row">
               <span className="auth-preview-chip auth-preview-chip--lime">
-                <Sparkles size={13} /> Eve AI Companion
+                <Bot size={13} /> Eve AI Companion
               </span>
               <span className="auth-preview-chip auth-preview-chip--sage">
                 Code &amp; Docs IDE

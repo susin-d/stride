@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowRight, Clock, CornerDownLeft, Search, Sparkles, Trash2, X } from 'lucide-react'
+import { ArrowRight, Clock, CornerDownLeft, Search, Trash2, X } from 'lucide-react'
 import { useSearchPalette } from './useSearchPalette'
 
 export function AdvancedSearchModal({
@@ -159,7 +159,7 @@ export function AdvancedSearchModal({
                     runningIndex += 1
                     const itemIndex = runningIndex
                     const isActive = itemIndex === activeIndex
-                    const IconComponent = item.icon || Sparkles
+                    const IconComponent = item.icon || Search
 
                     return (
                       <button

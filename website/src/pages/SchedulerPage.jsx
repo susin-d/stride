@@ -1,6 +1,6 @@
 import '../styles/pages/scheduler.css'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, FileUp, Plus, RefreshCw, SlidersHorizontal, Sparkles } from 'lucide-react'
+import { Bot, ChevronLeft, ChevronRight, FileUp, Plus, RefreshCw, SlidersHorizontal } from 'lucide-react'
 import { Alert, EmptyState, FilterPills, LoadingState, PageTemplate } from '../components/ui'
 import { usePersistentState } from '../hooks/usePersistentState'
 import { SCHEDULER_GUIDE_PREFIX, SCHEDULER_VIEW_KEY } from '../lib/storageKeys'
@@ -252,7 +252,7 @@ export function SchedulerPage({ onTasksChanged, userId }) {
             <RefreshCw size={14} /> <span>Rebalance</span>
           </button>
           <button type="button" className="primary-button" onClick={() => handlePreviewPlan(null)} disabled={planning}>
-            <Sparkles size={14} /> <span>{planning ? 'Planning…' : 'AI Auto-Plan'}</span>
+            <Bot size={14} /> <span>{planning ? 'Planning…' : 'AI Auto-Plan'}</span>
           </button>
         </>
       }

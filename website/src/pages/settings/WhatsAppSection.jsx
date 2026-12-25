@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { MessageSquare, QrCode, Trash2, Bot, Bell, Key, X, Sparkles, Check, CalendarClock, Users } from 'lucide-react'
+import { MessageSquare, QrCode, Trash2, Bot, Bell, Key, X, Check, CalendarClock, Users } from 'lucide-react'
 import { Alert, ConfirmDialog, SectionHeading, SettingsCard } from '../../components/ui'
 import {
   fetchWhatsAppStatus,
@@ -304,7 +304,7 @@ export function WhatsAppSection() {
           <div className="whatsapp-prompt-section">
             <div className="whatsapp-prompt-header">
               <div className="whatsapp-prompt-title">
-                <Sparkles size={16} />
+                <Bot size={16} />
                 <span>Eve Auto-Reply Instructions & Personality</span>
               </div>
             </div>
