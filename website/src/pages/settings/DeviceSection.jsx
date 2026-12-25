@@ -24,6 +24,10 @@ export function DeviceSection() {
   const [confirmRevokeOthers, setConfirmRevokeOthers] = useState(false)
   const [busy, setBusy] = useState(false)
 
+  const visibleSessions = sessions.filter((s) => !s.is_expired)
+  const activeCount = visibleSessions.filter((s) => !s.revoked).length
+  const hasOtherActive = visibleSessions.some((s) => !s.revoked && (!currentJti || s.token_jti !== currentJti))
+
   const startEdit = (s) => {
     setEditingId(s.id)
     setEditName(s.device_name)
@@ -73,9 +77,9 @@ export function DeviceSection() {
         <div className="device-section-header">
           <div className="device-section-header-info">
             <ShieldCheck size={18} />
-            <span>{sessions.length} active device(s)</span>
+            <span>{activeCount} active device(s)</span>
           </div>
-          {sessions.length > 1 && (
+          {hasOtherActive && (
             <button type="button" className="device-revoke-others-btn" onClick={() => setConfirmRevokeOthers(true)} disabled={busy}>
               <LogOut size={14} /> Revoke other devices
             </button>
@@ -87,7 +91,7 @@ export function DeviceSection() {
         {actionMsg && <p className="device-action-msg" role="status">{actionMsg}</p>}
 
         <ul className="device-list">
-          {sessions.map((s) => {
+          {visibleSessions.map((s) => {
             const isCurrent = currentJti && s.token_jti === currentJti
             return (
               <li key={s.id} className={`device-row ${isCurrent ? 'device-row-current' : ''} ${s.revoked ? 'device-row-revoked' : ''}`}>
@@ -107,7 +111,6 @@ export function DeviceSection() {
                         <strong>{s.device_name}</strong>
                         {isCurrent && <span className="device-badge-current">This device</span>}
                         {s.revoked && <span className="device-badge-revoked">Revoked</span>}
-                        {s.is_expired && !s.revoked && <span className="device-badge-expired">Expired</span>}
                       </div>
                       <div className="device-meta">
                         <span title={s.user_agent || ''}>{s.ip_address || 'Unknown IP'}</span>
@@ -135,7 +138,7 @@ export function DeviceSection() {
             )
           })}
         </ul>
-        {!loading && sessions.length === 0 && <p className="device-empty">No devices found.</p>}
+        {!loading && visibleSessions.length === 0 && <p className="device-empty">No devices found.</p>}
       </div>
 
       <ConfirmDialog

@@ -79,7 +79,7 @@
 .device-row-main { flex: 1; min-width: 0; display: grid; gap: 4px; }
 .device-name-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: var(--text-md); }
 .device-name-row strong { color: var(--text-primary); font-weight: var(--font-weight-medium); }
-.device-badge-current, .device-badge-revoked, .device-badge-expired {
+.device-badge-current, .device-badge-revoked {
   font-size: var(--text-2xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
