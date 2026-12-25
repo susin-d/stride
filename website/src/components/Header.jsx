@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { Bell, Bot, Menu, Moon, Search, Sun } from 'lucide-react'
+import { Bell, Menu, Moon, Search, Sun } from 'lucide-react'
+import { AiGlobeIcon } from './ui/AiGlobeIcon'
 import { logout } from '../lib/authApi'
 import { getNotificationPermission, requestNotificationPermission } from '../utils/browserNotifications'
 import { HUB_TABS, navigationItems, resolveHubTab, resolveNavId } from '../config/navigation'
@@ -189,7 +190,7 @@ export function Header({
             onClick={() => onEveOpen?.()}
             aria-label="Open Eve AI assistant"
           >
-            <Bot size={17} />
+            <AiGlobeIcon size={17} />
             <span>Eve</span>
           </button>
           <button

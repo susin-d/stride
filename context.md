@@ -1,7 +1,7 @@
 # Stride Context & Project Map
 
 Rules: `AGENTS.md`; build/deploy/security: `docs/OPERATIONS.md`.
-Last updated: 2026-12-25 — Request optimization: /bootstrap & /approvals aggregators, Nginx preflight, SWR session cache, page-scoped workspace loading, lazy Settings/Eve/Workspace tabs.
+Last updated: 2026-12-25 — Notion Calendar Scheduler redesign, animated AiGlobeIcon, and floating EveOverlayAssistant.
 
 ---
 
@@ -37,13 +37,13 @@ stride/
 ### Key Directories
 | Path | Contents |
 |---|---|
-| `components/ui/` | Shared primitives, listed in `AGENTS.md` §4, plus `EveUiBanner`, `FilterPills`, `MetricGrid`, `ModalActions`, `UndoAction`. `PageTemplate` = layout of every `/app` page: `flow` scrolls the page, `fill` has scrolling panes, `nested` for embedded pages |
+| `components/ui/` | Shared primitives, listed in `AGENTS.md` §4, plus `AiGlobeIcon`, `EveUiBanner`, `FilterPills`, `MetricGrid`, `ModalActions`, `UndoAction`. `PageTemplate` = layout of every `/app` page: `flow` scrolls the page, `fill` has scrolling panes, `nested` for embedded pages |
 | `components/eve/avatar/` | VRM + Live2D avatar |
 | `components/eve/results/` | What Eve made, beside the chat: `openResult` (what is open), `ResultPanel`, `ArtifactPanel` and `ProjectPanel` with previews, `BuildPlanCard` |
 | `components/calls/` | `CallScreen`, `IncomingCallOverlay`, `CallDialer`, cards of the Calls page |
 | `components/links/` | `LinkedRecords` panel (+ `LinkPicker`, `linkKinds.js`) on project and hackathon pages and in the edit dialogs of other records; `hooks/useRecordFromUrl` opens `?record=<id>` |
 | `components/whatsapp/` | `WhatsAppChatList`, `WhatsAppAvatar`, `conversation/` package, `WhatsAppQrModal`, `WhatsAppInfoDrawer` |
-| `components/Sidebar.jsx` & `Header.jsx` | Docked sidebar, `.topbar` with theme toggle + `⌘K` search, mobile drawer + `MobileTabBar` |
+| `components/Sidebar.jsx` & `Header.jsx` | Docked sidebar, `.topbar` with theme toggle + `⌘K` search, mobile drawer + `MobileTabBar`, floating `EveOverlayAssistant` (`Alt+E`) |
 | `components/StrideLogo.jsx` | Brushstroke "S" mask |
 | `hooks/` | `useAuth`, `useRouter`, `useThemeCustomizer`, `useWorkspaceData`, `useCustomUI`, `useDevices`, `useSyncEvents`, `useAutoUpdater`, `usePersistentState`, `call/` (`useWebRTC`, `useEveVoice`, `useCallCenter`) |
 | `lib/` | API clients via `request.js` (`apiRequest`: dedup, per-path TTL cache, session-scoped SWR snapshots in `sessionCache.js`, CORS-simple public GETs, retries, 401 logout): `authApi`, `bootstrapApi`, `eveApi`, `eveSkillsApi`, `eveArtifactsApi`, `eveAttachmentsApi`, `studioApi`, `eveAvatarApi`, `eveSpeechApi`, `schedulerApi`, `sourcesApi`, `callsApi`, `reconnectingSocket`, `whatsappApi`, `whatsappMedia`, `workspaceFilesApi`, `workspaceApi/`, `todosApi`, `milestonesApi`, `paymentsApi`, `linksApi`, `mcpApi`, `documentsApi`, `contactsApi`, `gmailApi`, `googleCalendar`, `googleContacts`, `googleDriveApi`, `githubApi`, `aiModelsApi`, `uiPreferencesApi`, `updatesApi` |

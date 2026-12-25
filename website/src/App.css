@@ -11,6 +11,7 @@
 @import './styles/components/header-eve-shell.css';
 @import './styles/components/header-eve-messages.css';
 @import './styles/components/header-eve-composer.css';
+@import './styles/components/eve-overlay.css';
 @import './styles/components/header-search.css';
 @import './styles/components/header-notifications.css';
 @import './styles/components/header-profile.css';

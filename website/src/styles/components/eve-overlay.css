@@ -1,0 +1,332 @@
+/* Animated AiGlobeIcon & Floating Notion-style Eve Overlay Assistant */
+
+/* ── AiGlobeIcon (Globe with expressive blinking eyes) ── */
+.ai-globe-icon {
+  display: inline-block;
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+.ai-globe-meridian,
+.ai-globe-arc {
+  opacity: 0.42;
+  transition: opacity var(--transition-fast);
+}
+
+.ai-globe-icon.is-animated .ai-globe-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: aiGlobeGlance 7.2s ease-in-out infinite;
+}
+
+.ai-globe-icon.is-animated .ai-globe-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: aiGlobeBlink 4.8s ease-in-out infinite;
+}
+
+/* Hover liveliness on any button hosting the globe */
+:is(button, a, .eve-overlay-fab):hover .ai-globe-meridian,
+:is(button, a, .eve-overlay-fab):hover .ai-globe-arc {
+  opacity: 0.72;
+}
+
+:is(button, a, .eve-overlay-fab):hover .ai-globe-eye {
+  transform: scaleY(1.08);
+}
+
+/* Thinking / streaming state */
+.ai-globe-icon.is-thinking .ai-globe-eyes {
+  animation: aiGlobeScan 1.4s ease-in-out infinite;
+}
+
+.ai-globe-icon.is-thinking .ai-globe-meridian {
+  opacity: 0.75;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: aiGlobePulse 1.4s ease-in-out infinite;
+}
+
+@keyframes aiGlobeBlink {
+  0%, 44%, 48%, 92%, 96%, 100% {
+    transform: scaleY(1);
+  }
+  46%, 94% {
+    transform: scaleY(0.12);
+  }
+}
+
+@keyframes aiGlobeGlance {
+  0%, 30%, 60%, 100% {
+    transform: translateX(0);
+  }
+  36%, 44% {
+    transform: translateX(0.9px);
+  }
+  68%, 76% {
+    transform: translateX(-0.9px);
+  }
+}
+
+@keyframes aiGlobeScan {
+  0%, 100% {
+    transform: translateX(-1.1px);
+  }
+  50% {
+    transform: translateX(1.1px);
+  }
+}
+
+@keyframes aiGlobePulse {
+  0%, 100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+/* ── Floating Overlay Launcher (Bottom-Right Notion AI Orb) ── */
+.eve-overlay-root {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 950;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.eve-overlay-fab {
+  pointer-events: auto;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-float);
+  cursor: pointer;
+  transition: transform var(--transition-fast), border-color var(--transition-fast), background var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.eve-overlay-fab:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-heavy);
+  background: var(--bg-card-hover);
+  box-shadow: var(--shadow-lg);
+}
+
+.eve-overlay-fab.is-open {
+  background: var(--color-primary);
+  color: var(--on-fill);
+  border-color: transparent;
+}
+
+.eve-overlay-fab:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+/* ── Floating Overlay Popover ── */
+.eve-overlay-panel {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  width: min(396px, calc(100vw - 32px));
+  height: min(540px, calc(100vh - 116px));
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  animation: eveOverlayIn 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes eveOverlayIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.eve-overlay-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-light);
+  background: var(--bg-card);
+  flex-shrink: 0;
+}
+
+.eve-overlay-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.eve-overlay-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-full);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  flex-shrink: 0;
+}
+
+.eve-overlay-titles {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.eve-overlay-titles h2 {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+
+.eve-overlay-titles span {
+  font-size: var(--text-2xs);
+  color: var(--text-muted);
+  line-height: 1.25;
+}
+
+.eve-overlay-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.eve-overlay-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.eve-overlay-icon-btn:hover {
+  background: var(--bg-hover-subtle);
+  color: var(--text-primary);
+}
+
+.eve-overlay-icon-btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+}
+
+.eve-overlay-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.eve-overlay-body .eve-messages {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 12px 14px;
+}
+
+/* Quick starter prompts inside empty overlay */
+.eve-overlay-starters {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px 4px;
+  flex-shrink: 0;
+}
+
+.eve-overlay-starters-label {
+  margin: 0;
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-muted);
+}
+
+.eve-overlay-starters-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.eve-overlay-starter-chip {
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  cursor: pointer;
+  text-align: left;
+  transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.eve-overlay-starter-chip:hover:not(:disabled) {
+  background: var(--bg-hover-subtle);
+  border-color: var(--border-heavy);
+  color: var(--text-primary);
+}
+
+.eve-overlay-composer {
+  flex-shrink: 0;
+  border-top: 1px solid var(--border-light);
+  background: var(--bg-card);
+}
+
+.eve-overlay-composer .eve-composer {
+  padding: 8px 10px;
+  border-top: none;
+}
+
+/* ── Reduced motion & mobile positioning ── */
+@media (prefers-reduced-motion: reduce) {
+  .ai-globe-icon.is-animated .ai-globe-eyes,
+  .ai-globe-icon.is-animated .ai-globe-eye,
+  .ai-globe-icon.is-thinking .ai-globe-eyes,
+  .ai-globe-icon.is-thinking .ai-globe-meridian,
+  .eve-overlay-panel {
+    animation: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .eve-overlay-root {
+    right: 12px;
+    bottom: calc(var(--mobile-dock-space) + 8px);
+  }
+
+  .eve-overlay-panel {
+    width: calc(100vw - 24px);
+    height: min(460px, calc(100vh - var(--mobile-dock-space) - 86px));
+  }
+}

@@ -3,12 +3,15 @@ import { Header } from '../components/Header'
 import { Sidebar } from '../components/Sidebar'
 import { MobileTabBar } from '../components/MobileTabBar'
 import { NetworkStatus } from '../components/NetworkStatus'
-import { HeaderTabsContext } from '../components/ui'
+import { AiGlobeIcon, HeaderTabsContext } from '../components/ui'
 import '../App.css'
 import { EVE_PANEL_WIDTH_KEY, SIDEBAR_EXPANDED_KEY, SIDEBAR_WIDTH_KEY } from '../lib/storageKeys'
 
 const EveAssistantPanel = lazy(() =>
   import('../components/EveAssistantPanel').then((m) => ({ default: m.EveAssistantPanel })),
+)
+const EveOverlayAssistant = lazy(() =>
+  import('../components/EveOverlayAssistant').then((m) => ({ default: m.EveOverlayAssistant })),
 )
 
 const SIDEBAR_DEFAULT_WIDTH = 244
@@ -23,6 +26,7 @@ const EVE_PANEL_MAX_WIDTH = 760
 const LAYOUT_MODES = {
   whatsapp: 'layout-fullscreen',
   workspace: 'layout-fullscreen',
+  scheduler: 'layout-fixed',
   eve: 'layout-fixed',
   'eve-chat': 'layout-fixed',
   chats: 'layout-fixed',
@@ -61,6 +65,8 @@ export function AppLayout({
   })
   const [eveOpen, setEveOpen] = useState(false)
   const [eveMounted, setEveMounted] = useState(false)
+  const [overlayOpen, setOverlayOpen] = useState(false)
+  const [overlayMounted, setOverlayMounted] = useState(false)
   const [eveResizing, setEveResizing] = useState(false)
   const [evePanelWidth, setEvePanelWidth] = useState(() => {
     const saved = parseInt(localStorage.getItem(EVE_PANEL_WIDTH_KEY), 10)
@@ -87,8 +93,27 @@ export function AppLayout({
   }, [evePanelWidth])
 
   useEffect(() => {
-    if (eveOpen) setEveMounted(true)
+    if (eveOpen) {
+      setEveMounted(true)
+      setOverlayOpen(false)
+    }
   }, [eveOpen])
+
+  useEffect(() => {
+    if (overlayOpen) setOverlayMounted(true)
+  }, [overlayOpen])
+
+  // Global Alt+E shortcut toggles the floating overlay assistant
+  useEffect(() => {
+    const handleShortcut = (event) => {
+      if (event.altKey && event.key.toLowerCase() === 'e') {
+        event.preventDefault()
+        setOverlayOpen((open) => !open)
+      }
+    }
+    document.addEventListener('keydown', handleShortcut)
+    return () => document.removeEventListener('keydown', handleShortcut)
+  }, [])
 
   // Listen for the global eve open event (from search palette etc.)
   useEffect(() => {
@@ -186,6 +211,32 @@ export function AppLayout({
           </Suspense>
         )}
       </div>
+      {!eveOpen && !String(activePage || '').startsWith('eve') && (
+        <div className="eve-overlay-root">
+          {overlayMounted && (
+            <Suspense fallback={null}>
+              <EveOverlayAssistant
+                isOpen={overlayOpen}
+                onClose={() => setOverlayOpen(false)}
+                onDockSide={() => setEveOpen(true)}
+                onNavigate={onNavigate}
+                onWorkspaceChanged={onWorkspaceChanged}
+                callCenter={callCenter}
+              />
+            </Suspense>
+          )}
+          <button
+            type="button"
+            className={`eve-overlay-fab ${overlayOpen ? 'is-open' : ''}`}
+            onClick={() => setOverlayOpen((open) => !open)}
+            aria-label={overlayOpen ? 'Close Eve overlay assistant' : 'Open Eve overlay assistant'}
+            aria-expanded={overlayOpen}
+            title="Eve AI Assistant (Alt+E)"
+          >
+            <AiGlobeIcon size={24} />
+          </button>
+        </div>
+      )}
     </div>
   )
 }

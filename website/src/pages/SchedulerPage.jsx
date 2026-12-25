@@ -1,7 +1,6 @@
 import '../styles/pages/scheduler.css'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  Bot,
   ChevronLeft,
   ChevronRight,
   FileUp,
@@ -13,7 +12,7 @@ import {
   RefreshCw,
   SlidersHorizontal,
 } from 'lucide-react'
-import { Alert, EmptyState, FilterPills, LoadingState, PageTemplate } from '../components/ui'
+import { AiGlobeIcon, Alert, EmptyState, FilterPills, LoadingState, PageTemplate } from '../components/ui'
 import { usePersistentState } from '../hooks/usePersistentState'
 import {
   SCHEDULER_GUIDE_PREFIX,
@@ -351,7 +350,7 @@ export function SchedulerPage({ onTasksChanged, userId }) {
               onClick={() => handlePreviewPlan(null)}
               disabled={planning}
             >
-              <Bot size={14} aria-hidden="true" />
+              <AiGlobeIcon size={15} thinking={planning} />
               <span>{planning ? 'Planning…' : 'AI Auto-Plan'}</span>
             </button>
 

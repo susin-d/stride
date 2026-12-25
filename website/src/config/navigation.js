@@ -1,5 +1,4 @@
 import {
-  Bot,
   BriefcaseBusiness,
   CalendarClock,
   CalendarDays,
@@ -23,12 +22,14 @@ import {
   Workflow,
 } from 'lucide-react'
 
+import { AiGlobeIcon } from '../components/ui/AiGlobeIcon'
+
 // Consolidated IA groups: Home · Work · Connect · Growth · Account.
 // Legacy route ids resolve to their parent hub via resolveNavId().
 export const navigationItems = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, group: 'Home', module: 'home' },
   { id: 'scheduler', label: 'Scheduler', icon: CalendarClock, group: 'Home', module: 'scheduler' },
-  { id: 'eve', label: 'AI', icon: Bot, group: 'Home', module: 'eve' },
+  { id: 'eve', label: 'AI', icon: AiGlobeIcon, group: 'Home', module: 'eve' },
   { id: 'workspace', label: 'Workspace', icon: SquareTerminal, group: 'Work', module: 'workspace' },
   { id: 'projects', label: 'Projects', icon: FolderKanban, group: 'Work', module: 'projects' },
   { id: 'documents', label: 'Documents', icon: Files, group: 'Work', module: 'documents' },

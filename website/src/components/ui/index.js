@@ -26,4 +26,5 @@ export { FilterPills } from './FilterPills'
 export { LoadingState } from './LoadingState'
 export { ModelSelectorDropdown } from './ModelSelectorDropdown'
 export { GrokBotIcon } from './GrokBotIcon'
+export { AiGlobeIcon } from './AiGlobeIcon'
 
