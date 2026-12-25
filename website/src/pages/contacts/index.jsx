@@ -1,5 +1,6 @@
 import { Plus, Upload } from 'lucide-react'
 import { Alert, FilterBar, FilterPills, SearchBar, PageTemplate } from '../../components/ui'
+import { useRecordFromUrl } from '../../hooks/useRecordFromUrl'
 import { CATEGORIES } from './constants'
 import { useContacts } from './useContacts'
 import { useContactForm } from './useContactForm'
@@ -24,6 +25,8 @@ export function ContactsPage({ callCenter, onNavigate }) {
     setError,
     setSuccessMessage,
   })
+
+  useRecordFromUrl(contacts, handleOpenEditModal)
 
   const handleCallContact = (contact) => {
     const target = contact.phone || contact.email

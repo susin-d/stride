@@ -3,6 +3,7 @@ import { loadDocuments, mapDocumentFromApi } from '../lib/documentsApi'
 import { loadPlatformCodingStats } from '../lib/codingStatsApi'
 import { loadGithubData } from '../lib/githubApi'
 import { loadTodos, mapTodoFromApi } from '../lib/todosApi'
+import { loadPayments } from '../lib/paymentsApi'
 import { loadGoogleCalendarData } from '../lib/googleCalendar'
 import { whatsappSocket } from '../lib/whatsappSocket'
 import { useCalendarData } from './useCalendarData'
@@ -47,6 +48,7 @@ export function useWorkspaceData(currentUser, activePage, refreshKey = 0) {
   const [notifications, setNotifications] = useState([])
   const [contestSites, setContestSites] = useState([])
   const [hackathons, setHackathons] = useState([])
+  const [payments, setPayments] = useState([])
   const [pagination, setPagination] = useState({ jobs: {}, projects: {}, hackathons: {}, notifications: {}, contests: {} })
   const [loadingMore, setLoadingMore] = useState(false)
   const [dashboardOverflow, setDashboardOverflow] = useState(NO_OVERFLOW)
@@ -96,6 +98,7 @@ export function useWorkspaceData(currentUser, activePage, refreshKey = 0) {
     hackathons,
     projects,
     jobs,
+    payments,
     googleCalendarEvents,
     setNotifications,
   })
@@ -116,6 +119,7 @@ export function useWorkspaceData(currentUser, activePage, refreshKey = 0) {
       setGoogleCalendarEvents([])
       setJobs([])
       setHackathons([])
+      setPayments([])
       setNotifications([])
       setContestSites([])
       setTasks([])
@@ -198,6 +202,7 @@ export function useWorkspaceData(currentUser, activePage, refreshKey = 0) {
     const fetchCalendar = () => fetchResource('calendar', loadGoogleCalendarData, ({ events }) => {
       setGoogleCalendarEvents(Array.isArray(events) ? events : [])
     })
+    const fetchPayments = () => fetchResource('payments', loadPayments, setPayments)
 
     const fetchPage = (key, load, apply) => fetchResource(key, load, (page) => {
       apply(page.items ?? [])
@@ -207,6 +212,7 @@ export function useWorkspaceData(currentUser, activePage, refreshKey = 0) {
     const loadGranularFallback = () => {
       setDashboardOverflow(NO_OVERFLOW)
       void fetchCalendar()
+      void fetchPayments()
       void fetchResource('documents', loadDocuments, setDocuments)
       void fetchResource('todos', () => staggered(loadTodos, 120), setTasks)
       void fetchPage('jobs', loadJobs, setJobs)
@@ -222,6 +228,7 @@ export function useWorkspaceData(currentUser, activePage, refreshKey = 0) {
       const idleGcal = window.requestIdleCallback
         ? window.requestIdleCallback(fetchCalendar, { timeout: 2000 })
         : window.setTimeout(fetchCalendar, 800)
+      void fetchPayments()
       loadDashboardOverview()
         .then(applyOverview)
         .catch((error) => {

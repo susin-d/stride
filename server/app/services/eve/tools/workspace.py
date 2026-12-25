@@ -84,7 +84,7 @@ WORKSPACE_TOOLS = [
         "parameters": {
             "type": "object",
             "properties": {
-                "resource": {"type": "string", "enum": ["todos", "projects", "jobs", "hackathons", "notifications"]},
+                "resource": {"type": "string", "enum": ["todos", "milestones", "projects", "jobs", "hackathons", "contacts", "payments", "notifications"]},
                 "updates": {
                     "type": "array",
                     "items": {

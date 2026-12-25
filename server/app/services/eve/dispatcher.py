@@ -10,6 +10,11 @@ from app.services.eve.handlers.calendar import (
     handle_delete_calendar_event,
     handle_list_calendar_events,
 )
+from app.services.eve.handlers.links import (
+    handle_link_records,
+    handle_list_linked_records,
+    handle_unlink_records,
+)
 from app.services.eve.handlers.memory import (
     handle_forget_memory,
     handle_recall_memories,
@@ -153,6 +158,9 @@ _TOOL_HANDLERS: dict[str, Any] = {
     "list_workspace_records": handle_list_workspace_records,
     "create_workspace_record": handle_create_workspace_record,
     "update_workspace_record": handle_update_workspace_record,
+    "list_linked_records": handle_list_linked_records,
+    "link_records": handle_link_records,
+    "unlink_records": handle_unlink_records,
     # Resource convenience aliases
     "list_jobs": _make_list_alias("jobs"),
     "list_todos": _make_list_alias("todos"),
@@ -160,6 +168,9 @@ _TOOL_HANDLERS: dict[str, Any] = {
     "list_projects": _make_list_alias("projects"),
     "list_documents": _make_list_alias("documents"),
     "list_hackathons": _make_list_alias("hackathons"),
+    "list_milestones": _make_list_alias("milestones"),
+    "list_contacts": _make_list_alias("contacts"),
+    "list_payments": _make_list_alias("payments"),
     "list_notifications": _make_list_alias("notifications"),
     "browse_web": handle_browse_web,
     "search_web": handle_search_web,

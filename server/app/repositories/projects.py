@@ -6,19 +6,40 @@ from sqlalchemy.exc import IntegrityError
 
 from app.db import SqlClient
 from app.db.sql.projects import PROJECTS
+from app.repositories.record_links import count_project_tasks
 from app.repositories.user_rows import UserRows
 from app.schemas.workspace import ProjectCreate
 
 
 class ProjectRepository:
     def __init__(self, database: SqlClient, user_id: str):
+        self._database = database
+        self._user_id = user_id
         self._rows = UserRows(database, PROJECTS, user_id)
-        self.list = self._rows.list
-        self.list_page = self._rows.page
         self.count = self._rows.count
-        self.get = self._rows.get
         self.delete = self._rows.soft_delete
         self.restore = self._rows.restore
+
+    def _with_tasks(self, projects: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Projects with linked tasks advance with them; the others keep the progress the user set."""
+        counts = count_project_tasks(self._database, self._user_id, [project["id"] for project in projects])
+        result = []
+        for project in projects:
+            total, done = counts.get(project["id"], (0, 0))
+            progress = done * 100 // total if total else project["progress"]
+            result.append({**project, "progress": progress, "task_count": total, "tasks_done": done})
+        return result
+
+    def list(self) -> list[dict[str, Any]]:
+        return self._with_tasks(self._rows.list())
+
+    def list_page(self, cursor: str | None, limit: int):
+        rows, next_cursor, has_more = self._rows.page(cursor, limit)
+        return self._with_tasks(rows), next_cursor, has_more
+
+    def get(self, project_id: str) -> dict[str, Any] | None:
+        row = self._rows.get(project_id)
+        return self._with_tasks([row])[0] if row else None
 
     def create(self, project: ProjectCreate) -> dict[str, Any]:
         return self._rows.create(project.model_dump())
@@ -30,7 +51,7 @@ class ProjectRepository:
         """Change the project, or create it: boards made in the browser get their id there."""
         changed = self._rows.update(project_id, updates)
         if changed:
-            return changed
+            return self._with_tasks([changed])[0]
         try:
             return self._rows.create({"name": project_id, "status": "Active", **updates}, row_id=project_id)
         except IntegrityError:

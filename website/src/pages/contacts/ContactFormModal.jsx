@@ -1,4 +1,5 @@
 import { X } from 'lucide-react'
+import { LinkedRecords } from '../../components/links/LinkedRecords'
 import { CustomDropdown } from '../../components/ui'
 import { CATEGORY_OPTIONS } from './constants'
 
@@ -59,6 +60,7 @@ export function ContactFormModal({ isOpen, onClose, editingContact, isSaving, fo
             </button>
           </div>
         </form>
+        {editingContact && <LinkedRecords kind="contacts" recordId={editingContact.id} />}
       </div>
     </div>
   )

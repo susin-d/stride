@@ -15,6 +15,7 @@ export function useCalendarData({
   hackathons,
   projects,
   jobs,
+  payments,
   googleCalendarEvents,
   setNotifications,
 }) {
@@ -39,10 +40,11 @@ export function useCalendarData({
         hackathons,
         projects,
         jobs,
+        payments,
         googleCalendarEvents,
         icsCalendarEvents: importedIcsEvents,
       }),
-    [tasks, contestSites, hackathons, projects, jobs, googleCalendarEvents, importedIcsEvents],
+    [tasks, contestSites, hackathons, projects, jobs, payments, googleCalendarEvents, importedIcsEvents],
   )
 
   useEffect(() => {

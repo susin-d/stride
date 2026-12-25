@@ -27,6 +27,7 @@ from app.api.routes import (
     google_chat,
     health,
     intake,
+    links,
     milestones,
     notifications,
     payments,
@@ -84,6 +85,7 @@ api_router.include_router(
     tags=["Google Chat integration"],
 )
 api_router.include_router(todos.router, tags=["todos"])
+api_router.include_router(links.router, tags=["links"])
 api_router.include_router(milestones.router, tags=["milestones"])
 api_router.include_router(payments.router, tags=["payments"])
 api_router.include_router(scheduler.router, tags=["AI scheduler & timetable"])

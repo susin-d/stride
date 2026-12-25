@@ -23,4 +23,7 @@ READ_ONLY_TOOL_NAMES = frozenset(
 )
 
 # Reading a page may tell its owner something, but doing it twice does no harm.
-REPEATABLE_TOOL_NAMES = READ_ONLY_TOOL_NAMES | {"browse_web", "fetch_web_page", "navigate_page", "open_record"}
+# Links can lead to the user's contacts and payments, so nobody else gets to read them.
+REPEATABLE_TOOL_NAMES = READ_ONLY_TOOL_NAMES | {
+    "browse_web", "fetch_web_page", "list_linked_records", "navigate_page", "open_record",
+}

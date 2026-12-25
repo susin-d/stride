@@ -179,6 +179,13 @@ DO $$ BEGIN
 EXCEPTION WHEN OTHERS THEN NULL; END $$;
 
 DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'user_isolation_record_links') THEN
+    ALTER TABLE record_links ENABLE ROW LEVEL SECURITY;
+    CREATE POLICY user_isolation_record_links ON record_links USING (user_id = current_setting('app.current_user_id', true)) WITH CHECK (user_id = current_setting('app.current_user_id', true));
+  END IF;
+EXCEPTION WHEN OTHERS THEN NULL; END $$;
+
+DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'user_isolation_payments') THEN
     ALTER TABLE payments ENABLE ROW LEVEL SECURITY;
     CREATE POLICY user_isolation_payments ON payments USING (user_id = current_setting('app.current_user_id', true)) WITH CHECK (user_id = current_setting('app.current_user_id', true));

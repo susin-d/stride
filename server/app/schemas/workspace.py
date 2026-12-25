@@ -56,6 +56,9 @@ class ProjectCreate(BaseModel):
 
 class ProjectResponse(ProjectCreate):
     id: str
+    # With linked tasks, ``progress`` is the share of them that is done
+    task_count: int = 0
+    tasks_done: int = 0
     created_at: datetime | None = None
     updated_at: datetime | None = None
 

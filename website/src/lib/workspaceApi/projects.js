@@ -10,6 +10,9 @@ export function mapProject(project) {
     description: project.description,
     status: project.status,
     progress: project.progress,
+    // With linked tasks, the progress follows from them
+    taskCount: project.task_count ?? 0,
+    tasksDone: project.tasks_done ?? 0,
     members: project.members,
     technologies: project.technologies,
     githubUrl: project.github_url,
@@ -27,6 +30,10 @@ function cleanProjectId(projectId) {
 export async function loadProjects(cursor = null) {
   const page = await request(`/projects?limit=20${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`)
   return { ...page, items: page.items.map(mapProject) }
+}
+
+export async function loadProject(projectId) {
+  return mapProject(await request(`/projects/${encodeURIComponent(cleanProjectId(projectId))}`, { useCache: false }))
 }
 
 export async function createProject(project) {

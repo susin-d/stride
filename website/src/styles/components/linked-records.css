@@ -1,0 +1,126 @@
+/* What a record is linked with; on a page of its own or below the form of a dialog */
+.linked-records {
+  display: grid;
+  gap: var(--space-xs);
+  padding: var(--layout-card-padding);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+}
+
+.modal > .linked-records,
+.contact-modal-card > .linked-records {
+  margin-top: var(--space-md);
+  padding: var(--space-md) 0 0;
+  border-width: 1px 0 0;
+  border-radius: 0;
+}
+
+.contact-modal-card > .linked-records {
+  margin: 0 var(--space-md) var(--space-md);
+}
+
+.linked-records-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+}
+
+.linked-records-heading h3 {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-semibold);
+}
+
+.linked-records-note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.linked-records-list,
+.link-picker-results {
+  display: grid;
+  gap: var(--space-3xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.linked-record {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3xs);
+  min-width: 0;
+}
+
+.linked-record-link,
+.link-picker-option {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: var(--space-2xs);
+  color: var(--text-primary);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-md);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.link-picker-option {
+  width: 100%;
+}
+
+.linked-record-link:hover,
+.link-picker-option:hover:not(:disabled) {
+  background: var(--bg-tertiary);
+}
+
+.linked-record-link svg,
+.link-picker-option svg {
+  flex: none;
+  color: var(--text-secondary);
+}
+
+.linked-record-copy {
+  display: grid;
+  min-width: 0;
+}
+
+.linked-record-copy strong,
+.linked-record-copy small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.linked-record-copy strong {
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.linked-record-copy small {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.linked-record-link.done strong {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.link-picker {
+  display: grid;
+  gap: var(--space-2xs);
+}
+
+.link-picker-results {
+  max-height: 240px;
+  overflow-y: auto;
+}

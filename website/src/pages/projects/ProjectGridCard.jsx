@@ -26,10 +26,10 @@ export function ProjectGridCard({ project, onOpenProject, onDelete, onQuickProgr
           <div className="project-grid-progress-header">
             <span>Progress ({project.progress}%)</span>
             <div className="project-progress-actions">
-              <button type="button" className="project-quick-progress-btn" onClick={(e) => onQuickProgress(e, project, -10)} disabled={project.progress <= 0} title="Decrease progress by 10%">
+              <button type="button" className="project-quick-progress-btn" onClick={(e) => onQuickProgress(e, project, -10)} disabled={project.taskCount > 0 || project.progress <= 0} title="Decrease progress by 10%">
                 <Minus size={10} />
               </button>
-              <button type="button" className="project-quick-progress-btn" onClick={(e) => onQuickProgress(e, project, 10)} disabled={project.progress >= 100} title="Increase progress by 10%">
+              <button type="button" className="project-quick-progress-btn" onClick={(e) => onQuickProgress(e, project, 10)} disabled={project.taskCount > 0 || project.progress >= 100} title="Increase progress by 10%">
                 <Plus size={10} />
               </button>
             </div>

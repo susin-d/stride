@@ -1,6 +1,8 @@
 import { apiRequest } from './request'
 
 const BASE_PATH = '/todos'
+// The progress of a project follows from its tasks
+const CHANGED_PATHS = ['/todos', '/projects', '/dashboard-overview']
 const PAGE_SIZE = 200
 const ERROR_MESSAGE = 'The todo database is unavailable.'
 const TOKEN_MESSAGE = 'Sign in to access your todo list.'
@@ -61,7 +63,7 @@ export async function createTodo(todo) {
   if (todo.scheduledEnd) body.scheduled_end = todo.scheduledEnd
   const created = await request('', {
     method: 'POST',
-    invalidate: ['/todos', '/dashboard-overview'],
+    invalidate: CHANGED_PATHS,
     body: JSON.stringify(body),
   })
   return mapTodoFromApi(created)
@@ -83,16 +85,16 @@ export async function updateTodo(todoId, changes) {
   if ('locked' in changes) payload.locked = Boolean(changes.locked)
   const updated = await request(`/${encodeURIComponent(todoId)}`, {
     method: 'PATCH',
-    invalidate: ['/todos', '/dashboard-overview'],
+    invalidate: CHANGED_PATHS,
     body: JSON.stringify(payload),
   })
   return mapTodoFromApi(updated)
 }
 
 export function deleteTodo(todoId) {
-  return request(`/${encodeURIComponent(todoId)}`, { method: 'DELETE', invalidate: ['/todos', '/dashboard-overview'] })
+  return request(`/${encodeURIComponent(todoId)}`, { method: 'DELETE', invalidate: CHANGED_PATHS })
 }
 
 export async function restoreTodo(todoId) {
-  return mapTodoFromApi(await request(`/${encodeURIComponent(todoId)}/restore`, { method: 'POST', invalidate: ['/todos', '/dashboard-overview'] }))
+  return mapTodoFromApi(await request(`/${encodeURIComponent(todoId)}/restore`, { method: 'POST', invalidate: CHANGED_PATHS }))
 }

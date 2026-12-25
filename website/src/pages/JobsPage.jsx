@@ -13,6 +13,7 @@ import {
   Search,
   SlidersHorizontal,
 } from 'lucide-react'
+import { useRecordFromUrl } from '../hooks/useRecordFromUrl'
 import { usePersistentState } from '../hooks/usePersistentState'
 import { JOBS_SORT_KEY, JOBS_STATUS_KEY, JOBS_WORK_TYPE_KEY } from '../lib/storageKeys'
 import { createJob, deleteJob, restoreJob, updateJob } from '../lib/workspaceApi'
@@ -125,6 +126,8 @@ export function JobsPage({ jobs, setJobs, documents, createIntent, canLoadMore, 
     })
     setEditError('')
   }
+
+  useRecordFromUrl(jobs, openEditModal)
 
   const saveJobEdit = async (event) => {
     event.preventDefault()

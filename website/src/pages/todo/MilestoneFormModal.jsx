@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { LinkedRecords } from '../../components/links/LinkedRecords'
 import { Alert, CustomDropdown, Modal, ModalActions } from '../../components/ui'
 import { milestoneProgressType, PERCENT_TARGET, PERCENT_UNIT } from './taskUtils'
 
@@ -133,6 +134,7 @@ export function MilestoneFormModal({ milestone, onSave, onClose }) {
           </button>
         </ModalActions>
       </form>
+      {isEditing && <LinkedRecords kind="milestones" recordId={milestone.id} />}
     </Modal>
   )
 }

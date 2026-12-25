@@ -9,6 +9,7 @@ import {
   Trash2,
   Users,
 } from 'lucide-react'
+import { LinkedRecords } from '../components/links/LinkedRecords'
 import { deleteHackathon, updateHackathon } from '../lib/workspaceApi'
 import { toLocalInput } from '../utils/timezones'
 import { ConfirmDialog, EmptyState, Modal, PageTemplate } from '../components/ui'
@@ -296,6 +297,7 @@ export function HackathonDetailPage({ hackathon, onBack, onSave, onDelete }) {
           </p>
         </div>
       )}
+      {isManual && <LinkedRecords kind="hackathons" recordId={hackathon.id} />}
     </PageTemplate>
   )
 }

@@ -10,7 +10,7 @@ const PAGE_RESOURCES = {
   'document-opener': ['documents'],
   hackathons: ['hackathons'],
   'hackathon-detail': ['hackathons'],
-  calendar: ['calendar', 'todos', 'projects', 'jobs', 'hackathons', 'contests'],
+  calendar: ['calendar', 'todos', 'projects', 'jobs', 'hackathons', 'contests', 'payments'],
   compete: ['contests'],
 }
 

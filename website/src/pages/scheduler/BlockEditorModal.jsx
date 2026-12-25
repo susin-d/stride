@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Trash2 } from 'lucide-react'
+import { LinkedRecords } from '../../components/links/LinkedRecords'
 import { CustomDropdown, Modal } from '../../components/ui'
 import { toLocalInput } from '../../utils/timezones'
 
@@ -156,6 +157,7 @@ export function BlockEditorModal({ isOpen, initialBlock, onClose, onSave, onDele
           </div>
         </div>
       </form>
+      {targetId && <LinkedRecords kind="calendar_events" recordId={targetId} />}
     </Modal>
   )
 }

@@ -13,8 +13,9 @@ import {
   Trash2,
   Users,
 } from 'lucide-react'
-import { deleteProject, restoreProject, updateProject } from '../lib/workspaceApi'
+import { deleteProject, loadProject, restoreProject, updateProject } from '../lib/workspaceApi'
 import { ConfirmDialog, CustomDropdown, Modal, UndoAction, PageTemplate } from '../components/ui'
+import { LinkedRecords } from '../components/links/LinkedRecords'
 import { ProjectLifecycleCard } from '../components/ProjectLifecycleCard'
 import {
   getStatusForPhase,
@@ -30,6 +31,7 @@ export function ProjectDetailPage({ project, onBack, onSave }) {
   const [removed, setRemoved] = useState(false)
   const [error, setError] = useState('')
   const updatedAt = new Date(project.updatedAt)
+  const followsTasks = project.taskCount > 0
 
   const openEditor = () => {
     setForm({
@@ -58,7 +60,7 @@ export function ProjectDetailPage({ project, onBack, onSave }) {
       name: form.name,
       description: form.description,
       status: form.status,
-      progress: Number(form.progress),
+      ...(!followsTasks && { progress: Number(form.progress) }),
       members: Number(form.members),
       technologies: form.technologies
         .split(',')
@@ -261,6 +263,8 @@ export function ProjectDetailPage({ project, onBack, onSave }) {
                         min="0"
                         max="100"
                         value={form.progress}
+                        disabled={followsTasks}
+                        title={followsTasks ? 'Follows from the linked tasks' : undefined}
                         onChange={(event) =>
                           updateField('progress', event.target.value)
                         }
@@ -359,7 +363,9 @@ export function ProjectDetailPage({ project, onBack, onSave }) {
             <span style={{ width: `${project.progress}%` }} />
           </div>
 
-          <div
+          {followsTasks ? (
+            <p className="project-task-progress">{project.tasksDone} of {project.taskCount} linked tasks done</p>
+          ) : <div
             className="project-progress-actions project-progress-actions-detail"
           >
             <button
@@ -389,7 +395,7 @@ export function ProjectDetailPage({ project, onBack, onSave }) {
             >
               Mark complete
             </button>
-          </div>
+          </div>}
         </article>
 
         <article className="project-overview-card">
@@ -434,6 +440,9 @@ export function ProjectDetailPage({ project, onBack, onSave }) {
         onPhaseChange={handleLifecycleChange}
         saving={phaseSaving}
       />
+      {project.source === 'manual' && (
+        <LinkedRecords kind="projects" recordId={project.id} onChanged={async () => onSave(await loadProject(project.id))} />
+      )}
     </PageTemplate>
   )
 }

@@ -20,6 +20,7 @@ import {
 } from '../lib/googleDriveApi'
 import { deleteDocument, restoreDocument, persistDocument } from '../lib/documentsApi'
 import { ConfirmDialog, UndoAction, EmptyState, FilterBar, SearchBar, PageTemplate } from '../components/ui'
+import { useRecordFromUrl } from '../hooks/useRecordFromUrl'
 import { DocumentEditorModal } from './documents/DocumentEditorModal'
 import { DriveImportModal } from './documents/DriveImportModal'
 import { EMPTY_DOCUMENT } from './documents/documentConstants'
@@ -102,6 +103,8 @@ export function DocumentsPage({ documents, setDocuments, createIntent, onOpenDoc
     setDocumentSaveError('')
     setEditorOpen(true)
   }
+
+  useRecordFromUrl(documents, openEdit)
 
   const updateField = (field, value) => {
     setForm((current) => ({ ...current, [field]: value }))

@@ -11,6 +11,7 @@ from app.models.calls import Call
 from app.models.eve import EveMemory, EveSchedule, EveSession
 from app.models.integration_account import IntegrationAccount
 from app.models.payment import Payment
+from app.models.record_link import RecordLink
 from app.models.scheduler import SchedulerIntakeItem, SchedulerSource, TimetableBlock
 from app.models.sessions import UserSession
 from app.models.settings import UserSetting
@@ -37,6 +38,7 @@ __all__ = [
     "Notification",
     "Payment",
     "Project",
+    "RecordLink",
     "SchedulerIntakeItem",
     "SchedulerSource",
     "TimetableBlock",

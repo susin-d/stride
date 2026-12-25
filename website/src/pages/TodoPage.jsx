@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Check, Flag, Plus, Search, SquareKanban, List } from 'lucide-react'
 import { createTodo, deleteTodo, restoreTodo, updateTodo } from '../lib/todosApi'
 import { Alert, ConfirmDialog, EmptyState, FilterBar, FilterPills, PageTemplate, SearchBar, TabNav, UndoAction } from '../components/ui'
+import { useRecordFromUrl } from '../hooks/useRecordFromUrl'
 import { usePersistentState } from '../hooks/usePersistentState'
 import { TODO_FILTER_KEY, TODO_VIEW_KEY } from '../lib/storageKeys'
 import { MilestoneFormModal } from './todo/MilestoneFormModal'
@@ -19,6 +20,8 @@ const VIEW_TABS = [
   { id: 'board', label: 'Board', icon: SquareKanban },
 ]
 
+const NO_TASKS = []
+
 export function TodoPage({ tasks, setTasks, createIntent }) {
   const [view, setView] = usePersistentState(TODO_VIEW_KEY, 'list')
   const [filter, setFilter] = usePersistentState(TODO_FILTER_KEY, 'all')
@@ -29,11 +32,21 @@ export function TodoPage({ tasks, setTasks, createIntent }) {
   const [deleteRequest, setDeleteRequest] = useState(null)
   const [removed, setRemoved] = useState(null)
   const [taskError, setTaskError] = useState('')
-  const { milestones, error: milestoneError, clearError, ...milestoneActions } = useMilestones()
+  const { milestones, loaded: milestonesLoaded, error: milestoneError, clearError, ...milestoneActions } = useMilestones()
 
   useEffect(() => {
     if (createIntent?.type === 'todo') setTaskForm({})
   }, [createIntent?.requestId, createIntent?.type])
+
+  // The task form drops a milestone it does not know, so it has to wait for them
+  useRecordFromUrl(milestonesLoaded ? tasks : NO_TASKS, (task) => {
+    setMilestoneForm(null)
+    setTaskForm(task)
+  })
+  useRecordFromUrl(milestones, (milestone) => {
+    setTaskForm(null)
+    setMilestoneForm(milestone)
+  })
 
   const milestoneById = useMemo(() => new Map(milestones.map((item) => [item.id, item])), [milestones])
   const milestoneId = milestoneById.has(selectedMilestoneId) ? selectedMilestoneId : null
@@ -199,10 +212,10 @@ export function TodoPage({ tasks, setTasks, createIntent }) {
       overlays={
         <>
           {taskForm && (
-            <TaskFormModal task={taskForm} milestones={milestones} onSave={saveTask} onClose={() => setTaskForm(null)} />
+            <TaskFormModal key={taskForm.id} task={taskForm} milestones={milestones} onSave={saveTask} onClose={() => setTaskForm(null)} />
           )}
           {milestoneForm && (
-            <MilestoneFormModal milestone={milestoneForm} onSave={milestoneActions.save} onClose={() => setMilestoneForm(null)} />
+            <MilestoneFormModal key={milestoneForm.id} milestone={milestoneForm} onSave={milestoneActions.save} onClose={() => setMilestoneForm(null)} />
           )}
           <ConfirmDialog
             isOpen={Boolean(deleteRequest)}

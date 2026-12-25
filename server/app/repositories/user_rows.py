@@ -1,5 +1,6 @@
 """One user's rows of a table, as dictionaries. Each call is one transaction."""
 
+from collections.abc import Collection, Iterable
 from typing import Any
 
 from app.core.errors import bad_request
@@ -31,6 +32,20 @@ class UserRows:
         """Options are those of ``Table.list``: order_by, descending, limit, and fields that must match."""
         return self._run(
             lambda session: [self._table.to_dict(r) for r in self._table.list(session, self._user_id, **options)]
+        )
+
+    def get_many(self, row_ids: Collection[str]) -> list[dict[str, Any]]:
+        """Those of these rows that exist, in no particular order."""
+        return self._run(
+            lambda session: [self._table.to_dict(r) for r in self._table.find_many(session, self._user_id, row_ids)]
+        )
+
+    def search(self, names: Iterable[str], text: str, limit: int) -> list[dict[str, Any]]:
+        """The newest rows with the text in one of the fields."""
+        return self._run(
+            lambda session: [
+                self._table.to_dict(r) for r in self._table.search(session, self._user_id, names, text, limit)
+            ]
         )
 
     def count(self, **equals: Any) -> int:

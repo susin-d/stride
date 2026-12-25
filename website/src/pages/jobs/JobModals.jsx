@@ -1,4 +1,5 @@
 import { Plus } from 'lucide-react'
+import { LinkedRecords } from '../../components/links/LinkedRecords'
 import { Alert, Modal } from '../../components/ui'
 
 const STATUS_OPTIONS = ['Saved', 'Applied', 'Interview', 'Offer', 'Rejected']
@@ -97,6 +98,7 @@ export function JobModals({
             <button className="primary-button jobs-add-button" type="submit" disabled={editSaving}>{editSaving ? 'Saving…' : 'Save changes'}</button>
           </div>
         </form>
+        {editingJob && <LinkedRecords kind="jobs" recordId={editingJob.id} />}
       </Modal>
     </>
   )

@@ -20,6 +20,7 @@ _QUERY_INDEXES = {
     "ix_todos_user_deleted_sched": "todos(user_id, deleted, scheduled_start)",
     "ix_milestones_user_deleted_created": "milestones(user_id, deleted, created_at DESC, id DESC)",
     "ix_payments_user_deleted_created": "payments(user_id, deleted, created_at DESC, id DESC)",
+    "ix_record_links_user_b": "record_links(user_id, b_kind, b_id)",
     "ix_payments_remind_on": "payments(remind_on) WHERE deleted = false",
     "ix_timetable_blocks_user_deleted_start": "timetable_blocks(user_id, deleted, start_at, end_at)",
     "ix_scheduler_intake_user_status_created": "scheduler_intake_items(user_id, status, deleted, created_at DESC)",

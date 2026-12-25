@@ -3,13 +3,14 @@ from fastapi import APIRouter, Depends, Query, Response, status
 from app.db import get_db_client, SqlClient
 
 from app.core.auth import get_current_user
-from app.core.cache import CACHE_TTL_MEDIUM, CACHE_TTL_SHORT, cache_invalidate_prefix, cached
+from app.core.cache import CACHE_TTL_MEDIUM, CACHE_TTL_SHORT, cached
 from app.core.sync import broadcast_data_change
 from app.core.errors import not_found
 from app.repositories import todos
 
 from app.schemas.todo import TodoCreate, TodoResponse, TodoUpdate
 from app.services.scheduler import delete_task, restore_task, update_task
+from app.services.workspace_cache import forget_cached_records
 
 router = APIRouter(prefix="/todos")
 
@@ -19,8 +20,7 @@ _MAX_PAGE_SIZE = 200
 
 
 def _invalidate_todos(user_id: str) -> None:
-    cache_invalidate_prefix(f"{_TODOS_PREFIX}:{user_id}")
-    cache_invalidate_prefix(f"workspace:overview:{user_id}")
+    forget_cached_records(user_id, "todos")
 
 
 @router.get("")

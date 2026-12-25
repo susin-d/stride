@@ -3,15 +3,17 @@ import { deleteMilestone, loadMilestones, restoreMilestone, saveMilestone } from
 
 export function useMilestones() {
   const [milestones, setMilestones] = useState([])
+  const [loaded, setLoaded] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
     let active = true
     const refresh = async () => {
       try {
-        const loaded = await loadMilestones()
+        const records = await loadMilestones()
         if (!active) return
-        setMilestones(loaded)
+        setMilestones(records)
+        setLoaded(true)
         setError('')
       } catch (failure) {
         if (active) setError(failure.message)
@@ -40,5 +42,5 @@ export function useMilestones() {
     setMilestones((current) => current.filter((item) => item.id !== id))
   }
 
-  return { milestones, error, clearError: () => setError(''), save, remove, restore }
+  return { milestones, loaded, error, clearError: () => setError(''), save, remove, restore }
 }

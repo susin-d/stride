@@ -4,6 +4,7 @@ type CalendarEventType =
   | 'hackathon'
   | 'project'
   | 'job'
+  | 'payment'
   | 'google-calendar'
   | 'ics-calendar'
 
@@ -56,6 +57,13 @@ type JobRecord = {
   deadline: string
 }
 
+type PaymentRecord = {
+  id: string
+  title: string
+  dueDate: string
+  completed: boolean
+}
+
 type IndexedJobRecord = JobRecord & {
   calendarKind: 'Applied' | 'Interview' | 'Deadline'
 }
@@ -92,6 +100,7 @@ export type CalendarEvent = {
     | HackathonRecord
     | ProjectRecord
     | IndexedJobRecord
+    | PaymentRecord
     | GoogleCalendarRecord
 }
 
@@ -101,6 +110,7 @@ type CalendarData = {
   hackathons: HackathonRecord[]
   projects: ProjectRecord[]
   jobs: JobRecord[]
+  payments?: PaymentRecord[]
   googleCalendarEvents: GoogleCalendarRecord[]
   icsCalendarEvents?: GoogleCalendarRecord[]
   hiddenCalendarIds?: Set<string>
@@ -127,6 +137,7 @@ export function buildCalendarEventIndex({
   hackathons,
   projects,
   jobs,
+  payments = [],
   googleCalendarEvents,
   icsCalendarEvents = [],
   hiddenCalendarIds = new Set(),
@@ -226,6 +237,18 @@ export function buildCalendarEventIndex({
           source,
         })
       }
+    }
+  }
+
+  if (!hiddenCalendarIds.has('payments')) {
+    for (const payment of payments) {
+      add(payment.dueDate, {
+        id: `payment-${payment.id}`,
+        type: 'payment',
+        label: `Payment · ${payment.title}`,
+        className: payment.completed ? 'completed' : 'payment',
+        source: payment,
+      })
     }
   }
 

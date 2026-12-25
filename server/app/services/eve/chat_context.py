@@ -12,6 +12,7 @@ from app.services.ai_models.contracts import AiConfig, ProviderClient
 from app.services.eve.dispatcher import dispatch_tool
 from app.services.eve.memories import build_memory_instructions
 from app.services.eve.tools import EVE_TOOLS, READ_ONLY_TOOL_NAMES, REPEATABLE_TOOL_NAMES
+from app.services.eve.visibility import answering_somebody_else
 from app.services.prompts import eve_time_instructions
 from app.services.user_time import describe_now, user_zone
 
@@ -47,6 +48,9 @@ class ChatContext:
             return {"error": f"The tool '{name}' is not available in this conversation."}, None, None
         if name not in REPEATABLE_TOOL_NAMES:
             self.changed_something = True
+        if self.read_only:
+            with answering_somebody_else():
+                return dispatch_tool(self.database, self.user_id, name, arguments)
         return dispatch_tool(self.database, self.user_id, name, arguments)
 
 

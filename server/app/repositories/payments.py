@@ -17,6 +17,7 @@ class PaymentRepository:
         self._database = database
         self._user_id = user_id
         rows = UserRows(database, PAYMENTS, user_id)
+        self.list = rows.list
         self.list_page = rows.page
         self.get = rows.get
         self.create = rows.create

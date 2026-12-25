@@ -2,13 +2,14 @@ import asyncio
 
 from fastapi import APIRouter, Query, Response, status
 
-from app.core.cache import CACHE_TTL_SHORT, cache_invalidate_prefix, cached
+from app.core.cache import CACHE_TTL_SHORT, cached
 from app.core.dependencies import CurrentUserId, DbClient
 from app.core.errors import not_found
 from app.core.sync import broadcast_data_change
 from app.repositories import milestones
 from app.schemas.milestone import MilestoneCreate, MilestoneResponse, MilestoneUpdate
 from app.schemas.workspace import PageResponse
+from app.services.workspace_cache import forget_cached_records
 
 router = APIRouter(prefix="/milestones")
 
@@ -17,7 +18,7 @@ _NOT_FOUND = "Milestone not found."
 
 
 async def _publish_change(user_id: str, action: str, milestone_id: str) -> None:
-    cache_invalidate_prefix(f"{_CACHE_PREFIX}:{user_id}")
+    forget_cached_records(user_id, "milestones")
     await broadcast_data_change(user_id, _CACHE_PREFIX, action, milestone_id)
 
 

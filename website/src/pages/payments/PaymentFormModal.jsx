@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { LinkedRecords } from '../../components/links/LinkedRecords'
 import { Alert, CustomDropdown, Modal, ModalActions } from '../../components/ui'
 import {
   currencyOptions, KIND_OPTIONS, optionToReminder, REMINDER_OPTIONS, reminderToOption, REPEAT_OPTIONS,
@@ -133,6 +134,7 @@ export function PaymentFormModal({ payment, defaultCurrency, onSave, onClose }) 
           </button>
         </ModalActions>
       </form>
+      {isEditing && <LinkedRecords kind="payments" recordId={payment.id} />}
     </Modal>
   )
 }

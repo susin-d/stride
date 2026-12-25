@@ -66,6 +66,12 @@
   border-radius: var(--radius-lg);
 }
 
+.project-task-progress {
+  margin: var(--space-xs) 0 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
 .project-overview-heading {
   display: flex;
   align-items: center;

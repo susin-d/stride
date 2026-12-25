@@ -35,6 +35,11 @@ def list_payments_page(
     return [_response(row, today) for row in rows], next_cursor, has_more
 
 
+def list_payments(database: SqlClient, user_id: str) -> list[PaymentResponse]:
+    today = _today(database, user_id)
+    return [_response(row, today) for row in PaymentRepository(database, user_id).list()]
+
+
 def create_payment(database: SqlClient, user_id: str, payment: PaymentCreate) -> PaymentResponse:
     today = _today(database, user_id)
     values = payment.model_dump(mode="json") | {"billing_day": payment.due_date.day, "completed": False}

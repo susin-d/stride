@@ -30,7 +30,7 @@ def _parse_date(value: Any) -> datetime | None:
 
 
 def _deadline_entries(records: dict[str, list[dict[str, Any]]], zone: tzinfo) -> list[dict[str, Any]]:
-    """Dates of tasks, jobs and hackathons, earliest first; ``done`` marks those of finished tasks."""
+    """Dates of tasks, jobs, hackathons, milestones and payments, earliest first; ``done`` marks finished ones."""
     entries = []
     for todo in records["todos"]:
         due = _parse_date(todo.get("due_date"))
@@ -48,6 +48,14 @@ def _deadline_entries(records: dict[str, list[dict[str, Any]]], zone: tzinfo) ->
         starts = _parse_date(hackathon.get("starts_at"))
         if starts:
             entries.append({"resource": "hackathons", "id": hackathon["id"], "title": hackathon.get("title"), "date": starts.astimezone(zone).isoformat()})
+    for resource in ("milestones", "payments"):
+        for record in records.get(resource, []):
+            due = _parse_date(record.get("due_date"))
+            if due:
+                entries.append({
+                    "resource": resource, "id": record["id"], "title": record.get("title"), "date": due.isoformat(),
+                    "done": bool(record.get("completed")),
+                })
     return sorted(entries, key=lambda item: item["date"])
 
 

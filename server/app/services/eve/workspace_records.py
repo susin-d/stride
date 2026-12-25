@@ -2,22 +2,28 @@
 
 import logging
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextvars import copy_context
 from typing import Any
 from uuid import uuid4
 
 from app.db import SqlClient
 from pydantic import ValidationError
 
-from app.repositories import documents, todos
+from app.repositories import contacts, documents, milestones, todos
 from app.repositories.jobs import JobRepository
 from app.repositories.notifications import NotificationRepository
 from app.repositories.projects import ProjectRepository
 from app.repositories.hackathons import HackathonRepository
+from app.schemas.contact import ContactCreate, ContactUpdate
 from app.schemas.document import DocumentUpsert
+from app.schemas.milestone import MilestoneCreate, MilestoneUpdate
+from app.schemas.payment import PaymentCreate, PaymentUpdate
 from app.schemas.todo import TodoCreate, TodoUpdate
 from app.schemas.workspace import HackathonCreate, HackathonUpdate, JobCreate, JobUpdate, NotificationUpdate, ProjectCreate, ProjectUpdate
+from app.services import payments
 from app.services.eve import calendar_events
 from app.services.eve.constants import MAX_RECORDS_PER_READ, SUPPORTED_RESOURCES
+from app.services.eve.visibility import visible_resources
 from app.services.scheduler import delete_task, restore_task, update_task
 from app.services.user_time import user_zone, with_utc_times
 
@@ -27,6 +33,8 @@ _HACKATHON_TIMES = ("starts_at", "ends_at")
 
 def _list_records(database: SqlClient, user_id: str, resource: str) -> list[dict[str, Any]]:
     """All of them; ``first_records`` cuts what is sent to the model."""
+    if resource not in visible_resources():
+        raise ValueError("These records are not available in this conversation.")
     if resource == "todos":
         return [todo.model_dump(mode="json") for todo in todos.list_todos(database, user_id, limit=None)]
     if resource == "projects":
@@ -39,6 +47,12 @@ def _list_records(database: SqlClient, user_id: str, resource: str) -> list[dict
         return [document.model_dump(mode="json") for document in documents.list_documents(database, user_id, limit=None)]
     if resource == "notifications":
         return NotificationRepository(database, user_id).list()
+    if resource == "milestones":
+        return [milestone.model_dump(mode="json") for milestone in milestones.list_milestones(database, user_id)]
+    if resource == "contacts":
+        return [contact.model_dump(mode="json") for contact in contacts.list_contacts(database, user_id, limit=None)]
+    if resource == "payments":
+        return [payment.model_dump(mode="json") for payment in payments.list_payments(database, user_id)]
     if resource == "calendar_events":
         return calendar_events.list_events(database, user_id)
     raise ValueError("Unsupported workspace resource.")
@@ -64,8 +78,9 @@ def _all_records(database: SqlClient, user_id: str) -> dict[str, list[dict[str, 
     results: dict[str, list[dict[str, Any]]] = {}
     with ThreadPoolExecutor(max_workers=len(SUPPORTED_RESOURCES)) as executor:
         futures = {
-            executor.submit(_list_records, database, user_id, resource): resource
-            for resource in SUPPORTED_RESOURCES
+            # Each in its own copy of the context, which says who is asking
+            executor.submit(copy_context().run, _list_records, database, user_id, resource): resource
+            for resource in visible_resources()
         }
         for future in as_completed(futures):
             resource = futures[future]
@@ -92,10 +107,10 @@ def _clean_record_id(resource: str, record_id: str) -> str:
 
 def _search_records(database: SqlClient, user_id: str, query: str, resources: list[str] | None = None) -> dict[str, Any]:
     terms = [term for term in query.lower().split() if term]
-    selected = resources or list(SUPPORTED_RESOURCES)
+    selected = resources or list(visible_resources())
     results = []
     for resource in selected:
-      if resource not in SUPPORTED_RESOURCES:
+      if resource not in visible_resources():
           continue
       for record in _list_records(database, user_id, resource):
           text = _record_text(record)
@@ -130,6 +145,13 @@ def _create_record(database: SqlClient, user_id: str, resource: str, data: dict[
         ).model_dump(mode="json")
     if resource == "calendar_events":
         return calendar_events.create_event(database, user_id, data)
+    if resource == "milestones":
+        created = milestones.create_milestone(database, user_id, MilestoneCreate.model_validate(data))
+        return created.model_dump(mode="json")
+    if resource == "contacts":
+        return contacts.create_contact(database, user_id, ContactCreate.model_validate(data)).model_dump(mode="json")
+    if resource == "payments":
+        return payments.create_payment(database, user_id, PaymentCreate.model_validate(data)).model_dump(mode="json")
     raise ValueError("Unsupported workspace resource.")
 
 
@@ -168,6 +190,12 @@ def _update_record(
         )
     elif resource == "calendar_events":
         result = calendar_events.update_event(database, user_id, record_id, changes)
+    elif resource == "milestones":
+        result = milestones.update_milestone(database, user_id, record_id, MilestoneUpdate.model_validate(changes))
+    elif resource == "contacts":
+        result = contacts.update_contact(database, user_id, record_id, ContactUpdate.model_validate(changes))
+    elif resource == "payments":
+        result = payments.update_payment(database, user_id, record_id, PaymentUpdate.model_validate(changes))
     else:
         raise ValueError("Unsupported workspace resource.")
     if result is None:
@@ -225,6 +253,12 @@ def delete_workspace_record(database: SqlClient, user: dict, resource: str, reco
         deleted = NotificationRepository(database, user_id).delete(record_id)
     elif resource == "calendar_events":
         deleted = calendar_events.delete_event(database, user_id, record_id)
+    elif resource == "milestones":
+        deleted = milestones.delete_milestone(database, user_id, record_id)
+    elif resource == "contacts":
+        deleted = contacts.delete_contact(database, user_id, record_id)
+    elif resource == "payments":
+        deleted = payments.delete_payment(database, user_id, record_id)
     else:
         raise ValueError("Unsupported workspace resource.")
 
@@ -251,6 +285,12 @@ def restore_workspace_record(database: SqlClient, user: dict, resource: str, rec
         restored = NotificationRepository(database, user_id).restore(record_id)
     elif resource == "calendar_events":
         restored = calendar_events.restore_event(database, user_id, record_id)
+    elif resource == "milestones":
+        restored = milestones.restore_milestone(database, user_id, record_id)
+    elif resource == "contacts":
+        restored = contacts.restore_contact(database, user_id, record_id)
+    elif resource == "payments":
+        restored = payments.restore_payment(database, user_id, record_id)
     else:
         raise ValueError("Unsupported workspace resource.")
 

@@ -5,6 +5,7 @@ import {
   Alert, ConfirmDialog, EmptyState, FilterBar, FilterPills, LoadingState, MetricCard, MetricGrid, PageTemplate,
   SearchBar, UndoAction,
 } from '../components/ui'
+import { useRecordFromUrl } from '../hooks/useRecordFromUrl'
 import { usePersistentState } from '../hooks/usePersistentState'
 import { PAYMENTS_FILTER_KEY } from '../lib/storageKeys'
 import { PaymentFormModal } from './payments/PaymentFormModal'
@@ -22,6 +23,8 @@ export function PaymentsPage() {
   const [deleteRequest, setDeleteRequest] = useState(null)
   const [undo, setUndo] = useState(null)
   const [busyId, setBusyId] = useState(null)
+
+  useRecordFromUrl(payments, setForm)
 
   const now = new Date()
   const visible = useMemo(() => filterPayments(payments, { kind, query: searchQuery }), [kind, payments, searchQuery])
@@ -152,6 +155,7 @@ export function PaymentsPage() {
         <>
           {form && (
             <PaymentFormModal
+              key={form.id}
               payment={form}
               defaultCurrency={payments[0]?.currency ?? DEFAULT_CURRENCY}
               onSave={actions.save}

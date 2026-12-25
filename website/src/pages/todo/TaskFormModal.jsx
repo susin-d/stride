@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { LinkedRecords } from '../../components/links/LinkedRecords'
 import { Alert, CustomDropdown, Modal, ModalActions } from '../../components/ui'
 import { TASK_STATUSES } from './taskUtils'
 
@@ -126,6 +127,7 @@ export function TaskFormModal({ task, milestones, onSave, onClose }) {
           </button>
         </ModalActions>
       </form>
+      {isEditing && <LinkedRecords kind="todos" recordId={task.id} />}
     </Modal>
   )
 }

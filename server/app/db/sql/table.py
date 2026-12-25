@@ -6,7 +6,7 @@ such as ownership, soft delete, ordering and paging, works the same for all tabl
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -67,6 +67,16 @@ class Table:
         columns = (self._column(order_by), self.model.id)
         statement = self._select(user_id, equals).order_by(*(c.desc() if descending else c.asc() for c in columns))
         return list(session.scalars(statement.limit(limit)))
+
+    def find_many(self, session: Session, user_id: str, row_ids: Collection[str]) -> list[Any]:
+        return list(session.scalars(self._select(user_id, {}).where(self.model.id.in_(row_ids))))
+
+    def search(self, session: Session, user_id: str, names: Iterable[str], text: str, limit: int) -> list[Any]:
+        """The newest rows with the text in one of the fields."""
+        contains = or_(*(self._column(name).icontains(text, autoescape=True) for name in names))
+        statement = self._select(user_id, {}).where(contains) if text else self._select(user_id, {})
+        newest_first = (self.model.created_at.desc(), self.model.id.desc())
+        return list(session.scalars(statement.order_by(*newest_first).limit(limit)))
 
     def count(self, session: Session, user_id: str, **equals: Any) -> int:
         return session.scalar(self._select(user_id, equals, func.count(self.model.id)))

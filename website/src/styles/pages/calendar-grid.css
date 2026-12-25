@@ -173,6 +173,12 @@
   background: var(--text-secondary);
 }
 
+.calendar-event.payment {
+  color: var(--text-primary);
+  background: var(--bg-card);
+  border: 1px solid var(--border-heavy);
+}
+
 .calendar-event.google-calendar {
   color: var(--text-primary);
   background: var(--bg-tertiary);

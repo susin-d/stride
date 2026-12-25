@@ -10,6 +10,10 @@ def _rows(database: SqlClient, user_id: str) -> UserRows:
     return UserRows(database, MILESTONES, user_id)
 
 
+def list_milestones(database: SqlClient, user_id: str) -> list[MilestoneResponse]:
+    return [MilestoneResponse(**row) for row in _rows(database, user_id).list()]
+
+
 def list_milestones_page(
     database: SqlClient, user_id: str, cursor: str | None, limit: int
 ) -> tuple[list[MilestoneResponse], str | None, bool]:

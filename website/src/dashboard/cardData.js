@@ -15,7 +15,7 @@ const minuteOfDay = (date) => date.getHours() * 60 + date.getMinutes()
 
 /** Start and end minutes of a calendar event on one day, or null when it has no clock time that day. */
 export function eventMinutes({ type, source }, dayKey) {
-  if (source?.allDay || type === 'project' || type === 'job') return null
+  if (source?.allDay || type === 'project' || type === 'job' || type === 'payment') return null
   const start = validDate(source?.scheduledStart ?? source?.startsAt ?? source?.start)
   if (!start || calendarDateKey(start) !== dayKey) return null
   const from = minuteOfDay(start)
@@ -87,6 +87,7 @@ export const EVENT_SECTIONS = {
   job: 'growth',
   contest: 'growth',
   hackathon: 'growth',
+  payment: 'payments',
 }
 
 const WEEK_DAYS = 7

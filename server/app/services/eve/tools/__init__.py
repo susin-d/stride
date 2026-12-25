@@ -4,6 +4,7 @@ from app.services.eve.tools.browser import BROWSER_TOOLS
 from app.services.eve.tools.calendar import CALENDAR_TOOLS
 from app.services.eve.tools.files import FILES_TOOLS
 from app.services.eve.tools.http import HTTP_TOOLS
+from app.services.eve.tools.links import LINK_TOOLS
 from app.services.eve.tools.media import MEDIA_TOOLS
 from app.services.eve.tools.memory import MEMORY_TOOLS
 from app.services.eve.tools.navigation import NAVIGATION_TOOLS
@@ -21,6 +22,7 @@ __all__ = ["EVE_TOOLS", "READ_ONLY_TOOL_NAMES", "REPEATABLE_TOOL_NAMES"]
 
 EVE_TOOLS = (
     WORKSPACE_TOOLS
+    + LINK_TOOLS
     + NAVIGATION_TOOLS
     + SEARCH_TOOLS
     + MEMORY_TOOLS

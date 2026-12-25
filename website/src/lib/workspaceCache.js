@@ -1,7 +1,7 @@
 import { invalidateRequestCache } from './request'
 
 const WORKSPACE_PATHS = [
-  '/contests', '/dashboard-overview', '/documents', '/hackathons', '/jobs', '/milestones',
+  '/contests', '/dashboard-overview', '/documents', '/hackathons', '/jobs', '/links', '/milestones',
   '/notifications', '/payments', '/projects', '/todos', '/workspace',
 ]
 

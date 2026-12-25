@@ -2,8 +2,12 @@
 
 # How many records of a kind are sent to the model at once; searches and counts cover all of them
 MAX_RECORDS_PER_READ = 100
-SUPPORTED_RESOURCES = ("todos", "projects", "jobs", "hackathons", "documents", "notifications", "calendar_events")
-WRITABLE_RESOURCES = ("todos", "projects", "jobs", "hackathons", "documents", "calendar_events")
+WRITABLE_RESOURCES = (
+    "todos", "milestones", "projects", "jobs", "hackathons", "documents", "contacts", "payments", "calendar_events",
+)
+SUPPORTED_RESOURCES = (*WRITABLE_RESOURCES, "notifications")
+# Kept from people other than the user, whom Eve also answers on WhatsApp
+PRIVATE_RESOURCES = frozenset({"contacts", "payments"})
 WORKSPACE_PAGES = (
     "dashboard",
     "eve",
@@ -14,6 +18,7 @@ WORKSPACE_PAGES = (
     "chats",
     "calls",
     "contacts",
+    "payments",
     "competitive-coding",
     "compete",
     "hackathons",

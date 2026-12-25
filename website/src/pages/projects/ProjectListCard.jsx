@@ -25,11 +25,11 @@ export function ProjectListCard({ project, isOpen, onToggle, onOpenProject, onDe
           <div className="project-progress-heading">
             <span>Progress</span>
             <div className="project-progress-actions">
-              <button type="button" className="project-quick-progress-btn" onClick={(e) => onQuickProgress(e, project, -10)} disabled={project.progress <= 0} title="-10%">
+              <button type="button" className="project-quick-progress-btn" onClick={(e) => onQuickProgress(e, project, -10)} disabled={project.taskCount > 0 || project.progress <= 0} title="-10%">
                 <Minus size={10} />
               </button>
               <strong>{project.progress}%</strong>
-              <button type="button" className="project-quick-progress-btn" onClick={(e) => onQuickProgress(e, project, 10)} disabled={project.progress >= 100} title="+10%">
+              <button type="button" className="project-quick-progress-btn" onClick={(e) => onQuickProgress(e, project, 10)} disabled={project.taskCount > 0 || project.progress >= 100} title="+10%">
                 <Plus size={10} />
               </button>
             </div>

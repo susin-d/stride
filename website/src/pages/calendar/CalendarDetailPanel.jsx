@@ -4,6 +4,7 @@ import {
   CalendarDays,
   CheckCircle2,
   Circle,
+  CreditCard,
   Clock3,
   ExternalLink,
   FolderKanban,
@@ -11,6 +12,7 @@ import {
   Rocket,
   X,
 } from 'lucide-react'
+import { formatAmount } from '../payments/paymentUtils'
 import { calendarDateKey } from '../../utils/calendarEvents'
 
 function navigateFromLink(event, onNavigate, page, id) {
@@ -38,6 +40,9 @@ export function CalendarDetailPanel({ selectedDate, eventsByDate, onClose, onNav
   const selectedJobs = selectedEvents
     .filter((event) => event.type === 'job')
     .map((event) => event.source)
+  const selectedPayments = selectedEvents
+    .filter((event) => event.type === 'payment')
+    .map((event) => event.source)
   const selectedGoogleEvents = selectedEvents
     .filter((event) => event.type === 'google-calendar')
     .map((event) => event.source)
@@ -47,6 +52,7 @@ export function CalendarDetailPanel({ selectedDate, eventsByDate, onClose, onNav
     selectedHackathons.length > 0 ||
     selectedProjects.length > 0 ||
     selectedJobs.length > 0 ||
+    selectedPayments.length > 0 ||
     selectedGoogleEvents.length > 0
 
   return (
@@ -269,6 +275,42 @@ export function CalendarDetailPanel({ selectedDate, eventsByDate, onClose, onNav
                         <span>{job.calendarKind}</span>
                         <span className="dot-sep">·</span>
                         <span>{job.status}</span>
+                      </div>
+                    </div>
+                  </a>
+                ))}
+              </div>
+            </>
+          )}
+
+          {selectedPayments.length > 0 && (
+            <>
+              <div className="calendar-detail-section-title contest-section-title">
+                <span>Payments</span>
+                <small>{selectedPayments.length}</small>
+              </div>
+              <div className="calendar-detail-records">
+                {selectedPayments.map((payment) => (
+                  <a
+                    className="calendar-detail-record"
+                    key={payment.id}
+                    data-record-id={payment.id}
+                    href="/app/payments"
+                    onClick={(event) => navigateFromLink(event, onNavigate, 'payments')}
+                  >
+                    <div className="calendar-detail-record-icon">
+                      <CreditCard size={16} />
+                    </div>
+                    <div>
+                      <strong>{payment.title}</strong>
+                      <div className="calendar-detail-meta">
+                        <span>{payment.completed ? 'Paid' : 'Due'}</span>
+                        {payment.amount != null && (
+                          <>
+                            <span className="dot-sep">·</span>
+                            <span>{formatAmount(payment.amount, payment.currency)}</span>
+                          </>
+                        )}
                       </div>
                     </div>
                   </a>

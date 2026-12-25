@@ -1,4 +1,5 @@
 import { Save, Upload } from 'lucide-react'
+import { LinkedRecords } from '../../components/links/LinkedRecords'
 import { Modal } from '../../components/ui'
 
 export function DocumentEditorModal({
@@ -105,6 +106,7 @@ export function DocumentEditorModal({
           </button>
         </div>
       </form>
+      {editingId && <LinkedRecords kind="documents" recordId={editingId} />}
     </Modal>
   )
 }

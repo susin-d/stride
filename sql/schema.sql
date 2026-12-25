@@ -114,6 +114,20 @@ CREATE TABLE IF NOT EXISTS milestones (
 	FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS record_links (
+	id VARCHAR(64) NOT NULL,
+	user_id VARCHAR(64) NOT NULL,
+	a_kind VARCHAR(32) NOT NULL,
+	a_id VARCHAR(64) NOT NULL,
+	b_kind VARCHAR(32) NOT NULL,
+	b_id VARCHAR(64) NOT NULL,
+	created_at TIMESTAMP WITH TIME ZONE NOT NULL,
+	updated_at TIMESTAMP WITH TIME ZONE NOT NULL,
+	PRIMARY KEY (id),
+	CONSTRAINT uq_record_links_pair UNIQUE (user_id, a_kind, a_id, b_kind, b_id),
+	FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS payments (
 	id VARCHAR(64) NOT NULL,
 	user_id VARCHAR(64) NOT NULL,
