@@ -448,7 +448,7 @@ export function SchedulerPage({ onTasksChanged, userId }) {
       }
     >
       {loading && overview?.rangeStart !== visibleDays[0] ? (
-        <LoadingState label={formatMessage(messages.loading)} skeleton />
+        <LoadingState label={formatMessage(messages.loading)} skeleton variant="scheduler" />
       ) : overview?.rangeStart !== visibleDays[0] ? (
         <EmptyState
           title={formatMessage(messages.unavailable)}

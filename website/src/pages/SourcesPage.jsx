@@ -271,7 +271,7 @@ export function SourcesPage({ onNavigate }) {
       <div className="sources-section">
         <h2>External Feeds &amp; Connectors</h2>
         {loading ? (
-          <LoadingState label="Loading connectors…" />
+          <LoadingState label="Loading connectors…" skeleton variant="cards" />
         ) : sources.length === 0 ? (
           <EmptyState
             icon={Webhook}

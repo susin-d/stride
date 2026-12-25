@@ -45,7 +45,7 @@ export function UsagePage() {
     }
   }, [summary])
 
-  if (loading) return <PageTemplate nested><LoadingState message="Loading usage…" /></PageTemplate>
+  if (loading) return <PageTemplate nested><LoadingState message="Loading usage…" skeleton variant="metrics" /></PageTemplate>
 
   return (
     <PageTemplate

@@ -1,4 +1,4 @@
-import { Alert, EmptyState, LoadingState } from '../components/ui'
+import { Alert, EmptyState, LoadingState, skeletonForPage } from '../components/ui'
 
 const PAGE_RESOURCES = {
   dashboard: ['projects', 'jobs', 'todos', 'documents', 'hackathons', 'notifications', 'contests'],
@@ -22,7 +22,7 @@ export function WorkspaceLoadState({ page, loads, onRetry, children }) {
   const failures = resources.filter((resource) => resource?.error)
   const refreshed = resources.filter((resource) => resource?.refreshedAt)
   if (!refreshed.length && resources.some((resource) => !resource)) {
-    return <LoadingState label="Loading workspace records" skeleton />
+    return <LoadingState label="Loading workspace records" skeleton variant={skeletonForPage(page)} />
   }
 
   const retry = <button type="button" className="secondary-button" onClick={onRetry}>Retry</button>

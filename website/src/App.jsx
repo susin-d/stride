@@ -28,7 +28,7 @@ import { useCallCenter } from './hooks/call/useCallCenter'
 import { useSyncEvents } from './hooks/useSyncEvents'
 import { useSavedTimezone } from './hooks/useSavedTimezone'
 import { WaveLoader } from './components/WaveLoader'
-import { LoadingState } from './components/ui'
+import { LoadingState, skeletonForPage } from './components/ui'
 import { WorkspaceLoadState } from './app/WorkspaceLoadState'
 import { useDialogAccessibility } from './hooks/useDialogAccessibility'
 import { CustomUIProvider } from './hooks/useCustomUI'
@@ -326,7 +326,7 @@ function App() {
             contestSites,
           }}
         >
-          <Suspense fallback={<LoadingState skeleton />}>
+          <Suspense fallback={<LoadingState skeleton variant={skeletonForPage(activePage)} />}>
             <div key={activePage} className="app-page-enter">
               <WorkspaceLoadState page={activePage} loads={workspaceLoads} onRetry={() => setWorkspaceRefreshKey((current) => current + 1)}>
                 {activePage.startsWith('custom-')

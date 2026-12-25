@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { LoadingState } from '../components/ui'
+import { LoadingState, skeletonForPage } from '../components/ui'
 
 const JobsPage = lazy(() => import('./JobsPage').then((m) => ({ default: m.JobsPage })))
 const HackathonsPage = lazy(() => import('./HackathonsPage').then((m) => ({ default: m.HackathonsPage })))
@@ -26,7 +26,7 @@ export function OpportunitiesPage({
   onNavigate,
 }) {
   return (
-    <Suspense fallback={<LoadingState message="Loading section…" />}>
+    <Suspense fallback={<LoadingState message="Loading section…" skeleton variant={skeletonForPage(initialTab)} />}>
       {initialTab === 'jobs' && (
         <JobsPage
           jobs={jobs}

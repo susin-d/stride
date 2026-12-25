@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { LoadingState } from '../components/ui'
+import { LoadingState, skeletonForPage } from '../components/ui'
 
 const SchedulerPage = lazy(() => import('./SchedulerPage').then((m) => ({ default: m.SchedulerPage })))
 const CalendarPage = lazy(() => import('./CalendarPage').then((m) => ({ default: m.CalendarPage })))
@@ -18,7 +18,7 @@ export function SchedulerHubPage({
   onNavigate,
 }) {
   return (
-    <Suspense fallback={<LoadingState message="Loading section…" />}>
+    <Suspense fallback={<LoadingState message="Loading section…" skeleton variant={skeletonForPage(initialTab)} />}>
       {initialTab === 'timetable' && (
         <SchedulerPage key={userId} userId={userId} onTasksChanged={onTasksChanged} />
       )}

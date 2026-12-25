@@ -276,7 +276,7 @@ export function ChatsPage({ onNavigate: _onNavigate }) {
             {/* Space list */}
             <div className="chats-list">
               {loading && !spaces.length ? (
-                <LoadingState message="Loading spaces" skeleton />
+                <LoadingState message="Loading spaces" skeleton variant="chat-list" />
               ) : filteredSpaces.length === 0 ? (
                 <EmptyState
                   title={spaces.length ? 'No conversations match' : 'No spaces found'}

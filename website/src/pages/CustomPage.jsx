@@ -30,7 +30,7 @@ export function CustomPage({ slug }) {
     return () => window.removeEventListener('eve-ui-update', onUpdate)
   }, [slug])
 
-  if (!prefs && !entry) return <PageTemplate title={slug}><LoadingState message={`Loading ${slug}…`} /></PageTemplate>
+  if (!prefs && !entry) return <PageTemplate title={slug}><LoadingState message={`Loading ${slug}…`} skeleton variant="detail" /></PageTemplate>
   if (error) return <PageTemplate title={slug} notices={<Alert variant="error">{error}</Alert>} />
   if (!entry) return <PageTemplate title={slug} notices={<Alert variant="info">No content.</Alert>} />
 

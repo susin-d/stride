@@ -1,4 +1,4 @@
-/* LoadingState Component Styles */
+/* LoadingState Component & Structural Skeleton Styles */
 
 .loading-state {
   display: flex;
@@ -16,17 +16,376 @@
 
 .loading-state-skeleton {
   align-items: stretch;
-  gap: var(--space-md);
+  justify-content: flex-start;
+  padding: 0;
+  flex: 1 1 auto;
+  min-height: 0;
   text-align: start;
 }
 
-.loading-state-skeleton > [aria-hidden] {
-  min-height: calc(2 * var(--space-xl));
+.loading-state-skeleton--chat-list {
+  padding: var(--space-2xs) 0;
+}
+
+/* ── Shimmer Bone Primitives (Token-only, cross-theme) ── */
+.skel-bone {
+  display: block;
+  border-radius: 6px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--text-primary) 6%, var(--bg-secondary)) 0%,
+    color-mix(in srgb, var(--text-primary) 12%, var(--bg-secondary)) 50%,
+    color-mix(in srgb, var(--text-primary) 6%, var(--bg-secondary)) 100%
+  );
+  background-size: 200% 100%;
+  animation: skelShimmer 1.5s ease-in-out infinite;
+}
+
+@keyframes skelShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.skel-h-xs { height: 10px; }
+.skel-h-sm { height: 13px; }
+.skel-h-md { height: 18px; }
+.skel-h-lg { height: 22px; }
+.skel-h-xl { height: 28px; }
+
+.skel-w-xs { width: 42px; }
+.skel-w-sm { width: 96px; }
+.skel-w-md { width: 148px; }
+.skel-w-lg { width: 72%; }
+.skel-w-full { width: 100%; }
+
+.skel-check {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.skel-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-full);
+  flex-shrink: 0;
+}
+
+.skel-pill {
+  width: 60px;
+  height: 20px;
+  border-radius: var(--radius-full);
+  flex-shrink: 0;
+}
+
+.skel-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.skel-row-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.skel-row-compact {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ── Scheduler Skeleton (Vertical Grid + Docked Inspector) ── */
+.skel-scheduler {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  flex: 1 1 auto;
+  min-height: 460px;
+  background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.skel-sched-grid {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.skel-sched-head {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.skel-sched-days {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.skel-sched-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  padding: 10px 14px;
+  gap: 36px;
+}
+
+.skel-sched-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.skel-sched-line {
+  height: 1px;
+  background: var(--border-light);
+}
+
+.skel-sched-block {
+  position: absolute;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+}
+
+.skel-sched-block--a {
+  top: 48px;
+  left: 72px;
+  width: 28%;
+  height: 76px;
+}
+
+.skel-sched-block--b {
+  top: 150px;
+  left: 38%;
+  width: 30%;
+  height: 92px;
+}
+
+.skel-sched-block--c {
+  top: 270px;
+  left: 16%;
+  width: 26%;
+  height: 64px;
+}
+
+.skel-sched-rail {
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--border-color);
+  background: color-mix(in srgb, var(--bg-secondary) 35%, var(--bg-card));
+}
+
+.skel-sched-rail-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 14px;
+  border-bottom: 1px solid var(--border-color);
   background: var(--bg-card);
 }
 
+.skel-sched-rail-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 14px;
+}
+
+/* ── Calendar Skeleton ── */
+.skel-calendar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  flex: 1 1 auto;
+}
+
+.skel-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+}
+
+.skel-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--bg-card);
+  overflow: hidden;
+}
+
+.skel-cal-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 108px;
+  padding: 10px;
+  border-right: 1px solid var(--border-light);
+  border-bottom: 1px solid var(--border-light);
+}
+
+/* ── Dashboard & Metrics Skeletons ── */
+.skel-dashboard,
+.skel-metrics {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.skel-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-xs);
+}
+
+.skel-kpi-card,
+.skel-bento-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: var(--space-sm);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.skel-bento-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: var(--space-sm);
+}
+
+.skel-chart-area {
+  height: 200px;
+  border-radius: 8px;
+}
+
+/* ── Cards Grid Skeleton ── */
+.skel-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--space-sm);
+}
+
+.skel-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: var(--space-sm);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.skel-card-head,
+.skel-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.skel-card-foot {
+  margin-top: 6px;
+}
+
+/* ── List Skeleton ── */
+.skel-list-wrap {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.skel-list-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.skel-list-row:last-child {
+  border-bottom: none;
+}
+
+/* ── Split Master-Detail & Chat List Skeletons ── */
+.skel-split {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  flex: 1 1 auto;
+  min-height: 440px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.skel-split-list {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--border-color);
+}
+
+.skel-split-detail,
+.skel-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 20px;
+}
+
+.skel-detail {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+}
+
+.skel-detail-head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.skel-chat-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.skel-chat-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.skel-chat-row:last-child {
+  border-bottom: none;
+}
+
+/* ── Inline Spinner Mode (non-skeleton) ── */
 .loading-state-icon {
   display: grid;
   place-items: center;
@@ -93,7 +452,36 @@
   }
 }
 
+/* ── Responsive & Reduced Motion ── */
+@media (max-width: 1024px) {
+  .skel-scheduler,
+  .skel-split,
+  .skel-bento-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .skel-sched-rail {
+    border-left: none;
+    border-top: 1px solid var(--border-color);
+  }
+
+  .skel-split-detail {
+    display: none;
+  }
+
+  .skel-kpi-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .skel-cal-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .skel-bone,
   .loading-state-spinner,
   .loading-state-dots span {
     animation: none;
