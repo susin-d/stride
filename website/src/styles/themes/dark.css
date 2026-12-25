@@ -1,17 +1,17 @@
 /* Stride Dark — Loopsii Drafting Charcoal (ADR 0088).
-   Deep warm charcoal canvas (#141413) with #1C1C1A cards, crisp white ink,
+   Warm charcoal canvas (#1C1C1A) with elevated #252522 cards, crisp white ink,
    and luminous Loopsii Bauhaus accents (#C4F041 lime, #FA8E66 coral, #BCE6FA sky, #AAC2AA sage). */
 html.dark-theme {
   /* Surfaces & Ink */
-  --bg-canvas: #141413;
-  --bg-primary: #141413;
-  --bg-secondary: #1C1C1A;
-  --bg-tertiary: #252522;
-  --bg-card: #1C1C1A;
-  --bg-card-hover: #242421;
-  --bg-hover: #2A2A27;
-  --bg-hover-subtle: #20201E;
-  --bg-overlay: rgba(24, 24, 22, 0.96);
+  --bg-canvas: #1C1C1A;
+  --bg-primary: #1C1C1A;
+  --bg-secondary: #22221F;
+  --bg-tertiary: #2C2C28;
+  --bg-card: #252522;
+  --bg-card-hover: #2C2C28;
+  --bg-hover: #32322E;
+  --bg-hover-subtle: #262623;
+  --bg-overlay: rgba(30, 30, 27, 0.96);
   --bg-backdrop: rgba(0, 0, 0, 0.72);
   --grid-line-color: rgba(255, 110, 110, 0.11);
   --loopsii-hairline: rgba(255, 255, 255, 0.16);
@@ -29,14 +29,14 @@ html.dark-theme {
   --color-primary-light: rgba(196, 240, 65, 0.14);
 
   /* Structural outlines */
-  --border-color: #32322E;
-  --border-light: #282825;
-  --border-heavy: #5C5C56;
+  --border-color: #383834;
+  --border-light: #2E2E2A;
+  --border-heavy: #62625B;
   --border-focus: #C4F041;
 
   --scrollbar-track: #1C1C1A;
-  --scrollbar-thumb: #3D3D38;
-  --scrollbar-thumb-hover: #6E6E67;
+  --scrollbar-thumb: #42423D;
+  --scrollbar-thumb-hover: #707069;
 
   /* Chromatic Dark Accents (zero violet) */
   --accent-orange: #FF7F50;
@@ -101,15 +101,15 @@ html.dark-theme {
   --module-account-light: rgba(214, 167, 122, 0.16);
 
   /* Palette overrides */
-  --nav-bg: rgba(20, 20, 19, 0.92);
+  --nav-bg: rgba(28, 28, 26, 0.94);
 
-  --heat-1: #282825;
+  --heat-1: #32322E;
   --heat-2: #365314;
   --heat-3: #65A30D;
   --heat-4: #A3E635;
-  --heat-empty: #1C1C1A;
-  --heat-empty-border: #32322E;
+  --heat-empty: #252522;
+  --heat-empty-border: #383834;
 
-  --tooltip-bg: #242421;
-  --tooltip-border: #32322E;
+  --tooltip-bg: #2C2C28;
+  --tooltip-border: #3E3E39;
 }
