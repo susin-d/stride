@@ -9,7 +9,7 @@
 
 .eve-composer-field {
   position: relative;
-  padding: 10px 14px 4px;
+  padding: 10px 14px 0;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
   background: var(--bg-primary);
@@ -97,8 +97,7 @@
 .eve-char-bar {
   height: 2px;
   margin: 0 -14px;
-  background: var(--border-color);
-  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  background: transparent;
   overflow: hidden;
 }
 
