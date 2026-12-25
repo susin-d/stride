@@ -35,6 +35,7 @@ FULLSTACK_REACT_FASTAPI = {
 import react from '@vitejs/plugin-react'
 
 export default defineConfig({
+  base: './', // works in every folder, also in the preview
   plugins: [react()],
   server: {
     proxy: {

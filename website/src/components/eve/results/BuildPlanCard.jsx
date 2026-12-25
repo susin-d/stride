@@ -1,0 +1,83 @@
+import { useEffect, useState } from 'react'
+import { Check, CircleCheck, Hammer, MessageSquare } from 'lucide-react'
+import { getStudioProject, setPlanStatus } from '../../../lib/studioApi'
+import { Alert } from '../../ui'
+
+const APPROVED_MESSAGE = 'I approve the plan. Please build it now.'
+
+/**
+ * The plan of a website or app. Eve can only write files after the user approved it here;
+ * she has no tool for that herself.
+ */
+export function BuildPlanCard({ plan, onReply, onChangePlan }) {
+  const [project, setProject] = useState(null)
+  const [error, setError] = useState('')
+  const [isSaving, setIsSaving] = useState(false)
+
+  useEffect(() => {
+    let isCurrent = true
+    getStudioProject(plan.project_id)
+      .then((loaded) => { if (isCurrent) setProject(loaded) })
+      .catch((loadError) => { if (isCurrent) setError(loadError.message) })
+    return () => { isCurrent = false }
+  }, [plan.project_id])
+
+  const decide = async (status, afterwards) => {
+    setIsSaving(true)
+    setError('')
+    try {
+      setProject(await setPlanStatus(plan.project_id, status))
+      afterwards()
+    } catch (saveError) {
+      setError(saveError.message)
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  const details = project?.plan
+  // A later plan of the same project replaced this one
+  const isLatest = details?.title === plan.title
+  const isOpen = isLatest && project.plan_status === 'proposed'
+
+  return (
+    <section className="eve-plan-card" aria-label={`Plan: ${plan.title}`} aria-busy={isSaving}>
+      <header>
+        <Hammer size={18} aria-hidden="true" />
+        <span>
+          <strong>{plan.title}</strong>
+          {isLatest && details.stack && <small>{details.stack}</small>}
+        </span>
+      </header>
+      {isLatest && details.summary && <p>{details.summary}</p>}
+      {isLatest && details.files?.length > 0 && (
+        <details open={isOpen && details.files.length <= 6}>
+          <summary>{details.files.length} {details.files.length === 1 ? 'file' : 'files'}</summary>
+          <ul>
+            {details.files.map(({ path, purpose }) => (
+              <li key={path}><code>{path}</code>{purpose && <span>{purpose}</span>}</li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {error && <Alert variant="error">{error}</Alert>}
+      {isOpen && (
+        <footer>
+          <button type="button" className="primary-button" disabled={isSaving} onClick={() => decide('approved', () => onReply(APPROVED_MESSAGE))}>
+            <Check size={14} aria-hidden="true" /> Approve and build
+          </button>
+          <button type="button" className="secondary-button" disabled={isSaving} onClick={() => decide('rejected', () => onChangePlan('Change the plan: '))}>
+            <MessageSquare size={14} aria-hidden="true" /> Ask for changes
+          </button>
+        </footer>
+      )}
+      {project && !isOpen && (
+        <p className="eve-plan-state">
+          {!isLatest && 'Replaced by a newer plan'}
+          {isLatest && project.plan_status === 'approved' && <><CircleCheck size={14} aria-hidden="true" /> You approved this plan</>}
+          {isLatest && project.plan_status === 'rejected' && 'You asked for changes'}
+        </p>
+      )}
+    </section>
+  )
+}

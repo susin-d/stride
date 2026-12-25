@@ -52,13 +52,13 @@ function UserMessage({ message, isBusy, onEdit }) {
   )
 }
 
-function EveReply({ message, isBusy, isLive, onRetry }) {
+function EveReply({ message, isBusy, isLive, onRetry, onReply, onChangePlan }) {
   const { content, thinking, steps } = message
   const isWaiting = isLive && !content && !thinking && !steps?.length
   return (
     <article className="eve-chat-bubble assistant" aria-label="Eve">
       <EveThoughtHistory thinking={thinking} isLive={isLive && !content} />
-      <EveSteps steps={steps} />
+      <EveSteps steps={steps} onReply={onReply} onChangePlan={onChangePlan} />
       {content && (
         <div className="eve-bubble-text eve-bubble-markdown">
           <Markdown content={content} />
@@ -72,8 +72,8 @@ function EveReply({ message, isBusy, isLive, onRetry }) {
   )
 }
 
-export function EveMessage({ message, isBusy = false, isLive = false, onEdit, onRetry }) {
+export function EveMessage({ message, isBusy = false, isLive = false, onEdit, ...replyHandlers }) {
   return message.role === 'user'
     ? <UserMessage message={message} isBusy={isBusy} onEdit={onEdit} />
-    : <EveReply message={message} isBusy={isBusy} isLive={isLive} onRetry={onRetry} />
+    : <EveReply message={message} isBusy={isBusy} isLive={isLive} {...replyHandlers} />
 }

@@ -34,7 +34,7 @@ GIT_AUTHOR_NAME = "Stride Studio"
 GIT_AUTHOR_EMAIL = "studio@stride.susindran.in"
 
 # Build output directories checked in order when serving previews.
-PREVIEW_BUILD_DIRS = ("dist", "build", "out", "public")
+PREVIEW_BUILD_DIRS = ("dist", "build", "out", "frontend/dist", "public")
 PREVIEW_ENTRY_FILE = "index.html"
 
 

@@ -37,6 +37,17 @@ BUILT_IN_SKILLS: tuple[BuiltInSkill, ...] = (
 7. For more than 8 slides, add the others with update_artifact and append=true.""",
     ),
     BuiltInSkill(
+        "website",
+        "Website",
+        "Plan and build a website or browser app with several pages.",
+        """Build a website or browser app in Studio, following the steps under WEBSITES AND APPS.
+1. Without the purpose, the audience or the content, ask up to 3 short questions in one message. Take the rest from the workspace or decide yourself.
+2. Unless the user wants a framework: plain HTML, CSS and JavaScript in separate files.
+3. Decide on the look before you plan and name it in the plan's summary: 2-3 colors, one or two fonts, the mood. It should fit the subject and not look like a template.
+4. Write real texts for every section. No lorem ipsum, no invented customers, reviews or numbers; mark facts that only the user knows like [opening hours].
+5. After the build say what was made in two sentences, then offer the most useful next improvement.""",
+    ),
+    BuiltInSkill(
         "weekly-report",
         "Weekly report",
         "Sum up the week from tasks, projects and calendar: done, open, blocked, next.",

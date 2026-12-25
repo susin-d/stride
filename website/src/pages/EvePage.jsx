@@ -81,6 +81,7 @@ export function EvePage({
       callCenter={callCenter}
       resumeSession={resumeSession}
       startNewChat={startNewChat}
+      onNavigate={onNavigate}
     />
   )
 }

@@ -27,6 +27,7 @@ const LABELS = {
   run_workspace_command: ['Running a command', 'Ran a command', 'command'],
   run_studio_command: ['Running a command', 'Ran a command', 'command'],
   create_studio_project: ['Setting up the project', 'Set up the project', 'name'],
+  get_studio_project: ['Checking the project', 'Checked the project'],
   submit_build_plan: ['Writing the build plan', 'Wrote the build plan', 'title'],
   write_studio_files: ['Writing project files', 'Wrote project files'],
   generate_image: ['Creating an image', 'Created an image', 'prompt'],
@@ -44,6 +45,7 @@ const LABELS = {
   send_whatsapp_message: ['Drafting a WhatsApp message', 'Drafted a WhatsApp message'],
 }
 
+const WRITES_FILES = 'write_studio_files'
 const IMAGE_PATH = /\.(png|jpe?g|webp|gif)$/i
 
 function nameToWords(name) {
@@ -88,8 +90,10 @@ export function summarizeSteps(steps) {
 
 /** What a step made or changed that can be opened beside the chat. */
 export function stepResult(step) {
-  const { artifact } = step.result
-  return artifact ? { type: 'artifact', id: artifact.id, version: artifact.version, isNew: step.name.startsWith('create_') } : null
+  const { artifact, project } = step.result
+  if (artifact) return { type: 'artifact', id: artifact.id, version: artifact.version, isNew: step.name.startsWith('create_') }
+  if (project && step.name === WRITES_FILES) return { type: 'project', id: project.id, version: step.id, isNew: true }
+  return null
 }
 
 /** Documents and presentations of these steps, each once with its latest title and version. */
@@ -99,6 +103,16 @@ export function madeArtifacts(steps) {
     if (artifact) latest.set(artifact.id, artifact)
   }
   return [...latest.values()]
+}
+
+/** Websites and apps that got files in these steps. */
+export function writtenProjects(steps) {
+  const written = steps.filter((step) => step.name === WRITES_FILES && step.result.project)
+  return [...new Map(written.map(({ result: { project } }) => [project.id, project])).values()]
+}
+
+export function submittedPlans(steps) {
+  return steps.filter((step) => step.result.plan?.project_id).map(({ id, result: { plan } }) => ({ id, plan }))
 }
 
 /** Images that Eve made in these steps, as workspace file paths. */

@@ -1,0 +1,230 @@
+/* Slides of a presentation, and printing of documents and slides */
+
+/* ── Slides: --pt is one point of a slide that is 960 points wide ── */
+.eve-slides {
+  display: grid;
+  gap: 1.1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.eve-slide {
+  container-type: inline-size;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+}
+
+.eve-slide-canvas {
+  --pt: calc(100cqw / 960);
+
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: var(--slide-background);
+  color: var(--slide-text);
+  line-height: 1.2;
+}
+
+.eve-slide-canvas h3 {
+  position: absolute;
+  inset: calc(48 * var(--pt)) calc(60 * var(--pt)) auto;
+  display: grid;
+  align-content: center;
+  height: calc(72 * var(--pt));
+  margin: 0;
+  color: inherit;
+  font-size: calc(var(--slide-title-size) * var(--pt));
+  line-height: 1.2;
+}
+
+.eve-slide-canvas h3::before {
+  position: absolute;
+  top: calc(-14 * var(--pt));
+  width: calc(56 * var(--pt));
+  height: calc(5 * var(--pt));
+  background: var(--slide-accent);
+  content: '';
+}
+
+.eve-slide-content {
+  position: absolute;
+  inset: calc(140 * var(--pt)) calc(60 * var(--pt)) calc(60 * var(--pt));
+  font-size: calc(var(--slide-text-size) * var(--pt));
+}
+
+.eve-slide-canvas p,
+.eve-slide-canvas h4 {
+  margin: 0 0 0.45em;
+  font-size: inherit;
+}
+
+.eve-slide-canvas ul {
+  margin: 0;
+  padding-left: 1.2em;
+  list-style-type: disc;
+}
+
+.eve-slide-canvas li {
+  margin-bottom: 0.45em;
+}
+
+.eve-slide-canvas h4,
+.eve-slide-canvas footer {
+  color: var(--slide-accent);
+}
+
+.eve-slide-canvas a {
+  color: inherit;
+}
+
+.eve-slide-subtitle {
+  color: var(--slide-muted);
+}
+
+.eve-slide-number {
+  position: absolute;
+  right: calc(60 * var(--pt));
+  bottom: calc(22 * var(--pt));
+  color: var(--slide-muted);
+  font-size: calc(11 * var(--pt));
+}
+
+.layout-opening h3 {
+  inset-block-start: calc(130 * var(--pt));
+  align-content: end;
+  height: calc(200 * var(--pt));
+}
+
+.layout-opening h3::before {
+  top: calc(216 * var(--pt));
+}
+
+.layout-opening .eve-slide-content {
+  inset-block-start: calc(368 * var(--pt));
+}
+
+.layout-columns .eve-slide-content {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(40 * var(--pt));
+}
+
+.layout-quote .eve-slide-content {
+  display: grid;
+  align-content: center;
+}
+
+.eve-slide-canvas blockquote {
+  margin: 0;
+  font-style: italic;
+}
+
+.eve-slide-canvas blockquote footer {
+  font-size: calc(18 * var(--pt));
+  font-style: normal;
+  font-weight: var(--font-weight-bold);
+}
+
+.eve-slide-canvas table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.eve-slide-canvas :is(th, td) {
+  padding: calc(6 * var(--pt)) calc(8 * var(--pt));
+  text-align: left;
+}
+
+.eve-slide-canvas th {
+  background: var(--slide-accent);
+  color: var(--slide-background);
+}
+
+.eve-slide-canvas tbody tr:nth-child(even) {
+  background: var(--slide-panel);
+}
+
+.eve-slide-notes {
+  padding: 0.5rem 0.25rem 0;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+}
+
+.eve-slide-notes summary {
+  cursor: pointer;
+}
+
+.eve-slide-notes p {
+  margin: 0.35rem 0 0;
+  white-space: pre-wrap;
+}
+
+/* ── Printing (see lib/printElement.js) ── */
+.print-frame {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  width: 0;
+  height: 0;
+  border: 0;
+}
+
+@page document {
+  margin: 20mm;
+}
+
+@page slide {
+  size: 13.333in 7.5in;
+  margin: 0;
+}
+
+:is(.print-document, .print-presentation),
+:is(.print-document, .print-presentation) body {
+  display: block;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  background: none;
+  overflow: visible;
+}
+
+.print-document body {
+  page: document;
+}
+
+.print-document .eve-document {
+  max-width: none;
+}
+
+.print-document :is(h1, h2, h3, h4) {
+  break-after: avoid;
+}
+
+.print-document :is(tr, .code-block, blockquote) {
+  break-inside: avoid;
+}
+
+.print-presentation {
+  print-color-adjust: exact;
+}
+
+.print-presentation .eve-slides {
+  display: block;
+}
+
+.print-presentation .eve-slides > li {
+  page: slide;
+  break-after: page;
+  break-inside: avoid;
+}
+
+.print-presentation .eve-slide {
+  border: 0;
+  border-radius: 0;
+}
+
+.print-presentation .eve-slide-notes {
+  display: none;
+}

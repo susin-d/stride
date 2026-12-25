@@ -149,7 +149,9 @@ export function EveAssistantPanel({
           thinkingText={chat.thinkingText}
           steps={chat.steps}
           error={chat.error}
-          onOpenResult={showResult}
+          onOpen={showResult}
+          onReply={chat.reply}
+          onChangePlan={chat.setDraft}
         />
       </div>
 

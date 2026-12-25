@@ -2,7 +2,7 @@
 
 import asyncio
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Response, status
 from app.db import get_db_client, SqlClient
 
 from app.api.routes.studio._shared import bad_request, not_found, require_non_serverless
@@ -13,7 +13,9 @@ from app.schemas.studio import (
     StudioProjectResponse,
     StudioProjectUpdateRequest,
 )
+from app.core.threads import run_slow
 from app.services.studio import projects as studio_projects
+from app.services.studio.archive import ArchiveTooLargeError, zip_project
 
 router = APIRouter(prefix="/studio/projects")
 
@@ -85,6 +87,23 @@ async def get_studio_project(
     git = project.get("git") or {}
     response.git_initialized = bool(git.get("initialized"))
     return response
+
+
+@router.get("/{workspace_id}/archive")
+async def download_studio_project(
+    workspace_id: str,
+    user: dict = Depends(get_current_user),
+):
+    """The project's files as a ZIP, without dependencies and secrets."""
+    require_non_serverless()
+    try:
+        await asyncio.to_thread(studio_projects.get_project, user["uid"], workspace_id)
+        data = await run_slow(zip_project, user["uid"], workspace_id)
+    except FileNotFoundError as error:
+        raise not_found(str(error)) from error
+    except ArchiveTooLargeError as error:
+        raise bad_request(str(error)) from error
+    return Response(data, media_type="application/zip", headers={"Content-Disposition": "attachment"})
 
 
 @router.patch("/{workspace_id}", response_model=StudioProjectResponse)

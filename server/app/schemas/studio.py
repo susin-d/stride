@@ -111,6 +111,8 @@ class StudioProjectListResponse(BaseModel):
 class StudioPreviewResponse(BaseModel):
     preview_url: str
     has_build_output: bool
+    needs_build: bool = False
+    can_build: bool = False
 
 
 class StudioCommandResponse(BaseModel):

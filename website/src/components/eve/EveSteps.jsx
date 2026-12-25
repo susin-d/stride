@@ -2,10 +2,8 @@ import '../../styles/components/eve-steps.css'
 import '../../styles/components/eve-results.css'
 import { useState } from 'react'
 import { Check, ChevronDown, LoaderCircle, TriangleAlert } from 'lucide-react'
-import { describeStep, imagePaths, madeArtifacts, summarizeSteps } from '../../utils/eveSteps'
-import { ArtifactCard } from './results/ArtifactCard'
-import { openResult } from './results/openResult'
-import { EveImage } from './EveImage'
+import { describeStep, summarizeSteps } from '../../utils/eveSteps'
+import { StepResults } from './results/StepResults'
 
 const STATUS_ICONS = { running: LoaderCircle, done: Check, failed: TriangleAlert }
 
@@ -15,7 +13,7 @@ function StatusIcon({ status }) {
 }
 
 /** What Eve did for a reply: one line that opens to the single steps, and what she made. */
-export function EveSteps({ steps: rawSteps, onOpenResult = openResult }) {
+export function EveSteps({ steps: rawSteps, ...resultHandlers }) {
   const [isOpen, setIsOpen] = useState(false)
   const steps = (rawSteps ?? []).map(describeStep)
   if (!steps.length) return null
@@ -42,10 +40,7 @@ export function EveSteps({ steps: rawSteps, onOpenResult = openResult }) {
           ))}
         </ol>
       )}
-      {madeArtifacts(steps).map((artifact) => (
-        <ArtifactCard key={artifact.id} artifact={artifact} onOpen={onOpenResult} />
-      ))}
-      {imagePaths(steps).map((path) => <EveImage key={path} path={path} />)}
+      <StepResults steps={steps} {...resultHandlers} />
     </div>
   )
 }

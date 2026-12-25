@@ -125,9 +125,7 @@ export function useEvePanelChat({ onNavigate, onWorkspaceChanged, callCenter }) 
     }
   }
 
-  const handleSubmit = async (event) => {
-    event.preventDefault()
-    const content = draft.trim()
+  const reply = async (content) => {
     // Until its messages are here, nothing can be added to the conversation
     if (!content || isOpening) return
     if (isSending) {
@@ -144,6 +142,11 @@ export function useEvePanelChat({ onNavigate, onWorkspaceChanged, callCenter }) 
     } finally {
       setIsSending(false)
     }
+  }
+
+  const handleSubmit = (event) => {
+    event.preventDefault()
+    return reply(draft.trim())
   }
 
   const stopGenerating = () => {
@@ -316,6 +319,7 @@ export function useEvePanelChat({ onNavigate, onWorkspaceChanged, callCenter }) 
     messages,
     promptQueue,
     removeFromQueue,
+    reply,
     runQueue,
     selectSession,
     selectedModel,

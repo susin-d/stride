@@ -9,6 +9,8 @@ const HAS_ROOM = '(min-width: 1100px)'
 export function useFollowResults(steps) {
   const opened = useOpenedResult()
   const seenRef = useRef(new Set())
+  // Once closed by the user, a result does not open again by itself
+  const autoOpenedRef = useRef(new Set())
 
   useEffect(() => {
     for (const step of steps.map(describeStep)) {
@@ -16,7 +18,10 @@ export function useFollowResults(steps) {
       if (!result || seenRef.current.has(step.id)) continue
       seenRef.current.add(step.id)
       const isOpen = opened?.type === result.type && opened.id === result.id
-      if (isOpen || (result.isNew && window.matchMedia(HAS_ROOM).matches)) openResult(result)
+      const mayOpen = result.isNew && !autoOpenedRef.current.has(result.id) && window.matchMedia(HAS_ROOM).matches
+      if (!isOpen && !mayOpen) continue
+      autoOpenedRef.current.add(result.id)
+      openResult(result)
     }
   }, [steps, opened])
 }

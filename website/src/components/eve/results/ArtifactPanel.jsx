@@ -1,3 +1,4 @@
+import '../../../styles/components/eve-slides.css'
 import { useRef, useState } from 'react'
 import { Download, History, Pencil, Printer } from 'lucide-react'
 import { downloadArtifact } from '../../../lib/eveArtifactsApi'

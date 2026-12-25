@@ -21,6 +21,7 @@ export function EveActiveView({
   callCenter,
   resumeSession,
   startNewChat,
+  onNavigate,
 }) {
   const { prefs: avatarPrefs, activeModel: avatarModel, setPrefs: setAvatarPrefs } = avatar
   const { isSending } = chat
@@ -48,7 +49,7 @@ export function EveActiveView({
     >
       <div ref={viewContainerRef} className="eve-active-view-container full-width">
         {activeTab === 'chat' && (
-          <EveChatSection chat={chat} error={error} library={library} skills={skillLibrary.skills} />
+          <EveChatSection chat={chat} error={error} library={library} skills={skillLibrary.skills} onNavigate={onNavigate} />
         )}
 
         {activeTab === 'call' && (

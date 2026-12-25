@@ -37,9 +37,9 @@ export async function deleteWorkspace(workspaceId) {
   })
 }
 
-export async function loadFileTree(workspaceId = 'default') {
+export async function loadFileTree(workspaceId = 'default', options = {}) {
   const query = workspaceId ? `?workspace_id=${encodeURIComponent(workspaceId)}` : ''
-  const data = await request(`/tree${query}`)
+  const data = await request(`/tree${query}`, options)
   return data?.files ?? []
 }
 

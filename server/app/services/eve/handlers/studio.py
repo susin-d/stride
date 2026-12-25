@@ -35,11 +35,7 @@ def handle_create_studio_project(database: SqlClient, user_id: str, arguments: d
     }
     if warnings:
         result["warnings"] = warnings
-    return (
-        result,
-        "studio-projects",
-        {"type": "open_studio_project", "projectId": project["id"]},
-    )
+    return result, "studio-projects", None
 
 
 def handle_list_studio_projects(database: SqlClient, user_id: str, arguments: dict):
@@ -102,15 +98,13 @@ def handle_submit_build_plan(database: SqlClient, user_id: str, arguments: dict)
             "submitted": True,
             "plan_status": project.get("plan_status", "proposed"),
             "message": (
-                "Plan submitted. The user must approve it in the Studio UI before "
-                "building starts."
+                "The user sees the plan in the chat and has to approve it there. "
+                "End your reply now and wait for their answer."
             ),
+            "plan": {"project_id": arguments["workspace_id"], "title": arguments["title"]},
         },
         None,
-        {
-            "type": "show_build_approval",
-            "projectId": arguments["workspace_id"],
-        },
+        None,
     )
 
 
@@ -122,14 +116,15 @@ def handle_write_studio_files(database: SqlClient, user_id: str, arguments: dict
         raise ValueError(str(error)) from error
     if project.get("plan_status") != "approved":
         raise ValueError(
-            "Build plan is not approved yet. Wait for the user to approve the plan "
-            "in the Studio UI before writing files."
+            "The build plan is not approved yet. The user has to approve it on the card in the chat "
+            "before you write files."
         )
     result = studio_projects.write_batch_files(
         user_id,
         workspace_id,
         arguments["files"],
     )
+    result["project"] = {"id": workspace_id, "name": project["name"]}
     return result, "studio-projects", None
 
 

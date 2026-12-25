@@ -26,12 +26,14 @@ export function EveMessageFeed({ chat, error }) {
               key={index}
               message={message}
               isBusy={isBusy}
+              onReply={chat.reply}
+              onChangePlan={chat.setDraft}
               onEdit={index === lastUserIndex ? chat.resendLast : undefined}
               onRetry={index === messages.length - 1 && message.role === 'assistant' ? () => chat.resendLast() : undefined}
             />
           ))}
           {isSending && (
-            <EveMessage isLive message={{ role: 'assistant', content: streamText, thinking: thinkingText, steps }} />
+            <EveMessage isLive onReply={chat.reply} onChangePlan={chat.setDraft} message={{ role: 'assistant', content: streamText, thinking: thinkingText, steps }} />
           )}
           {error && <EveErrorBanner message={error} onRetry={!isBusy && lastUserIndex >= 0 ? () => chat.resendLast() : undefined} />}
           {isEmpty && !error && <EveStarters onChoose={chat.setDraft} />}

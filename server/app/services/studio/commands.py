@@ -30,6 +30,11 @@ def _resolve_executable(base_name: str) -> str | None:
     return shutil.which(base_name)
 
 
+def can_build() -> bool:
+    """Whether this server can install packages and build a project."""
+    return settings.studio_commands_enabled and _resolve_executable("npm") is not None
+
+
 def split_command_chain(command: str) -> list[str]:
     """Split a command string on ``&&`` chains into individual segments."""
     segments: list[str] = []

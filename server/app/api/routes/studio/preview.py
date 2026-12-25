@@ -11,6 +11,7 @@ from app.core.auth import get_current_user
 from app.core.errors import bad_request, forbidden, not_found
 from app.schemas.studio import StudioPreviewResponse
 from app.services.studio import preview as studio_preview
+from app.services.studio.commands import can_build
 from app.repositories import studio as studio_repo
 
 router = APIRouter(prefix="/studio")
@@ -56,6 +57,8 @@ async def start_preview(
     return StudioPreviewResponse(
         preview_url=url_info["preview_url"],
         has_build_output=has_build,
+        needs_build=await asyncio.to_thread(studio_preview.needs_build, user["uid"], workspace_id),
+        can_build=can_build(),
     )
 
 
@@ -65,7 +68,8 @@ async def serve_preview(token: str, file_path: str = ""):
     """Serve studio project files for a signed preview token (no bearer auth).
 
     The token itself is the credential — read-only, scoped to one workspace,
-    expiring after a week. HTML runs inside a sandboxed iframe on the client.
+    expiring after a week. The security headers put every page into a sandbox,
+    also in a tab of its own: generated code never runs as Stride.
     """
     try:
         user_id, workspace_id = studio_preview.resolve_preview_token(token)
@@ -78,4 +82,10 @@ async def serve_preview(token: str, file_path: str = ""):
         raise not_found(str(error)) from error
     except ValueError as error:
         raise bad_request(str(error)) from error
-    return Response(content=data, media_type=media_type)
+    headers = {
+        # The page runs without an origin, so its own scripts count as requests from elsewhere
+        "Access-Control-Allow-Origin": "*",
+        # Eve changes the files while they are open
+        "Cache-Control": "no-store",
+    }
+    return Response(content=data, media_type=media_type, headers=headers)

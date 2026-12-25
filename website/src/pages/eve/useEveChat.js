@@ -241,15 +241,20 @@ export function useEveChat({
     else clearChat()
   }, [chatId, chatResetKey, clearChat])
 
+  /** Sends the message now, or after what is already waiting. */
+  const post = (message) => {
+    resumeQueue()
+    if (isSending || isLoadingChat || queue.length) enqueue(message)
+    else sendMessage(message)
+  }
+
   const submit = (attachments = []) => {
     const command = skill ? { skill, text: draft } : readSkillCommand(draft.trim(), skills)
     const message = { content: command.text.trim(), attachments, skill: command.skill }
     if (!message.content && !attachments.length && !message.skill) return
     setDraft('')
     setSkill(null)
-    resumeQueue()
-    if (isSending || isLoadingChat || queue.length) enqueue(message)
-    else sendMessage(message)
+    post(message)
   }
 
   const lastUserIndex = messages.findLastIndex(({ role }) => role === 'user')
@@ -277,7 +282,7 @@ export function useEveChat({
     isBusy: isSending || isLoadingChat,
     lastUserIndex,
     submit,
-    send: sendMessage,
+    reply: (content) => post({ content, attachments: [] }),
     resendLast,
     clearChat,
     queue,

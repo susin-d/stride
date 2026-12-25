@@ -18,6 +18,8 @@ from app.services.eve.visibility import answering_somebody_else
 from app.services.prompts import eve_time_instructions
 from app.services.prompts.artifacts import ARTIFACT_INSTRUCTIONS
 from app.services.prompts.skills import chosen_skill_instructions, skill_catalog_instructions
+from app.services.prompts.studio import studio_instructions
+from app.services.studio.commands import can_build
 from app.services.user_time import describe_now, user_zone
 
 
@@ -72,7 +74,7 @@ def resolve_chat_context(
     instructions = build_memory_instructions(database, user_id, query=last_user_query(messages))
     instructions += eve_time_instructions(describe_now(user_zone(database, user_id)))
     if not read_only:
-        instructions += ARTIFACT_INSTRUCTIONS
+        instructions += ARTIFACT_INSTRUCTIONS + studio_instructions(can_build())
         instructions += skill_catalog_instructions(list_enabled_skills(database, user_id))
     if skill:
         instructions += chosen_skill_instructions(skill["name"], skill["instructions"])

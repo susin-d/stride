@@ -38,8 +38,12 @@ def _studio_preview_frame_ancestors() -> str:
 
 
 def _preview_policy() -> str:
+    """Generated pages may run their own scripts, but in a sandbox and without scripts from elsewhere."""
     return (
+        "sandbox allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox; "
         "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:; "
+        "img-src 'self' https: data: blob:; media-src 'self' https: data: blob:; font-src 'self' https: data:; "
+        "style-src 'self' 'unsafe-inline' https:; "
         f"frame-ancestors {_studio_preview_frame_ancestors()}; object-src 'none'; base-uri 'self'"
     )
 
@@ -63,6 +67,8 @@ class SecurityHeadersMiddleware:
                     headers["Strict-Transport-Security"] = _HSTS
                 if _is_studio_preview_path(scope["path"]):
                     headers["Content-Security-Policy"] = _preview_policy()
+                    # The address contains the token that opens the preview
+                    headers["Referrer-Policy"] = "no-referrer"
                 else:
                     headers.update(_PAGE_HEADERS)
             await send(message)

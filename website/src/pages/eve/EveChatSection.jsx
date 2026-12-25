@@ -4,7 +4,7 @@ import { useFollowResults } from '../../components/eve/results/useFollowResults'
 import { EveComposer } from './EveComposer'
 import { EveMessageFeed } from './EveMessageFeed'
 
-export function EveChatSection({ chat, error, library, skills }) {
+export function EveChatSection({ chat, error, library, skills, onNavigate }) {
   const hasResult = Boolean(useOpenedResult())
   useFollowResults(chat.steps)
 
@@ -14,7 +14,7 @@ export function EveChatSection({ chat, error, library, skills }) {
         <EveMessageFeed chat={chat} error={error} />
         <EveComposer chat={chat} library={library} skills={skills} />
       </div>
-      <ResultPanel />
+      <ResultPanel onNavigate={onNavigate} />
     </div>
   )
 }

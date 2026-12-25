@@ -1,7 +1,9 @@
 """Studio preview service — single responsibility: signed preview URLs + static serving."""
 
+import json
 import mimetypes
 import os
+import re
 
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 
@@ -15,6 +17,30 @@ from app.services.studio.constants import (
     PREVIEW_TOKEN_SALT,
     studio_preview_domain,
 )
+
+
+# The system's own table can be wrong, for example on Windows, and browsers refuse scripts of another type
+_MEDIA_TYPES = {
+    ".css": "text/css",
+    ".html": "text/html",
+    ".js": "text/javascript",
+    ".json": "application/json",
+    ".mjs": "text/javascript",
+    ".svg": "image/svg+xml",
+    ".wasm": "application/wasm",
+    ".webmanifest": "application/manifest+json",
+}
+# Previews run without an origin of their own, where the browser's storage throws an error.
+# Pages that use it get one that lasts until they are loaded again.
+_STORAGE_SCRIPT = b"""<script>(function(){function make(){var d={};return new Proxy({
+getItem:function(k){return Object.prototype.hasOwnProperty.call(d,k)?d[k]:null},setItem:function(k,v){d[k]=String(v)},
+removeItem:function(k){delete d[k]},clear:function(){d={}},key:function(i){return Object.keys(d)[i]||null}},{
+get:function(t,k){return k==='length'?Object.keys(d).length:k in t?t[k]:d[k]},set:function(t,k,v){d[k]=String(v);return true},
+deleteProperty:function(t,k){delete d[k];return true},ownKeys:function(){return Object.keys(d)},
+getOwnPropertyDescriptor:function(t,k){return k in d?{value:d[k],enumerable:true,configurable:true}:undefined}})}
+['localStorage','sessionStorage'].forEach(function(n){try{window[n]}catch(e){
+Object.defineProperty(window,n,{value:make(),configurable:true})}})})()</script>"""
+_HEAD_START = re.compile(rb"<head(\s[^>]*)?>", re.IGNORECASE)
 
 
 class PreviewTokenError(ValueError):
@@ -56,6 +82,18 @@ def build_preview_url(user_id: str, workspace_id: str) -> dict:
     return {"preview_url": url, "token": token}
 
 
+def needs_build(user_id: str, workspace_id: str) -> bool:
+    """Whether the project shows nothing before it was built, such as a React app."""
+    root = workspace_root(user_id, workspace_id)
+    if any(os.path.isfile(os.path.join(root, folder, PREVIEW_ENTRY_FILE)) for folder in PREVIEW_BUILD_DIRS):
+        return False
+    try:
+        with open(os.path.join(root, "package.json"), encoding="utf-8") as file:
+            return "build" in (json.load(file).get("scripts") or {})
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
 def has_build_output(user_id: str, workspace_id: str) -> bool:
     """True when a build output directory with an entry file exists."""
     root = workspace_root(user_id, workspace_id)
@@ -83,6 +121,7 @@ def _resolve_preview_file(user_id: str, workspace_id: str, file_path: str) -> by
     for build_dir in PREVIEW_BUILD_DIRS:
         candidates.append(os.path.join(build_dir, clean_path))
     candidates.append(clean_path)
+    candidates += [os.path.join(candidate, PREVIEW_ENTRY_FILE) for candidate in candidates]
 
     last_error: FileNotFoundError | None = None
     for candidate in candidates:
@@ -137,5 +176,8 @@ def _resolve_preview_file(user_id: str, workspace_id: str, file_path: str) -> by
 def read_preview_file(user_id: str, workspace_id: str, file_path: str) -> tuple[bytes, str]:
     """Return (bytes, media_type) for a preview path."""
     data = _resolve_preview_file(user_id, workspace_id, file_path)
-    media_type, _ = mimetypes.guess_type(file_path or PREVIEW_ENTRY_FILE)
-    return data, media_type or "application/octet-stream"
+    extension = os.path.splitext(file_path)[1].lower() or ".html"
+    media_type = _MEDIA_TYPES.get(extension) or mimetypes.guess_type(file_path)[0] or "application/octet-stream"
+    if media_type == "text/html":
+        data = _HEAD_START.sub(lambda head: head[0] + _STORAGE_SCRIPT, data, count=1)
+    return data, media_type

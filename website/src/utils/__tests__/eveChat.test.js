@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { isListLine, readList } from '../../components/ui/markdownLists'
 import { attachmentKind, readAttachment } from '../eveAttachments'
 import { buildApiMessages, toVisibleMessages } from '../eveMessages'
-import { describeStep, imagePaths, summarizeSteps, madeArtifacts, stepResult } from '../eveSteps'
+import { describeStep, imagePaths, summarizeSteps, madeArtifacts, stepResult, submittedPlans, writtenProjects } from '../eveSteps'
 
 describe('Eve steps', () => {
   it('puts live and saved steps in words', () => {
@@ -81,6 +81,18 @@ describe('what Eve made', () => {
 
   it('shows each document once, as it is now', () => {
     expect(madeArtifacts(steps)).toEqual([{ ...deck, title: 'Better deck', version: 2 }])
+  })
+
+  it('shows a website once files were written, and its plans', () => {
+    const project = { id: 'p', name: 'Bakery' }
+    const building = [
+      describeStep({ id: '1', name: 'create_studio_project', status: 'done', result: { project } }),
+      describeStep({ id: '2', name: 'submit_build_plan', status: 'done', result: { plan: { project_id: 'p', title: 'Site' } } }),
+    ]
+    expect(writtenProjects(building)).toEqual([])
+    expect(submittedPlans(building)).toEqual([{ id: '2', plan: { project_id: 'p', title: 'Site' } }])
+    const written = describeStep({ id: '3', name: 'write_studio_files', status: 'done', result: { project } })
+    expect(writtenProjects([...building, written, written])).toEqual([project])
   })
 
   it('opens only new ones by itself', () => {
