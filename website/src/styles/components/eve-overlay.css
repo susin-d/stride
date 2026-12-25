@@ -7,9 +7,8 @@
   overflow: visible;
 }
 
-.ai-globe-meridian,
-.ai-globe-arc {
-  opacity: 0.42;
+.ai-globe-sheen {
+  opacity: 0.28;
   transition: opacity var(--transition-fast);
 }
 
@@ -25,10 +24,9 @@
   animation: aiGlobeBlink 4.8s ease-in-out infinite;
 }
 
-/* Hover liveliness on any button hosting the globe */
-:is(button, a, .eve-overlay-fab):hover .ai-globe-meridian,
-:is(button, a, .eve-overlay-fab):hover .ai-globe-arc {
-  opacity: 0.72;
+/* Hover liveliness on any button hosting the orb */
+:is(button, a, .eve-overlay-fab):hover .ai-globe-sheen {
+  opacity: 0.55;
 }
 
 :is(button, a, .eve-overlay-fab):hover .ai-globe-eye {
@@ -40,10 +38,8 @@
   animation: aiGlobeScan 1.4s ease-in-out infinite;
 }
 
-.ai-globe-icon.is-thinking .ai-globe-meridian {
-  opacity: 0.75;
-  transform-box: fill-box;
-  transform-origin: center;
+.ai-globe-icon.is-thinking .ai-globe-sheen {
+  opacity: 0.7;
   animation: aiGlobePulse 1.4s ease-in-out infinite;
 }
 
@@ -254,7 +250,28 @@
 .eve-overlay-body .eve-messages {
   flex: 1 1 auto;
   min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 12px 14px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+.eve-overlay-body .eve-messages::-webkit-scrollbar {
+  width: 6px;
+}
+
+.eve-overlay-body .eve-messages::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.eve-overlay-body .eve-messages::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: var(--radius-full);
+}
+
+.eve-overlay-body .eve-messages::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
 }
 
 /* Quick starter prompts inside empty overlay */
@@ -313,7 +330,7 @@
   .ai-globe-icon.is-animated .ai-globe-eyes,
   .ai-globe-icon.is-animated .ai-globe-eye,
   .ai-globe-icon.is-thinking .ai-globe-eyes,
-  .ai-globe-icon.is-thinking .ai-globe-meridian,
+  .ai-globe-icon.is-thinking .ai-globe-sheen,
   .eve-overlay-panel {
     animation: none;
   }

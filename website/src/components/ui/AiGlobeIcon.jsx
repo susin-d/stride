@@ -1,5 +1,5 @@
 /**
- * Animated Globe-with-Eyes AI icon for Eve.
+ * Minimalist animated AI orb with expressive blinking eyes for Eve.
  * Uses `currentColor` so it adapts cleanly across Light, Dark, and Void themes.
  */
 export function AiGlobeIcon({
@@ -30,7 +30,7 @@ export function AiGlobeIcon({
       aria-hidden="true"
       {...props}
     >
-      {/* Outer globe silhouette (omitted when the host button/avatar is already circular) */}
+      {/* Clean outer orb contour (omitted when the host avatar/button is already a circle) */}
       {showRing && (
         <circle
           className="ai-globe-ring"
@@ -41,41 +41,32 @@ export function AiGlobeIcon({
           strokeWidth="1.75"
         />
       )}
-      {/* Subtle meridian & lower latitude arc */}
-      <ellipse
-        className="ai-globe-meridian"
-        cx="12"
-        cy="12"
-        rx="4.2"
-        ry="9.25"
-        stroke="currentColor"
-        strokeWidth="1.15"
-      />
+      {/* Subtle top-left orb sheen */}
       <path
-        className="ai-globe-arc"
-        d="M3.4 15.2C6 16.9 9 17.6 12 17.6C15 17.6 18 16.9 20.6 15.2"
+        className="ai-globe-sheen"
+        d="M6.8 8.2A6.6 6.6 0 0 1 11.2 5.4"
         stroke="currentColor"
-        strokeWidth="1.15"
+        strokeWidth="1.35"
         strokeLinecap="round"
       />
-      {/* Expressive blinking eyes */}
+      {/* Friendly expressive blinking eyes */}
       <g className="ai-globe-eyes">
         <rect
           className="ai-globe-eye ai-globe-eye--left"
           x="8.2"
-          y="8.4"
-          width="2.2"
-          height="3.6"
-          rx="1.1"
+          y="9.5"
+          width="2.5"
+          height="5"
+          rx="1.25"
           fill="currentColor"
         />
         <rect
           className="ai-globe-eye ai-globe-eye--right"
-          x="13.6"
-          y="8.4"
-          width="2.2"
-          height="3.6"
-          rx="1.1"
+          x="13.3"
+          y="9.5"
+          width="2.5"
+          height="5"
+          rx="1.25"
           fill="currentColor"
         />
       </g>
