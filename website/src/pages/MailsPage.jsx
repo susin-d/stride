@@ -312,7 +312,7 @@ export function MailsPage() {
         {accountError ? (
           <EmptyState title="Gmail connection unavailable" description={accountError}
             action={<button type="button" className="secondary-button" onClick={loadAccounts}>Retry connection check</button>} />
-        ) : <LoadingState message="Loading Gmail" skeleton variant="split" />}
+        ) : <LoadingState message="Loading Gmail" bar />}
       </PageTemplate>
     )
   }
@@ -412,7 +412,7 @@ export function MailsPage() {
       }
     >
       {loadingList && !messages.length ? (
-        <LoadingState message="Loading inbox" skeleton variant="split" />
+        <LoadingState message="Loading inbox" bar />
       ) : listError && !messages.length ? null : !messages.length ? (
         <EmptyState
           icon={Mail}

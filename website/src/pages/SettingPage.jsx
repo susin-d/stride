@@ -82,12 +82,12 @@ export function SettingPage({
   const panels = {
     'settings-category-profile': <ProfileSection user={user} />,
     'settings-category-themes': (
-      <Suspense fallback={<LoadingState message="Loading themes…" skeleton variant="cards" />}>
+      <Suspense fallback={<LoadingState message="Loading themes…" bar />}>
         {category.id === 'settings-category-themes' && <ThemesPage />}
       </Suspense>
     ),
     'settings-category-usage': (
-      <Suspense fallback={<LoadingState message="Loading usage…" skeleton variant="metrics" />}>
+      <Suspense fallback={<LoadingState message="Loading usage…" bar />}>
         {category.id === 'settings-category-usage' && <UsagePage />}
       </Suspense>
     ),

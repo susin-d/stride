@@ -1,7 +1,7 @@
 # Stride Context & Project Map
 
 Rules: `AGENTS.md`; build/deploy/security: `docs/OPERATIONS.md`.
-Last updated: 2026-12-25 — Page-matched LoadingState skeletons across all routes/hubs, Notion Calendar Scheduler redesign, animated AiGlobeIcon, and floating EveOverlayAssistant.
+Last updated: 2026-12-25 — Non-blocking instant element rendering with hairline loading bar, Notion Calendar Scheduler redesign, animated AiGlobeIcon, and floating EveOverlayAssistant.
 
 ---
 

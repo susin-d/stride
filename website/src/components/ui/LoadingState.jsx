@@ -1,7 +1,6 @@
 import { LoaderCircle } from 'lucide-react'
 import { feedbackMessages as messages } from './feedbackMessages'
 import { formatMessage } from '../../lib/messages'
-import { SkeletonLayout } from './skeletonVariants'
 
 export function LoadingState({
   message,
@@ -9,15 +8,15 @@ export function LoadingState({
   icon: Icon = LoaderCircle,
   size = 20,
   className = '',
+  bar = false,
   skeleton = false,
-  variant = 'list',
 }) {
   const text = (label || message || formatMessage(messages.loading)).replace(/\s*[.…]{1,3}\s*$/, '')
-  if (skeleton) {
+  if (bar || skeleton) {
     return (
-      <div className={`loading-state loading-state-skeleton loading-state-skeleton--${variant} ${className}`.trim()} role="status" aria-busy="true">
+      <div className={`loading-bar-track ${className}`.trim()} role="status" aria-busy="true">
         <span className="visually-hidden">{text}…</span>
-        <SkeletonLayout variant={variant} />
+        <span className="loading-bar-fill" aria-hidden="true" />
       </div>
     )
   }

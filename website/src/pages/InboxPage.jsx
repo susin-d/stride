@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { LoadingState, skeletonForPage } from '../components/ui'
+import { LoadingState } from '../components/ui'
 
 const MailsPage = lazy(() => import('./MailsPage').then((m) => ({ default: m.MailsPage })))
 const WhatsAppPage = lazy(() => import('./WhatsAppPage').then((m) => ({ default: m.WhatsAppPage })))
@@ -14,7 +14,7 @@ export function InboxPage({
   onNavigate,
 }) {
   return (
-    <Suspense fallback={<LoadingState message="Loading channel…" skeleton variant={skeletonForPage(initialTab)} />}>
+    <Suspense fallback={<LoadingState message="Loading channel…" bar />}>
       {initialTab === 'mails' && <MailsPage onNavigate={onNavigate} />}
       {initialTab === 'whatsapp' && <WhatsAppPage />}
       {initialTab === 'chats' && <ChatsPage onNavigate={onNavigate} />}

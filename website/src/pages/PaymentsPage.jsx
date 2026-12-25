@@ -73,7 +73,7 @@ export function PaymentsPage() {
   )
 
   const renderBody = () => {
-    if (loading) return <LoadingState label="Loading payments" skeleton variant="list" />
+    if (loading) return <LoadingState label="Loading payments" bar />
     if (visible.length) {
       return (
         <PaymentList

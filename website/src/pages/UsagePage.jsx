@@ -45,11 +45,10 @@ export function UsagePage() {
     }
   }, [summary])
 
-  if (loading) return <PageTemplate nested><LoadingState message="Loading usage…" skeleton variant="metrics" /></PageTemplate>
-
   return (
     <PageTemplate
       nested
+      notices={loading && <LoadingState message="Loading usage…" bar />}
       actions={
         <>
           <FilterPills

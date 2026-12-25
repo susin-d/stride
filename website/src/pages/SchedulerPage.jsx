@@ -447,20 +447,20 @@ export function SchedulerPage({ onTasksChanged, userId }) {
         </>
       }
     >
-      {loading && overview?.rangeStart !== visibleDays[0] ? (
-        <LoadingState label={formatMessage(messages.loading)} skeleton variant="scheduler" />
-      ) : overview?.rangeStart !== visibleDays[0] ? (
+      {overviewError && !overview ? (
         <EmptyState
           title={formatMessage(messages.unavailable)}
           description={formatMessage(overviewError?.category === 'offline' ? messages.rangeOffline : messages.rangeFailed)}
           action={<button type="button" className="secondary-button" onClick={loadOverview}>{formatMessage(messages.retry)}</button>}
         />
       ) : (
-        <div className={`sched-workspace ${railOpen ? 'has-rail' : ''}`} aria-busy={loading}>
+        <>
+          {loading && <LoadingState label={formatMessage(messages.loading)} bar />}
+          <div className={`sched-workspace ${railOpen ? 'has-rail' : ''}`} aria-busy={loading}>
           <TimetableGrid
             days={visibleDays}
-            blocks={overview?.blocks || []}
-            conflicts={overview?.conflicts || []}
+            blocks={overview?.rangeStart === visibleDays[0] ? (overview?.blocks || []) : []}
+            conflicts={overview?.rangeStart === visibleDays[0] ? (overview?.conflicts || []) : []}
             preferences={overview?.preferences}
             onSelectSlot={handleSelectSlot}
             onSelectBlock={(blk) => setEditorState({ open: true, block: blk })}
@@ -545,6 +545,7 @@ export function SchedulerPage({ onTasksChanged, userId }) {
             </aside>
           )}
         </div>
+        </>
       )}
     </PageTemplate>
   )
