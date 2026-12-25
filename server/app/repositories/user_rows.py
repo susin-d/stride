@@ -1,5 +1,7 @@
 """One user's rows of a table, as dictionaries. Each call is one transaction."""
 
+from __future__ import annotations
+
 from collections.abc import Collection, Iterable
 from typing import Any
 
