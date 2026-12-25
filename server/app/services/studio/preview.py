@@ -3,13 +3,13 @@
 import json
 import mimetypes
 import os
-import re
 
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 
 from app.core.config import settings
 from app.repositories.workspace_files import safe_path, workspace_root
 from app.repositories.workspace_files.paths import is_inside
+from app.services.sandboxed_page import with_page_storage
 from app.services.studio.constants import (
     PREVIEW_BUILD_DIRS,
     PREVIEW_ENTRY_FILE,
@@ -30,17 +30,6 @@ _MEDIA_TYPES = {
     ".wasm": "application/wasm",
     ".webmanifest": "application/manifest+json",
 }
-# Previews run without an origin of their own, where the browser's storage throws an error.
-# Pages that use it get one that lasts until they are loaded again.
-_STORAGE_SCRIPT = b"""<script>(function(){function make(){var d={};return new Proxy({
-getItem:function(k){return Object.prototype.hasOwnProperty.call(d,k)?d[k]:null},setItem:function(k,v){d[k]=String(v)},
-removeItem:function(k){delete d[k]},clear:function(){d={}},key:function(i){return Object.keys(d)[i]||null}},{
-get:function(t,k){return k==='length'?Object.keys(d).length:k in t?t[k]:d[k]},set:function(t,k,v){d[k]=String(v);return true},
-deleteProperty:function(t,k){delete d[k];return true},ownKeys:function(){return Object.keys(d)},
-getOwnPropertyDescriptor:function(t,k){return k in d?{value:d[k],enumerable:true,configurable:true}:undefined}})}
-['localStorage','sessionStorage'].forEach(function(n){try{window[n]}catch(e){
-Object.defineProperty(window,n,{value:make(),configurable:true})}})})()</script>"""
-_HEAD_START = re.compile(rb"<head(\s[^>]*)?>", re.IGNORECASE)
 
 
 class PreviewTokenError(ValueError):
@@ -179,5 +168,5 @@ def read_preview_file(user_id: str, workspace_id: str, file_path: str) -> tuple[
     extension = os.path.splitext(file_path)[1].lower() or ".html"
     media_type = _MEDIA_TYPES.get(extension) or mimetypes.guess_type(file_path)[0] or "application/octet-stream"
     if media_type == "text/html":
-        data = _HEAD_START.sub(lambda head: head[0] + _STORAGE_SCRIPT, data, count=1)
+        data = with_page_storage(data.decode("utf-8", errors="replace")).encode()
     return data, media_type

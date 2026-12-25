@@ -14,7 +14,7 @@ export function EveChatSection({ chat, error, library, skills, onNavigate }) {
         <EveMessageFeed chat={chat} error={error} />
         <EveComposer chat={chat} library={library} skills={skills} />
       </div>
-      <ResultPanel onNavigate={onNavigate} />
+      <ResultPanel onNavigate={onNavigate} onAsk={chat.reply} />
     </div>
   )
 }

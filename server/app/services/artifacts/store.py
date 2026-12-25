@@ -7,7 +7,7 @@ from pydantic import BaseModel, ValidationError
 
 from app.db import SqlClient
 from app.repositories.eve_artifacts import EveArtifactRepository
-from app.schemas.eve_artifact import DocumentContent, PresentationContent
+from app.schemas.eve_artifact import CodeContent, DocumentContent, PresentationContent
 
 MAX_PREVIOUS_VERSIONS = 10
 MAX_TITLE_CHARS = 200
@@ -18,6 +18,7 @@ Artifact = dict[str, Any]
 _CONTENT_MODELS: dict[str, type[BaseModel]] = {
     "document": DocumentContent,
     "presentation": PresentationContent,
+    "code": CodeContent,
 }
 
 

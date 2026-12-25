@@ -34,9 +34,10 @@ const LABELS = {
   generate_video: ['Creating a video', 'Created a video', 'prompt'],
   create_document: ['Writing the document', 'Wrote a document', 'title'],
   create_presentation: ['Making the slides', 'Made a presentation', 'title'],
-  update_artifact: ['Changing the document', 'Changed the document'],
-  read_artifact: ['Reading the document', 'Read the document'],
-  list_artifacts: ['Looking through your documents', 'Looked through your documents'],
+  create_code: ['Writing the code', 'Wrote the code', 'title'],
+  update_artifact: ['Changing the file', 'Changed the file'],
+  read_artifact: ['Reading the file', 'Read the file'],
+  list_artifacts: ['Looking through your files', 'Looked through your files'],
   use_skill: ['Reading a skill', 'Used a skill', 'command'],
   create_chart: ['Drawing a chart', 'Drew a chart', 'title'],
   generate_qr_code: ['Making a QR code', 'Made a QR code'],
@@ -46,6 +47,9 @@ const LABELS = {
 }
 
 const WRITES_FILES = 'write_studio_files'
+const OPENS_PAGES = new Set(['fetch_web_page', 'read_web_page', 'browse_web'])
+const SEARCHES_WEB = new Set(['search_web', 'web_search'])
+const MAX_SOURCES = 10
 const IMAGE_PATH = /\.(png|jpe?g|webp|gif)$/i
 
 function nameToWords(name) {
@@ -113,6 +117,21 @@ export function writtenProjects(steps) {
 
 export function submittedPlans(steps) {
   return steps.filter((step) => step.result.plan?.project_id).map(({ id, result: { plan } }) => ({ id, plan }))
+}
+
+const isWebAddress = (url) => /^https?:\/\//.test(url || '') && URL.canParse(url)
+
+/** Web pages of these steps: those Eve opened, or else what her searches found. */
+export function webSources(steps) {
+  const pagesOf = (names) => steps
+    .filter(({ name }) => names.has(name))
+    // Saved steps carry `sources`; live ones the whole answer of the tool
+    .flatMap(({ result }) => result.sources ?? result.results ?? [result])
+    .filter(({ url }) => isWebAddress(url))
+  const pages = pagesOf(OPENS_PAGES)
+  const found = pages.length ? pages : pagesOf(SEARCHES_WEB)
+  const byAddress = new Map(found.map(({ title, url }) => [url, { title: title || url, url }]))
+  return [...byAddress.values()].slice(0, MAX_SOURCES)
 }
 
 /** Images that Eve made in these steps, as workspace file paths. */

@@ -1,7 +1,7 @@
 # Stride Context & Project Map
 
 Rules: `AGENTS.md`; build/deploy/security: `docs/OPERATIONS.md`.
-Last updated: 2026-12-25 — Eve builds websites with approval and preview in the chat.
+Last updated: 2026-12-25 — Eve writes code, interactive pages and cited reports; ask about a selection.
 
 ---
 
@@ -94,7 +94,7 @@ stride/
 | `db/` & `models/` | `db/session.py`, `db/migrations/` (automatic migrations: `runner`, `schema_sync`, `indexes`, `steps`), `db/sql/` (`table.py`; one file per entity); `models/` SQLAlchemy models + mixins |
 | `repositories/` | One per entity (`users`, `projects`, `jobs`, `todos`, `milestones`, `payments`, `record_links`, `documents`, `contacts`, `calls`, `eve`, `eve_sessions`, `workspace_files/`, `whatsapp`, `account_deletion`, etc.); `user_rows.py` (shared CRUD + RLS), `settings.py`, `integration_accounts.py` |
 | `schemas/` | Pydantic request/response models mirroring route groups |
-| `services/` | `eve/` (chat, stream, `failover.py`, `schedule_runner.py` claims and runs due schedules, tools, handlers, memories, context), `ai_models/` (one client per provider, `AIServiceError`, fallback order; `key_encryption.py` encrypts users' own keys with the Google OAuth state secret), `artifacts/` (`store.py` versions, `slide_design.py`, `docx_export.py`, `pptx_export.py`), `prompts/`, `links/` (`records.py`, `found.py`, `summaries.py`), `mcp/` (`protocol.py`, `tools.py`), `payments/` (`dates.py` deadlines, `records.py`, `reminders.py`), `speech/`, `twilio/`, `whatsapp/` + `whatsapp_trigger.py`, `oauth/` (google, github), `google_gmail.py`, `web_browsing/`, `embeddings.py`, `ui_preferences.py` |
+| `services/` | `eve/` (chat, stream, `failover.py`, `schedule_runner.py` claims and runs due schedules, tools, handlers, memories, context), `ai_models/` (one client per provider, `AIServiceError`, fallback order; `key_encryption.py` encrypts users' own keys with the Google OAuth state secret), `artifacts/` (`store.py` versions, `slide_design.py`, `docx_export.py`, `pptx_export.py`), `prompts/`, `links/`, `mcp/`, `payments/`, `speech/`, `twilio/`, `whatsapp/` + `whatsapp_trigger.py`, `oauth/` (google, github), `google_gmail.py`, `web_browsing/`, `embeddings.py`, `ui_preferences.py` |
 | `sql/` (repo root) | `extensions.sql` → `schema.sql` → `migrations.sql` → `indexes.sql` |
 
 ---
@@ -104,8 +104,8 @@ stride/
 - **EVE latency & streaming**: Memory extraction runs post-`done` on a daemon thread; 30s RAG cache, `MAX_INJECTED_MEMORIES=15`, 5-min session cache, `asyncio.Queue` SSE bridge. Voice (`voice_fast.py`): Groq 8b-instant, `POST /eve/voice/stream`, Twilio `ConversationRelay`.
 - **Eve live replies**: `POST /eve/chat/stream` saves the user's message, sends `{type: session}` first, and runs in a thread (`live_runs.py`, in-process: one server worker). `GET …/{id}?after=N` rejoins it, `POST …/{id}/stop` ends it. `services/eve/chat_history.py` decides what the model gets (the newest 120k characters) and what is saved (also tool steps and attached text).
 - **Skills**: built-in ones are in `services/prompts/skills.py`, own ones in `eve_skills`; `services/eve/skills.py` joins them. Chosen by the user (`skill_id`, `/command`) or loaded by Eve (`use_skill`).
-- **Eve's documents**: `eve_artifacts` keeps the content (Markdown or slides) and the last 10 versions; Word and PowerPoint files are made on download, PDF through the print dialog.
-- **Websites (Studio)**: Eve writes files only after the user approved the plan on `BuildPlanCard`; she has no tool for that. Previews (`services/studio/preview.py`) run in a CSP `sandbox` without an origin; headers in `core/security_headers.py` and `nginx.conf` must stay alike. `studio_instructions(can_build())` tells her whether this server runs builds.
+- **Eve's files**: `eve_artifacts` keeps the content (Markdown with `sources`, slides, or code) and the last 10 versions; Word and PowerPoint files are made on download, PDF through the print dialog. HTML pages run in `SandboxFrame` with storage from `services/sandboxed_page.py`; a selected passage goes to Eve as an attachment.
+- **Websites (Studio)**: Eve writes files only after the user approved the plan on `BuildPlanCard`; she has no tool for that. Previews run in a CSP `sandbox` without an origin; its headers in `core/security_headers.py` and `nginx.conf` must stay alike.
 - **WhatsApp data flow**: `whatsapp_chats`/`whatsapp_messages` use `(user_id, id)` keys. `services/whatsapp/`: `incoming.py` (webhook events), `outbound.py` (`store_and_send`; status `sent`/`failed`, retry route), `worker_client.py`, `mapping.py`. Read-only routes use `sessions.Existing`. `WHATSAPP_WORKER_SECRET` (from `server/.env`, read by both containers) signs webhooks and is the Bearer token for the worker's `/session/*` routes.
 - **Scheduler**: change tasks and blocks through `services/scheduler/task_blocks.py`, which keeps both in step. Working hours, weekdays and all AI-read times use `SchedulerPreferences.zone` (`services/user_time.py`). Eve's calendar events are timetable blocks without a task (`services/eve/calendar_events.py`).
 - **Eve schedules**: go through `services/eve_schedules.py`; cron expressions (`core/cron_expression.py`) are in the user's time zone.

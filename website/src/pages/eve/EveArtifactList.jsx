@@ -6,7 +6,7 @@ import { closeResult, useOpenedResult } from '../../components/eve/results/openR
 import { Alert, ConfirmDialog, SectionHeading } from '../../components/ui'
 import { deleteArtifact, listArtifacts } from '../../lib/eveArtifactsApi'
 
-/** All documents and presentations made with Eve, whichever chat they come from. */
+/** All documents, presentations and code files made with Eve, whichever chat they come from. */
 export function EveArtifactList({ onOpen }) {
   const [page, setPage] = useState({ items: [], next_cursor: null, has_more: false })
   const [error, setError] = useState('')
@@ -33,8 +33,8 @@ export function EveArtifactList({ onOpen }) {
 
   if (!page.items.length && !error) return null
   return (
-    <section className="eve-artifact-list" aria-label="Documents and presentations">
-      <SectionHeading title="Documents and presentations" />
+    <section className="eve-artifact-list" aria-label="Documents, presentations and code">
+      <SectionHeading title="Documents, presentations and code" />
       {error && <Alert variant="error">{error}</Alert>}
       <ul>
         {page.items.map((artifact) => (

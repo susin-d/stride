@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { FileText, WandSparkles } from 'lucide-react'
 import { EveSteps } from '../../components/eve/EveSteps'
+import { EveSources } from '../../components/eve/EveSources'
 import { Markdown } from '../../components/ui/Markdown'
 import { formatFileSize } from '../../utils/fileSize'
 import { EveMessageActions } from './EveMessageActions'
@@ -64,6 +65,7 @@ function EveReply({ message, isBusy, isLive, onRetry, onReply, onChangePlan }) {
           <Markdown content={content} />
         </div>
       )}
+      {!isLive && <EveSources steps={steps} />}
       {isWaiting && (
         <div className="eve-typing-indicator" role="status" aria-label="Eve is thinking"><span /><span /><span /></div>
       )}

@@ -1,4 +1,4 @@
-"""Document handlers — single responsibility: Eve's tools for documents and presentations."""
+"""Document handlers — single responsibility: Eve's tools for documents, presentations and code files."""
 
 from typing import Any
 
@@ -7,22 +7,30 @@ from app.services.artifacts import store
 from app.services.artifacts.editing import clean_slides, edited_content
 
 _MAX_LISTED = 30
-_CONTENT_ARGUMENTS = ("markdown", "slides", "slide_number", "theme")
+_CONTENT_ARGUMENTS = ("markdown", "code", "sources", "slides", "slide_number", "theme")
 
 
 def _saved(artifact: dict[str, Any]) -> tuple[dict, None, None]:
     """What the model and the card in the chat need to know; the content is not repeated."""
     result: dict[str, Any] = {"artifact": {key: artifact[key] for key in ("id", "kind", "title", "version")}}
+    content = artifact["content"]
     if artifact["kind"] == "presentation":
-        result["slide_count"] = len(artifact["content"]["slides"])
+        result["slide_count"] = len(content["slides"])
+    elif artifact["kind"] == "code":
+        result["line_count"] = len(content["code"].splitlines())
     else:
-        result["word_count"] = len(artifact["content"]["markdown"].split())
+        result["word_count"] = len(content["markdown"].split())
     return result, None, None
 
 
 def handle_create_document(database: SqlClient, user_id: str, arguments: dict) -> tuple[dict, None, None]:
-    content = {"markdown": arguments["markdown"]}
+    content = {"markdown": arguments["markdown"], "sources": arguments.get("sources") or []}
     return _saved(store.create_artifact(database, user_id, "document", arguments["title"], content))
+
+
+def handle_create_code(database: SqlClient, user_id: str, arguments: dict) -> tuple[dict, None, None]:
+    content = {"language": arguments.get("language") or "text", "code": arguments["code"]}
+    return _saved(store.create_artifact(database, user_id, "code", arguments["title"], content))
 
 
 def handle_create_presentation(database: SqlClient, user_id: str, arguments: dict) -> tuple[dict, None, None]:

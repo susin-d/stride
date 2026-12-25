@@ -11,6 +11,7 @@ from app.services.eve.handlers.calendar import (
     handle_list_calendar_events,
 )
 from app.services.eve.handlers.documents import (
+    handle_create_code,
     handle_create_document,
     handle_create_presentation,
     handle_list_artifacts,
@@ -186,6 +187,7 @@ _TOOL_HANDLERS: dict[str, Any] = {
     "fetch_web_page": handle_fetch_web_page,
     "read_web_page": handle_fetch_web_page,
     "use_skill": handle_use_skill,
+    "create_code": handle_create_code,
     "create_document": handle_create_document,
     "create_presentation": handle_create_presentation,
     "list_artifacts": handle_list_artifacts,

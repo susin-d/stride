@@ -17,6 +17,13 @@ export function openResult(result) {
   listeners.forEach((listener) => listener())
 }
 
+// On smaller screens the panel covers the chat
+const HAS_ROOM = '(min-width: 1100px)'
+
+export function hasRoomBesideChat() {
+  return window.matchMedia(HAS_ROOM).matches
+}
+
 export function closeResult() {
   openResult(null)
 }

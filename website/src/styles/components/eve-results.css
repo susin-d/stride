@@ -198,6 +198,70 @@
   gap: 0.5rem;
 }
 
+/* A running page fills the panel */
+.eve-artifact-preview:has(> .eve-sandbox-frame) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.eve-passage-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.1rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.eve-passage-bar p {
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.eve-passage-requests {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 0.4rem;
+}
+
+/* ── Sources ── */
+.eve-sources {
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+}
+
+.eve-sources summary {
+  cursor: pointer;
+}
+
+.eve-sources summary svg {
+  vertical-align: -2px;
+}
+
+.eve-source-list {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.5rem 0 0;
+  padding-left: 1.4rem;
+  font-size: 0.85rem;
+}
+
+.eve-source-list a {
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.eve-source-list small {
+  margin-left: 0.5rem;
+  color: var(--text-secondary);
+}
+
 /* ── Website or app ── */
 .eve-plan-card {
   display: grid;
@@ -276,7 +340,7 @@
   font-size: 0.85rem;
 }
 
-.eve-project-frame {
+.eve-sandbox-frame {
   flex: 1;
   align-self: center;
   width: 100%;
@@ -288,7 +352,7 @@
   color-scheme: light;
 }
 
-.eve-project-frame.is-phone {
+.eve-sandbox-frame.is-phone {
   width: min(100%, 390px);
 }
 

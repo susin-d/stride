@@ -4,10 +4,8 @@ import { ACTIVE_WORKSPACE_KEY } from '../../../lib/storageKeys'
 import { downloadStudioProject } from '../../../lib/studioApi'
 import { Alert, EmptyState, LoadingState } from '../../ui'
 import { PanelFrame } from './PanelFrame'
+import { SandboxFrame } from './SandboxFrame'
 import { useProjectPreview } from './useProjectPreview'
-
-// Without "allow-same-origin": what Eve wrote runs apart from Stride and cannot read the user's session
-const SANDBOX = 'allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox'
 
 function Preview({ project, preview, files, loadCount, isPhone }) {
   if (!files.length) {
@@ -24,16 +22,7 @@ function Preview({ project, preview, files, loadCount, isPhone }) {
       />
     )
   }
-  return (
-    <iframe
-      key={loadCount}
-      className={`eve-project-frame ${isPhone ? 'is-phone' : ''}`}
-      src={preview.url}
-      title={`Preview of ${project.name}`}
-      sandbox={SANDBOX}
-      referrerPolicy="no-referrer"
-    />
-  )
+  return <SandboxFrame key={loadCount} title={`Preview of ${project.name}`} src={preview.url} isPhone={isPhone} />
 }
 
 /** A website or app that Eve builds: live preview, files and download. */

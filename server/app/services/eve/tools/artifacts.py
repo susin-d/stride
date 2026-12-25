@@ -46,6 +46,15 @@ def _tool(name: str, properties: dict, required: list[str]) -> dict:
     }
 
 
+_SOURCES = {
+    "type": "array",
+    "description": D["create_document.sources"],
+    "items": {
+        "type": "object",
+        "properties": {"title": {"type": "string"}, "url": {"type": "string"}},
+        "required": ["title", "url"],
+    },
+}
 _ID = {"type": "string", "minLength": 1}
 
 ARTIFACT_TOOLS = [
@@ -54,6 +63,7 @@ ARTIFACT_TOOLS = [
         {
             "title": {"type": "string", "description": D["create_document.title"]},
             "markdown": {"type": "string", "description": D["create_document.markdown"]},
+            "sources": _SOURCES,
         },
         ["title", "markdown"],
     ),
@@ -66,6 +76,15 @@ ARTIFACT_TOOLS = [
         },
         ["title", "slides"],
     ),
+    _tool(
+        "create_code",
+        {
+            "title": {"type": "string", "description": D["create_code.title"]},
+            "language": {"type": "string", "description": D["create_code.language"]},
+            "code": {"type": "string"},
+        },
+        ["title", "language", "code"],
+    ),
     _tool("list_artifacts", {}, []),
     _tool("read_artifact", {"artifact_id": _ID}, ["artifact_id"]),
     _tool(
@@ -75,6 +94,8 @@ ARTIFACT_TOOLS = [
             "title": {"type": "string"},
             "append": {"type": "boolean", "description": D["update_artifact.append"]},
             "markdown": {"type": "string", "description": D["update_artifact.markdown"]},
+            "code": {"type": "string", "description": D["update_artifact.code"]},
+            "sources": _SOURCES,
             "find": {"type": "string", "description": D["update_artifact.find"]},
             "slides": {**_SLIDES, "description": D["update_artifact.slides"]},
             "slide_number": {"type": "integer", "description": D["update_artifact.slide_number"]},

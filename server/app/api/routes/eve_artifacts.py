@@ -10,6 +10,7 @@ from app.schemas.eve_artifact import ArtifactResponse, ArtifactRestore, Artifact
 from app.services.artifacts import store
 from app.services.artifacts.export import export_artifact
 from app.services.artifacts.slide_design import presentation_design
+from app.services.sandboxed_page import with_page_storage
 
 router = APIRouter(prefix="/eve/artifacts")
 
@@ -25,9 +26,13 @@ async def _run(work, *args, **options):
         raise bad_request(str(error)) from error
 
 
-def _with_design(artifact: dict[str, Any]) -> dict[str, Any]:
-    is_presentation = artifact["kind"] == "presentation"
-    return {**artifact, "design": presentation_design(artifact["content"]) if is_presentation else None}
+def _with_preview(artifact: dict[str, Any]) -> dict[str, Any]:
+    content = artifact["content"]
+    if artifact["kind"] == "presentation":
+        return {**artifact, "design": presentation_design(content)}
+    if artifact["kind"] == "code" and content.get("language") == "html":
+        return {**artifact, "preview_html": with_page_storage(content["code"])}
+    return artifact
 
 
 @router.get("", response_model=PageResponse[ArtifactSummary])
@@ -40,18 +45,18 @@ async def list_artifacts(
 
 @router.get("/{artifact_id}", response_model=ArtifactResponse)
 async def get_artifact(artifact_id: str, database: DbClient, user_id: CurrentUserId):
-    return _with_design(await _run(store.get_artifact, database, user_id, artifact_id))
+    return _with_preview(await _run(store.get_artifact, database, user_id, artifact_id))
 
 
 @router.patch("/{artifact_id}", response_model=ArtifactResponse)
 async def update_artifact(artifact_id: str, changes: ArtifactUpdate, database: DbClient, user_id: CurrentUserId):
     artifact = await _run(store.get_artifact, database, user_id, artifact_id)
-    return _with_design(await _run(store.change_artifact, database, user_id, artifact, **changes.model_dump()))
+    return _with_preview(await _run(store.change_artifact, database, user_id, artifact, **changes.model_dump()))
 
 
 @router.post("/{artifact_id}/restore", response_model=ArtifactResponse)
 async def restore_version(artifact_id: str, request: ArtifactRestore, database: DbClient, user_id: CurrentUserId):
-    return _with_design(await _run(store.restore_version, database, user_id, artifact_id, request.version))
+    return _with_preview(await _run(store.restore_version, database, user_id, artifact_id, request.version))
 
 
 @router.delete("/{artifact_id}", status_code=status.HTTP_204_NO_CONTENT)

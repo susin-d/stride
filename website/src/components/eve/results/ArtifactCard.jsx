@@ -1,11 +1,12 @@
-import { FileText, PanelRightOpen, Presentation } from 'lucide-react'
+import { Code, FileText, PanelRightOpen, Presentation } from 'lucide-react'
 
 const KINDS = {
   document: { Icon: FileText, label: 'Document' },
+  code: { Icon: Code, label: 'Code' },
   presentation: { Icon: Presentation, label: 'Presentation' },
 }
 
-/** A document or presentation that Eve made, in the chat or in a list. */
+/** A document, presentation or code file that Eve made, in the chat or in a list. */
 export function ArtifactCard({ artifact, detail, onOpen, children }) {
   const { Icon, label } = KINDS[artifact.kind] ?? KINDS.document
   return (

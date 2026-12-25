@@ -118,3 +118,27 @@ def test_whatsapp_contacts_cannot_reach_documents():
     names = {tool["name"] for tool in EVE_TOOLS}
     documents = {"create_document", "create_presentation", "read_artifact", "update_artifact", "list_artifacts"}
     assert documents <= names and not documents & READ_ONLY_TOOL_NAMES
+
+
+def test_code_can_be_changed_and_html_runs_in_a_sandbox(api):
+    page = "<!doctype html><title>Quiz</title><script>localStorage.a = 1</script>"
+    made = _tool("create_code", title="Quiz", language="HTML", code=page)
+    assert made["line_count"] == 1
+    url = f"{URL}/{made['artifact']['id']}"
+    saved = api.get(url).json()
+    assert saved["content"] == {"language": "html", "code": page}
+    assert saved["preview_html"].startswith("<!doctype html><script>") and saved["preview_html"].endswith(page[15:])
+    _tool("update_artifact", artifact_id=made["artifact"]["id"], find="Quiz", code="Test")
+    assert "<title>Test</title>" in api.get(url).json()["content"]["code"]
+    script = _tool("create_code", title="Sum", language="python", code="print(1)")["artifact"]
+    assert api.get(f"{URL}/{script['id']}").json()["preview_html"] is None
+
+
+def test_report_lists_its_sources(api):
+    first, second = ({"title": f"Page [{n}]", "url": f"https://example.com/{n}"} for n in (1, 2))
+    made = _tool("create_document", title="Report", markdown="True [1].", sources=[first])["artifact"]
+    _tool("update_artifact", artifact_id=made["id"], append=True, markdown="Also [2].", sources=[second])
+    text = api.get(f"{URL}/{made['id']}/download?format=md").text
+    assert text.endswith("## Sources\n\n1. [Page (1)](https://example.com/1)\n2. [Page (2)](https://example.com/2)\n")
+    with pytest.raises(ArtifactError, match="sources.0.url"):
+        _tool("create_document", title="x", markdown="x", sources=[{"title": "a", "url": "javascript:alert(1)"}])

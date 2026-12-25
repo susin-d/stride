@@ -12,7 +12,7 @@ class EveArtifact(Base):
 
     id = Column(String(64), primary_key=True, default=generate_uuid)
     user_id = Column(String(64), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
-    kind = Column(String(20), nullable=False)  # document, presentation
+    kind = Column(String(20), nullable=False)  # document, presentation, code
     title = Column(String(200), nullable=False)
     # Goes up with every change
     version = Column(Integer, default=1, nullable=False)

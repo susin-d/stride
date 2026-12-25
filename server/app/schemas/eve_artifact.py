@@ -3,9 +3,11 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 MAX_DOCUMENT_CHARS = 200_000
+MAX_CODE_CHARS = 200_000
+MAX_SOURCES = 60
 MAX_SLIDES = 60
 
-ArtifactKind = Literal["document", "presentation"]
+ArtifactKind = Literal["document", "presentation", "code"]
 SlideTheme = Literal["paper", "ink", "forest", "clay"]
 Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 Bullet = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
@@ -17,8 +19,20 @@ class _Content(BaseModel):
     model_config = ConfigDict(extra="forbid", coerce_numbers_to_str=True)
 
 
+class Source(_Content):
+    title: Title
+    url: Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^https?://\S+$", max_length=2000)]
+
+
 class DocumentContent(_Content):
     markdown: str = Field(max_length=MAX_DOCUMENT_CHARS)
+    # Cited in the text as [1], [2] in this order
+    sources: list[Source] = Field(default_factory=list, max_length=MAX_SOURCES)
+
+
+class CodeContent(_Content):
+    language: Annotated[str, StringConstraints(to_lower=True, pattern=r"^[A-Za-z0-9+#.-]{1,30}$")] = "text"
+    code: str = Field(max_length=MAX_CODE_CHARS)
 
 
 class SlideColumn(_Content):
@@ -98,6 +112,8 @@ class ArtifactResponse(ArtifactSummary):
     previous_versions: list[ArtifactVersion]
     # How a presentation looks, so that the preview matches the file
     design: PresentationDesign | None = None
+    # An interactive page, prepared for a sandboxed frame
+    preview_html: str | None = None
 
 
 class ArtifactUpdate(BaseModel):

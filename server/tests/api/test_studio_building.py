@@ -79,7 +79,7 @@ def test_preview_is_sandboxed_and_its_scripts_load(api):
     script = _preview(api, project_id, "js/app.js")[1]
     assert script.headers["content-type"].startswith("text/javascript")
     assert script.headers["access-control-allow-origin"] == "*" and script.text == "1"
-    assert _preview(api, project_id, "about/")[1].text == "About"
+    assert _preview(api, project_id, "about/")[1].text.endswith("About")
 
 
 def test_react_project_says_that_it_needs_a_build(api):
@@ -91,7 +91,7 @@ def test_react_project_says_that_it_needs_a_build(api):
     assert _preview(api, project_id)[0]["needs_build"]
     _tool("write_studio_files", workspace_id=project_id, files=[{"path": "dist/index.html", "content": "built"}])
     info, response = _preview(api, project_id)
-    assert not info["needs_build"] and response.text == "built"
+    assert not info["needs_build"] and response.text.endswith("built")
 
 
 def test_download_leaves_out_dependencies_and_secrets(api, other_user_headers):

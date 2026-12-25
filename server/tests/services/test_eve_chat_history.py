@@ -5,7 +5,7 @@ import json
 from app.repositories import eve_sessions
 from app.services.ai_models.contracts import ToolCall, make_tool_call
 from app.services.ai_models.loop import run_tool_loop_stream
-from app.services.eve import chat_stream
+from app.services.eve import chat_history, chat_stream
 from app.services.eve.chat_context import ChatContext
 from app.services.eve.chat_history import keep_saved_details, model_messages, visible_history
 from tests.support import TEST_USER, get_sql_client, seed_user
@@ -105,3 +105,20 @@ def test_long_messages_are_accepted_and_only_images_can_be_sent_as_data(auth_cli
     assert save(_eve("x" * 50_000)) == 201
     assert save(_user("hi", attachments=[{"name": "a.png", "data_url": PNG}])) == 201
     assert save(_user("hi", attachments=[{"name": "a.svg", "data_url": "data:image/svg+xml;base64,aGk="}])) == 422
+
+
+def test_web_pages_are_saved_as_sources_of_the_reply():
+    steps = []
+    found = [{"title": "A", "url": "https://a.example", "snippet": "x"}, {"title": "", "url": "javascript:x"}]
+    for name, output in (
+        ("search_web", {"results": found}),
+        ("fetch_web_page", {"url": "https://b.example", "title": "B", "content": "long"}),
+        ("list_todos", {"url": "https://c.example"}),
+    ):
+        chat_history.record_step(steps, {"type": "tool_start", "call_id": name, "name": name})
+        chat_history.record_step(steps, {"type": "tool_end", "call_id": name, "output": json.dumps(output)})
+    assert [step["result"] for step in steps] == [
+        {"sources": [{"title": "A", "url": "https://a.example"}]},
+        {"sources": [{"title": "B", "url": "https://b.example"}]},
+        {},
+    ]

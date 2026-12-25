@@ -282,7 +282,7 @@ export function useEveChat({
     isBusy: isSending || isLoadingChat,
     lastUserIndex,
     submit,
-    reply: (content) => post({ content, attachments: [] }),
+    reply: (content, attachments = []) => post({ content, attachments }),
     resendLast,
     clearChat,
     queue,

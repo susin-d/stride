@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Markdown } from '../ui/Markdown'
+import { EveSources } from './EveSources'
 import { EveSteps } from './EveSteps'
 
 export function EvePanelMessages({ messages, isSending, streamText, thinkingText, steps, error, ...resultHandlers }) {
@@ -22,6 +23,7 @@ export function EvePanelMessages({ messages, isSending, streamText, thinkingText
               <div className="eve-message-md">
                 <Markdown content={message.content} />
               </div>
+              <EveSources steps={message.steps} />
             </>
           ) : (
             <p>{message.content}</p>

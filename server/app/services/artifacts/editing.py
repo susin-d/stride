@@ -1,4 +1,4 @@
-"""Artifact editing — single responsibility: Eve's partial changes to a document or presentation."""
+"""Artifact editing — single responsibility: Eve's partial changes to what she made."""
 
 from typing import Any
 
@@ -15,23 +15,38 @@ def clean_slides(slides: list[Any]) -> list[Any]:
     ]
 
 
-def _edited_document(content: dict[str, Any], arguments: dict[str, Any], append: bool) -> dict[str, Any]:
-    text = arguments.get("markdown")
+def _edited_text(content: dict[str, Any], arguments: dict[str, Any], append: bool, field: str) -> str:
+    text = arguments.get(field)
     if text is None:
-        raise ArtifactError("Give the new text in 'markdown'.")
-    current = content["markdown"]
+        raise ArtifactError(f"Give the new text in '{field}'.")
+    current = content[field]
     if append:
-        return {"markdown": f"{current.rstrip()}\n\n{text.lstrip()}"}
+        return f"{current.rstrip()}\n\n{text.lstrip(chr(10))}"
     passage = arguments.get("find")
     if not passage:
-        return {"markdown": text}
+        return text
     count = current.count(passage)
     if count != 1:
         raise ArtifactError(
-            f"The text in 'find' is in the document {count} times; it has to be there exactly once. "
+            f"The text in 'find' is there {count} times; it has to be there exactly once. "
             "Copy it from read_artifact, with more of the text around it if needed."
         )
-    return {"markdown": current.replace(passage, text)}
+    return current.replace(passage, text)
+
+
+def _edited_document(content: dict[str, Any], arguments: dict[str, Any], append: bool) -> dict[str, Any]:
+    changed = dict(content)
+    sources = arguments.get("sources")
+    if sources is not None:
+        # Numbers in the text point to the sources, so new ones go behind the present ones
+        changed["sources"] = [*content.get("sources", []), *sources] if append else sources
+    if sources is None or arguments.get("markdown") is not None:
+        changed["markdown"] = _edited_text(content, arguments, append, "markdown")
+    return changed
+
+
+def _edited_code(content: dict[str, Any], arguments: dict[str, Any], append: bool) -> dict[str, Any]:
+    return {**content, "code": _edited_text(content, arguments, append, "code")}
 
 
 def _edited_presentation(content: dict[str, Any], arguments: dict[str, Any], append: bool) -> dict[str, Any]:
@@ -58,7 +73,7 @@ def _edited_presentation(content: dict[str, Any], arguments: dict[str, Any], app
     return changed
 
 
-_EDITORS = {"document": _edited_document, "presentation": _edited_presentation}
+_EDITORS = {"document": _edited_document, "presentation": _edited_presentation, "code": _edited_code}
 
 
 def edited_content(kind: str, content: dict[str, Any], arguments: dict[str, Any], append: bool) -> dict[str, Any]:

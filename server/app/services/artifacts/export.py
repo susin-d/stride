@@ -15,9 +15,21 @@ class ExportedFile(NamedTuple):
     media_type: str
 
 
+def _full_text(content: dict[str, Any]) -> str:
+    """The Markdown with the list of sources at the end."""
+    sources = content.get("sources")
+    if not sources:
+        return content["markdown"]
+    lines = [
+        f"{number}. [{source['title'].replace('[', '(').replace(']', ')')}]({source['url']})"
+        for number, source in enumerate(sources, start=1)
+    ]
+    return f"{content['markdown'].rstrip()}\n\n## Sources\n\n" + "\n".join(lines) + "\n"
+
+
 _EXPORTS = {
-    ("document", "docx"): lambda a: ExportedFile(export_docx(a["title"], a["content"]["markdown"]), _WORD),
-    ("document", "md"): lambda a: ExportedFile(a["content"]["markdown"].encode(), "text/markdown; charset=utf-8"),
+    ("document", "docx"): lambda a: ExportedFile(export_docx(a["title"], _full_text(a["content"])), _WORD),
+    ("document", "md"): lambda a: ExportedFile(_full_text(a["content"]).encode(), "text/markdown; charset=utf-8"),
     ("presentation", "pptx"): lambda a: ExportedFile(export_pptx(a["title"], a["content"]), _POWERPOINT),
 }
 

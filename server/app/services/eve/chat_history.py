@@ -12,6 +12,8 @@ MAX_SAVED_ERROR_CHARS = 300
 _CONTEXT_LINE_PREFIX = "[Context]"
 # What a tool returned that the chat can show again later; everything else is only for the model
 _SHOWN_RESULT_KEYS = ("path", "artifact", "project", "plan")
+_MAX_SAVED_SOURCES = 10
+_WEB_TOOLS = frozenset({"browse_web", "fetch_web_page", "read_web_page", "search_web", "web_search"})
 
 Message = dict[str, Any]
 
@@ -86,6 +88,17 @@ def _short_arguments(arguments: Any) -> dict[str, Any]:
     }
 
 
+def _web_sources(output: dict[str, Any]) -> list[dict[str, str]]:
+    """The pages a web tool found or read."""
+    results = output.get("results")
+    pages = results if isinstance(results, list) else [output]
+    return [
+        {"title": str(page.get("title") or page["url"])[:MAX_SAVED_ARGUMENT_CHARS], "url": page["url"]}
+        for page in pages
+        if isinstance(page, dict) and str(page.get("url") or "").startswith(("http://", "https://"))
+    ][:_MAX_SAVED_SOURCES]
+
+
 def record_step(steps: list[dict[str, Any]], event: dict[str, Any]) -> None:
     """Add a tool event of the stream to the steps that are saved with the reply."""
     if event["type"] == "tool_start":
@@ -102,6 +115,8 @@ def record_step(steps: list[dict[str, Any]], event: dict[str, Any]) -> None:
             output = {}
         output = output if isinstance(output, dict) else {}
         step["result"] = {key: output[key] for key in _SHOWN_RESULT_KEYS if key in output}
+        if step["name"] in _WEB_TOOLS and (sources := _web_sources(output)):
+            step["result"]["sources"] = sources
         if output.get("error"):
             step["result"]["error"] = str(output["error"])[:MAX_SAVED_ERROR_CHARS]
 

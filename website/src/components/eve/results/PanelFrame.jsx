@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { X } from 'lucide-react'
 
 /** Header, scrolling content and close button of a result that is open beside the chat. */
-export function PanelFrame({ title, detail, toolbar, notice, children, onClose }) {
+export function PanelFrame({ title, detail, toolbar, notice, footer, children, onClose }) {
   const panelRef = useRef(null)
 
   // Opened with a button: go on in the panel. Opened by Eve: do not interrupt typing.
@@ -30,6 +30,7 @@ export function PanelFrame({ title, detail, toolbar, notice, children, onClose }
       {toolbar && <div className="eve-result-toolbar">{toolbar}</div>}
       {notice}
       <div className="eve-result-body">{children}</div>
+      {footer}
     </aside>
   )
 }

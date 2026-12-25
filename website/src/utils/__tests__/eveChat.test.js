@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { isListLine, readList } from '../../components/ui/markdownLists'
+import { codeFileName } from '../codeFiles'
 import { attachmentKind, readAttachment } from '../eveAttachments'
 import { buildApiMessages, toVisibleMessages } from '../eveMessages'
-import { describeStep, imagePaths, summarizeSteps, madeArtifacts, stepResult, submittedPlans, writtenProjects } from '../eveSteps'
+import { describeStep, imagePaths, summarizeSteps, madeArtifacts, stepResult, submittedPlans, webSources, writtenProjects } from '../eveSteps'
 
 describe('Eve steps', () => {
   it('puts live and saved steps in words', () => {
@@ -101,5 +102,30 @@ describe('what Eve made', () => {
       { type: 'artifact', id: 'a', version: 2, isNew: false },
       null,
     ])
+  })
+})
+
+describe('webSources', () => {
+  const step = (name, result, id = name) => describeStep({ id, name, status: 'done', result })
+  const page = (n) => ({ title: `Page ${n}`, url: `https://example.com/${n}` })
+
+  it('prefers pages that were opened to pages that were only found', () => {
+    const search = step('search_web', { results: [page(1), page(2)] })
+    expect(webSources([search])).toEqual([page(1), page(2)])
+    expect(webSources([search, step('fetch_web_page', { ...page(2), content: 'long' })])).toEqual([page(2)])
+  })
+
+  it('reads saved steps, once per page, and leaves out what is not a web address', () => {
+    const saved = { sources: [page(1), page(1), { title: 'x', url: 'javascript:alert(1)' }, { url: 'https://' }] }
+    expect(webSources([step('fetch_web_page', saved)])).toEqual([page(1)])
+    expect(webSources([step('list_todos', page(3))])).toEqual([])
+  })
+})
+
+describe('codeFileName', () => {
+  it('adds the ending of the language once', () => {
+    expect(codeFileName('Budget: 2027', 'python')).toBe('Budget 2027.py')
+    expect(codeFileName('main.py', 'python')).toBe('main.py')
+    expect(codeFileName('???', 'cobol')).toBe('code.txt')
   })
 })
