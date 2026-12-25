@@ -6,12 +6,6 @@ import { EvePanelMessages } from './eve/EvePanelMessages'
 import { openResult } from './eve/results/openResult'
 import { useEvePanelChat } from './eve/useEvePanelChat'
 
-const QUICK_PROMPTS = [
-  'Plan my day around open slots',
-  'Summarize my pending tasks',
-  'Check for schedule conflicts',
-]
-
 /**
  * EveOverlayAssistant — floating Notion AI–style assistant popover anchored
  * to the bottom-right corner of the workspace.
@@ -42,16 +36,6 @@ export function EveOverlayAssistant({
     openResult(result)
     onClose()
     onNavigate?.('eve')
-  }
-
-  const hasUserMessages = chat.messages.some((m) => m.role === 'user')
-
-  const handleQuickPrompt = (prompt) => {
-    chat.setDraft(prompt)
-    window.requestAnimationFrame(() => {
-      const form = document.querySelector('.eve-overlay-panel .eve-composer')
-      form?.requestSubmit()
-    })
   }
 
   return (
@@ -119,25 +103,6 @@ export function EveOverlayAssistant({
       </header>
 
       <div className="eve-overlay-body">
-        {!hasUserMessages && (
-          <div className="eve-overlay-starters">
-            <p className="eve-overlay-starters-label">Try asking</p>
-            <div className="eve-overlay-starters-list">
-              {QUICK_PROMPTS.map((prompt) => (
-                <button
-                  key={prompt}
-                  type="button"
-                  className="eve-overlay-starter-chip"
-                  onClick={() => handleQuickPrompt(prompt)}
-                  disabled={chat.isSending}
-                >
-                  {prompt}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
         <EvePanelMessages
           messages={chat.messages}
           isSending={chat.isSending}
