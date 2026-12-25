@@ -1,7 +1,7 @@
 # Stride Context & Project Map
 
 Rules: `AGENTS.md`; build/deploy/security: `docs/OPERATIONS.md`.
-Last updated: 2026-12-25 — Eve chats can be renamed, pinned, searched or temporary, and follow custom instructions.
+Last updated: 2026-12-25 — Eve chats: rename, pin, search, temporary, custom instructions.
 
 ---
 
