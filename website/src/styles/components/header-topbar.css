@@ -251,20 +251,21 @@
   margin-left: auto;
 }
 
-/* ── Eve Assistant Button ── */
+/* ── Eve Assistant Button (Icon-only circular orb) ── */
 .eve-button {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-3xs);
+  justify-content: center;
+  width: 36px;
   height: 36px;
-  padding: 0 13px;
+  flex-shrink: 0;
+  padding: 0;
   color: var(--on-fill);
   background: var(--color-primary);
   border: 1px solid var(--color-primary);
   border-radius: var(--radius-full);
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-semibold);
   box-shadow: var(--shadow-sm);
+  cursor: pointer;
   transition: transform var(--transition-fast), box-shadow var(--transition-fast), background var(--transition-fast);
 }
 
@@ -298,10 +299,6 @@
     min-height: 44px;
     padding: 0;
     justify-content: center;
-  }
-
-  .eve-button span {
-    display: none;
   }
 
   .search-container {

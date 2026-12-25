@@ -189,9 +189,9 @@ export function Header({
             type="button"
             onClick={() => onEveOpen?.()}
             aria-label="Open Eve AI assistant"
+            title="Eve AI assistant"
           >
-            <AiGlobeIcon size={17} />
-            <span>Eve</span>
+            <AiGlobeIcon size={24} showRing={false} />
           </button>
           <button
             className="icon-button notification-button"
