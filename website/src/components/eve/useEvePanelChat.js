@@ -10,13 +10,17 @@ import {
 import { buildApiMessages, toVisibleMessages } from '../../utils/eveMessages'
 import { previewFor } from '../../utils/evePreview'
 import { dispatchEveActions } from '../../utils/eveActions'
+import { imageFileToAttachment } from '../../utils/imageAttachments'
 
 const FILE_TOOLS = ['write_workspace_file', 'delete_workspace_file', 'run_workspace_command']
 
 /** Conversations of the Eve side panel: saved sessions, the answer being streamed and queued prompts. */
-export function useEvePanelChat({ onNavigate, onWorkspaceChanged, callCenter }) {
+export function useEvePanelChat({ onNavigate, onWorkspaceChanged, callCenter, pageContext = null }) {
   const [messages, setMessages] = useState([])
   const [draft, setDraft] = useState('')
+  const [attachments, setAttachments] = useState([])
+  const [activeSkillId, setActiveSkillId] = useState(null)
+  const [contextEnabled, setContextEnabled] = useState(true)
   const [error, setError] = useState('')
   const [isSending, setIsSending] = useState(false)
   const [streamText, setStreamText] = useState('')
@@ -144,9 +148,30 @@ export function useEvePanelChat({ onNavigate, onWorkspaceChanged, callCenter }) 
     }
   }
 
+  const addImages = async (files) => {
+    const list = Array.from(files || []).filter((f) => String(f?.type || '').startsWith('image/'))
+    if (!list.length) return
+    const converted = (await Promise.all(list.slice(0, 4).map(imageFileToAttachment))).filter(Boolean)
+    if (converted.length) {
+      setAttachments((current) => [...current, ...converted].slice(0, 4))
+    }
+  }
+
+  const removeAttachment = (index) => {
+    setAttachments((current) => current.filter((_, i) => i !== index))
+  }
+
+  const toggleSkill = (skillId) => {
+    setActiveSkillId((current) => (current === skillId ? null : skillId))
+  }
+
+  const toggleContext = () => setContextEnabled((current) => !current)
+
   const handleSubmit = (event) => {
     event.preventDefault()
-    return reply(draft.trim())
+    const trimmed = draft.trim()
+    if (!trimmed && !attachments.length) return undefined
+    return reply(trimmed || 'Describe this image.')
   }
 
   const stopGenerating = () => {
@@ -160,9 +185,16 @@ export function useEvePanelChat({ onNavigate, onWorkspaceChanged, callCenter }) 
       ? baseMessages.filter((m) => typeof m.content === 'string' && m.content.trim().length > 0)
       : baseMessages
     showConversation()
-    const nextMessages = [...sanitizedBase, { role: 'user', content: trimmed }]
+    const pendingAttachments = attachments
+    const nextUserMsg = {
+      role: 'user',
+      content: trimmed,
+      ...(pendingAttachments.length ? { attachments: pendingAttachments } : {}),
+    }
+    const nextMessages = [...sanitizedBase, nextUserMsg]
     setMessages(nextMessages)
     setDraft('')
+    setAttachments([])
     setError('')
     setStreamText('')
     setThinkingText('')
@@ -196,7 +228,9 @@ export function useEvePanelChat({ onNavigate, onWorkspaceChanged, callCenter }) 
         await streamEveMessage({
           messages: apiMessages,
           sessionId: nextSessionId,
+          skillId: activeSkillId,
           modelSelection: selectedModel,
+          pageContext: contextEnabled ? pageContext : null,
           signal: controller.signal,
           onSession: (sessionId) => {
             nextSessionId = sessionId
@@ -237,7 +271,12 @@ export function useEvePanelChat({ onNavigate, onWorkspaceChanged, callCenter }) 
       }
 
       if (fallbackToRest) {
-        const response = await sendEveMessage(apiMessages, nextSessionId, selectedModel)
+        const response = await sendEveMessage(
+          apiMessages,
+          nextSessionId,
+          selectedModel,
+          contextEnabled ? pageContext : null,
+        )
         donePayload = response
       }
 
@@ -309,15 +348,21 @@ export function useEvePanelChat({ onNavigate, onWorkspaceChanged, callCenter }) 
 
   return {
     activeSessionId,
+    activeSkillId,
+    addImages,
+    attachments,
     clearQueue,
     confirmDeleteSession,
+    contextEnabled,
     draft,
     error,
     handleSubmit,
     isLoadingSessions,
     isSending,
     messages,
+    pageContext,
     promptQueue,
+    removeAttachment,
     removeFromQueue,
     reply,
     runQueue,
@@ -333,5 +378,7 @@ export function useEvePanelChat({ onNavigate, onWorkspaceChanged, callCenter }) 
     stopGenerating,
     streamText,
     thinkingText,
+    toggleContext,
+    toggleSkill,
   }
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Maximize2, Minimize2, ShieldCheck, X } from 'lucide-react'
 import { AiGlobeIcon } from './ui/AiGlobeIcon'
 import { ConfirmDialog } from './ui/ConfirmDialog'
@@ -7,6 +7,7 @@ import { EvePanelComposer } from './eve/EvePanelComposer'
 import { EvePanelMessages } from './eve/EvePanelMessages'
 import { openResult } from './eve/results/openResult'
 import { useEvePanelChat } from './eve/useEvePanelChat'
+import { buildActivePageContext } from '../utils/imageAttachments'
 
 /**
  * EveAssistantPanel — inline side panel that sits in the app-shell flex row
@@ -14,6 +15,7 @@ import { useEvePanelChat } from './eve/useEvePanelChat'
  */
 export function EveAssistantPanel({
   isOpen = true,
+  activePage,
   onClose,
   onNavigate,
   onWorkspaceChanged,
@@ -23,7 +25,8 @@ export function EveAssistantPanel({
   onResizeStateChange,
   maxWidth,
 }) {
-  const chat = useEvePanelChat({ onNavigate, onWorkspaceChanged, callCenter })
+  const pageContext = useMemo(() => buildActivePageContext(activePage), [activePage])
+  const chat = useEvePanelChat({ onNavigate, onWorkspaceChanged, callCenter, pageContext })
   const [isExpanded, setIsExpanded] = useState(false)
   const panelRef = useRef(null)
   const dragStartX = useRef(null)

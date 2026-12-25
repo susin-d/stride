@@ -28,6 +28,14 @@ class EveMessage(BaseModel):
     attachments: list[EveAttachment] = Field(default_factory=list, max_length=MAX_ATTACHMENTS)
 
 
+class EvePageContext(BaseModel):
+    page: str = Field(min_length=1, max_length=64)
+    title: str | None = Field(default=None, max_length=160)
+    record_type: str | None = Field(default=None, max_length=64)
+    record_id: str | None = Field(default=None, max_length=200)
+    summary: str | None = Field(default=None, max_length=600)
+
+
 class EveChatRequest(BaseModel):
     messages: list[EveMessage] = Field(min_length=1, max_length=MAX_MESSAGES)
     session_id: str | None = Field(default=None, max_length=200)
@@ -36,6 +44,7 @@ class EveChatRequest(BaseModel):
     temporary: bool = False
     provider: str | None = Field(default=None, min_length=1, max_length=64)
     model: str | None = Field(default=None, min_length=1, max_length=128)
+    page_context: EvePageContext | None = None
 
 
 class EveChatResponse(BaseModel):

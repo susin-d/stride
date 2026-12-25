@@ -12,6 +12,7 @@ from app.services.eve.auto_memory import extract_and_save_memories
 from app.services.eve.chat_context import ChatContext, resolve_chat_context
 from app.services.eve.chat_history import keep_saved_details, reply_message, visible_history
 from app.services.eve.failover import other_models
+from app.services.eve.tools import REPEATABLE_TOOL_NAMES
 
 logger = logging.getLogger(__name__)
 
@@ -42,6 +43,7 @@ def _run(context: ChatContext, client: ProviderClient, config: AiConfig) -> tupl
         context.run_tool,
         usage_user_id=context.user_id,
         usage_kind="chat",
+        parallel_tool_names=REPEATABLE_TOOL_NAMES,
     )
 
 
@@ -71,6 +73,7 @@ def chat_with_eve(
     provider: str | None = None,
     model: str | None = None,
     read_only: bool = False,
+    page_context: dict[str, Any] | None = None,
 ) -> tuple[str, list[str], list[dict[str, Any]]]:
     """``read_only`` is for text somebody else wrote: Eve can look things up but not act or remember."""
     user_id = user.get("uid")
@@ -90,7 +93,9 @@ def chat_with_eve(
             raise EveChatError(str(error), status_code=404) from error
 
     try:
-        context = resolve_chat_context(database, user_id, messages, provider, model, read_only=read_only)
+        context = resolve_chat_context(
+            database, user_id, messages, provider, model, read_only=read_only, page_context=page_context,
+        )
     except AIServiceError as error:
         logger.error(f"[Eve Chat] AI config error for user {user_id}: {error}", exc_info=True)
         raise _service_error("Eve AI service error", error) from error

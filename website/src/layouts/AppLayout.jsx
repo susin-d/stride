@@ -198,6 +198,7 @@ export function AppLayout({
           <Suspense fallback={null}>
             <EveAssistantPanel
               isOpen={eveOpen}
+              activePage={activePage}
               onClose={() => setEveOpen(false)}
               onNavigate={onNavigate}
               onWorkspaceChanged={onWorkspaceChanged}
@@ -217,6 +218,7 @@ export function AppLayout({
             <Suspense fallback={null}>
               <EveOverlayAssistant
                 isOpen={overlayOpen}
+                activePage={activePage}
                 onClose={() => setOverlayOpen(false)}
                 onDockSide={() => setEveOpen(true)}
                 onNavigate={onNavigate}

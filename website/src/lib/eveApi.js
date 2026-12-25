@@ -14,8 +14,12 @@ function request(path, options = {}) {
   })
 }
 
-export function sendEveMessage(messages, sessionId, modelSelection = null) {
-  const body = { messages, session_id: sessionId ?? null }
+export function sendEveMessage(messages, sessionId, modelSelection = null, pageContext = null) {
+  const body = {
+    messages,
+    session_id: sessionId ?? null,
+    ...(pageContext ? { page_context: pageContext } : {}),
+  }
   if (modelSelection?.provider && modelSelection?.model) {
     body.provider = modelSelection.provider
     body.model = modelSelection.model

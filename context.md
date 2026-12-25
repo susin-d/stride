@@ -1,7 +1,7 @@
 # Stride Context & Project Map
 
 Rules: `AGENTS.md`; build/deploy/security: `docs/OPERATIONS.md`.
-Last updated: 2026-12-25 — Non-blocking instant element rendering with hairline loading bar, Notion Calendar Scheduler redesign, animated AiGlobeIcon, and floating EveOverlayAssistant.
+Last updated: 2026-12-25 — Eve AI 5-pillar upgrade (parallel tool loop, page-aware context, overlay image paste, Research/Plan modes, smarter Scheduler AI).
 
 ---
 

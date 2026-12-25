@@ -18,7 +18,7 @@ from app.services.eve.skills import list_enabled_skills
 from app.services.eve.visibility import answering_somebody_else
 from app.services.prompts import eve_time_instructions
 from app.services.prompts.artifacts import ARTIFACT_INSTRUCTIONS
-from app.services.prompts.chats import TEMPORARY_CHAT_INSTRUCTIONS
+from app.services.prompts.chats import TEMPORARY_CHAT_INSTRUCTIONS, page_context_instructions
 from app.services.prompts.skills import chosen_skill_instructions, skill_catalog_instructions
 from app.services.prompts.studio import studio_instructions
 from app.services.studio.commands import can_build
@@ -78,6 +78,7 @@ def resolve_chat_context(
     read_only: bool = False,
     skill: dict[str, Any] | None = None,
     temporary: bool = False,
+    page_context: dict[str, Any] | None = None,
 ) -> ChatContext:
     """Build RAG memory instructions and resolve the user's AI provider client."""
     config = resolve_ai_config(database, user_id, provider_override=provider, model_override=model)
@@ -85,6 +86,7 @@ def resolve_chat_context(
     instructions += eve_time_instructions(describe_now(user_zone(database, user_id)))
     if not read_only:
         instructions += custom_instructions(database, user_id)
+        instructions += page_context_instructions(page_context)
         instructions += ARTIFACT_INSTRUCTIONS + studio_instructions(can_build())
         instructions += skill_catalog_instructions(list_enabled_skills(database, user_id))
     if temporary:

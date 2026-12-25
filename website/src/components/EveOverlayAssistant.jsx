@@ -1,10 +1,11 @@
-import { useEffect, useId } from 'react'
-import { Maximize2, PanelRightOpen, Plus, X } from 'lucide-react'
+import { useEffect, useId, useMemo } from 'react'
+import { Eye, EyeOff, Maximize2, PanelRightOpen, Plus, X } from 'lucide-react'
 import { AiGlobeIcon } from './ui/AiGlobeIcon'
 import { EvePanelComposer } from './eve/EvePanelComposer'
 import { EvePanelMessages } from './eve/EvePanelMessages'
 import { openResult } from './eve/results/openResult'
 import { useEvePanelChat } from './eve/useEvePanelChat'
+import { buildActivePageContext } from '../utils/imageAttachments'
 
 /**
  * EveOverlayAssistant — floating Notion AI–style assistant popover anchored
@@ -12,13 +13,15 @@ import { useEvePanelChat } from './eve/useEvePanelChat'
  */
 export function EveOverlayAssistant({
   isOpen,
+  activePage,
   onClose,
   onDockSide,
   onNavigate,
   onWorkspaceChanged,
   callCenter,
 }) {
-  const chat = useEvePanelChat({ onNavigate, onWorkspaceChanged, callCenter })
+  const pageContext = useMemo(() => buildActivePageContext(activePage), [activePage])
+  const chat = useEvePanelChat({ onNavigate, onWorkspaceChanged, callCenter, pageContext })
   const titleId = useId()
 
   useEffect(() => {
@@ -52,7 +55,19 @@ export function EveOverlayAssistant({
           </span>
           <div className="eve-overlay-titles">
             <h2 id={titleId}>Eve</h2>
-            <span>{chat.isSending ? 'Thinking…' : 'Workspace assistant'}</span>
+            {pageContext ? (
+              <button
+                type="button"
+                className={`eve-context-pill ${chat.contextEnabled ? 'is-on' : ''}`}
+                onClick={chat.toggleContext}
+                title={chat.contextEnabled ? 'Screen context active — click to pause' : 'Screen context paused — click to enable'}
+              >
+                {chat.contextEnabled ? <Eye size={10} aria-hidden="true" /> : <EyeOff size={10} aria-hidden="true" />}
+                <span>{chat.isSending ? 'Thinking…' : pageContext.title}</span>
+              </button>
+            ) : (
+              <span>{chat.isSending ? 'Thinking…' : 'Workspace assistant'}</span>
+            )}
           </div>
         </div>
 

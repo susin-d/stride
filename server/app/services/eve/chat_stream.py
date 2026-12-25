@@ -19,6 +19,7 @@ from app.services.eve.chat_context import ChatContext, resolve_chat_context
 from app.services.eve.chat_history import keep_saved_details, record_step, reply_message, visible_history
 from app.services.eve.failover import other_models
 from app.services.eve.skills import SkillError, get_skill
+from app.services.eve.tools import REPEATABLE_TOOL_NAMES
 
 logger = logging.getLogger(__name__)
 
@@ -79,6 +80,7 @@ def stream_chat_with_eve(
     model: str | None = None,
     skill_id: str | None = None,
     temporary: bool = False,
+    page_context: dict[str, Any] | None = None,
 ) -> Iterator[dict[str, Any]]:
     """Stream one turn (see ``_stream_turn``). Closing it early saves the partial reply.
 
@@ -87,7 +89,9 @@ def stream_chat_with_eve(
     partial: list[str] = []
     steps: list[dict[str, Any]] = []
     answered = False
-    turn = _stream_turn(database, user, messages, session_id, provider, model, skill_id, steps, temporary)
+    turn = _stream_turn(
+        database, user, messages, session_id, provider, model, skill_id, steps, temporary, page_context,
+    )
     try:
         for event in turn:
             record_step(steps, event)
@@ -129,6 +133,7 @@ def _model_events(context: ChatContext, client: ProviderClient, config: AiConfig
         context.run_tool,
         usage_user_id=context.user_id,
         usage_kind="chat",
+        parallel_tool_names=REPEATABLE_TOOL_NAMES,
     ):
         if event.get("type") == "done":
             return dict(event)
@@ -171,6 +176,7 @@ def _stream_turn(
     skill_id: str | None,
     steps: list[dict[str, Any]],
     temporary: bool,
+    page_context: dict[str, Any] | None = None,
 ) -> Iterator[dict[str, Any]]:
     """Yield streaming events for an Eve chat turn.
 
@@ -219,7 +225,10 @@ def _stream_turn(
 
     try:
         skill = get_skill(database, user_id, skill_id) if skill_id else None
-        context = resolve_chat_context(database, user_id, messages, provider, model, skill=skill, temporary=temporary)
+        context = resolve_chat_context(
+            database, user_id, messages, provider, model,
+            skill=skill, temporary=temporary, page_context=page_context,
+        )
     except SkillError as error:
         yield {"type": "error", "detail": str(error), "code": "skill_not_found", "status": 404}
         return

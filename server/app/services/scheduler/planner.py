@@ -101,10 +101,46 @@ def _score_todo(todo: Any, ref_day: date) -> tuple[int, int, str]:
     due = getattr(todo, "due_date", None)
     if due:
         days_left = (due - ref_day).days
-        urgency = max(0, 100 - days_left * 10)
+        if days_left < 0:
+            urgency = 140
+        elif days_left == 0:
+            urgency = 125
+        elif days_left == 1:
+            urgency = 110
+        else:
+            urgency = max(15, 100 - days_left * 10)
     else:
         urgency = 10
     return (-urgency, -prio, str(getattr(todo, "created_at", "") or ""))
+
+
+def _build_reason(
+    priority: str,
+    preferred_window: str,
+    matched_window: bool,
+    best_fit_short: bool,
+    due_date: date | None,
+    ref_day: date | None,
+) -> str:
+    parts: list[str] = []
+    prio_label = priority.lower()
+    if prio_label in ("urgent", "high"):
+        parts.append(f"{prio_label.capitalize()} priority")
+    if due_date and ref_day:
+        days_left = (due_date - ref_day).days
+        if days_left < 0:
+            parts.append("overdue")
+        elif days_left == 0:
+            parts.append("due today")
+        elif days_left == 1:
+            parts.append("due tomorrow")
+    if matched_window and preferred_window != "any":
+        parts.append(f"matched {preferred_window} window")
+    elif best_fit_short:
+        parts.append("best-fit gap to protect deep work")
+    else:
+        parts.append("next open focus slot")
+    return " · ".join(parts)
 
 
 def _place_in_slots(
@@ -114,8 +150,11 @@ def _place_in_slots(
     preferred_window: str,
     prefs: SchedulerPreferences,
     due_date: date | None,
+    priority: str = "medium",
+    ref_day: date | None = None,
 ) -> tuple[datetime, datetime, str] | None:
     needed = timedelta(minutes=duration_min)
+    prefer_best_fit = duration_min <= 30 and priority.lower() not in ("urgent", "high")
     # Prefer days up to due_date first, then overflow days
     ordered_days = list(days_order)
     if due_date:
@@ -127,27 +166,40 @@ def _place_in_slots(
         for day in ordered_days:
             slots = free_by_day.get(day, [])
             w_start, w_end = _window_bounds(day, prefs, preferred_window if pass_idx == 0 else "any")
+            fitting: list[tuple[int, datetime, datetime, float]] = []
             for idx, (s, e) in enumerate(slots):
                 cand_start = max(s, w_start) if pass_idx == 0 else s
                 cand_end = cand_start + needed
                 limit_end = min(e, w_end) if pass_idx == 0 else e
                 if cand_end <= limit_end:
-                    # Carve slot out of free_by_day
-                    new_slots = list(slots)
-                    new_slots.pop(idx)
-                    if cand_start > s:
-                        new_slots.insert(idx, (s, cand_start))
-                        idx += 1
-                    buffer_end = cand_end + timedelta(minutes=prefs.buffer_minutes)
-                    if buffer_end < e:
-                        new_slots.insert(idx, (buffer_end, e))
-                    free_by_day[day] = new_slots
-                    reason = (
-                        f"Matched {preferred_window} window"
-                        if pass_idx == 0 and preferred_window != "any"
-                        else "Placed in next open focus slot"
-                    )
-                    return cand_start, cand_end, reason
+                    avail_secs = (limit_end - cand_start).total_seconds()
+                    fitting.append((idx, cand_start, cand_end, avail_secs))
+            if not fitting:
+                continue
+            # Quick tasks take the tightest fitting gap (best-fit) to preserve long deep-work blocks;
+            # high/urgent or longer tasks take the earliest open slot (or widest in the window).
+            chosen_idx, cand_start, cand_end, _ = (
+                min(fitting, key=lambda item: item[3]) if prefer_best_fit else fitting[0]
+            )
+            s, e = slots[chosen_idx]
+            new_slots = list(slots)
+            new_slots.pop(chosen_idx)
+            if cand_start > s:
+                new_slots.insert(chosen_idx, (s, cand_start))
+                chosen_idx += 1
+            buffer_end = cand_end + timedelta(minutes=prefs.buffer_minutes)
+            if buffer_end < e:
+                new_slots.insert(chosen_idx, (buffer_end, e))
+            free_by_day[day] = new_slots
+            reason = _build_reason(
+                priority=priority,
+                preferred_window=preferred_window,
+                matched_window=pass_idx == 0,
+                best_fit_short=prefer_best_fit and len(fitting) > 1,
+                due_date=due_date,
+                ref_day=ref_day,
+            )
+            return cand_start, cand_end, reason
     return None
 
 
@@ -221,6 +273,8 @@ def plan_schedule(
             str(pref_win),
             prefs,
             getattr(todo, "due_date", None),
+            priority=str(getattr(todo, "priority", "medium")),
+            ref_day=today,
         )
         if not placed:
             unscheduled.append(todo.id)
