@@ -2,13 +2,13 @@
    Loaded last via App.css. Uses explicit layout composition classes
    applied on <main> by AppLayout (.layout-flow, .layout-fullscreen, .layout-fixed). */
 
-/* ── Core content shell — full width with one slim, even edge (.layout-flow) ── */
+/* ── Core content shell — full width & full available height (.layout-flow) ── */
 .content,
 .layout-flow {
   width: 100%;
   padding: var(--page-edge) max(var(--page-edge), var(--safe-area-right)) var(--page-edge) max(var(--page-edge), var(--safe-area-left));
-  display: grid;
-  grid-auto-rows: minmax(min-content, 1fr);
+  display: flex;
+  flex-direction: column;
   gap: var(--section-gap);
   min-width: 0;
 }

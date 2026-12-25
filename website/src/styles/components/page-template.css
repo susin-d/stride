@@ -6,6 +6,7 @@
    wide toolbars wrap and tabs scroll instead of widening the page. */
 .app-main > .app-page-enter {
   display: flex;
+  flex: 1 0 auto;
   flex-direction: column;
   min-width: 0;
 }
@@ -39,14 +40,14 @@
 }
 
 /* An empty page fills all available height, even when wrapped in a list/grid container */
-.page-template-body > :is(.empty-state, .page-template),
-.page-template-body > :has(> :is(.empty-state, .project-empty-state, .hackathon-empty-state, .document-empty-state, .contacts-empty-state)) {
+.page-template > .page-template-body > :is(.empty-state, .page-template),
+.page-template > .page-template-body > :has(> :is(.empty-state, .project-empty-state, .hackathon-empty-state, .document-empty-state, .contacts-empty-state)) {
   display: flex;
   flex: 1 0 auto;
   flex-direction: column;
 }
 
-.page-template-body > * > :is(.empty-state, .project-empty-state, .hackathon-empty-state, .document-empty-state, .contacts-empty-state) {
+.page-template > .page-template-body > * > :is(.empty-state, .project-empty-state, .hackathon-empty-state, .document-empty-state, .contacts-empty-state) {
   flex: 1 0 auto;
 }
 
