@@ -1,0 +1,51 @@
+.mcp-section {
+  display: grid;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+}
+
+.mcp-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-xs);
+}
+
+.mcp-form .form-field {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.mcp-snippet {
+  display: grid;
+  gap: var(--space-2xs);
+  min-width: 0;
+}
+
+.mcp-snippet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+}
+
+.mcp-snippet pre {
+  margin: 0;
+  padding: var(--space-xs);
+  color: var(--text-primary);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.mcp-note {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}

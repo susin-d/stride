@@ -10,7 +10,7 @@ import time
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from fastapi import Header
+from fastapi import Header, HTTPException
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 
 from app.core.cache import cache_get, cache_invalidate_prefix, cache_set
@@ -20,6 +20,8 @@ from app.core.errors import unauthorized
 logger = logging.getLogger(__name__)
 
 TOKEN_LIFETIME = timedelta(days=30)
+MCP_TOKEN_LIFETIME = timedelta(days=90)
+MCP_DEVICE_ID = "mcp"
 _BEARER = "Bearer "
 _INVALID_TOKEN = "The authentication token is invalid or expired."
 
@@ -77,6 +79,29 @@ def create_session_token(
     return create_user_token(user_data, device_id=device_id, jti=jti)
 
 
+def _mcp_serializer() -> URLSafeTimedSerializer:
+    """Its own salt: an MCP token opens nothing but the MCP server, and a login token does not open that."""
+    return create_serializer("stride-mcp-token")
+
+
+def create_mcp_token(user_id: str, name: str, ip_address: str | None = None) -> tuple[str, datetime]:
+    """A token for an AI client and when it ends. It is listed, and can be revoked, among the devices."""
+    from app.repositories.user_sessions import create_session
+
+    jti = uuid.uuid4().hex
+    expires_at = datetime.now(timezone.utc) + MCP_TOKEN_LIFETIME
+    create_session(
+        user_id=user_id,
+        device_id=MCP_DEVICE_ID,
+        device_name=f"{name} (MCP)",
+        user_agent=None,
+        ip_address=ip_address,
+        token_jti=jti,
+        expires_at=expires_at,
+    )
+    return _mcp_serializer().dumps({"uid": user_id, "jti": jti}), expires_at
+
+
 def bearer_token(authorization: str | None) -> str | None:
     """The token in an ``Authorization`` header."""
     if not authorization or not authorization.startswith(_BEARER):
@@ -89,10 +114,10 @@ def forget_session_checks() -> None:
     cache_invalidate_prefix(_CHECK_PREFIX)
 
 
-def _read_token(token: str) -> dict | None:
+def _read_token(token: str, serializer: URLSafeTimedSerializer, lifetime: timedelta) -> dict | None:
     """The signed content, without looking at the session."""
     try:
-        data = auth_serializer().loads(token, max_age=int(TOKEN_LIFETIME.total_seconds()))
+        data = serializer.loads(token, max_age=int(lifetime.total_seconds()))
     except BadSignature:  # includes expired tokens
         return None
     return data if isinstance(data, dict) and "uid" in data else None
@@ -112,7 +137,7 @@ def _session_ended(jti: str) -> bool:
 
 def try_get_user_from_token(token: str) -> dict | None:
     """The user of a valid token, or None. Blocking."""
-    data = _read_token(token)
+    data = _read_token(token, auth_serializer(), TOKEN_LIFETIME)
     jti = data.get("jti") if data else None
     if jti:
         if _session_ended(jti):
@@ -123,7 +148,10 @@ def try_get_user_from_token(token: str) -> dict | None:
 
 async def get_current_user_from_token_async(token: str) -> dict:
     """The user of a valid token; raises 401 otherwise."""
-    data = _read_token(token)
+    return await _require_session(_read_token(token, auth_serializer(), TOKEN_LIFETIME))
+
+
+async def _require_session(data: dict | None) -> dict:
     jti = data.get("jti") if data else None
     if jti:
         # Most checks are answered from the cache and need no thread
@@ -144,6 +172,18 @@ async def get_current_user(authorization: str | None = Header(default=None)) -> 
     if token is None:
         raise unauthorized("An authentication token is required.")
     return await get_current_user_from_token_async(token)
+
+
+async def get_mcp_user(authorization: str | None = Header(default=None)) -> dict:
+    """The user an MCP client works for."""
+    token = bearer_token(authorization)
+    try:
+        return await _require_session(
+            _read_token(token, _mcp_serializer(), MCP_TOKEN_LIFETIME) if token else None
+        )
+    except HTTPException as error:
+        error.headers = {"WWW-Authenticate": "Bearer"}  # MCP clients look for it
+        raise
 
 
 def _touch_is_due(jti: str) -> bool:

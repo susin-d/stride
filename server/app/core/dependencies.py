@@ -8,7 +8,7 @@ from typing import Annotated
 
 from fastapi import Depends
 
-from app.core.auth import get_current_user
+from app.core.auth import get_current_user, get_mcp_user
 from app.db import get_db_client, SqlClient
 
 CurrentUser = Annotated[dict, Depends(get_current_user)]
@@ -19,6 +19,14 @@ def _get_current_user_id(user: CurrentUser) -> str:
 
 
 CurrentUserId = Annotated[str, Depends(_get_current_user_id)]
+
+
+async def _get_mcp_user_id(user: Annotated[dict, Depends(get_mcp_user)]) -> str:
+    return user["uid"]
+
+
+# The user of an MCP token, which no other route accepts
+McpUserId = Annotated[str, Depends(_get_mcp_user_id)]
 
 # DB client alias — direct SQL database client
 DbClient = Annotated[SqlClient, Depends(get_db_client)]

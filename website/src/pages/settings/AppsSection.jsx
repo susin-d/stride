@@ -4,6 +4,7 @@ import { GithubSection } from './GithubSection'
 import { GmailSection } from './GmailSection'
 import { GoogleChatSection } from './GoogleChatSection'
 import { IcsCalendarSection } from './IcsCalendarSection'
+import { McpSection } from './McpSection'
 import { WorkspaceAppsSection } from './WorkspaceAppsSection'
 
 export function AppsSection({
@@ -31,6 +32,7 @@ export function AppsSection({
         <GmailSection user={user} />
         <GoogleChatSection user={user} />
         <GithubSection user={user} />
+        <McpSection />
       </div>
     </div>
   )
