@@ -2,10 +2,9 @@
 
 /* Terminal Panel */
 .workspace-terminal {
-  border: none;
-  border-top: 1px solid var(--border-color);
+  border: 1px solid var(--border-color);
   background: var(--bg-card);
-  border-radius: 0;
+  border-radius: var(--radius-lg);
   flex-shrink: 0;
   overflow: hidden;
 }
@@ -49,7 +48,7 @@
   min-width: 0;
   min-height: 0;
   height: 100%;
-  gap: 0;
+  gap: var(--space-2xs);
 }
 
 .workspace-browser {
@@ -58,10 +57,9 @@
   width: clamp(320px, 40%, 640px);
   min-width: 0;
   height: 100%;
-  border: none;
-  border-left: 1px solid var(--border-color);
+  border: 1px solid var(--border-color);
   background: var(--bg-card);
-  border-radius: 0;
+  border-radius: var(--radius-lg);
   overflow: hidden;
   box-shadow: none;
 }

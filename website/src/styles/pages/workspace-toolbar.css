@@ -2,8 +2,9 @@
 @import './workspace-selector.css';
 
 .workspace-page {
-  --page-gap: 0px;
+  --page-gap: var(--space-2xs);
 
+  padding: 0 var(--page-edge) var(--page-edge);
   background: var(--bg-primary);
 }
 
@@ -14,8 +15,9 @@
   justify-content: space-between;
   gap: 8px;
   padding: 0 12px;
-  height: 42px;
-  border-bottom: 1px solid var(--border-color);
+  height: 44px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
   background: var(--bg-card);
   flex-shrink: 0;
 }

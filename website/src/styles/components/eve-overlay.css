@@ -222,7 +222,7 @@
   height: 28px;
   padding: 0;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--radius-full);
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
@@ -298,7 +298,7 @@
 
 .eve-overlay-starter-chip {
   padding: 5px 10px;
-  border-radius: 6px;
+  border-radius: var(--radius-full);
   border: 1px solid var(--border-color);
   background: var(--bg-secondary);
   color: var(--text-secondary);

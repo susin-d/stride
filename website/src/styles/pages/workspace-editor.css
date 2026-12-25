@@ -9,9 +9,9 @@
   min-height: 0;
   height: 100%;
   overflow: hidden;
-  background: var(--bg-card);
+  background: transparent;
   padding: 0;
-  gap: 0;
+  gap: var(--space-2xs);
 }
 
 /* Editor shell */
@@ -23,8 +23,8 @@
   height: 100%;
   overflow: hidden;
   background: var(--bg-card);
-  border: none;
-  border-radius: 0;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
   box-shadow: none;
 }
 
@@ -105,14 +105,15 @@
 /* ── Tabs — VS Code style with App Theme ── */
 .workspace-tabs {
   display: flex;
-  align-items: stretch;
-  gap: 0;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
   border-bottom: 1px solid var(--border-color);
   background: var(--bg-secondary);
   overflow-x: auto;
   flex-shrink: 0;
-  border-radius: 0;
-  height: 35px;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  height: 38px;
 }
 
 .workspace-tabs::-webkit-scrollbar {
@@ -128,10 +129,9 @@
   align-items: center;
   gap: 6px;
   padding: 0 12px;
-  height: 35px;
-  border: none;
-  border-right: 1px solid var(--border-color);
-  background: var(--bg-secondary);
+  height: 28px;
+  border: 1px solid transparent;
+  background: transparent;
   cursor: pointer;
   font-size: var(--text-xs, 12px);
   font-weight: var(--font-weight-normal);
@@ -139,7 +139,7 @@
   white-space: nowrap;
   transition: background var(--transition-fast, 140ms ease), color var(--transition-fast, 140ms ease);
   position: relative;
-  border-radius: 0;
+  border-radius: var(--radius-sm);
 }
 
 .workspace-tab:hover {
