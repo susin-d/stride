@@ -365,6 +365,87 @@
   background: var(--bg-secondary);
 }
 
+.eve-publish-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.eve-publish-slug-group {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-primary);
+  overflow: hidden;
+}
+
+.eve-publish-slug-group:focus-within {
+  border-color: var(--color-primary);
+}
+
+.eve-publish-slug-group input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 0.55rem 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  color: var(--text-primary);
+}
+
+.eve-publish-slug-group input:focus {
+  outline: none;
+}
+
+.eve-publish-domain-suffix {
+  padding: 0.55rem 0.75rem;
+  background: var(--bg-secondary);
+  border-left: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
+.eve-publish-live-box {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-secondary);
+}
+
+.eve-publish-live-header {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.85rem;
+}
+
+.eve-publish-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent-sage);
+}
+
+.eve-publish-live-url {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.eve-publish-live-url code {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--text-primary);
+}
+
 @media (min-width: 1100px) {
   .eve-chat-layout.has-result {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

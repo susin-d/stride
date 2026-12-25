@@ -28,6 +28,8 @@ _STUDIO_DEFAULTS = {
     "git_initialized": False,
     "github_repo_url": None,
     "published_template_id": None,
+    "published_slug": None,
+    "published_url": None,
     "preview_status": "unavailable",
     "last_activity": None,
 }
@@ -121,6 +123,8 @@ def update_studio_project(user_id: str, workspace_id: str, updates: dict) -> dic
         "git_initialized",
         "github_repo_url",
         "published_template_id",
+        "published_slug",
+        "published_url",
         "stack",
         "template_id",
         "preview_status",

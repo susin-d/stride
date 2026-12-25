@@ -157,6 +157,10 @@ class Settings:
         "STUDIO_PREVIEW_DOMAIN",
         "",
     )
+    studio_publish_domain: str = os.getenv(
+        "STUDIO_PUBLISH_DOMAIN",
+        "",
+    )
     studio_command_timeout: int = int(os.getenv("STUDIO_COMMAND_TIMEOUT", "300"))
     # Commands run as the server's own system user, so everybody with an account could read what it can read
     studio_commands_enabled: bool = os.getenv("STUDIO_COMMANDS_ENABLED", "true").strip().lower() == "true"

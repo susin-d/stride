@@ -17,6 +17,7 @@ from app.models.record_link import RecordLink
 from app.models.scheduler import SchedulerIntakeItem, SchedulerSource, TimetableBlock
 from app.models.sessions import UserSession
 from app.models.settings import UserSetting
+from app.models.studio_publication import StudioPublication
 from app.models.usage import AiUsage
 from app.models.user import User
 from app.models.call_approval import CallApproval
@@ -45,6 +46,7 @@ __all__ = [
     "RecordLink",
     "SchedulerIntakeItem",
     "SchedulerSource",
+    "StudioPublication",
     "TimetableBlock",
     "Todo",
     "User",

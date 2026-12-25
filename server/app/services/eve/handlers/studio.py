@@ -142,6 +142,21 @@ def handle_run_studio_command(database: SqlClient, user_id: str, arguments: dict
     return result, None, None
 
 
+def handle_publish_studio_site(database: SqlClient, user_id: str, arguments: dict):
+    from app.services.studio import publish as studio_publish
+
+    try:
+        result = studio_publish.publish_project(
+            database,
+            user_id,
+            arguments["workspace_id"],
+            arguments.get("slug"),
+        )
+    except (FileNotFoundError, studio_publish.SlugConflictError, studio_publish.PublishBuildError, ValueError) as error:
+        raise ValueError(str(error)) from error
+    return result, "studio-projects", None
+
+
 def handle_publish_studio_template(database: SqlClient, user_id: str, arguments: dict):
     try:
         result = studio_projects.publish_template(user_id, arguments["workspace_id"])

@@ -20,6 +20,7 @@ _MAX_PARALLEL_TOOLS = 4
 MAX_CALLS_PER_ROUND = 10
 MAX_TOTAL_TOOL_CALLS = 32
 MAX_IDENTICAL_CALLS = 3
+MAX_CONSECUTIVE_TOOL_ERRORS = 4
 
 _CUT_OFF_ERROR = (
     "This call was cut off because it was too long, so nothing was done. "
@@ -207,6 +208,28 @@ def _synthesize_stream(
     }
 
 
+def _is_error_output(serialized: str) -> bool:
+    """Return True when a serialized tool result represents an error payload."""
+    try:
+        parsed = json.loads(serialized)
+    except (TypeError, ValueError):
+        return False
+    return isinstance(parsed, dict) and bool(parsed.get("error"))
+
+
+def _update_error_streak(
+    tool_name: str,
+    output: str,
+    consecutive_errors: dict[str, int],
+) -> bool:
+    """Track consecutive errors per tool; returns True when the circuit breaker trips."""
+    if _is_error_output(output):
+        consecutive_errors[tool_name] = consecutive_errors.get(tool_name, 0) + 1
+        return consecutive_errors[tool_name] >= MAX_CONSECUTIVE_TOOL_ERRORS
+    consecutive_errors[tool_name] = 0
+    return False
+
+
 def _call_signature(call: Any) -> str:
     return f"{call.name}:{json.dumps(call.arguments or {}, sort_keys=True, default=str)}"
 
@@ -257,6 +280,7 @@ def run_tool_loop(
     changed_resources: list[str] = []
     actions: list[dict[str, Any]] = []
     call_counts: dict[str, int] = {}
+    consecutive_errors: dict[str, int] = {}
     total_calls = 0
     for _round_idx in range(MAX_TOOL_ROUNDS):
         response = client.call(config.model, instructions, conversation, tools)
@@ -281,9 +305,18 @@ def run_tool_loop(
                 _run_batch(run_tool, to_run, parallel_tool_names, changed_resources, actions),
             )
         )
+        tripped = False
         for call in response.tool_calls:
             output = ran_outputs.get(call.call_id) or skipped[call.call_id]
+            if call.call_id in ran_outputs and _update_error_streak(call.name, output, consecutive_errors):
+                tripped = True
             conversation.extend(client.tool_result_blocks(call, output))
+        if tripped:
+            logger.warning(
+                "[AI Tool Loop] Broke out after %d consecutive tool errors for %s/%s",
+                MAX_CONSECUTIVE_TOOL_ERRORS, config.provider, config.model,
+            )
+            break
         if total_calls >= MAX_TOTAL_TOOL_CALLS:
             logger.warning("[AI Tool Loop] Reached max total tool calls (%d) for %s/%s", MAX_TOTAL_TOOL_CALLS, config.provider, config.model)
             break
@@ -307,6 +340,7 @@ def run_tool_loop_stream(
     changed_resources: list[str] = []
     actions: list[dict[str, Any]] = []
     call_counts: dict[str, int] = {}
+    consecutive_errors: dict[str, int] = {}
     total_calls = 0
     for _round_idx in range(MAX_TOOL_ROUNDS):
         final_response: ProviderResponse | None = None
@@ -337,6 +371,7 @@ def run_tool_loop_stream(
                 conversation.extend(client.tool_result_blocks(call, skipped[call.call_id]))
             logger.warning("[AI Tool Loop] Broke out of repeated tool-call loop for %s/%s", config.provider, config.model)
             break
+        tripped = False
         if _can_run_parallel(to_run, parallel_tool_names):
             for call in to_run:
                 yield {"type": "tool_start", "name": call.name, "arguments": call.arguments, "call_id": call.call_id}
@@ -351,6 +386,8 @@ def run_tool_loop_stream(
                 if output is not None:
                     yield {"type": "tool_end", "name": call.name, "output": output, "call_id": call.call_id}
                     conversation.extend(client.tool_result_blocks(call, output))
+                    if _update_error_streak(call.name, output, consecutive_errors):
+                        tripped = True
                 else:
                     conversation.extend(client.tool_result_blocks(call, skipped[call.call_id]))
         else:
@@ -363,6 +400,14 @@ def run_tool_loop_stream(
                 _record_side_effects(changed_resource, action, changed_resources, actions)
                 yield {"type": "tool_end", "name": call.name, "output": output, "call_id": call.call_id}
                 conversation.extend(client.tool_result_blocks(call, output))
+                if _update_error_streak(call.name, output, consecutive_errors):
+                    tripped = True
+        if tripped:
+            logger.warning(
+                "[AI Tool Loop] Broke out after %d consecutive tool errors for %s/%s",
+                MAX_CONSECUTIVE_TOOL_ERRORS, config.provider, config.model,
+            )
+            break
         if total_calls >= MAX_TOTAL_TOOL_CALLS:
             logger.warning("[AI Tool Loop] Reached max total tool calls (%d) for %s/%s", MAX_TOTAL_TOOL_CALLS, config.provider, config.model)
             break

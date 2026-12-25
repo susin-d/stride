@@ -1,7 +1,7 @@
 # Stride Context & Project Map
 
 Rules: `AGENTS.md`; build/deploy/security: `docs/OPERATIONS.md`.
-Last updated: 2026-12-25 — Redesigned `/dashboard` into a single-screen Clean Bento Cockpit (`fill` mode) with compact horizontal cards and ultra-minimal header.
+Last updated: 2026-12-25 — Fixed Eve tool-call error loops, enabled any-framework Studio builds/previews (Node 20 in server Dockerfile, SPA fallback, asset path rewriting), and added subdomain publishing (`studio_publications`, `POST /studio/projects/{id}/publish`, `PublishModal`).
 
 ---
 
@@ -39,7 +39,7 @@ stride/
 |---|---|
 | `components/ui/` | Shared primitives, listed in `AGENTS.md` §4, plus `AiGlobeIcon`, `EveUiBanner`, `FilterPills`, `MetricGrid`, `ModalActions`, `UndoAction`. `PageTemplate` = layout of every `/app` page: `flow` scrolls the page, `fill` has scrolling panes, `nested` for embedded pages |
 | `components/eve/avatar/` | VRM + Live2D avatar |
-| `components/eve/results/` | What Eve made, beside the chat: `openResult` (what is open), `ResultPanel`, `ArtifactPanel` and `ProjectPanel` with previews, `BuildPlanCard` |
+| `components/eve/results/` | What Eve made, beside the chat: `openResult` (what is open), `ResultPanel`, `ArtifactPanel`, `ProjectPanel` with live preview & `PublishModal` (subdomain publishing), `BuildPlanCard` |
 | `components/calls/` | `CallScreen`, `IncomingCallOverlay`, `CallDialer`, cards of the Calls page |
 | `components/links/` | `LinkedRecords` panel (+ `LinkPicker`, `linkKinds.js`) on project and hackathon pages and in the edit dialogs of other records; `hooks/useRecordFromUrl` opens `?record=<id>` |
 | `components/whatsapp/` | `WhatsAppChatList`, `WhatsAppAvatar`, `conversation/` package, `WhatsAppQrModal`, `WhatsAppInfoDrawer` |
@@ -107,7 +107,7 @@ stride/
 - **Eve's files**: `eve_artifacts` keeps the content (Markdown with `sources`, slides, or code) and the last 10 versions; Word and PowerPoint files are made on download, PDF through the print dialog. HTML pages run in `SandboxFrame` with storage from `services/sandboxed_page.py`; a selected passage goes to Eve as an attachment.
 - **Eve chats**: `temporary` on `/eve/chat/stream` saves nothing, withholds `remember_memory` and skips auto-memory; custom instructions (`services/eve/custom_instructions.py`) go into every chat except read-only replies to other people.
 - **Attachments**: `services/attachments.py` reads PDF, Word, PowerPoint and CSV for `POST /eve/attachments`; tables are kept in the workspace under `uploads/` for `analyze_table` (`services/tables/`: fixed operations, never code from a model).
-- **Websites (Studio)**: Eve writes files only after the user approved the plan on `BuildPlanCard`; she has no tool for that. Previews run in a CSP `sandbox` without an origin; its headers in `core/security_headers.py` and `nginx.conf` must stay alike.
+- **Websites (Studio)**: Eve writes files only after the user approved the plan on `BuildPlanCard`; she has no tool for that. Agents may use any framework (HTML/CSS/JS, React, Vue, Svelte, Next.js static export, Astro, etc.); `POST /studio/projects/{id}/build` auto-detects npm/pnpm/yarn builds, previews rewrite root-relative paths on path URLs and support SPA routing, and `POST /studio/projects/{id}/publish` publishes to unique subdomains (`studio_publications`, `STUDIO_PUBLISH_DOMAIN`, `/api/v1/studio/sites/{slug}/`). Previews and published sites run in a CSP `sandbox`; headers in `core/security_headers.py` and `nginx.conf` stay alike.
 - **WhatsApp data flow**: `whatsapp_chats`/`whatsapp_messages` use `(user_id, id)` keys. `services/whatsapp/`: `incoming.py` (webhook events), `outbound.py` (`store_and_send`; status `sent`/`failed`, retry route), `worker_client.py`, `mapping.py`. Read-only routes use `sessions.Existing`. `WHATSAPP_WORKER_SECRET` (from `server/.env`, read by both containers) signs webhooks and is the Bearer token for the worker's `/session/*` routes.
 - **Scheduler**: change tasks and blocks through `services/scheduler/task_blocks.py`, which keeps both in step. Working hours, weekdays and all AI-read times use `SchedulerPreferences.zone` (`services/user_time.py`). Eve's calendar events are timetable blocks without a task (`services/eve/calendar_events.py`).
 - **Eve schedules**: go through `services/eve_schedules.py`; cron expressions (`core/cron_expression.py`) are in the user's time zone.

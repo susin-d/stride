@@ -3,7 +3,8 @@
 import asyncio
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Request, Response
+from app.core.config import settings
 from app.db import get_db_client, SqlClient
 
 from app.api.routes.studio._shared import require_non_serverless
@@ -64,17 +65,23 @@ async def start_preview(
 
 @router.get("/preview/{token}/{file_path:path}", include_in_schema=False)
 @router.get("/preview/{token}", include_in_schema=False)
-async def serve_preview(token: str, file_path: str = ""):
+async def serve_preview(request: Request, token: str, file_path: str = ""):
     """Serve studio project files for a signed preview token (no bearer auth).
 
     The token itself is the credential — read-only, scoped to one workspace,
     expiring after a week. The security headers put every page into a sandbox,
     also in a tab of its own: generated code never runs as Stride.
     """
+    is_subdomain = request.headers.get("x-studio-subdomain") == "1"
+    path_prefix = "" if is_subdomain else f"{settings.api_v1_prefix}/studio/preview/{token}"
     try:
         user_id, workspace_id = studio_preview.resolve_preview_token(token)
         data, media_type = await asyncio.to_thread(
-            studio_preview.read_preview_file, user_id, workspace_id, file_path
+            studio_preview.read_preview_file,
+            user_id,
+            workspace_id,
+            file_path,
+            path_prefix=path_prefix,
         )
     except studio_preview.PreviewTokenError as error:
         raise forbidden(str(error)) from error

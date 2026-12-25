@@ -97,6 +97,8 @@ class StudioProjectResponse(BaseModel):
     git_initialized: bool = False
     github_repo_url: str | None = None
     published_template_id: str | None = None
+    published_slug: str | None = None
+    published_url: str | None = None
     file_count: int = 0
     preview_status: str = "unavailable"
     last_activity: StudioActivitySummary | None = None
@@ -134,3 +136,18 @@ class StudioGitStatusResponse(BaseModel):
 class StudioMessageResponse(BaseModel):
     ok: bool
     detail: str = ""
+
+
+class StudioPublishRequest(BaseModel):
+    slug: str | None = Field(default=None, max_length=64)
+
+
+class StudioPublishResponse(BaseModel):
+    published: bool
+    slug: str | None = None
+    suggested_slug: str = ""
+    url: str | None = None
+    subdomain_url: str | None = None
+    fallback_url: str | None = None
+    publish_domain: str = ""
+    published_at: str | None = None

@@ -36,6 +36,8 @@ def _to_response(project: dict) -> StudioProjectResponse:
         git_initialized=bool(project.get("git_initialized", False)),
         github_repo_url=project.get("github_repo_url"),
         published_template_id=project.get("published_template_id"),
+        published_slug=project.get("published_slug") or None,
+        published_url=project.get("published_url") or None,
         file_count=project.get("file_count", 0),
         preview_status=project.get("preview_status", "unavailable"),
         last_activity=project.get("last_activity"),
@@ -101,4 +103,34 @@ async def run_command(
         )
     except studio_commands.CommandNotAllowedError as error:
         raise bad_request(str(error)) from error
+    return StudioCommandResponse(**result)
+
+
+@router.post("/{workspace_id}/build", response_model=StudioCommandResponse)
+async def build_project(
+    workspace_id: str,
+    user: dict = Depends(get_current_user),
+    database: SqlClient = Depends(get_db_client),
+):
+    """Auto-detect package manager & build script and build the project for preview/publishing."""
+    require_non_serverless()
+    try:
+        await asyncio.to_thread(studio_projects.get_project, user["uid"], workspace_id)
+    except FileNotFoundError as error:
+        raise not_found(f"Studio project '{workspace_id}' not found.") from error
+    try:
+        result = await run_slow(
+            studio_commands.auto_build_project,
+            user["uid"],
+            workspace_id,
+        )
+    except studio_commands.CommandNotAllowedError as error:
+        raise bad_request(str(error)) from error
+    status = "ready" if result.get("exit_code", 0) == 0 else "error"
+    await asyncio.to_thread(
+        studio_projects.update_project,
+        user["uid"],
+        workspace_id,
+        {"build_status": status},
+    )
     return StudioCommandResponse(**result)

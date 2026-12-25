@@ -143,6 +143,26 @@ STUDIO_TOOLS = [
     },
     {
         "type": "function",
+        "name": "publish_studio_site",
+        "description": (
+            D["publish_studio_site"]
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "workspace_id": {"type": "string", "minLength": 1},
+                "slug": {
+                    "type": "string",
+                    "description": D["publish_studio_site.slug"],
+                },
+            },
+            "required": ["workspace_id"],
+            "additionalProperties": False,
+        },
+        "strict": False,
+    },
+    {
+        "type": "function",
         "name": "publish_studio_template",
         "description": (
             D["publish_studio_template"]

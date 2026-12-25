@@ -90,7 +90,7 @@ def handle_search_workspace_files(database: SqlClient, user_id: str, arguments: 
 
 def handle_run_workspace_command(database: SqlClient, user_id: str, arguments: dict) -> tuple[dict, None, None]:
     from app.core.config import settings
-    from app.services.studio.commands import run_workspace_command as _run_studio_command
+    from app.services.studio.commands import CommandNotAllowedError, run_workspace_command as _run_studio_command
 
     if getattr(settings, "is_serverless", False):
         raise ValueError("Command execution is not available in serverless mode.")
@@ -98,7 +98,11 @@ def handle_run_workspace_command(database: SqlClient, user_id: str, arguments: d
     command = arguments.get("command") or ""
     if not command.strip():
         raise ValueError("command must not be empty.")
-    result = _run_studio_command(user_id, ws_id, command, timeout_seconds=30)
+    timeout = min(max(int(arguments.get("timeout_seconds") or 120), 5), 300)
+    try:
+        result = _run_studio_command(user_id, ws_id, command, timeout_seconds=timeout)
+    except CommandNotAllowedError as error:
+        raise ValueError(str(error)) from error
     return {
         "stdout": result.get("stdout", "")[:5000],
         "stderr": result.get("stderr", "")[:2000],

@@ -3,6 +3,7 @@
 import json
 import mimetypes
 import os
+import re
 
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 
@@ -71,43 +72,104 @@ def build_preview_url(user_id: str, workspace_id: str) -> dict:
     return {"preview_url": url, "token": token}
 
 
+_BUILD_SCRIPTS = ("build", "generate", "export")
+# Rewrite root-relative asset paths (src="/assets/...", href="/favicon.svg") when served
+# under a path prefix like /api/v1/studio/preview/<token>/ so any framework works without base:'./'.
+_ROOT_ATTR_RE = re.compile(
+    r"""(\b(?:src|href|action|poster)=["'])/(?!/)([^"']*["'])""",
+    re.IGNORECASE,
+)
+
+
+def _iter_build_dirs(root: str) -> list[str]:
+    """Return candidate build directories in priority order, including Angular nested dist/<app>/browser."""
+    dirs = list(PREVIEW_BUILD_DIRS)
+    dist_dir = os.path.join(root, "dist")
+    if os.path.isdir(dist_dir) and not os.path.isfile(os.path.join(dist_dir, PREVIEW_ENTRY_FILE)):
+        try:
+            for child in sorted(os.listdir(dist_dir)):
+                nested_browser = os.path.join("dist", child, "browser")
+                nested_app = os.path.join("dist", child)
+                if os.path.isfile(os.path.join(root, nested_browser, PREVIEW_ENTRY_FILE)):
+                    dirs.insert(0, nested_browser)
+                elif os.path.isfile(os.path.join(root, nested_app, PREVIEW_ENTRY_FILE)):
+                    dirs.insert(0, nested_app)
+        except OSError:
+            pass
+    return dirs
+
+
 def needs_build(user_id: str, workspace_id: str) -> bool:
-    """Whether the project shows nothing before it was built, such as a React app."""
+    """Whether the project shows nothing before it was built, such as a React/Vue/Next/Astro app."""
     root = workspace_root(user_id, workspace_id)
-    if any(os.path.isfile(os.path.join(root, folder, PREVIEW_ENTRY_FILE)) for folder in PREVIEW_BUILD_DIRS):
+    if any(os.path.isfile(os.path.join(root, folder, PREVIEW_ENTRY_FILE)) for folder in _iter_build_dirs(root)):
         return False
     try:
         with open(os.path.join(root, "package.json"), encoding="utf-8") as file:
-            return "build" in (json.load(file).get("scripts") or {})
+            scripts = json.load(file).get("scripts") or {}
+            return any(scripts.get(name) for name in _BUILD_SCRIPTS)
     except (OSError, ValueError, AttributeError):
         return False
 
 
 def has_build_output(user_id: str, workspace_id: str) -> bool:
-    """True when a build output directory with an entry file exists."""
+    """True when a build output directory or root entry file exists."""
     root = workspace_root(user_id, workspace_id)
-    for build_dir in PREVIEW_BUILD_DIRS:
+    for build_dir in _iter_build_dirs(root):
         candidate = os.path.join(root, build_dir, PREVIEW_ENTRY_FILE)
         if os.path.isfile(candidate):
             return True
     return os.path.isfile(os.path.join(root, PREVIEW_ENTRY_FILE))
 
 
-def _resolve_preview_file(user_id: str, workspace_id: str, file_path: str) -> bytes:
-    """Resolve a preview request path to file bytes, preferring build output dirs.
+def _rewrite_root_relative_html(html: str, path_prefix: str) -> str:
+    """Rewrite root-relative HTML asset paths to the active path prefix."""
+    prefix = path_prefix.rstrip("/")
+    if not prefix:
+        return html
+    return _ROOT_ATTR_RE.sub(rf"\1{prefix}/\2", html)
 
-    Resolution order for ``index.html``-style requests:
-      1. dist/build/out/public/<path>
+
+def _read_entry_fallback(user_id: str, workspace_id: str) -> bytes | None:
+    """Return the resolved entry index.html bytes if one exists, else None."""
+    root = workspace_root(user_id, workspace_id)
+    for build_dir in _iter_build_dirs(root):
+        try:
+            full_path = safe_path(
+                user_id, os.path.join(build_dir, PREVIEW_ENTRY_FILE), workspace_id
+            )
+            if os.path.isfile(full_path):
+                with open(full_path, "rb") as handle:
+                    return handle.read()
+        except (ValueError, FileNotFoundError):
+            continue
+    try:
+        full_path = safe_path(user_id, PREVIEW_ENTRY_FILE, workspace_id)
+        if os.path.isfile(full_path):
+            with open(full_path, "rb") as handle:
+                return handle.read()
+    except (ValueError, FileNotFoundError):
+        pass
+    return None
+
+
+def _resolve_preview_file(user_id: str, workspace_id: str, file_path: str) -> tuple[bytes, str]:
+    """Resolve a preview request path to (file bytes, resolved_path), preferring build output dirs.
+
+    Resolution order:
+      1. Build output dirs (dist, build, out, .output/public, etc.) + <path>
       2. <path> at the workspace root
-    Asset requests (non-entry paths) hit build dirs first, then root.
+      3. SPA client-side route fallback to index.html when path has no file extension
     """
     clean_path = (file_path or "").lstrip("/")
     if not clean_path:
         clean_path = PREVIEW_ENTRY_FILE
 
+    root = workspace_root(user_id, workspace_id)
+    build_dirs = _iter_build_dirs(root)
     candidates: list[str] = []
     is_entry = clean_path == PREVIEW_ENTRY_FILE
-    for build_dir in PREVIEW_BUILD_DIRS:
+    for build_dir in build_dirs:
         candidates.append(os.path.join(build_dir, clean_path))
     candidates.append(clean_path)
     candidates += [os.path.join(candidate, PREVIEW_ENTRY_FILE) for candidate in candidates]
@@ -118,32 +180,26 @@ def _resolve_preview_file(user_id: str, workspace_id: str, file_path: str) -> by
             full_path = safe_path(user_id, candidate, workspace_id)
             if os.path.isfile(full_path):
                 with open(full_path, "rb") as handle:
-                    return handle.read()
+                    return handle.read(), candidate
         except ValueError as error:  # path traversal attempt
             last_error = FileNotFoundError(str(error))
         except FileNotFoundError as error:
             last_error = error
 
-    # Entry fallback: any build dir index even when the exact path missed.
-    if is_entry:
-        for build_dir in PREVIEW_BUILD_DIRS:
-            try:
-                full_path = safe_path(
-                    user_id, os.path.join(build_dir, PREVIEW_ENTRY_FILE), workspace_id
-                )
-                if os.path.isfile(full_path):
-                    with open(full_path, "rb") as handle:
-                        return handle.read()
-            except (ValueError, FileNotFoundError) as error:
-                last_error = error
+    # Entry or SPA route fallback (paths without a file extension like /about or /dashboard)
+    has_extension = bool(os.path.splitext(clean_path)[1])
+    if is_entry or not has_extension:
+        entry_bytes = _read_entry_fallback(user_id, workspace_id)
+        if entry_bytes is not None:
+            return entry_bytes, PREVIEW_ENTRY_FILE
 
+    if is_entry:
         # Root fallback: find any .html file in the workspace (e.g. hello.html, app.html)
-        root = workspace_root(user_id, workspace_id)
         for item in sorted(os.listdir(root)) if os.path.isdir(root) else []:
             candidate_file = os.path.join(root, item)
             if item.lower().endswith(".html") and os.path.isfile(candidate_file) and is_inside(root, candidate_file):
                 with open(candidate_file, "rb") as handle:
-                    return handle.read()
+                    return handle.read(), item
 
         # Friendly placeholder if workspace has no HTML files yet
         placeholder = (
@@ -157,16 +213,28 @@ def _resolve_preview_file(user_id: str, workspace_id: str, file_path: str) -> by
             b"<body><h2>No HTML entry file found</h2>"
             b"<p>Ask Eve in chat to build a page or create an <code>index.html</code> file.</p></body></html>"
         )
-        return placeholder
+        return placeholder, PREVIEW_ENTRY_FILE
 
     raise last_error or FileNotFoundError(f"Preview file not found: {file_path}")
 
 
-def read_preview_file(user_id: str, workspace_id: str, file_path: str) -> tuple[bytes, str]:
-    """Return (bytes, media_type) for a preview path."""
-    data = _resolve_preview_file(user_id, workspace_id, file_path)
-    extension = os.path.splitext(file_path)[1].lower() or ".html"
-    media_type = _MEDIA_TYPES.get(extension) or mimetypes.guess_type(file_path)[0] or "application/octet-stream"
+def read_preview_file(
+    user_id: str,
+    workspace_id: str,
+    file_path: str,
+    *,
+    path_prefix: str = "",
+    inject_page_storage: bool = True,
+) -> tuple[bytes, str]:
+    """Return (bytes, media_type) for a preview or published site path."""
+    data, resolved_path = _resolve_preview_file(user_id, workspace_id, file_path)
+    extension = os.path.splitext(resolved_path)[1].lower() or ".html"
+    media_type = _MEDIA_TYPES.get(extension) or mimetypes.guess_type(resolved_path)[0] or "application/octet-stream"
     if media_type == "text/html":
-        data = with_page_storage(data.decode("utf-8", errors="replace")).encode()
+        html = data.decode("utf-8", errors="replace")
+        if path_prefix:
+            html = _rewrite_root_relative_html(html, path_prefix)
+        if inject_page_storage:
+            html = with_page_storage(html)
+        data = html.encode("utf-8")
     return data, media_type

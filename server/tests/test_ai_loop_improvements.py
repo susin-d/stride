@@ -161,3 +161,31 @@ def test_duplicate_tool_calls_in_round_are_deduplicated_and_loop_breaks():
     assert len(executed) == 3
     # Final synthesis call passed tools=[]
     assert client.calls[-1][3] == []
+
+
+def test_consecutive_tool_errors_with_varying_args_break_loop():
+    """Even when a model varies arguments (echo end1, echo end2...), 4 consecutive errors stop the loop."""
+    responses = [
+        ProviderResponse(
+            text="",
+            tool_calls=[ToolCall(call_id=f"c{i}", name="run_studio_command", arguments={"command": f"echo end{i}"})],
+            raw={},
+        )
+        for i in range(4)
+    ]
+    responses.append(ProviderResponse(text="Stopped after repeated errors", tool_calls=[], raw={}))
+    client = _FakeClient(responses)
+    executed = []
+
+    def run_tool(name, args):
+        executed.append(args["command"])
+        raise ValueError("'echo' is not allowed.")
+
+    events = list(run_tool_loop_stream(
+        client, _cfg(), "sys", [{"role": "user", "content": "hi"}],
+        [{"name": "run_studio_command"}], run_tool,
+    ))
+    done = next(e for e in events if e["type"] == "done")
+    assert done["message"] == "Stopped after repeated errors"
+    assert len(executed) == 4
+    assert client.calls[-1][3] == []

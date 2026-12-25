@@ -39,6 +39,45 @@ export function runStudioCommand(projectId, command, timeoutSeconds = 300) {
   })
 }
 
+export function buildStudioProject(projectId) {
+  return request(projectId, '/build', { method: 'POST' })
+}
+
+function resolveHostedUrl(rawUrl) {
+  if (!rawUrl) return null
+  if (/^https?:\/\//i.test(rawUrl)) return rawUrl
+  return new URL(rawUrl, new URL(API_URL, window.location.origin)).href
+}
+
+function normalizePublishResponse(data) {
+  return {
+    ...data,
+    url: resolveHostedUrl(data?.url),
+    subdomainUrl: data?.subdomain_url || null,
+    fallbackUrl: resolveHostedUrl(data?.fallback_url),
+    publishDomain: data?.publish_domain || '',
+    suggestedSlug: data?.suggested_slug || '',
+    publishedAt: data?.published_at || null,
+  }
+}
+
+export async function getPublishStatus(projectId) {
+  const data = await request(projectId, '/publish')
+  return normalizePublishResponse(data)
+}
+
+export async function publishStudioProject(projectId, slug) {
+  const data = await request(projectId, '/publish', {
+    method: 'POST',
+    body: JSON.stringify({ slug: slug || null }),
+  })
+  return normalizePublishResponse(data)
+}
+
+export function unpublishStudioProject(projectId) {
+  return request(projectId, '/publish', { method: 'DELETE' })
+}
+
 export async function downloadStudioProject({ id, name }) {
   const blob = await fetchFileBlob(`${BASE_PATH}/${encodeURIComponent(id)}/archive`)
   saveBlob(blob, `${name.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'project'}.zip`)

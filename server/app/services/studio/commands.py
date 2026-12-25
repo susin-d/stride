@@ -1,9 +1,11 @@
 """Studio sandboxed command runner — single responsibility: allowlisted shell execution."""
 
+import json
 import os
 import shlex
 import shutil
 import subprocess
+import tempfile
 
 from app.core.config import settings
 from app.repositories.workspace_files import workspace_root
@@ -102,33 +104,121 @@ def validate_command_chain(command: str) -> list[list[str]]:
     return validated
 
 
+_INSTALL_SUBCOMMANDS = frozenset({"add", "ci", "i", "install", "update", "upgrade"})
+_DEV_SERVER_MESSAGE = (
+    "Do not start a long-running dev server in run_studio_command (it blocks until timeout). "
+    "Run the build command instead (e.g. 'npm install && npm run build') — Stride Studio serves "
+    "the live preview automatically."
+)
+
+
+def _reject_long_running_server(base: str, arguments: list[str]) -> None:
+    """Block forever-running dev/static server commands that would hang until timeout."""
+    lower_args = [arg.lower() for arg in arguments]
+    if base in {"python", "python3"} and "http.server" in lower_args:
+        raise CommandNotAllowedError(_DEV_SERVER_MESSAGE)
+    if base in {"npm", "pnpm", "yarn"}:
+        if lower_args[:2] in (["run", "dev"], ["run", "start"], ["run", "preview"], ["run", "serve"]):
+            raise CommandNotAllowedError(_DEV_SERVER_MESSAGE)
+        if lower_args[:1] in (["dev"], ["start"]):
+            raise CommandNotAllowedError(_DEV_SERVER_MESSAGE)
+    if base == "npx" and lower_args:
+        tool = lower_args[0]
+        if tool == "serve":
+            raise CommandNotAllowedError(_DEV_SERVER_MESSAGE)
+        if tool in {"vite", "next", "astro", "nuxt", "svelte-kit"} and (
+            len(lower_args) == 1 or lower_args[1] in {"dev", "preview", "start"}
+        ):
+            raise CommandNotAllowedError(_DEV_SERVER_MESSAGE)
+
+
 def _command_env() -> dict[str, str]:
     """Only what programs need to start: the server's own variables hold its passwords and keys."""
-    return {
+    tmp_dir = os.environ.get("TMPDIR") or tempfile.gettempdir()
+    home_dir = os.environ.get("HOME") or os.environ.get("USERPROFILE") or tmp_dir
+    env = {
         "PATH": os.environ.get("PATH", ""),
         "CI": "1",
         "NO_COLOR": "1",
-        "HOME": os.environ.get("HOME", ""),
-        "TMPDIR": os.environ.get("TMPDIR", "/tmp"),
+        "HOME": home_dir,
+        "TMPDIR": tmp_dir,
+        "TEMP": tmp_dir,
+        "TMP": tmp_dir,
         "LANG": os.environ.get("LANG", "C.UTF-8"),
         "NODE_ENV": "development",
+        "NODE_OPTIONS": os.environ.get("NODE_OPTIONS", "--max-old-space-size=384"),
+        "npm_config_cache": os.path.join(tmp_dir, "stride-npm-cache"),
+        "npm_config_update_notifier": "false",
+        "npm_config_fund": "false",
+        "npm_config_audit": "false",
     }
+    if os.name == "nt" and os.environ.get("SYSTEMROOT"):
+        env["SYSTEMROOT"] = os.environ["SYSTEMROOT"]
+    return env
 
 
 def _restricted(argv: list[str]) -> list[str]:
-    """Refuse inline code, and keep package managers from running the scripts of what they install."""
+    """Refuse inline code, block dev servers, and keep package managers from running install scripts."""
     program, arguments = argv[0], argv[1:]
     base = os.path.splitext(os.path.basename(program).lower())[0]
     if base in {"python", "python3", "node"} and {"-c", "-e"} & set(arguments):
         raise CommandNotAllowedError("Interpreter -c/-e execution is not allowed.")
+    _reject_long_running_server(base, arguments)
     # Options come before the arguments: behind them they would go to the script or tool that is run
     if base in {"npm", "npx", "yarn"}:
         return [program, "--ignore-scripts", *arguments]
-    if base == "pnpm" and arguments and arguments[0] in {"add", "i", "install", "update"}:
+    if base == "pnpm" and arguments and arguments[0] in _INSTALL_SUBCOMMANDS:
         return [program, arguments[0], "--ignore-scripts", *arguments[1:]]
     if base in {"pip", "pip3"} and "install" in arguments:
         return [*argv, "--no-build-isolation"]
     return argv
+
+
+def detect_build_command(user_id: str, workspace_id: str) -> str | None:
+    """Detect the install + build command for any JS/TS framework in the workspace."""
+    cwd = workspace_root(user_id, workspace_id)
+    pkg_path = os.path.join(cwd, "package.json")
+    if not os.path.isfile(pkg_path):
+        return None
+    try:
+        with open(pkg_path, encoding="utf-8") as handle:
+            pkg = json.load(handle)
+    except (OSError, ValueError):
+        return None
+    scripts = pkg.get("scripts") if isinstance(pkg, dict) else None
+    if not isinstance(scripts, dict):
+        return None
+    build_script = next(
+        (name for name in ("build", "generate", "export") if scripts.get(name)),
+        None,
+    )
+    if not build_script:
+        return None
+
+    if os.path.isfile(os.path.join(cwd, "pnpm-lock.yaml")) and _resolve_executable("pnpm"):
+        pm = "pnpm"
+    elif os.path.isfile(os.path.join(cwd, "yarn.lock")) and _resolve_executable("yarn"):
+        pm = "yarn"
+    else:
+        pm = "npm"
+
+    needs_install = not os.path.isdir(os.path.join(cwd, "node_modules"))
+    run_cmd = f"{pm} run {build_script}"
+    return f"{pm} install && {run_cmd}" if needs_install else run_cmd
+
+
+def auto_build_project(user_id: str, workspace_id: str) -> dict:
+    """Auto-detect and run the framework build command for a Studio project."""
+    command = detect_build_command(user_id, workspace_id)
+    if not command:
+        return {
+            "command": "",
+            "exit_code": 0,
+            "stdout": "No build step required.",
+            "stderr": "",
+            "timed_out": False,
+        }
+    return run_workspace_command(user_id, workspace_id, command, timeout_seconds=DEFAULT_COMMAND_TIMEOUT_SECONDS)
 
 
 def run_workspace_command(

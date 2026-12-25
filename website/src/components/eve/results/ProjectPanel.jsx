@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { Code, Download, ExternalLink, Hammer, Monitor, RotateCw, Smartphone } from 'lucide-react'
+import { Code, Download, ExternalLink, Globe, Hammer, Monitor, RotateCw, Smartphone } from 'lucide-react'
 import { ACTIVE_WORKSPACE_KEY } from '../../../lib/storageKeys'
-import { downloadStudioProject, runStudioCommand } from '../../../lib/studioApi'
+import { buildStudioProject, downloadStudioProject } from '../../../lib/studioApi'
 import { downloadWorkspaceFile } from '../../../lib/workspaceFilesApi'
 import { Alert, EmptyState, LoadingState } from '../../ui'
 import { PanelFrame } from './PanelFrame'
+import { PublishModal } from './PublishModal'
 import { SandboxFrame } from './SandboxFrame'
 import { useProjectPreview } from './useProjectPreview'
 
@@ -31,17 +32,18 @@ function Preview({ project, preview, files, loadCount, isPhone, isBuilding, onBu
   return <SandboxFrame key={loadCount} title={`Preview of ${project.name}`} src={preview.url} isPhone={isPhone} />
 }
 
-/** A website or app that Eve builds: live preview, files and download. */
+/** A website or app that Eve builds: live preview, publish to subdomain, files and download. */
 export function ProjectPanel({ id, change, onNavigate, onClose }) {
   const { project, preview, files, loadCount, error, setError, reload } = useProjectPreview(id, change)
   const [isPhone, setIsPhone] = useState(false)
   const [isBuilding, setIsBuilding] = useState(false)
+  const [publishOpen, setPublishOpen] = useState(false)
 
   const buildAndPreview = async () => {
     setIsBuilding(true)
     setError('')
     try {
-      const result = await runStudioCommand(id, 'npm install && npm run build')
+      const result = await buildStudioProject(id)
       if (result?.exit_code && result.exit_code !== 0) {
         setError(result.stderr || result.stdout || 'Build failed.')
         return
@@ -67,6 +69,7 @@ export function ProjectPanel({ id, change, onNavigate, onClose }) {
     onNavigate('workspace')
   }
   const hasPreview = files.length > 0 && !preview.needsBuild
+  const isPublished = Boolean(project.published_slug)
 
   return (
     <PanelFrame
@@ -76,6 +79,14 @@ export function ProjectPanel({ id, change, onNavigate, onClose }) {
       notice={error && <Alert variant="error" onDismiss={() => setError('')}>{error}</Alert>}
       toolbar={
         <>
+          <button
+            type="button"
+            className={isPublished ? 'primary-button' : 'secondary-button'}
+            disabled={!files.length}
+            onClick={() => setPublishOpen(true)}
+          >
+            <Globe size={14} aria-hidden="true" /> {isPublished ? 'Published' : 'Publish'}
+          </button>
           <button type="button" className="secondary-button" disabled={!files.length} onClick={() => downloadStudioProject(project).catch((downloadError) => setError(downloadError.message))}>
             <Download size={14} aria-hidden="true" /> ZIP
           </button>
@@ -113,6 +124,12 @@ export function ProjectPanel({ id, change, onNavigate, onClose }) {
           </ul>
         </details>
       )}
+      <PublishModal
+        isOpen={publishOpen}
+        onClose={() => setPublishOpen(false)}
+        project={project}
+        onPublished={() => reload()}
+      />
     </PanelFrame>
   )
 }

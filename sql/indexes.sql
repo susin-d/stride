@@ -81,6 +81,9 @@ CREATE INDEX IF NOT EXISTS ix_user_sessions_user_device ON user_sessions(user_id
 CREATE INDEX IF NOT EXISTS ix_ai_usage_user_created ON ai_usage(user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS ix_ai_usage_provider_model ON ai_usage(provider, model);
 
+CREATE UNIQUE INDEX IF NOT EXISTS ix_studio_publications_slug ON studio_publications(slug);
+CREATE INDEX IF NOT EXISTS idx_studio_publications_user_workspace ON studio_publications(user_id, workspace_id);
+
 -- ---------------------------------------------------------------------------
 -- pgvector semantic recall index
 -- (server/app/db/migrations/indexes.py; requires the

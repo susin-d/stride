@@ -36,6 +36,8 @@ def _to_response(project: dict) -> StudioProjectResponse:
         git_initialized=bool(project.get("git_initialized", False)),
         github_repo_url=project.get("github_repo_url"),
         published_template_id=project.get("published_template_id"),
+        published_slug=project.get("published_slug") or None,
+        published_url=project.get("published_url") or None,
         file_count=project.get("file_count", 0),
         preview_status=project.get("preview_status", "unavailable"),
         last_activity=project.get("last_activity"),
