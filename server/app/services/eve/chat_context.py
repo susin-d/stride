@@ -16,6 +16,7 @@ from app.services.eve.memories import build_memory_instructions
 from app.services.eve.tools import EVE_TOOLS, READ_ONLY_TOOL_NAMES, REPEATABLE_TOOL_NAMES
 from app.services.eve.skills import list_enabled_skills
 from app.services.eve.visibility import answering_somebody_else
+from app.services.mcp.connections import enabled_mcp_toolset, invoke_external_mcp
 from app.services.prompts import eve_time_instructions
 from app.services.prompts.artifacts import ARTIFACT_INSTRUCTIONS
 from app.services.prompts.chats import TEMPORARY_CHAT_INSTRUCTIONS, page_context_instructions
@@ -45,22 +46,31 @@ class ChatContext:
     conversation: list[dict[str, str]]
     read_only: bool = False
     temporary: bool = False
+    external_tools: list[dict[str, Any]] = field(default_factory=list)
+    external_tool_lookup: dict[str, tuple[dict[str, Any], str]] = field(default_factory=dict)
     # Whether Eve used a tool that must not run a second time
     changed_something: bool = field(default=False, init=False)
 
     def _may_use(self, name: str) -> bool:
         if self.read_only:
             return name in READ_ONLY_TOOL_NAMES
+        if name in self.external_tool_lookup:
+            return True
         return not (self.temporary and name == _REMEMBERING_TOOL)
 
     @property
     def tools(self) -> list[dict[str, Any]]:
-        return [tool for tool in EVE_TOOLS if self._may_use(tool["name"])]
+        built_ins = [tool for tool in EVE_TOOLS if self._may_use(tool["name"])]
+        return built_ins if self.read_only else [*built_ins, *self.external_tools]
 
     def run_tool(self, name: str, arguments: dict[str, Any]) -> tuple[dict[str, Any], str | None, dict[str, Any] | None]:
         # Checked here as well: a model can name a tool it was not offered
         if not self._may_use(name):
             return {"error": f"The tool '{name}' is not available in this conversation."}, None, None
+        if name in self.external_tool_lookup:
+            self.changed_something = True
+            server, raw_tool_name = self.external_tool_lookup[name]
+            return invoke_external_mcp(server, raw_tool_name, arguments), None, None
         if name not in REPEATABLE_TOOL_NAMES:
             self.changed_something = True
         if self.read_only:
@@ -93,6 +103,10 @@ def resolve_chat_context(
         instructions += TEMPORARY_CHAT_INSTRUCTIONS
     if skill:
         instructions += chosen_skill_instructions(skill["name"], skill["instructions"])
+    external_tools: list[dict[str, Any]] = []
+    external_lookup: dict[str, tuple[dict[str, Any], str]] = {}
+    if not read_only:
+        external_tools, external_lookup = enabled_mcp_toolset(database, user_id)
     return ChatContext(
         database=database,
         user_id=user_id,
@@ -102,4 +116,6 @@ def resolve_chat_context(
         conversation=model_messages(messages),
         read_only=read_only,
         temporary=temporary,
+        external_tools=external_tools,
+        external_tool_lookup=external_lookup,
     )

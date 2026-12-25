@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Cable, Copy } from 'lucide-react'
 import { Alert, FormField, SettingsCard } from '../../components/ui'
 import { createMcpToken, mcpSetup } from '../../lib/mcpApi'
+import { McpConnectionsCard } from './McpConnectionsCard'
 
 const MAX_NAME_LENGTH = 100
 
@@ -53,11 +54,13 @@ export function McpSection() {
   }
 
   return (
-    <SettingsCard
-      icon={<Cable size={19} />}
-      title="AI apps (MCP)"
-      description="Let Claude Code, Cursor and other MCP apps read and change your Stride workspace"
-    >
+    <>
+      <McpConnectionsCard />
+      <SettingsCard
+        icon={<Cable size={19} />}
+        title="AI apps (MCP)"
+        description="Let Claude Code, Cursor and other MCP apps read and change your Stride workspace"
+      >
       <div className="mcp-section">
         <form className="mcp-form" onSubmit={connect}>
           <FormField label="App name" htmlFor="mcp-app-name">
@@ -95,6 +98,7 @@ export function McpSection() {
           WhatsApp messages it writes are only sent after you approve them.
         </p>
       </div>
-    </SettingsCard>
+      </SettingsCard>
+    </>
   )
 }

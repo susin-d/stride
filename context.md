@@ -1,7 +1,7 @@
 # Stride Context & Project Map
 
 Rules: `AGENTS.md`; build/deploy/security: `docs/OPERATIONS.md`.
-Last updated: 2026-12-25 — Eve AI 5-pillar upgrade (parallel tool loop, page-aware context, overlay image paste, Research/Plan modes, smarter Scheduler AI).
+Last updated: 2026-12-25 — External MCP server connections for Eve, custom SKILL.md installer (file/URL/paste), and Eve AI 5-pillar upgrade.
 
 ---
 

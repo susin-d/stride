@@ -39,5 +39,18 @@ class EveSkillResponse(BaseModel):
     built_in: bool
 
 
+class EveSkillInstallRequest(BaseModel):
+    content: str | None = Field(default=None, max_length=100_000)
+    url: str | None = Field(default=None, max_length=1000, pattern=r"^https?://")
+    filename: str | None = Field(default=None, max_length=160)
+    command: Command | None = None
+
+    @model_validator(mode="after")
+    def require_source(self):
+        if not (self.content and self.content.strip()) and not (self.url and self.url.strip()):
+            raise ValueError("Provide either skill markdown content or a URL.")
+        return self
+
+
 class EveSkillsResponse(BaseModel):
     skills: list[EveSkillResponse] = Field(default_factory=list)

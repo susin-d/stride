@@ -1,8 +1,9 @@
 import '../../styles/pages/eve-skills.css'
 import { useState } from 'react'
-import { Copy, MessageSquare, Pencil, Plus, Trash2, WandSparkles } from 'lucide-react'
+import { Copy, Download, MessageSquare, Pencil, Plus, Trash2, WandSparkles } from 'lucide-react'
 import { Alert, Badge, ConfirmDialog, EmptyState, FilterBar, LoadingState, SearchBar } from '../../components/ui'
 import { EveSkillModal } from './EveSkillModal'
+import { EveSkillInstallModal } from './EveSkillInstallModal'
 
 function SkillCard({ skill, onUse, onToggle, onEdit, onCopy, onDelete }) {
   return (
@@ -47,9 +48,10 @@ function copyOf(skill) {
 }
 
 export function EveSkillsSection({ library, onUseSkill }) {
-  const { skills, isLoading, error, toggle, save, remove } = library
+  const { skills, isLoading, error, toggle, save, install, remove } = library
   const [query, setQuery] = useState('')
   const [editing, setEditing] = useState(null)
+  const [installing, setInstalling] = useState(false)
   const [toDelete, setToDelete] = useState(null)
   const term = query.trim().toLowerCase()
   const shown = skills.filter((skill) => `${skill.name} ${skill.command} ${skill.description}`.toLowerCase().includes(term))
@@ -59,18 +61,22 @@ export function EveSkillsSection({ library, onUseSkill }) {
       <FilterBar
         search={<SearchBar placeholder="Search skills…" ariaLabel="Search skills" value={query} onChange={setQuery} />}
         actions={
-          <button type="button" className="primary-button" onClick={() => setEditing({})}>
-            <Plus size={14} aria-hidden="true" /> New skill
-          </button>
+          <>
+            <button type="button" className="secondary-button" onClick={() => setInstalling(true)}>
+              <Download size={14} aria-hidden="true" /> Install skill
+            </button>
+            <button type="button" className="primary-button" onClick={() => setEditing({})}>
+              <Plus size={14} aria-hidden="true" /> New skill
+            </button>
+          </>
         }
       />
       <p className="eve-skills-intro">
         A skill tells Eve how to do one kind of work. Type / in the chat to choose one; she also picks a fitting one by herself.
       </p>
       {error && <Alert variant="error">{error}</Alert>}
-      {isLoading ? (
-        <LoadingState label="Loading skills" />
-      ) : shown.length ? (
+      {isLoading && <LoadingState label="Loading skills" bar />}
+      {shown.length ? (
         <ul className="eve-skills-grid">
           {shown.map((skill) => (
             <SkillCard
@@ -88,6 +94,7 @@ export function EveSkillsSection({ library, onUseSkill }) {
         <EmptyState icon={WandSparkles} title="No matching skills" description="Try other words, or create a skill of your own." />
       )}
       {editing && <EveSkillModal skill={editing} onSave={save} onClose={() => setEditing(null)} />}
+      {installing && <EveSkillInstallModal onInstall={install} onClose={() => setInstalling(false)} />}
       <ConfirmDialog
         isOpen={Boolean(toDelete)}
         title="Delete skill"

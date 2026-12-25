@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { deleteEveSkill, loadEveSkills, saveEveSkill, setEveSkillEnabled } from '../../lib/eveSkillsApi'
+import { deleteEveSkill, installEveSkill, loadEveSkills, saveEveSkill, setEveSkillEnabled } from '../../lib/eveSkillsApi'
 
 export function useEveSkills() {
   const [skills, setSkills] = useState([])
@@ -35,10 +35,15 @@ export function useEveSkills() {
     await reload()
   }
 
+  const install = async (payload) => {
+    await installEveSkill(payload)
+    await reload()
+  }
+
   const remove = async (skill) => {
     await deleteEveSkill(skill.id)
     await reload()
   }
 
-  return { skills, isLoading, error, toggle, save, remove }
+  return { skills, isLoading, error, toggle, save, install, remove }
 }

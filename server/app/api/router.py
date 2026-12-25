@@ -34,6 +34,7 @@ from app.api.routes import (
     intake,
     links,
     mcp,
+    mcp_connections,
     milestones,
     notifications,
     payments,
@@ -97,6 +98,7 @@ api_router.include_router(
 )
 api_router.include_router(todos.router, tags=["todos"])
 api_router.include_router(links.router, tags=["links"])
+api_router.include_router(mcp_connections.router, tags=["MCP connections"])
 api_router.include_router(mcp.router, tags=["MCP server"])
 api_router.include_router(milestones.router, tags=["milestones"])
 api_router.include_router(payments.router, tags=["payments"])

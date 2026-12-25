@@ -4,8 +4,15 @@ from fastapi import APIRouter, Response, status
 
 from app.core.dependencies import CurrentUserId, DbClient
 from app.core.errors import bad_request, not_found
-from app.schemas.eve_skill import EveSkillCreate, EveSkillResponse, EveSkillsResponse, EveSkillUpdate
-from app.services.eve import skills
+from app.core.threads import run_slow
+from app.schemas.eve_skill import (
+    EveSkillCreate,
+    EveSkillInstallRequest,
+    EveSkillResponse,
+    EveSkillsResponse,
+    EveSkillUpdate,
+)
+from app.services.eve import skill_installer, skills
 
 router = APIRouter(prefix="/eve/skills")
 
@@ -27,6 +34,22 @@ async def list_skills(database: DbClient, user_id: CurrentUserId):
 @router.post("", response_model=EveSkillResponse, status_code=status.HTTP_201_CREATED)
 async def create_skill(skill: EveSkillCreate, database: DbClient, user_id: CurrentUserId):
     return await _run(skills.create_skill, database, user_id, skill.model_dump())
+
+
+@router.post("/install", response_model=EveSkillResponse, status_code=status.HTTP_201_CREATED)
+async def install_skill(payload: EveSkillInstallRequest, database: DbClient, user_id: CurrentUserId):
+    try:
+        return await run_slow(
+            skill_installer.install_skill,
+            database,
+            user_id,
+            content=payload.content,
+            url=payload.url,
+            filename=payload.filename,
+            command_override=payload.command,
+        )
+    except skills.SkillError as error:
+        raise bad_request(str(error)) from error
 
 
 @router.patch("/{skill_id}", response_model=EveSkillResponse)

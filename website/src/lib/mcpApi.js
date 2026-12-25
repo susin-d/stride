@@ -28,3 +28,54 @@ export function mcpSetup(token, apiUrl = API_URL, origin = window.location.origi
     ),
   }
 }
+
+/* ── External MCP Server Connections (Eve as MCP client) ── */
+const CONNECTIONS_BASE = '/mcp/connections'
+
+export async function listMcpConnections() {
+  const res = await apiRequest('', {
+    basePath: CONNECTIONS_BASE,
+    useCache: false,
+    errorMessage: 'Could not load MCP connections.',
+    missingTokenMessage: 'Sign in to manage MCP connections.',
+  })
+  return res.connections || []
+}
+
+export function addMcpConnection(payload) {
+  return apiRequest('', {
+    basePath: CONNECTIONS_BASE,
+    method: 'POST',
+    body: JSON.stringify(payload),
+    invalidate: [CONNECTIONS_BASE],
+    errorMessage: 'Could not connect MCP server.',
+  })
+}
+
+export function updateMcpConnection(id, changes) {
+  return apiRequest(`/${encodeURIComponent(id)}`, {
+    basePath: CONNECTIONS_BASE,
+    method: 'PATCH',
+    body: JSON.stringify(changes),
+    invalidate: [CONNECTIONS_BASE],
+    errorMessage: 'Could not update MCP connection.',
+  })
+}
+
+export function syncMcpConnection(id) {
+  return apiRequest(`/${encodeURIComponent(id)}/sync`, {
+    basePath: CONNECTIONS_BASE,
+    method: 'POST',
+    invalidate: [CONNECTIONS_BASE],
+    errorMessage: 'Could not sync tools from MCP server.',
+  })
+}
+
+export function deleteMcpConnection(id) {
+  return apiRequest(`/${encodeURIComponent(id)}`, {
+    basePath: CONNECTIONS_BASE,
+    method: 'DELETE',
+    invalidate: [CONNECTIONS_BASE],
+    errorMessage: 'Could not remove MCP connection.',
+  })
+}

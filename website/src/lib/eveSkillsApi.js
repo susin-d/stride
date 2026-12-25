@@ -31,3 +31,12 @@ export function setEveSkillEnabled(skillId, enabled) {
 export function deleteEveSkill(skillId) {
   return change(`/${encodeURIComponent(skillId)}`, 'DELETE')
 }
+
+export function installEveSkill({ content, url, filename, command }) {
+  return change('/install', 'POST', {
+    ...(content ? { content } : {}),
+    ...(url ? { url } : {}),
+    ...(filename ? { filename } : {}),
+    ...(command ? { command } : {}),
+  })
+}
