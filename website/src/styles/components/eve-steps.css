@@ -116,10 +116,17 @@
   background: var(--bg-secondary);
 }
 
-.eve-image img {
+.eve-image img,
+.eve-media-asset video {
   display: block;
   width: 100%;
   height: auto;
+}
+
+.eve-media-asset audio {
+  display: block;
+  width: 100%;
+  padding: 0.6rem;
 }
 
 .eve-image figcaption {

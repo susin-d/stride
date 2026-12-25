@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Check, CircleCheck, Hammer, MessageSquare, PanelRightOpen } from 'lucide-react'
-import { getStudioProject, setPlanStatus } from '../../../lib/studioApi'
+import { Check, CircleCheck, Download, Hammer, MessageSquare, PanelRightOpen } from 'lucide-react'
+import { downloadStudioProject, getStudioProject, setPlanStatus } from '../../../lib/studioApi'
 import { Alert } from '../../ui'
 import { openResult } from './openResult'
 
@@ -85,6 +85,15 @@ export function BuildPlanCard({ plan, onReply, onChangePlan }) {
                 onClick={() => openResult({ type: 'project', id: plan.project_id })}
               >
                 <PanelRightOpen size={14} aria-hidden="true" /> Preview
+              </button>
+              <button
+                type="button"
+                className="icon-button"
+                onClick={() => downloadStudioProject({ id: plan.project_id, name: project.name || plan.title }).catch((err) => setError(err.message))}
+                aria-label={`Download ${project.name || plan.title} as ZIP`}
+                title="Download ZIP"
+              >
+                <Download size={14} aria-hidden="true" />
               </button>
             </>
           )}

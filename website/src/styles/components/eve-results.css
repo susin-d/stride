@@ -340,6 +340,11 @@
   font-size: 0.85rem;
 }
 
+.eve-project-files li {
+  align-items: center;
+  justify-content: space-between;
+}
+
 .eve-sandbox-frame {
   flex: 1;
   align-self: center;

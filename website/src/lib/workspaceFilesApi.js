@@ -1,4 +1,4 @@
-import { fetchFileBlob } from './fileDownloads'
+import { fetchFileBlob, saveBlob } from './fileDownloads'
 import { apiRequest } from './request'
 
 const ERROR_MESSAGE = 'Workspace file operation failed.'
@@ -61,11 +61,40 @@ export async function deleteFile(filePath, workspaceId = 'default') {
   return request(`/${filePath}${query}`, { method: 'DELETE' })
 }
 
-const IMAGE_TYPES = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif' }
+const ASSET_TYPES = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  webp: 'image/webp',
+  gif: 'image/gif',
+  svg: 'image/svg+xml',
+  mp4: 'video/mp4',
+  webm: 'video/webm',
+  mp3: 'audio/mpeg',
+  wav: 'audio/wav',
+  ogg: 'audio/ogg',
+  pdf: 'application/pdf',
+  csv: 'text/csv',
+  json: 'application/json',
+  zip: 'application/zip',
+}
+
+/** A workspace file as a Blob (images, videos, audio, documents, charts, etc.). */
+export function loadWorkspaceAsset(path, workspaceId = 'default', errorMessage = 'This file is not available.') {
+  const query = new URLSearchParams({ path, workspace_id: workspaceId })
+  const ext = path.split('.').pop()?.toLowerCase() ?? ''
+  const type = ASSET_TYPES[ext]
+  return fetchFileBlob(`/workspace-files/raw?${query}`, { type, errorMessage })
+}
 
 /** An image of the workspace as a Blob. */
 export function loadWorkspaceImage(path, workspaceId = 'default') {
-  const query = new URLSearchParams({ path, workspace_id: workspaceId })
-  const type = IMAGE_TYPES[path.split('.').pop().toLowerCase()]
-  return fetchFileBlob(`/workspace-files/raw?${query}`, { type, errorMessage: 'This image is not available.' })
+  return loadWorkspaceAsset(path, workspaceId, 'This image is not available.')
+}
+
+/** Download any workspace file directly to the user's computer. */
+export async function downloadWorkspaceFile(path, workspaceId = 'default') {
+  const blob = await loadWorkspaceAsset(path, workspaceId)
+  const filename = path.split('/').pop() || 'download'
+  saveBlob(blob, filename)
 }

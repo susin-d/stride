@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Code, Download, ExternalLink, Hammer, Monitor, RotateCw, Smartphone } from 'lucide-react'
 import { ACTIVE_WORKSPACE_KEY } from '../../../lib/storageKeys'
 import { downloadStudioProject, runStudioCommand } from '../../../lib/studioApi'
+import { downloadWorkspaceFile } from '../../../lib/workspaceFilesApi'
 import { Alert, EmptyState, LoadingState } from '../../ui'
 import { PanelFrame } from './PanelFrame'
 import { SandboxFrame } from './SandboxFrame'
@@ -94,7 +95,22 @@ export function ProjectPanel({ id, change, onNavigate, onClose }) {
       {files.length > 0 && (
         <details className="eve-project-files">
           <summary>{files.length} {files.length === 1 ? 'file' : 'files'}</summary>
-          <ul>{files.map((path) => <li key={path}><code>{path}</code></li>)}</ul>
+          <ul>
+            {files.map((path) => (
+              <li key={path}>
+                <code>{path}</code>
+                <button
+                  type="button"
+                  className="icon-button"
+                  onClick={() => downloadWorkspaceFile(path, id).catch((downloadError) => setError(downloadError.message))}
+                  aria-label={`Download ${path}`}
+                  title={`Download ${path}`}
+                >
+                  <Download size={13} aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
         </details>
       )}
     </PanelFrame>

@@ -1,4 +1,5 @@
-import { imagePaths, madeArtifacts, submittedPlans, writtenProjects } from '../../../utils/eveSteps'
+import { generatedAssets, imagePaths, madeArtifacts, submittedPlans, writtenProjects } from '../../../utils/eveSteps'
+import { EveAssetCard } from '../EveAssetCard'
 import { EveImage } from '../EveImage'
 import { ArtifactCard } from './ArtifactCard'
 import { BuildPlanCard } from './BuildPlanCard'
@@ -15,6 +16,9 @@ export function StepResults({ steps, onOpen = openResult, onReply, onChangePlan 
       ))}
       {writtenProjects(steps).map((project) => <ProjectCard key={project.id} project={project} onOpen={onOpen} />)}
       {imagePaths(steps).map((path) => <EveImage key={path} path={path} />)}
+      {generatedAssets(steps).map(({ path, workspaceId }) => (
+        <EveAssetCard key={`${workspaceId}:${path}`} path={path} workspaceId={workspaceId} />
+      ))}
     </>
   )
 }

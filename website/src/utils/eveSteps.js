@@ -51,7 +51,8 @@ const WRITES_FILES = new Set(['write_studio_files', 'write_workspace_file'])
 const OPENS_PAGES = new Set(['fetch_web_page', 'read_web_page', 'browse_web'])
 const SEARCHES_WEB = new Set(['search_web', 'web_search'])
 const MAX_SOURCES = 10
-const IMAGE_PATH = /\.(png|jpe?g|webp|gif)$/i
+const IMAGE_PATH = /\.(png|jpe?g|webp|gif|svg)$/i
+const GENERATED_ASSET_PATH = /\.(mp4|webm|mp3|wav|ogg|m4a|pdf|csv|xlsx|docx|pptx|zip)$/i
 
 function nameToWords(name) {
   const words = String(name || 'tool').replaceAll('_', ' ')
@@ -137,5 +138,17 @@ export function webSources(steps) {
 
 /** Images that Eve made in these steps, as workspace file paths. */
 export function imagePaths(steps) {
-  return steps.map((step) => step.result.path).filter((path) => IMAGE_PATH.test(path || ''))
+  return [...new Set(steps.map((step) => step.result.path).filter((path) => IMAGE_PATH.test(path || '')))]
+}
+
+/** Non-image generated assets (video, audio, PDFs, exports) made in these steps. */
+export function generatedAssets(steps) {
+  const seen = new Map()
+  for (const step of steps) {
+    const path = step.result.path
+    if (!path || IMAGE_PATH.test(path) || !GENERATED_ASSET_PATH.test(path)) continue
+    const workspaceId = step.arguments?.workspace_id || 'default'
+    seen.set(`${workspaceId}:${path}`, { path, workspaceId })
+  }
+  return [...seen.values()]
 }
