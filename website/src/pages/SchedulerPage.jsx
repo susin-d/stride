@@ -71,7 +71,7 @@ export function SchedulerPage({ onTasksChanged, userId }) {
     })
   }, [anchorDate, view])
 
-  const loadOverview = useCallback(async () => {
+  const loadOverview = useCallback(async ({ force = false } = {}) => {
     const revision = ++loadRevision.current
     setLoading(true)
     setOverviewError(null)
@@ -79,20 +79,30 @@ export function SchedulerPage({ onTasksChanged, userId }) {
       const first = visibleDays[0]
       const last = new Date(visibleDays[visibleDays.length - 1])
       last.setDate(last.getDate() + 1)
-      const [data, pendingIntake] = await Promise.allSettled([
-        fetchSchedulerOverview(first.toISOString(), last.toISOString()),
-        fetchIntakeItems('pending'),
-      ])
+      const data = await fetchSchedulerOverview(first.toISOString(), last.toISOString(), {
+        includeIntake: true,
+        force,
+      })
       if (revision !== loadRevision.current) return
-      const hasIntake = pendingIntake.status === 'fulfilled' && Array.isArray(pendingIntake.value)
-      if (hasIntake) setIntakeItems(pendingIntake.value)
-      setIntakeError(!hasIntake)
-      if (data.status === 'rejected') {
-        setOverviewError(data.reason)
-        return
+      if (Array.isArray(data?.pending_intake)) {
+        setIntakeItems(data.pending_intake)
+        setIntakeError(false)
+      } else {
+        // Fallback for older backends that do not bundle pending_intake
+        try {
+          const pending = await fetchIntakeItems('pending')
+          if (revision !== loadRevision.current) return
+          const hasIntake = Array.isArray(pending)
+          if (hasIntake) setIntakeItems(pending)
+          setIntakeError(!hasIntake)
+        } catch {
+          if (revision === loadRevision.current) setIntakeError(true)
+        }
       }
-      setOverview({ ...data.value, rangeStart: visibleDays[0] })
+      setOverview({ ...data, rangeStart: visibleDays[0] })
       setLastRefresh(new Date())
+    } catch (err) {
+      if (revision === loadRevision.current) setOverviewError(err)
     } finally {
       if (revision === loadRevision.current) setLoading(false)
     }

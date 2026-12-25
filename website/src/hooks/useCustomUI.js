@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { getUiPreferences } from '../lib/uiPreferencesApi'
+import { fetchBootstrap } from '../lib/bootstrapApi'
 import { useRouter } from './useRouter'
 import { UI_CACHE_KEY as CACHE_KEY } from '../lib/storageKeys'
 
@@ -116,11 +117,22 @@ export function CustomUIProvider({ children }) {
       applySnapshot(cached, activePageRef.current)
     }
     try {
-      const res = await getUiPreferences()
-      const next = res?.preferences
+      let next = null
+      if (!force) {
+        try {
+          const boot = await fetchBootstrap()
+          next = boot?.ui_preferences?.preferences ?? null
+        } catch {
+          // Fall back to dedicated endpoint below if bootstrap is unavailable
+        }
+      }
+      if (!next) {
+        const res = await getUiPreferences()
+        next = res?.preferences ?? null
+      }
       if (next) applyPrefs(next)
     } catch {
-      // silent — offline or not authed yet (request.js cache 120s makes re-hits free)
+      // silent — offline or not authed yet (request.js cache 180s makes re-hits free)
     }
   }, [applyPrefs])
 

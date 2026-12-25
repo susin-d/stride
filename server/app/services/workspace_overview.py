@@ -26,6 +26,7 @@ from app.repositories import (
 from app.repositories.hackathons import HackathonRepository, enabled_sources
 from app.services.contests import codechef_contests, codeforces_contests, leetcode_contests
 from app.services.hackathon_sources import fetch_enabled_hackathons
+from app.services import payments as payments_service
 
 CONTEST_REQUEST_TIMEOUT = httpx.Timeout(8.0, connect=2.0)
 _CONTEST_CACHE: tuple[float, list[dict]] | None = None
@@ -84,6 +85,11 @@ def _count_records(database: SqlClient, user_id: str) -> dict:
 
 def _list_documents_page(database: SqlClient, user_id: str, limit: int) -> dict:
     items, next_cursor, _ = documents.list_documents_page(database, user_id, None, limit)
+    return _page(_to_jsonable(items), next_cursor)
+
+
+def _list_payments_page(database: SqlClient, user_id: str, limit: int = 50) -> dict:
+    items, next_cursor, _ = payments_service.list_payments_page(database, user_id, None, limit)
     return _page(_to_jsonable(items), next_cursor)
 
 
@@ -163,11 +169,12 @@ async def get_dashboard_overview(database: SqlClient, user_id: str, limit: int =
     notifications_t = asyncio.to_thread(_list_notifications_page, database, user_id, eff_limit)
     todos_t = asyncio.to_thread(_list_open_todos, database, user_id)
     documents_t = asyncio.to_thread(_list_documents_page, database, user_id, eff_limit)
+    payments_t = asyncio.to_thread(_list_payments_page, database, user_id)
     totals_t = asyncio.to_thread(_count_records, database, user_id)
     hackathons_t = _resolve_hackathons_page(database, user_id, eff_limit)
     contests_t = _resolve_contests_page(eff_limit)
-    jobs, projects, notifications, todo_page, doc_page, totals, hackathon_result, contest_result = await asyncio.gather(
-        jobs_t, projects_t, notifications_t, todos_t, documents_t, totals_t, hackathons_t, contests_t
+    jobs, projects, notifications, todo_page, doc_page, payments_page, totals, hackathon_result, contest_result = await asyncio.gather(
+        jobs_t, projects_t, notifications_t, todos_t, documents_t, payments_t, totals_t, hackathons_t, contests_t
     )
     hackathons, hackathon_count = hackathon_result
     contests, contest_counts = contest_result
@@ -179,5 +186,6 @@ async def get_dashboard_overview(database: SqlClient, user_id: str, limit: int =
         "contests": contests,
         "todos": todo_page,
         "documents": doc_page,
+        "payments": payments_page,
         "totals": {**totals, "hackathons": hackathon_count, "contests_by_platform": contest_counts},
     }

@@ -7,10 +7,10 @@ function messagePath(chatId, messageId) {
   return `/whatsapp/chats/${encodeURIComponent(chatId)}/messages/${encodeURIComponent(messageId)}`
 }
 
-export async function fetchWhatsAppStatus() {
+export async function fetchWhatsAppStatus({ force = false } = {}) {
   return apiRequest('/whatsapp/status', {
     method: 'GET',
-    useCache: false,
+    useCacheTtl: force ? 0 : 15_000,
     errorMessage: 'Could not fetch WhatsApp connection status.',
   })
 }
@@ -20,6 +20,7 @@ export async function initiateWhatsAppPairing(phoneNumber = null) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ phone_number: phoneNumber }),
+    invalidate: ['/whatsapp/status'],
     errorMessage: 'Could not initiate WhatsApp pairing.',
   })
 }
@@ -27,6 +28,7 @@ export async function initiateWhatsAppPairing(phoneNumber = null) {
 export async function disconnectWhatsApp() {
   return apiRequest('/whatsapp/disconnect', {
     method: 'POST',
+    invalidate: ['/whatsapp/status'],
     errorMessage: 'Could not disconnect WhatsApp session.',
   })
 }

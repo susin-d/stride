@@ -28,7 +28,7 @@ class TestDashboardOverview:
         res = auth_client.get("/api/v1/dashboard-overview", params={"limit": 3})
         assert res.status_code == 200
         body = res.json()
-        assert set(body) == {"jobs", "projects", "hackathons", "notifications", "contests", "todos", "documents", "totals"}
+        assert set(body) == {"jobs", "projects", "hackathons", "notifications", "contests", "todos", "documents", "payments", "totals"}
         for key in set(body) - {"totals"}:
             assert set(body[key]) == {"items", "next_cursor", "has_more"}
             assert isinstance(body[key]["items"], list)

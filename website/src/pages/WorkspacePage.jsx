@@ -31,12 +31,9 @@ export function WorkspacePage() {
   const [renameWorkspaceName, setRenameWorkspaceName] = useState('')
   const [workspaceToDelete, setWorkspaceToDelete] = useState(null)
 
+  // Overview only needs the workspace list; file tree loads on demand when opening a workspace.
   useEffect(() => {
-    const init = async () => {
-      await workspace.fetchWorkspaces()
-      await workspace.refreshTree()
-    }
-    init()
+    workspace.fetchWorkspaces()
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleCreateFile = useCallback(() => {
@@ -134,6 +131,7 @@ export function WorkspacePage() {
         setView('ide')
         setBrowserUrl(action.url)
         setBrowserVisible(true)
+        refreshTree()
       }
     }
 

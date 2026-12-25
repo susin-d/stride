@@ -1,7 +1,7 @@
 # Stride Context & Project Map
 
 Rules: `AGENTS.md`; build/deploy/security: `docs/OPERATIONS.md`.
-Last updated: 2026-12-25 — Eve chats: rename, pin, search, temporary, custom instructions.
+Last updated: 2026-12-25 — Request optimization: /bootstrap & /approvals aggregators, Nginx preflight, SWR session cache, page-scoped workspace loading, lazy Settings/Eve/Workspace tabs.
 
 ---
 
@@ -46,7 +46,7 @@ stride/
 | `components/Sidebar.jsx` & `Header.jsx` | Docked sidebar, `.topbar` with theme toggle + `⌘K` search, mobile drawer + `MobileTabBar` |
 | `components/StrideLogo.jsx` | Brushstroke "S" mask |
 | `hooks/` | `useAuth`, `useRouter`, `useThemeCustomizer`, `useWorkspaceData`, `useCustomUI`, `useDevices`, `useSyncEvents`, `useAutoUpdater`, `usePersistentState`, `call/` (`useWebRTC`, `useEveVoice`, `useCallCenter`) |
-| `lib/` | API clients via `request.js` (`apiRequest`: dedup, 30s cache, retries, 401 logout): `authApi`, `eveApi`, `eveSkillsApi`, `eveArtifactsApi`, `eveAttachmentsApi`, `studioApi`, `eveAvatarApi`, `eveSpeechApi`, `schedulerApi`, `sourcesApi`, `callsApi`, `reconnectingSocket`, `whatsappApi`, `whatsappMedia`, `workspaceFilesApi`, `workspaceApi/`, `todosApi`, `milestonesApi`, `paymentsApi`, `linksApi`, `mcpApi`, `documentsApi`, `contactsApi`, `gmailApi`, `googleCalendar`, `googleContacts`, `googleDriveApi`, `githubApi`, `aiModelsApi`, `uiPreferencesApi`, `updatesApi` |
+| `lib/` | API clients via `request.js` (`apiRequest`: dedup, per-path TTL cache, session-scoped SWR snapshots in `sessionCache.js`, CORS-simple public GETs, retries, 401 logout): `authApi`, `bootstrapApi`, `eveApi`, `eveSkillsApi`, `eveArtifactsApi`, `eveAttachmentsApi`, `studioApi`, `eveAvatarApi`, `eveSpeechApi`, `schedulerApi`, `sourcesApi`, `callsApi`, `reconnectingSocket`, `whatsappApi`, `whatsappMedia`, `workspaceFilesApi`, `workspaceApi/`, `todosApi`, `milestonesApi`, `paymentsApi`, `linksApi`, `mcpApi`, `documentsApi`, `contactsApi`, `gmailApi`, `googleCalendar`, `googleContacts`, `googleDriveApi`, `githubApi`, `aiModelsApi`, `uiPreferencesApi`, `updatesApi` |
 | `pages/` | Route pages (below) + `settings/`, `workspace/`, `projects/`, `contacts/`, `whatsapp/`, `landing/` |
 | `styles/` & `themes/` | `tokens.css`, `base.css`, `utilities.css`, `responsive.css`, `layout-symmetry.css`, `components/`, `pages/`, `themes/{index,dark,void}.css`; `themes/themeApplicator.js` |
 | `config/` & `utils/` | `config/navigation.js`, `config/search/`, `dashboard/dashboardConfig.js`, pure transformers in `utils/` |
@@ -89,7 +89,7 @@ stride/
 ### Directory Map
 | Path | Contents |
 |---|---|
-| `api/router.py` & `api/routes/` | `auth/` (oauth, credentials, password, account, combine, sessions + logout), `workspace/` (jobs, hackathons, projects, notifications, contests, calendar), `whatsapp/` (status, chats, messages, settings, webhook), `eve.py`, `eve_stream.py`, `calls.py`, `calls_*.py`, `whatsapp_ws.py`, `workspace_files.py`, `ai_models.py`, `eve_speech.py`, `gmail*.py`, `google_*.py`, `github.py`, `updates.py`, `cron.py`, `mcp.py`, `health.py`, scheduler/sources routes |
+| `api/router.py` & `api/routes/` | `auth/` (oauth, credentials, password, account, combine, sessions + logout), `bootstrap.py` (`/bootstrap`, `/approvals`), `workspace/` (jobs, hackathons, projects, notifications, contests, calendar, overview incl. payments), `whatsapp/` (status, chats, messages, settings, webhook), `eve.py`, `eve_stream.py`, `calls.py`, `calls_*.py`, `whatsapp_ws.py`, `workspace_files.py`, `ai_models.py`, `eve_speech.py`, `gmail*.py`, `google_*.py`, `github.py`, `updates.py`, `cron.py`, `mcp.py`, `health.py`, scheduler/sources routes |
 | `core/` | `config.py`, `auth.py` (Bearer `itsdangerous` + 30d/10-LRU `user_sessions`), `errors.py`, `http.py`, `public_http.py`, `one_time_code.py`, `dependencies.py`, `pagination.py`, `cache/` (Redis/LRU + SWR snapshots, `flight.py` one load per key), `threads.py` (`run_slow`), `rate_limit.py`, `security_headers.py`, `worker.py`, `rls.py`, `app_logging.py`, `ws/` |
 | `db/` & `models/` | `db/session.py`, `db/migrations/` (automatic migrations: `runner`, `schema_sync`, `indexes`, `steps`), `db/sql/` (`table.py`; one file per entity); `models/` SQLAlchemy models + mixins |
 | `repositories/` | One per entity (`users`, `projects`, `jobs`, `todos`, `milestones`, `payments`, `record_links`, `documents`, `contacts`, `calls`, `eve`, `eve_sessions`, `workspace_files/`, `whatsapp`, `account_deletion`, etc.); `user_rows.py` (shared CRUD + RLS), `settings.py`, `integration_accounts.py` |

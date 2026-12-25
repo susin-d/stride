@@ -100,6 +100,7 @@ class DashboardOverviewResponse(BaseModel):
     contests: PageResponse
     todos: PageResponse
     documents: PageResponse
+    payments: PageResponse = Field(default_factory=lambda: PageResponse(items=[]))
     totals: DashboardTotals
 
 

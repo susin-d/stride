@@ -16,7 +16,7 @@ function change(path, method, body) {
   return request(path, { method, invalidate: [BASE_PATH], ...(body && { body: JSON.stringify(body) }) })
 }
 
-function mapPaymentFromApi(payment) {
+export function mapPaymentFromApi(payment) {
   return {
     id: payment.id,
     title: payment.title,

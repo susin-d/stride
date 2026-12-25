@@ -12,6 +12,8 @@ export const AUTH_TOKEN_KEY = 'stride_auth_token'
 export const AUTH_USER_KEY = 'stride_auth_user'
 export const DEVICE_ID_KEY = 'stride.device_id'
 export const DEVICE_NAME_KEY = 'stride.device_name'
+export const TIMEZONE_SYNCED_PREFIX = 'stride.tz_synced:'
+export const SESSION_CACHE_PREFIX = 'stride.swr:'
 
 export const THEME_MODE_KEY = 'stride.theme'
 export const CUSTOM_THEME_KEY = 'stride.custom_theme'

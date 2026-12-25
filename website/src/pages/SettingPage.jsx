@@ -132,11 +132,9 @@ export function SettingPage({
         />
       }
     >
-      {SETTINGS_CATEGORIES.map(({ id, panelId }) => (
-        <div key={id} id={panelId} role="tabpanel" aria-labelledby={id} hidden={id !== category.id}>
-          {panels[id]}
-        </div>
-      ))}
+      <div key={category.id} id={category.panelId} role="tabpanel" aria-labelledby={category.id}>
+        {panels[category.id]}
+      </div>
     </PageTemplate>
   )
 }

@@ -41,10 +41,11 @@ def _invalidate_scheduler(user_id: str) -> None:
 async def scheduler_overview(
     start: str | None = Query(default=None),
     end: str | None = Query(default=None),
+    include_intake: bool = Query(default=False),
     database: SqlClient = Depends(get_db_client),
     user: dict = Depends(get_current_user),
 ):
-    return await asyncio.to_thread(get_scheduler_overview, database, user["uid"], start, end)
+    return await asyncio.to_thread(get_scheduler_overview, database, user["uid"], start, end, include_intake)
 
 
 @router.get("/blocks", response_model=list[TimetableBlockResponse])

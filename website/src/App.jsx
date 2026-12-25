@@ -104,6 +104,7 @@ function App() {
     loadingMore,
     workspaceLoads,
     loadMore,
+    ensureSearchDataLoaded,
   } = useWorkspaceData(activeUser, activePage, workspaceRefreshKey)
 
   const previousRouteRef = useRef(route)
@@ -315,6 +316,7 @@ function App() {
           onWorkspaceChanged={() => setWorkspaceRefreshKey((current) => current + 1)}
           onEveNewChat={() => setEveChatKey((current) => current + 1)}
           onSignOut={handleSignOut}
+          onOpenSearch={ensureSearchDataLoaded}
           workspaceData={{
             projects,
             jobs,

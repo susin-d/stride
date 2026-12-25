@@ -113,3 +113,13 @@ describe('switching accounts', () => {
     expect(token).toBeNull()
   })
 })
+
+it('omits custom device headers on unauthenticated public GETs to avoid CORS preflight', async () => {
+  const fetch = vi.fn().mockResolvedValue(new Response('[]'))
+  vi.stubGlobal('fetch', fetch)
+  await apiRequest('/contests?limit=20', { authRequired: false })
+  const [, init] = fetch.mock.calls[0]
+  expect(init.headers['X-Device-Id']).toBeUndefined()
+  expect(init.headers['X-Device-Name']).toBeUndefined()
+  expect(init.headers.Authorization).toBeUndefined()
+})

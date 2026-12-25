@@ -29,6 +29,7 @@ export function EvePage({
   const [error, setError] = useState('')
   const avatar = useEveAvatar()
   const library = useEveLibrary({
+    activeTab,
     notifyError: setError,
     onActiveSessionDeleted: () => startNewChat(),
   })

@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { loadDocuments, mapDocumentFromApi } from '../lib/documentsApi'
 import { loadPlatformCodingStats } from '../lib/codingStatsApi'
 import { loadGithubData } from '../lib/githubApi'
 import { loadTodos, mapTodoFromApi } from '../lib/todosApi'
-import { loadPayments } from '../lib/paymentsApi'
+import { loadPayments, mapPaymentFromApi } from '../lib/paymentsApi'
 import { loadGoogleCalendarData } from '../lib/googleCalendar'
+import { fetchBootstrap } from '../lib/bootstrapApi'
+import { readCachedResponse } from '../lib/request'
 import { whatsappSocket } from '../lib/whatsappSocket'
 import { useCalendarData } from './useCalendarData'
 import { autoPromptNotificationPermission } from '../utils/browserNotifications'
@@ -23,6 +25,27 @@ import { ENABLED_PLATFORMS_KEY } from '../lib/storageKeys'
 import { invalidateWorkspaceCache } from '../lib/workspaceCache'
 import { NO_OVERFLOW, overviewOverflow } from '../dashboard/overflow'
 
+// Resources each page actually renders. Pages absent from this map (scheduler, eve,
+// workspace, mails, whatsapp, calls, settings, etc.) trigger ZERO workspace fetches.
+const PAGE_RESOURCE_NEEDS = {
+  dashboard: ['overview', 'calendar'],
+  calendar: ['overview', 'calendar'],
+  todo: ['todos-all'],
+  projects: ['projects'],
+  'project-detail': ['projects'],
+  jobs: ['jobs', 'documents'],
+  opportunities: ['jobs', 'documents'],
+  documents: ['documents'],
+  'document-opener': ['documents'],
+  hackathons: ['hackathons'],
+  'hackathon-detail': ['hackathons'],
+  compete: ['contests'],
+  'competitive-coding': ['contests'],
+  stats: ['projects', 'hackathons', 'contests'],
+}
+
+const GITHUB_FULL_PAGES = new Set(['projects', 'project-detail', 'stats'])
+
 function useDebouncedValue(value, delayMs) {
   const [debounced, setDebounced] = useState(value)
   useEffect(() => {
@@ -30,6 +53,26 @@ function useDebouncedValue(value, delayMs) {
     return () => window.clearTimeout(id)
   }, [value, delayMs])
   return debounced
+}
+
+function readEnabledPlatforms() {
+  try {
+    return JSON.parse(localStorage.getItem(ENABLED_PLATFORMS_KEY) ?? '["codeforces","codechef","leetcode"]')
+  } catch {
+    return ['codeforces', 'codechef', 'leetcode']
+  }
+}
+
+function groupContestItems(rawItems) {
+  const enabledPlatforms = readEnabledPlatforms()
+  const sites = (rawItems ?? []).reduce((acc, contest) => {
+    const id = contest.platformId || 'contests'
+    const site = acc.find((item) => item.id === id)
+    if (site) site.contests.push(contest)
+    else acc.push({ id, name: id, shortName: id.slice(0, 2).toUpperCase(), description: 'Upcoming contests.', contests: [contest] })
+    return acc
+  }, [])
+  return sites.filter((site) => enabledPlatforms.includes(site.id))
 }
 
 export function useWorkspaceData(currentUser, activePage, refreshKey = 0) {
@@ -53,6 +96,7 @@ export function useWorkspaceData(currentUser, activePage, refreshKey = 0) {
   const [loadingMore, setLoadingMore] = useState(false)
   const [dashboardOverflow, setDashboardOverflow] = useState(NO_OVERFLOW)
   const loadedRefreshKey = useRef(refreshKey)
+  const loadedEpochRef = useRef({ key: null, resources: new Set(), githubTier: 0 })
   const [workspaceLoads, setWorkspaceLoads] = useState({ owner: null, resources: {} })
   const [googleCalendarEvents, setGoogleCalendarEvents] = useState([])
 
@@ -60,6 +104,22 @@ export function useWorkspaceData(currentUser, activePage, refreshKey = 0) {
     if (currentUserId) {
       autoPromptNotificationPermission()
     }
+  }, [currentUserId])
+
+  // Seed Header notifications from the shared /api/v1/bootstrap response (0 extra requests).
+  useEffect(() => {
+    let active = true
+    if (!currentUserId) return () => { active = false }
+    fetchBootstrap()
+      .then((boot) => {
+        if (!active || !boot?.notifications) return
+        setNotifications((current) => (current.length ? current : boot.notifications.items ?? []))
+        setPagination((current) => (
+          current.notifications?.items ? current : { ...current, notifications: boot.notifications }
+        ))
+      })
+      .catch(() => {})
+    return () => { active = false }
   }, [currentUserId])
 
   useEffect(() => {
@@ -103,16 +163,60 @@ export function useWorkspaceData(currentUser, activePage, refreshKey = 0) {
     setNotifications,
   })
 
-  // Consolidated workspace fetch — dashboard uses single /dashboard-overview (ADR 0053),
-  // list pages keep granular staggered loads to preserve limit=20 + pagination contracts.
+  const recordLoad = useCallback((ownerId, keys, error = null) => {
+    setWorkspaceLoads(({ owner, resources }) => {
+      const next = owner === ownerId ? { ...resources } : {}
+      for (const key of keys) {
+        next[key] = { error, refreshedAt: error ? next[key]?.refreshedAt : new Date() }
+      }
+      return { owner: ownerId, resources: next }
+    })
+  }, [])
+
+  const applyOverview = useCallback((ownerId, overview) => {
+    const jobsItems = (overview.jobs?.items ?? []).map((item) => { try { return mapJob(item) } catch { return null } }).filter(Boolean)
+    const projectsItems = (overview.projects?.items ?? []).map((item) => { try { return mapProject(item) } catch { return null } }).filter(Boolean)
+    const hackItems = (overview.hackathons?.items ?? []).map((item) => { try { return mapHackathon(item) } catch { return item } })
+    const todoItems = (overview.todos?.items ?? []).map(mapTodoFromApi)
+    const docItems = (overview.documents?.items ?? []).map(mapDocumentFromApi)
+    const paymentItems = (overview.payments?.items ?? []).map(mapPaymentFromApi)
+    setJobs(jobsItems)
+    setHackathons(hackItems)
+    setNotifications(overview.notifications?.items ?? [])
+    setContestSites(groupContestItems(overview.contests?.items))
+    setTasks((current) => (loadedEpochRef.current.resources.has('todos-all') ? current : todoItems))
+    setDocuments(docItems)
+    if (overview.payments?.items) setPayments(paymentItems)
+    setDashboardOverflow(overviewOverflow(overview, readEnabledPlatforms()))
+    setPagination({
+      jobs: overview.jobs ?? {},
+      projects: overview.projects ?? {},
+      hackathons: overview.hackathons ?? {},
+      notifications: overview.notifications ?? {},
+      contests: overview.contests ?? {},
+    })
+    setProjects((current) => [...projectsItems, ...current.filter((project) => project.source === 'github')])
+    const loadedKeys = ['jobs', 'projects', 'hackathons', 'notifications', 'contests', 'todos', 'documents']
+    if (overview.payments?.items) loadedKeys.push('payments')
+    recordLoad(ownerId, loadedKeys)
+    const epochSet = loadedEpochRef.current.resources
+    for (const k of ['overview', 'jobs', 'projects', 'hackathons', 'notifications', 'contests', 'documents']) {
+      epochSet.add(k)
+    }
+    if (overview.payments?.items) epochSet.add('payments')
+  }, [recordLoad])
+
+  // Page-scoped lazy workspace loading: fetch only what the active page needs,
+  // and reuse already-hydrated resources within the current (user, refreshKey) epoch.
   useEffect(() => {
     let active = true
+    let idleGcal = null
     if (loadedRefreshKey.current !== debouncedRefreshKey) {
-      // Something changed on the server; responses loaded before are out of date
       loadedRefreshKey.current = debouncedRefreshKey
       invalidateWorkspaceCache()
     }
     if (!currentUserId) {
+      loadedEpochRef.current = { key: null, resources: new Set(), githubTier: 0 }
       setProjects([])
       setWorkspaceLoads({ owner: null, resources: {} })
       setDocuments([])
@@ -126,117 +230,102 @@ export function useWorkspaceData(currentUser, activePage, refreshKey = 0) {
       return () => { active = false }
     }
 
-    const recordLoad = (keys, error = null) => {
-      if (!active) return
-      setWorkspaceLoads(({ owner, resources }) => {
-        const next = owner === currentUserId ? { ...resources } : {}
-        for (const key of keys) {
-          next[key] = { error, refreshedAt: error ? next[key]?.refreshedAt : new Date() }
-        }
-        return { owner: currentUserId, resources: next }
-      })
+    const epochKey = `${currentUserId}:${debouncedRefreshKey}`
+    if (loadedEpochRef.current.key !== epochKey) {
+      loadedEpochRef.current = { key: epochKey, resources: new Set(), githubTier: 0 }
     }
-
-    const staggered = (fn, delayMs) =>
-      new Promise((resolve, reject) => {
-        window.setTimeout(() => {
-          Promise.resolve()
-            .then(fn)
-            .then(resolve)
-            .catch(reject)
-        }, delayMs)
-      })
-
-    const readEnabledPlatforms = () => {
-      try { return JSON.parse(localStorage.getItem(ENABLED_PLATFORMS_KEY) ?? '["codeforces","codechef","leetcode"]') } catch { return ['codeforces', 'codechef', 'leetcode'] }
-    }
-
-    const groupContestItems = (rawItems) => {
-      const enabledPlatforms = readEnabledPlatforms()
-      const sites = (rawItems ?? []).reduce((acc, contest) => {
-        const id = contest.platformId || 'contests'
-        const site = acc.find((item) => item.id === id)
-        if (site) site.contests.push(contest)
-        else acc.push({ id, name: id, shortName: id.slice(0, 2).toUpperCase(), description: 'Upcoming contests.', contests: [contest] })
-        return acc
-      }, [])
-      return sites.filter((site) => enabledPlatforms.includes(site.id))
-    }
-
-    const applyOverview = (overview) => {
-      if (!active) return
-      const jobsItems = (overview.jobs?.items ?? []).map((item) => { try { return mapJob(item) } catch { return null } }).filter(Boolean)
-      const projectsItems = (overview.projects?.items ?? []).map((item) => { try { return mapProject(item) } catch { return null } }).filter(Boolean)
-      const hackItems = (overview.hackathons?.items ?? []).map((item) => { try { return mapHackathon(item) } catch { return item } })
-      const todoItems = (overview.todos?.items ?? []).map(mapTodoFromApi)
-      const docItems = (overview.documents?.items ?? []).map(mapDocumentFromApi)
-      setJobs(jobsItems)
-      setHackathons(hackItems)
-      setNotifications(overview.notifications?.items ?? [])
-      setContestSites(groupContestItems(overview.contests?.items))
-      setTasks(todoItems)
-      setDocuments(docItems)
-      setDashboardOverflow(overviewOverflow(overview, readEnabledPlatforms()))
-      setPagination({
-        jobs: overview.jobs ?? {},
-        projects: overview.projects ?? {},
-        hackathons: overview.hackathons ?? {},
-        notifications: overview.notifications ?? {},
-        contests: overview.contests ?? {},
-      })
-      setProjects((current) => [...projectsItems, ...current.filter((project) => project.source === 'github')])
-      recordLoad(['jobs', 'projects', 'hackathons', 'notifications', 'contests', 'todos', 'documents'])
-    }
+    const loaded = loadedEpochRef.current.resources
+    const needed = PAGE_RESOURCE_NEEDS[activePage] || []
+    if (!needed.length) return () => { active = false }
 
     const fetchResource = async (key, load, apply) => {
       try {
         const data = await load()
         if (!active) return
         apply(data)
-        recordLoad([key])
+        loaded.add(key)
+        recordLoad(currentUserId, [key])
       } catch (error) {
-        recordLoad([key], error)
+        if (active) recordLoad(currentUserId, [key], error)
       }
     }
-
-    const fetchCalendar = () => fetchResource('calendar', loadGoogleCalendarData, ({ events }) => {
-      setGoogleCalendarEvents(Array.isArray(events) ? events : [])
-    })
-    const fetchPayments = () => fetchResource('payments', loadPayments, setPayments)
 
     const fetchPage = (key, load, apply) => fetchResource(key, load, (page) => {
       apply(page.items ?? [])
       setPagination((current) => ({ ...current, [key]: page }))
     })
 
-    const loadGranularFallback = () => {
-      setDashboardOverflow(NO_OVERFLOW)
-      void fetchCalendar()
-      void fetchPayments()
+    const fetchCalendar = () => fetchResource('calendar', loadGoogleCalendarData, ({ events }) => {
+      setGoogleCalendarEvents(Array.isArray(events) ? events : [])
+    })
+
+    if (needed.includes('overview') && !loaded.has('overview')) {
+      // Paint synchronously from session SWR snapshot if present before network finishes.
+      const cachedOverview = readCachedResponse('/dashboard-overview?limit=20')
+      if (cachedOverview) applyOverview(currentUserId, cachedOverview)
+
+      loadDashboardOverview()
+        .then((overview) => {
+          if (!active) return
+          applyOverview(currentUserId, overview)
+          if (!overview.payments?.items && !loaded.has('payments')) {
+            void fetchResource('payments', loadPayments, setPayments)
+          }
+        })
+        .catch((error) => {
+          if (!active) return
+          console.error('Dashboard overview failed, falling back to granular loads:', error)
+          setDashboardOverflow(NO_OVERFLOW)
+          void fetchResource('payments', loadPayments, setPayments)
+          void fetchResource('documents', loadDocuments, setDocuments)
+          void fetchResource('todos', loadTodos, setTasks)
+          void fetchPage('jobs', loadJobs, setJobs)
+          void fetchPage('hackathons', loadHackathons, setHackathons)
+          void fetchPage('notifications', loadNotifications, setNotifications)
+          void fetchPage('contests', loadContests, (items) => setContestSites(groupContestItems(items)))
+          void fetchPage('projects', loadProjects, (items) => {
+            setProjects((current) => [...items, ...current.filter((project) => project.source === 'github')])
+          })
+        })
+    }
+
+    if (needed.includes('calendar') && !loaded.has('calendar')) {
+      if (activePage === 'dashboard') {
+        idleGcal = window.requestIdleCallback
+          ? window.requestIdleCallback(fetchCalendar, { timeout: 2000 })
+          : window.setTimeout(fetchCalendar, 800)
+      } else {
+        void fetchCalendar()
+      }
+    }
+
+    if (needed.includes('todos-all') && !loaded.has('todos-all')) {
+      void fetchResource('todos-all', loadTodos, (items) => {
+        setTasks(items)
+        recordLoad(currentUserId, ['todos'])
+      })
+    }
+    if (needed.includes('documents') && !loaded.has('documents')) {
       void fetchResource('documents', loadDocuments, setDocuments)
-      void fetchResource('todos', () => staggered(loadTodos, 120), setTasks)
+    }
+    if (needed.includes('jobs') && !loaded.has('jobs')) {
       void fetchPage('jobs', loadJobs, setJobs)
-      void fetchPage('hackathons', () => staggered(loadHackathons, 150), setHackathons)
-      void fetchPage('notifications', () => staggered(loadNotifications, 300), setNotifications)
-      void fetchPage('contests', () => staggered(loadContests, 300), (items) => setContestSites(groupContestItems(items)))
-      void fetchPage('projects', () => staggered(loadProjects, 450), (items) => {
+    }
+    if (needed.includes('hackathons') && !loaded.has('hackathons')) {
+      void fetchPage('hackathons', loadHackathons, setHackathons)
+    }
+    if (needed.includes('contests') && !loaded.has('contests')) {
+      void fetchPage('contests', loadContests, (items) => setContestSites(groupContestItems(items)))
+    }
+    if (needed.includes('projects') && !loaded.has('projects')) {
+      void fetchPage('projects', loadProjects, (items) => {
         setProjects((current) => [...items, ...current.filter((project) => project.source === 'github')])
       })
     }
 
-    if (activePage === 'dashboard') {
-      const idleGcal = window.requestIdleCallback
-        ? window.requestIdleCallback(fetchCalendar, { timeout: 2000 })
-        : window.setTimeout(fetchCalendar, 800)
-      void fetchPayments()
-      loadDashboardOverview()
-        .then(applyOverview)
-        .catch((error) => {
-          console.error('Dashboard overview failed, falling back to granular loads:', error)
-          loadGranularFallback()
-        })
-      return () => {
-        active = false
+    return () => {
+      active = false
+      if (idleGcal !== null) {
         try {
           if (typeof idleGcal === 'number' && window.cancelIdleCallback) window.cancelIdleCallback(idleGcal)
           else window.clearTimeout(idleGcal)
@@ -245,10 +334,17 @@ export function useWorkspaceData(currentUser, activePage, refreshKey = 0) {
         }
       }
     }
+  }, [currentUserId, debouncedRefreshKey, activePage, applyOverview, recordLoad])
 
-    loadGranularFallback()
-    return () => { active = false }
-  }, [currentUserId, debouncedRefreshKey, activePage])
+  // On-demand hydration for Cmd+K global search when opened on a non-workspace page.
+  const ensureSearchDataLoaded = useCallback(() => {
+    if (!currentUserId) return
+    const loaded = loadedEpochRef.current.resources
+    if (loaded.has('overview')) return
+    loadDashboardOverview()
+      .then((overview) => applyOverview(currentUserId, overview))
+      .catch(() => {})
+  }, [currentUserId, applyOverview])
 
   const loadMore = async (type) => {
     const page = pagination[type]
@@ -282,19 +378,14 @@ export function useWorkspaceData(currentUser, activePage, refreshKey = 0) {
   useEffect(() => {
     let active = true
     if (!currentUserId || activePage !== 'stats') {
-      return () => {
-        active = false
-      }
+      return () => { active = false }
     }
     const codingPlatforms = ['codeforces', 'codechef', 'leetcode']
     codingPlatforms.forEach((platform) => {
       loadPlatformCodingStats(platform)
         .then((stats) => {
           if (active) {
-            setCodingStats((current) => ({
-              ...current,
-              [platform]: stats,
-            }))
+            setCodingStats((current) => ({ ...current, [platform]: stats }))
           }
         })
         .catch((error) => {
@@ -304,69 +395,62 @@ export function useWorkspaceData(currentUser, activePage, refreshKey = 0) {
           }
         })
     })
-    return () => {
-      active = false
-    }
+    return () => { active = false }
   }, [currentUserId, activePage])
 
-  // GitHub Data Fetch — dashboard only needs its three visible repositories;
-  // Projects/Stats retain the full repository list.
+  // GitHub Data Fetch — only on pages that render repositories or GitHub stats.
   useEffect(() => {
     let active = true
     let timeoutId
     if (!currentUserId) {
       setProjects([])
       setCodingStats((current) => ({ ...current, github: {} }))
-      return () => {
-        active = false
-      }
+      return () => { active = false }
+    }
+    const targetTier = GITHUB_FULL_PAGES.has(activePage) ? 100 : activePage === 'dashboard' ? 3 : 0
+    if (targetTier === 0 || loadedEpochRef.current.githubTier >= targetTier) {
+      return () => { active = false }
     }
     const run = () =>
-      loadGithubData(activePage === 'dashboard' ? 3 : 100, activePage !== 'dashboard')
-      .then((data) => {
-        if (!active) return
-        setCodingStats((current) => ({
-          ...current,
-          github: data.github ?? {},
-        }))
-        const githubProjects = (data.repositories ?? []).map((repository) => ({
-          id: `github-${repository.owner.login}-${repository.name}`,
-          name: repository.name,
-          description: repository.description || 'No repository description.',
-          status: repository.isArchived ? 'Completed' : 'Active',
-          progress: repository.isArchived ? 100 : 0,
-          updatedAt: repository.pushedAt,
-          members: 1,
-          technologies: repository.primaryLanguage
-            ? [repository.primaryLanguage.name]
-            : [],
-          githubUrl: repository.url,
-          liveUrl: repository.homepageUrl || repository.url,
-          private: repository.isPrivate,
-          stars: repository.stargazerCount,
-          forks: repository.forkCount,
-          source: 'github',
-        }))
-        setProjects((current) => [
-          ...current.filter((project) => project.source === 'manual'),
-          ...githubProjects,
-        ])
-      })
-      .catch((error) => {
-        console.error('Could not load GitHub data:', error)
-        if (active) {
-          setProjects((current) =>
-            current.filter((project) => project.source === 'manual'),
-          )
-          setCodingStats((current) => ({ ...current, github: {} }))
-        }
-      })
-    timeoutId = window.setTimeout(run, 600)
+      loadGithubData(targetTier, targetTier === 100)
+        .then((data) => {
+          if (!active) return
+          loadedEpochRef.current.githubTier = Math.max(loadedEpochRef.current.githubTier, targetTier)
+          setCodingStats((current) => ({ ...current, github: data.github ?? {} }))
+          const githubProjects = (data.repositories ?? []).map((repository) => ({
+            id: `github-${repository.owner.login}-${repository.name}`,
+            name: repository.name,
+            description: repository.description || 'No repository description.',
+            status: repository.isArchived ? 'Completed' : 'Active',
+            progress: repository.isArchived ? 100 : 0,
+            updatedAt: repository.pushedAt,
+            members: 1,
+            technologies: repository.primaryLanguage ? [repository.primaryLanguage.name] : [],
+            githubUrl: repository.url,
+            liveUrl: repository.homepageUrl || repository.url,
+            private: repository.isPrivate,
+            stars: repository.stargazerCount,
+            forks: repository.forkCount,
+            source: 'github',
+          }))
+          setProjects((current) => [
+            ...current.filter((project) => project.source === 'manual'),
+            ...githubProjects,
+          ])
+        })
+        .catch((error) => {
+          console.error('Could not load GitHub data:', error)
+          if (active) {
+            setProjects((current) => current.filter((project) => project.source === 'manual'))
+            setCodingStats((current) => ({ ...current, github: {} }))
+          }
+        })
+    timeoutId = window.setTimeout(run, activePage === 'dashboard' ? 600 : 0)
     return () => {
       active = false
       window.clearTimeout(timeoutId)
     }
-  }, [currentUserId, activePage])
+  }, [currentUserId, activePage, debouncedRefreshKey])
 
   return {
     projects,
@@ -397,5 +481,6 @@ export function useWorkspaceData(currentUser, activePage, refreshKey = 0) {
     loadingMore,
     workspaceLoads: workspaceLoads.owner === currentUserId ? workspaceLoads.resources : {},
     loadMore,
+    ensureSearchDataLoaded,
   }
 }

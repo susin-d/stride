@@ -1,4 +1,5 @@
 import { AUTH_TOKEN_KEY as TOKEN_KEY, AUTH_USER_KEY as USER_KEY, DEVICE_ID_KEY, DEVICE_NAME_KEY } from './storageKeys'
+import { clearSessionSnapshots } from './sessionCache'
 // Pure auth/device storage helpers — zero imports.
 //
 // Lives apart from `authApi.js` on purpose: `request.js` needs these on every
@@ -55,10 +56,14 @@ function announceAuthChange() {
 }
 
 export function setStoredAuthToken(token, user = null) {
+  const previousToken = localStorage.getItem(TOKEN_KEY)
   if (token) {
     localStorage.setItem(TOKEN_KEY, token)
   } else {
     localStorage.removeItem(TOKEN_KEY)
+  }
+  if (previousToken !== (token || null)) {
+    clearSessionSnapshots()
   }
   if (user) {
     localStorage.setItem(USER_KEY, JSON.stringify(user))
@@ -80,5 +85,6 @@ export function getStoredUser() {
 export function clearAuthSession() {
   localStorage.removeItem(TOKEN_KEY)
   localStorage.removeItem(USER_KEY)
+  clearSessionSnapshots()
   announceAuthChange()
 }

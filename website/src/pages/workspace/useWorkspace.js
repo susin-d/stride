@@ -18,6 +18,7 @@ export function useWorkspace() {
   const [error, setError] = useState('')
   const dirtyFiles = useRef(new Set())
   const ignoreMatcherRef = useRef(() => false)
+  const loadedTreeWorkspaceRef = useRef(null)
 
   const activeWorkspaceIdRef = useRef(activeWorkspaceId)
   useEffect(() => {
@@ -69,6 +70,7 @@ export function useWorkspace() {
         // Filter ignored files
         const filtered = files.filter((f) => !ignoreMatcherRef.current(f.path))
         setFileTree(filtered)
+        loadedTreeWorkspaceRef.current = targetWorkspaceId
 
         // Also reload content for any open tabs that haven't been modified locally
         setOpenTabs((currentTabs) => {
@@ -100,11 +102,14 @@ export function useWorkspace() {
 
   const switchWorkspace = useCallback(
     async (newWorkspaceId) => {
-      if (newWorkspaceId === activeWorkspaceIdRef.current) return
-      setActiveWorkspaceId(newWorkspaceId)
-      setOpenTabs([])
-      setActiveTab(null)
-      dirtyFiles.current.clear()
+      const sameWorkspace = newWorkspaceId === activeWorkspaceIdRef.current
+      if (sameWorkspace && loadedTreeWorkspaceRef.current === newWorkspaceId) return
+      if (!sameWorkspace) {
+        setActiveWorkspaceId(newWorkspaceId)
+        setOpenTabs([])
+        setActiveTab(null)
+        dirtyFiles.current.clear()
+      }
       await refreshTree(newWorkspaceId)
     },
     [refreshTree],

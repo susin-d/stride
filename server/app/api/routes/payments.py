@@ -18,6 +18,7 @@ _NOT_FOUND = "Payment not found."
 
 async def _publish_change(user_id: str, action: str, payment_id: str) -> None:
     cache_invalidate_prefix(f"{_CACHE_PREFIX}:{user_id}")
+    cache_invalidate_prefix(f"workspace:overview:{user_id}")
     await broadcast_data_change(user_id, _CACHE_PREFIX, action, payment_id)
 
 

@@ -36,6 +36,7 @@ export function Header({
   onEveOpen,
   onEveNewChat,
   onSignOut,
+  onOpenSearch,
   workspaceData,
   onTabsSlotChange,
 }) {
@@ -97,6 +98,10 @@ export function Header({
     window.addEventListener('stride:theme-change', syncThemeState)
     return () => window.removeEventListener('stride:theme-change', syncThemeState)
   }, [])
+
+  useEffect(() => {
+    if (searchOpen) onOpenSearch?.()
+  }, [searchOpen, onOpenSearch])
 
   useEffect(() => {
     const handleShortcut = (event) => {

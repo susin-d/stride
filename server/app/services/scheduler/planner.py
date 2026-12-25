@@ -6,6 +6,7 @@ from datetime import date, datetime, time, timedelta, timezone
 from typing import Any
 
 from app.db import SqlClient
+from app.repositories import intake as intake_repo
 from app.repositories import timetable as timetable_repo
 from app.repositories import todos as todos_repo
 from app.schemas.scheduler import (
@@ -309,8 +310,9 @@ def get_scheduler_overview(
     user_id: str,
     start_iso: str | None = None,
     end_iso: str | None = None,
+    include_intake: bool = False,
 ) -> dict[str, Any]:
-    """Return expanded timetable blocks, open todos, conflicts, and preferences."""
+    """Return expanded timetable blocks, open todos, conflicts, preferences, and optional pending intake."""
     prefs = timetable_repo.get_preferences(database, user_id)
     today = datetime.now(prefs.zone).date()
     start_dt = parse_dt(start_iso) or _midnight(today, prefs)
@@ -320,7 +322,7 @@ def get_scheduler_overview(
     expanded = expand_recurring_blocks(raw_blocks, start_dt, end_dt, prefs.zone)
     conflicts = [c.model_dump(mode="json") for c in detect_conflicts(expanded)]
     todos = [t.model_dump(mode="json") for t in todos_repo.list_open_todos(database, user_id)]
-    return {
+    result: dict[str, Any] = {
         "start_at": start_dt.isoformat(),
         "end_at": end_dt.isoformat(),
         "blocks": expanded,
@@ -328,3 +330,10 @@ def get_scheduler_overview(
         "conflicts": conflicts,
         "preferences": prefs.model_dump(mode="json"),
     }
+    if include_intake:
+        raw_intake = intake_repo.list_intake_items(database, user_id, "pending", 50)
+        result["pending_intake"] = [
+            item.model_dump(mode="json") if hasattr(item, "model_dump") else item
+            for item in raw_intake
+        ]
+    return result

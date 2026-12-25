@@ -7,20 +7,24 @@ function request(path, options = {}) {
   return apiRequest(`${BASE_PATH}${path}`, options)
 }
 
-export function beginGmailOAuth() {
-  return beginOAuthPopupFlow(`${BASE_PATH}/authorize`, 'gmail-oauth', {
+export async function beginGmailOAuth() {
+  const result = await beginOAuthPopupFlow(`${BASE_PATH}/authorize`, 'gmail-oauth', {
     authMessage: 'Sign in to connect Gmail.',
     errorMessage: 'Gmail could not be connected.',
   })
+  return result
 }
 
-export function getGmailAccounts() {
-  return request('/accounts', { useCache: false })
+export function getGmailAccounts({ force = false } = {}) {
+  return request('/accounts', { useCache: !force })
 }
 
 export function disconnectGmail(accountId) {
   const qs = accountId ? `?account_id=${encodeURIComponent(accountId)}` : ''
-  return request(`/disconnect${qs}`, { method: 'POST' })
+  return request(`/disconnect${qs}`, {
+    method: 'POST',
+    invalidate: [`${BASE_PATH}/accounts`],
+  })
 }
 
 export function fetchGmailMessages({ maxResults = 50, pageToken, q, labelIds, accountId } = {}) {

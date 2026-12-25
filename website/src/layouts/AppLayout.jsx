@@ -48,6 +48,7 @@ export function AppLayout({
   onWorkspaceChanged,
   onEveNewChat,
   onSignOut,
+  onOpenSearch,
   workspaceData,
 }) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -150,6 +151,7 @@ export function AppLayout({
           onEveOpen={() => setEveOpen((open) => !open)}
           onEveNewChat={onEveNewChat}
           onSignOut={onSignOut}
+          onOpenSearch={onOpenSearch}
           workspaceData={workspaceData}
           onTabsSlotChange={setHeaderTabsSlot}
         />

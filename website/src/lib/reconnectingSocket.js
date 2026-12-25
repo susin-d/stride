@@ -33,6 +33,11 @@ export class ReconnectingSocket {
     }
   }
 
+  /** True while the underlying WebSocket is currently open. */
+  isConnected() {
+    return this._socket?.readyState === WebSocket.OPEN
+  }
+
   /** Returns a function that ends the subscription. */
   subscribe(handler) {
     this._handlers.add(handler)
