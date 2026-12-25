@@ -7,6 +7,7 @@ export function AiGlobeIcon({
   className = '',
   animated = true,
   thinking = false,
+  showRing = true,
   ...props
 }) {
   const classes = [
@@ -29,15 +30,17 @@ export function AiGlobeIcon({
       aria-hidden="true"
       {...props}
     >
-      {/* Outer globe silhouette */}
-      <circle
-        className="ai-globe-ring"
-        cx="12"
-        cy="12"
-        r="9.25"
-        stroke="currentColor"
-        strokeWidth="1.75"
-      />
+      {/* Outer globe silhouette (omitted when the host button/avatar is already circular) */}
+      {showRing && (
+        <circle
+          className="ai-globe-ring"
+          cx="12"
+          cy="12"
+          r="9.25"
+          stroke="currentColor"
+          strokeWidth="1.75"
+        />
+      )}
       {/* Subtle meridian & lower latitude arc */}
       <ellipse
         className="ai-globe-meridian"

@@ -64,7 +64,7 @@ export function EveOverlayAssistant({
       <header className="eve-overlay-header">
         <div className="eve-overlay-brand">
           <span className="eve-overlay-badge" aria-hidden="true">
-            <AiGlobeIcon size={20} thinking={chat.isSending} />
+            <AiGlobeIcon size={24} showRing={false} thinking={chat.isSending} />
           </span>
           <div className="eve-overlay-titles">
             <h2 id={titleId}>Eve</h2>

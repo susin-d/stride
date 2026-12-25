@@ -152,16 +152,7 @@
   color: var(--text-inverse);
   background: var(--color-primary);
   border-radius: 50%;
-}
-
-.eve-panel-avatar::after {
-  content: '';
-  position: absolute;
-  inset: -3px;
-  border-radius: 50%;
-  border: 2px solid var(--color-primary);
-  opacity: 0;
-  animation: eve-avatar-pulse 3s ease-in-out infinite;
+  overflow: hidden;
 }
 
 .eve-panel-header h2 {

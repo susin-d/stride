@@ -103,7 +103,7 @@ export function EveAssistantPanel({
       {/* ── Header ── */}
       <header className="eve-panel-header">
         <div className="eve-panel-heading">
-          <div className="eve-panel-avatar" aria-hidden="true"><AiGlobeIcon size={24} thinking={chat.isSending} /></div>
+          <div className="eve-panel-avatar" aria-hidden="true"><AiGlobeIcon size={28} showRing={false} thinking={chat.isSending} /></div>
           <div>
             <h2 id={titleId}>Eve</h2>
             <p>AI workspace assistant</p>

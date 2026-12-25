@@ -233,7 +233,7 @@ export function AppLayout({
             aria-expanded={overlayOpen}
             title="Eve AI Assistant (Alt+E)"
           >
-            <AiGlobeIcon size={24} />
+            <AiGlobeIcon size={32} showRing={false} />
           </button>
         </div>
       )}
