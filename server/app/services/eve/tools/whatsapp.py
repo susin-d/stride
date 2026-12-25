@@ -45,6 +45,24 @@ WHATSAPP_TOOLS = [
     },
     {
         "type": "function",
+        "name": "discard_whatsapp_approval",
+        "description": D["discard_whatsapp_approval"],
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "approval_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": D["discard_whatsapp_approval.approval_id"],
+                },
+            },
+            "required": ["approval_id"],
+            "additionalProperties": False,
+        },
+        "strict": True,
+    },
+    {
+        "type": "function",
         "name": "summarize_whatsapp_chat",
         "description": D["summarize_whatsapp_chat"],
         "parameters": {

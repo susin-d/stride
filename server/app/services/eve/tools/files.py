@@ -29,6 +29,18 @@ FILES_TOOLS = [
     },
     {
         "type": "function",
+        "name": "delete_workspace",
+        "description": D["delete_workspace"],
+        "parameters": {
+            "type": "object",
+            "properties": {"workspace_id": _WORKSPACE_ID_PARAM},
+            "required": ["workspace_id"],
+            "additionalProperties": False,
+        },
+        "strict": True,
+    },
+    {
+        "type": "function",
         "name": "read_workspace_file",
         "description": D["read_workspace_file"],
         "parameters": {

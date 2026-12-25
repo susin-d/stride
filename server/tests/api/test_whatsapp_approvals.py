@@ -54,9 +54,20 @@ def _waiting(api):
 def test_eves_tool_only_asks(api, sent):
     result, changed = _ask("@eve See you at 5")
     assert (result["sent"], result["status"], changed) == (False, "waiting_for_approval", "approvals")
+    assert result["approval_id"] == _waiting(api)[0]["id"]
     assert sent == []
     assert api.get(f"{BASE}/chats/{FRIEND}/messages").json() == []
     assert _waiting(api)[0]["content"] == "@eve See you at 5"
+
+
+def test_discard_tool_removes_pending_approval(api, sent):
+    asked, _ = _ask("Wait, nevermind")
+    result, changed, _ = dispatch_tool(
+        get_sql_client(), "user-1", "discard_whatsapp_approval", {"approval_id": asked["approval_id"]}
+    )
+    assert result == {"approval_id": asked["approval_id"], "discarded": True}
+    assert changed == "approvals"
+    assert (sent, _waiting(api)) == ([], [])
 
 
 def test_approving_sends_exactly_that_message_once(api, sent):

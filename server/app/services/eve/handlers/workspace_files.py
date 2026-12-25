@@ -20,6 +20,18 @@ def handle_create_workspace(database: SqlClient, user_id: str, arguments: dict) 
     return {"workspace": workspace, "created": True}, "workspace-files", None
 
 
+def handle_delete_workspace(database: SqlClient, user_id: str, arguments: dict) -> tuple[dict, str, None]:
+    from app.repositories import workspace_files as ws_repo
+
+    ws_id = (arguments.get("workspace_id") or "").strip()
+    if not ws_id:
+        raise ValueError("workspace_id must not be empty.")
+    deleted = ws_repo.delete_workspace(user_id, ws_id)
+    if not deleted:
+        raise ValueError(f"Workspace not found: {ws_id}")
+    return {"workspace_id": ws_id, "deleted": True}, "workspace-files", None
+
+
 def handle_read_workspace_file(database: SqlClient, user_id: str, arguments: dict) -> tuple[dict, None, None]:
     from app.repositories import workspace_files as ws_repo
 

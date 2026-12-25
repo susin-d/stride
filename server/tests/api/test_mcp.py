@@ -210,3 +210,34 @@ class TestTools:
         assert sent == []
         _call(client, token, "create_workspace_record", resource="todos", data={"title": "x"})
         assert [(user, payload["scope"]) for user, payload in sent] == [("user-1", "todos")]
+
+    def test_delete_workspace_undoes_create_workspace(self, client, token):
+        result = _send(
+            client, token, "tools/call", {"name": "create_workspace", "arguments": {"name": "Temp MCP WS"}}
+        ).json()["result"]
+        created, failed = json.loads(result["content"][0]["text"]), result["isError"]
+        assert not failed
+        ws_id = created["workspace"]["id"]
+
+        deleted, failed = _call(client, token, "delete_workspace", workspace_id=ws_id)
+        assert not failed and deleted == {"workspace_id": ws_id, "deleted": True}
+
+        missing, failed = _call(client, token, "delete_workspace", workspace_id=ws_id)
+        assert failed and "not found" in missing["error"].lower()
+
+    def test_discard_whatsapp_approval_undoes_send_whatsapp_message(self, client, token):
+        asked, failed = _call(
+            client, token, "send_whatsapp_message", chat_id="15550000001@s.whatsapp.net", content="Temp MCP"
+        )
+        assert not failed and asked["status"] == "waiting_for_approval" and asked["approval_id"]
+        approval_id = asked["approval_id"]
+
+        other = _token(client, TEST_USER_2)
+        _, refused = _call(client, other, "discard_whatsapp_approval", approval_id=approval_id)
+        assert refused
+
+        discarded, failed = _call(client, token, "discard_whatsapp_approval", approval_id=approval_id)
+        assert not failed and discarded == {"approval_id": approval_id, "discarded": True}
+
+        missing, failed = _call(client, token, "discard_whatsapp_approval", approval_id=approval_id)
+        assert failed and "not found" in missing["error"].lower()

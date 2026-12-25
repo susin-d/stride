@@ -166,6 +166,7 @@ FILES_DESCRIPTIONS = {
     "workspace_id": "Id of the code workspace to operate on. Use the workspace_id given in the user's message context, or call list_workspaces to discover available workspaces (defaults to 'default' when unknown).",
     "list_workspaces": "List all code workspaces owned by the user (id, name, file_count) so you can inspect or operate on any workspace from anywhere in Stride.",
     "create_workspace": "Create a new code workspace by name.",
+    "delete_workspace": "Delete a code workspace and its files by id. If the last workspace is deleted, a new default workspace is created.",
     "read_workspace_file": "Read the content of a file in the user's code workspace by its relative path.",
     "write_workspace_file": "Create or overwrite a file in the user's code workspace. Provide the relative path and full content.",
     "delete_workspace_file": "Delete a file or directory in the user's code workspace by its relative path.",
@@ -353,11 +354,13 @@ WHATSAPP_DESCRIPTIONS = {
     "list_whatsapp_chats": "List the user's recent WhatsApp conversations, active contacts, unread counts, and last messages.",
     "read_whatsapp_messages": "Read recent WhatsApp message history for a specific chat or contact.",
     "send_whatsapp_message": "Send a WhatsApp message to a specific contact or phone number on behalf of the user. The message is not sent right away: the user sees it in Stride and has to approve it first. Never say it was sent; say it is waiting for their approval.",
+    "discard_whatsapp_approval": "Cancel and remove a pending WhatsApp message approval before it is sent.",
     "summarize_whatsapp_chat": "Generate a concise summary and action points for a WhatsApp chat.",
     "read_whatsapp_messages.chat_id": "The chat ID, phone number, or 'eve' to read messages from",
     "read_whatsapp_messages.limit": "Number of recent messages to fetch (default 20, max 50)",
     "send_whatsapp_message.chat_id": "The contact JID or phone number (e.g. +1234567890 or 1234567890@s.whatsapp.net)",
     "send_whatsapp_message.content": "The exact message text the contact should receive",
+    "discard_whatsapp_approval.approval_id": "Id of the pending WhatsApp approval returned by send_whatsapp_message",
     "summarize_whatsapp_chat.chat_id": "The chat ID to summarize",
 }
 

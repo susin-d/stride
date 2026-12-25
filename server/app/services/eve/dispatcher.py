@@ -81,6 +81,7 @@ from app.services.eve.handlers.web import (
     handle_search_web,
 )
 from app.services.eve.handlers.whatsapp import (
+    handle_discard_whatsapp_approval,
     handle_list_whatsapp_chats,
     handle_read_whatsapp_messages,
     handle_send_whatsapp_message,
@@ -107,6 +108,7 @@ from app.services.eve.handlers.utility import (
 )
 from app.services.eve.handlers.workspace_files import (
     handle_create_workspace,
+    handle_delete_workspace,
     handle_delete_workspace_file,
     handle_list_workspace_files,
     handle_list_workspaces,
@@ -143,6 +145,7 @@ _TOOL_HANDLERS: dict[str, Any] = {
     "make_twilio_call": handle_make_twilio_call,
     "list_workspaces": handle_list_workspaces,
     "create_workspace": handle_create_workspace,
+    "delete_workspace": handle_delete_workspace,
     "read_workspace_file": handle_read_workspace_file,
     "write_workspace_file": handle_write_workspace_file,
     "delete_workspace_file": handle_delete_workspace_file,
@@ -153,6 +156,7 @@ _TOOL_HANDLERS: dict[str, Any] = {
     "list_whatsapp_chats": handle_list_whatsapp_chats,
     "read_whatsapp_messages": handle_read_whatsapp_messages,
     "send_whatsapp_message": handle_send_whatsapp_message,
+    "discard_whatsapp_approval": handle_discard_whatsapp_approval,
     "summarize_whatsapp_chat": handle_summarize_whatsapp_chat,
     "navigate_page": handle_navigate_page,
     "open_record": handle_open_record,

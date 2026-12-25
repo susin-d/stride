@@ -32,11 +32,28 @@ def handle_send_whatsapp_message(database: SqlClient, user_id: str, arguments: d
     result = {
         "sent": False,
         "status": "waiting_for_approval",
+        "approval_id": approval.id,
         "chat_id": approval.chat_id,
         "content": approval.content,
         "note": "Not sent yet. Tell the user to approve or discard it on the card shown in Stride.",
     }
     return result, APPROVALS_RESOURCE, None
+
+
+def handle_discard_whatsapp_approval(
+    database: SqlClient, user_id: str, arguments: dict
+) -> tuple[dict, str | None, None]:
+    """Cancel a pending WhatsApp message approval before it is sent."""
+    from app.repositories import whatsapp as wa_repo
+    from app.services.approval_events import APPROVALS_RESOURCE
+
+    approval_id = (arguments.get("approval_id") or "").strip()
+    if not approval_id:
+        raise ValueError("approval_id must not be empty.")
+    removed = wa_repo.take_whatsapp_approval(database, user_id, approval_id)
+    if not removed:
+        raise ValueError(f"Pending approval not found: {approval_id}")
+    return {"approval_id": approval_id, "discarded": True}, APPROVALS_RESOURCE, None
 
 
 def handle_summarize_whatsapp_chat(database: SqlClient, user_id: str, arguments: dict) -> tuple[dict, None, None]:
