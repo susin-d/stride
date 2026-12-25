@@ -92,5 +92,28 @@ class TestTodoKanbanStatus:
         assert self._patch(auth_client, todo, {"milestone_id": milestone["id"]})["milestone_id"] == milestone["id"]
         assert self._patch(auth_client, todo, {"milestone_id": None})["milestone_id"] is None
 
-    def test_unknown_status_rejected(self, auth_client, todo):
-        assert auth_client.patch(f"/api/v1/todos/{todo['id']}", json={"status": "later"}).status_code == 422
+    def test_invalid_status_rejected(self, auth_client, todo):
+        assert auth_client.patch(f"/api/v1/todos/{todo['id']}", json={"status": "Bad Status!"}).status_code == 422
+        assert auth_client.patch(f"/api/v1/todos/{todo['id']}", json={"status": ""}).status_code == 422
+
+    def test_custom_columns_roundtrip_and_task_move(self, auth_client, todo):
+        defaults = auth_client.get("/api/v1/todos/columns")
+        assert defaults.status_code == 200
+        assert [c["id"] for c in defaults.json()["columns"]] == ["todo", "in_progress", "done"]
+
+        updated = auth_client.put(
+            "/api/v1/todos/columns",
+            json={
+                "columns": [
+                    {"id": "todo", "label": "To do"},
+                    {"id": "in_progress", "label": "In progress"},
+                    {"id": "review", "label": "Review"},
+                    {"id": "done", "label": "Done"},
+                ]
+            },
+        )
+        assert updated.status_code == 200
+        assert [c["id"] for c in updated.json()["columns"]] == ["todo", "in_progress", "review", "done"]
+
+        moved = self._patch(auth_client, todo, {"status": "review"})
+        assert (moved["status"], moved["completed"]) == ("review", False)

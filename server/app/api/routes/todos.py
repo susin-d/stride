@@ -5,22 +5,79 @@ from app.db import get_db_client, SqlClient
 from app.core.auth import get_current_user
 from app.core.cache import CACHE_TTL_MEDIUM, CACHE_TTL_SHORT, cached
 from app.core.sync import broadcast_data_change
-from app.core.errors import not_found
+from app.core.errors import bad_request, not_found
+from app.repositories import settings as settings_repo
 from app.repositories import todos
 
-from app.schemas.todo import TodoCreate, TodoResponse, TodoUpdate
+from app.schemas.todo import (
+    DEFAULT_KANBAN_COLUMNS,
+    KanbanColumnsPayload,
+    TodoCreate,
+    TodoResponse,
+    TodoUpdate,
+)
 from app.services.scheduler import delete_task, restore_task, update_task
 from app.services.workspace_cache import forget_cached_records
 
 router = APIRouter(prefix="/todos")
 
 _TODOS_PREFIX = "todos"
+_BOARD_COLUMNS_SETTING = "todo_board_columns"
 # The app reads every page to filter and count tasks, so pages are larger than those of other lists
 _MAX_PAGE_SIZE = 200
 
 
 def _invalidate_todos(user_id: str) -> None:
     forget_cached_records(user_id, "todos")
+
+
+def _normalize_board_columns(raw: list[dict] | None) -> list[dict]:
+    seen: set[str] = set()
+    normalized: list[dict] = []
+    for item in raw or []:
+        col_id = str(item.get("id") or "").strip().lower()
+        label = str(item.get("label") or "").strip()
+        if not col_id or not label or col_id in seen:
+            continue
+        seen.add(col_id)
+        normalized.append({"id": col_id, "label": label[:40]})
+    if not normalized:
+        return [dict(col) for col in DEFAULT_KANBAN_COLUMNS]
+    if "todo" not in seen:
+        normalized.insert(0, {"id": "todo", "label": "To do"})
+    if "done" not in seen:
+        normalized.append({"id": "done", "label": "Done"})
+    return normalized
+
+
+@router.get("/columns")
+async def get_todo_columns(
+    database: SqlClient = Depends(get_db_client),
+    user: dict = Depends(get_current_user),
+):
+    saved = await asyncio.to_thread(settings_repo.load_setting, database, user["uid"], _BOARD_COLUMNS_SETTING)
+    raw = saved.get("columns") if isinstance(saved, dict) else None
+    return {"columns": _normalize_board_columns(raw)}
+
+
+@router.put("/columns")
+async def save_todo_columns(
+    payload: KanbanColumnsPayload,
+    database: SqlClient = Depends(get_db_client),
+    user: dict = Depends(get_current_user),
+):
+    columns = _normalize_board_columns([col.model_dump() for col in payload.columns])
+    if len(columns) > 12:
+        raise bad_request("At most 12 board columns are allowed.")
+    await asyncio.to_thread(
+        settings_repo.save_setting,
+        database,
+        user["uid"],
+        _BOARD_COLUMNS_SETTING,
+        {"columns": columns},
+        replace=True,
+    )
+    return {"columns": columns}
 
 
 @router.get("")

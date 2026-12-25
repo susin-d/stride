@@ -17,16 +17,17 @@ const DURATION_OPTIONS = [
   { value: '90', label: '1.5 hours' },
   { value: '120', label: '2 hours' },
 ]
-const STATUS_OPTIONS = TASK_STATUSES.map(({ id, label }) => ({ value: id, label }))
-
 /** Create or edit a task. Mount it only while open; `task` holds the starting values. */
-export function TaskFormModal({ task, milestones, onSave, onClose }) {
+export function TaskFormModal({ task, milestones, columns = TASK_STATUSES, onSave, onClose }) {
   const isEditing = Boolean(task.id)
   const [title, setTitle] = useState(task.title ?? '')
   const [dueDate, setDueDate] = useState(task.dueDate ?? '')
   const [priority, setPriority] = useState(task.priority ?? 'medium')
   const [duration, setDuration] = useState(String(task.durationMinutes ?? 30))
   const [status, setStatus] = useState(task.status ?? 'todo')
+  const statusOptions = columns.some(({ id }) => id === status)
+    ? columns.map(({ id, label }) => ({ value: id, label }))
+    : [...columns.map(({ id, label }) => ({ value: id, label })), { value: status, label: status }]
   const [milestoneId, setMilestoneId] = useState(
     milestones.some((item) => item.id === task.milestoneId) ? task.milestoneId : '',
   )
@@ -93,7 +94,7 @@ export function TaskFormModal({ task, milestones, onSave, onClose }) {
           </div>
           <div className="todo-form-cell">
             <label htmlFor="task-status">Status</label>
-            <CustomDropdown id="task-status" value={status} onChange={setStatus} options={STATUS_OPTIONS} disabled={saving} />
+            <CustomDropdown id="task-status" value={status} onChange={setStatus} options={statusOptions} disabled={saving} />
           </div>
           <div className="todo-form-cell">
             <label htmlFor="task-priority">Priority</label>

@@ -98,3 +98,16 @@ export function deleteTodo(todoId) {
 export async function restoreTodo(todoId) {
   return mapTodoFromApi(await request(`/${encodeURIComponent(todoId)}/restore`, { method: 'POST', invalidate: CHANGED_PATHS }))
 }
+
+export async function loadTodoColumns() {
+  const data = await request('/columns', { useCache: false })
+  return data?.columns ?? []
+}
+
+export async function saveTodoColumns(columns) {
+  const data = await request('/columns', {
+    method: 'PUT',
+    body: JSON.stringify({ columns }),
+  })
+  return data?.columns ?? columns
+}

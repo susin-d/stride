@@ -13,6 +13,7 @@ import { TaskBoard } from './todo/TaskBoard'
 import { TaskFormModal } from './todo/TaskFormModal'
 import { TaskList } from './todo/TaskList'
 import { filterTasks, isOverdue, taskProgress } from './todo/taskUtils'
+import { useBoardColumns } from './todo/useBoardColumns'
 import { useMilestones } from './todo/useMilestones'
 
 const VIEW_TABS = [
@@ -83,6 +84,17 @@ export function TodoPage({ tasks, setTasks, createIntent }) {
     }
   }
 
+  const {
+    columns,
+    columnError,
+    clearColumnError,
+    addColumn,
+    renameColumn,
+    removeColumn,
+    canAddColumn,
+    isRequiredColumn,
+  } = useBoardColumns({ tasks, onMoveTask: moveTask })
+
   const openNewTask = (status = 'todo') => setTaskForm({ status, milestoneId })
 
   const resetFilters = () => {
@@ -146,6 +158,7 @@ export function TodoPage({ tasks, setTasks, createIntent }) {
             />
           )}
           {taskError && <Alert variant="error" onDismiss={() => setTaskError('')}>{taskError}</Alert>}
+          {columnError && <Alert variant="error" onDismiss={clearColumnError}>{columnError}</Alert>}
           {milestoneError && <Alert variant="error" onDismiss={clearError}>{milestoneError}</Alert>}
         </>
       }
@@ -212,7 +225,7 @@ export function TodoPage({ tasks, setTasks, createIntent }) {
       overlays={
         <>
           {taskForm && (
-            <TaskFormModal key={taskForm.id} task={taskForm} milestones={milestones} onSave={saveTask} onClose={() => setTaskForm(null)} />
+            <TaskFormModal key={taskForm.id} task={taskForm} milestones={milestones} columns={columns} onSave={saveTask} onClose={() => setTaskForm(null)} />
           )}
           {milestoneForm && (
             <MilestoneFormModal key={milestoneForm.id} milestone={milestoneForm} onSave={milestoneActions.save} onClose={() => setMilestoneForm(null)} />
@@ -232,8 +245,19 @@ export function TodoPage({ tasks, setTasks, createIntent }) {
         </>
       }
     >
-      {!visibleTasks.length ? emptyState : isBoard ? (
-        <TaskBoard tasks={visibleTasks} onMove={moveTask} onAdd={openNewTask} {...taskActions} />
+      {!visibleTasks.length && !isBoard ? emptyState : isBoard ? (
+        <TaskBoard
+          tasks={visibleTasks}
+          columns={columns}
+          onMove={moveTask}
+          onAdd={openNewTask}
+          onAddColumn={addColumn}
+          onRenameColumn={renameColumn}
+          onRemoveColumn={removeColumn}
+          canAddColumn={canAddColumn}
+          isRequiredColumn={isRequiredColumn}
+          {...taskActions}
+        />
       ) : (
         <TaskList
           tasks={visibleTasks}

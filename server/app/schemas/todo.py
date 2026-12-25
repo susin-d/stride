@@ -1,12 +1,27 @@
 from datetime import date, datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, model_validator
 
 PriorityLevel = Literal["low", "medium", "high", "urgent"]
 PreferredWindow = Literal["any", "morning", "afternoon", "evening"]
 EnergyLevel = Literal["deep", "medium", "light"]
-TaskStatus = Literal["todo", "in_progress", "done"]
+TaskStatus = Annotated[str, Field(min_length=1, max_length=32, pattern=r"^[a-z0-9][a-z0-9_-]{0,31}$")]
+
+DEFAULT_KANBAN_COLUMNS = (
+    {"id": "todo", "label": "To do"},
+    {"id": "in_progress", "label": "In progress"},
+    {"id": "done", "label": "Done"},
+)
+
+
+class KanbanColumn(BaseModel):
+    id: TaskStatus
+    label: str = Field(min_length=1, max_length=40)
+
+
+class KanbanColumnsPayload(BaseModel):
+    columns: list[KanbanColumn] = Field(min_length=1, max_length=12)
 
 
 def _sync_completion(todo: BaseModel) -> None:
