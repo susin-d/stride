@@ -1,17 +1,37 @@
-const MAX_PROJECTS = 6
+/** Compact horizontal progress rows for active projects. */
+export function ProjectsCard({ projects, onOpenProject, onCreateProject }) {
+  if (!projects.length) {
+    return (
+      <div className="dashboard-widget-empty-row">
+        <p className="dashboard-widget-empty">No projects yet.</p>
+        {onCreateProject && (
+          <button type="button" className="dashboard-empty-action" onClick={onCreateProject}>
+            New project
+          </button>
+        )}
+      </div>
+    )
+  }
 
-/** Project progress as tall capsules filling from the bottom. */
-export function ProjectsCard({ projects, onOpenProject }) {
-  if (!projects.length) return <p className="dashboard-widget-empty">No projects yet. Create one to track its progress here.</p>
   return (
-    <ul className="capsules">
-      {projects.slice(0, MAX_PROJECTS).map((project, index) => {
+    <ul className="project-bars dashboard-card-scroll">
+      {projects.map((project, index) => {
         const progress = Math.min(100, Math.max(0, Number(project.progress) || 0))
         return (
           <li key={project.id}>
-            <button type="button" style={{ '--progress': `${progress}%`, '--i': index }} title={project.name} onClick={() => onOpenProject(project.id)}>
-              <span className="capsule-track"><span className="capsule-fill">{progress}%</span></span>
-              <span className="capsule-name">{project.name}</span>
+            <button
+              type="button"
+              style={{ '--progress': `${progress}%`, '--i': index }}
+              title={`${project.name} (${progress}%)`}
+              onClick={() => onOpenProject(project.id)}
+            >
+              <span className="project-bar-head">
+                <strong>{project.name}</strong>
+                <span>{progress}%</span>
+              </span>
+              <span className="project-bar-track" aria-hidden="true">
+                <i className="project-bar-fill" />
+              </span>
             </button>
           </li>
         )

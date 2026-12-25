@@ -1,7 +1,7 @@
 # Stride Context & Project Map
 
 Rules: `AGENTS.md`; build/deploy/security: `docs/OPERATIONS.md`.
-Last updated: 2026-12-25 — Removed /app/ URL prefix (with legacy /app/* redirect) and removed sidebar/navbar border lines.
+Last updated: 2026-12-25 — Redesigned `/dashboard` into a single-screen Clean Bento Cockpit (`fill` mode) with compact horizontal cards and ultra-minimal header.
 
 ---
 
@@ -57,7 +57,7 @@ stride/
 | `/`, `/login`, `/onboarding`, `/privacy`, `/terms` | Public pages | `LandingPage`, `AuthPage`, `OnboardingPage`, legal pages |
 | `/scheduler` | `SchedulerPage` | Default home: Day/Week timetable, AI Auto-Plan, Task Queue, Triage Inbox & Quick Drop |
 | `/sources` | `SourcesPage` | Connected channels, ICS feeds, Notion/Slack/Discord & signed webhooks |
-| `/dashboard` | `DashboardPage` | Chart tiles (`pages/dashboard/cards/`), `HeadlineStats` totals, inline `TodoWidget` |
+| `/dashboard` | `DashboardPage` | Single-screen Clean Bento Cockpit (`fill` mode, weighted rows, compact cards in `pages/dashboard/cards/`, inline `TodoWidget`) |
 | `/projects`, `/projects/:id` | `ProjectsPage` → `ProjectDetailPage` | Lifecycle phases |
 | `/jobs` | `JobsPage` | Application timeline chart |
 | `/hackathons`, `/hackathons/:id` | `HackathonsPage` → `HackathonDetailPage` | Sources + manual entry |

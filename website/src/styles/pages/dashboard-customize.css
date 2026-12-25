@@ -1,4 +1,4 @@
-/* Dashboard customization */
+/* Dashboard customization panel and density variants */
 .dashboard-customize-panel section {
   border-top: 1px solid var(--border-color);
   padding-block: var(--space-sm);
@@ -40,9 +40,9 @@
   accent-color: var(--color-primary);
 }
 
-/* Density variants — the Customize density toggle sets dashboard-density-* */
+/* Density variants — tuned for the viewport-locked cockpit */
 .page-template.dashboard-density-compact {
-  --page-gap: var(--space-xs);
+  --page-gap: var(--space-2xs);
 }
 
 .dashboard-density-compact .dashboard-bento {
@@ -50,26 +50,28 @@
 }
 
 .dashboard-density-compact .dashboard-widget {
-  --tile-pad: var(--space-xs);
+  --tile-pad: 9px 11px;
+  gap: 6px;
 }
 
 .page-template.dashboard-density-spacious {
-  --page-gap: var(--space-lg);
+  --page-gap: var(--space-sm);
 }
 
 .dashboard-density-spacious .dashboard-bento {
-  --tile-gap: var(--space-md);
+  --tile-gap: var(--space-sm);
 }
 
 .dashboard-density-spacious .dashboard-widget {
-  --tile-pad: var(--space-lg);
+  --tile-pad: 14px 16px;
+  gap: var(--space-xs);
 }
 
 @media (max-width: 640px) {
   .dashboard-heading {
     flex-direction: column;
     align-items: flex-start;
-    gap: var(--space-xs);
+    gap: var(--space-2xs);
   }
 
   .dashboard-heading-actions {
@@ -87,4 +89,3 @@
     padding: var(--space-sm);
   }
 }
-

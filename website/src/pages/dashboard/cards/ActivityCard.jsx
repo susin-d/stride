@@ -1,29 +1,46 @@
 import { activityByDay } from '../../../dashboard/cardData'
 
 const DAY_COUNT = 14
-const MAX_DOTS = 6
-const MAX_LISTED = 3
 const SECTIONS = { documents: 'documents', 'project-detail': 'projects', jobs: 'growth' }
 
-/** Dot plot of the last two weeks: every dot is one change, in its section's colour. */
-export function ActivityCard({ entries, now, onNavigate }) {
-  if (!entries.length) return <p className="dashboard-widget-empty">No changes yet. Your latest edits show here.</p>
+/** Compact 14-day activity sparkbar + scrollable recent changes list. */
+export function ActivityCard({ entries, now, onNavigate, onUpload }) {
+  if (!entries.length) {
+    return (
+      <div className="dashboard-widget-empty-row">
+        <p className="dashboard-widget-empty">No recent changes.</p>
+        {onUpload && (
+          <button type="button" className="dashboard-empty-action" onClick={onUpload}>
+            Upload doc
+          </button>
+        )}
+      </div>
+    )
+  }
+
   const days = activityByDay(entries, now, DAY_COUNT)
-  const total = days.reduce((sum, day) => sum + day.entries.length, 0)
+  const peak = Math.max(1, ...days.map((day) => day.entries.length))
 
   return (
     <div className="activity-card">
-      <p className="tile-figure"><strong>{total}</strong><span>{total === 1 ? 'change' : 'changes'} in two weeks</span></p>
-      <div className="dot-plot" aria-hidden="true">
-        {days.map(({ key, entries: changes }, index) => (
-          <span key={key} style={{ '--i': index }}>
-            {changes.length === 0 && <i className="is-empty" />}
-            {changes.slice(0, MAX_DOTS).map((change) => <i key={change.id} data-event-section={SECTIONS[change.destination]} />)}
-          </span>
-        ))}
+      <div className="activity-spark" aria-hidden="true">
+        {days.map(({ key, entries: changes }, index) => {
+          const height = changes.length ? Math.max(24, Math.round((changes.length / peak) * 100)) : 12
+          const leadSection = changes[0] ? SECTIONS[changes[0].destination] : undefined
+          return (
+            <span key={key} title={`${key}: ${changes.length}`}>
+              <i
+                className={changes.length === 0 ? 'is-empty' : ''}
+                data-event-section={leadSection}
+                style={{ '--height': `${height}%`, '--i': index }}
+              />
+            </span>
+          )
+        })}
       </div>
-      <ul className="activity-list">
-        {entries.slice(0, MAX_LISTED).map((entry) => (
+
+      <ul className="activity-list dashboard-card-scroll">
+        {entries.map((entry) => (
           <li key={entry.id} data-event-section={SECTIONS[entry.destination]}>
             <button type="button" onClick={() => onNavigate(entry.destination, entry.destinationId)}>
               <strong>{entry.title}</strong>

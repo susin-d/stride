@@ -4,9 +4,14 @@ export const COLUMN_COUNTS = [5, 4, 3, 2]
 const TRACKS = 60
 const WIDE_UNITS = 2
 
-const unitsOf = ({ width }, columns) => {
+const unitsOf = ({ width }, columns, tileCount) => {
   if (width === 'full') return columns
-  return width === 'wide' ? Math.min(WIDE_UNITS, columns) : 1
+  if (width === 'wide') {
+    // At 3 columns with 7+ cards, keep wide cards at 1 unit so 9 cards pack into 3 clean rows.
+    if (columns === 3 && tileCount >= 7) return 1
+    return Math.min(WIDE_UNITS, columns)
+  }
+  return 1
 }
 
 const totalUnits = (row) => row.reduce((sum, { units }) => sum + units, 0)
@@ -21,32 +26,56 @@ function balanceLastRow(rows) {
   }
 }
 
-function rowSpans(tiles, columns) {
+function buildRows(tiles, columns) {
   const rows = []
   for (const tile of tiles) {
-    const entry = { id: tile.id, units: unitsOf(tile, columns) }
+    const entry = { id: tile.id, units: unitsOf(tile, columns, tiles.length) }
     const row = rows.at(-1)
     if (row && totalUnits(row) + entry.units <= columns) row.push(entry)
     else rows.push([entry])
   }
   balanceLastRow(rows)
-  return rows.flatMap((row) => row.map(({ id, units }) => [id, (units * TRACKS) / totalUnits(row)]))
+  return rows
 }
 
 /**
- * Lay tiles out in rows that always fill the width. Tiles without data come last, in short
- * rows of their own, so they never stretch to the height of a tile with a chart.
- * Returns the tiles in display order, each with `spans` ({ columnCount: tracks }).
+ * Weighted desktop row template: gives the top Focus row slightly more vertical room
+ * (~1.25fr) while subsequent rows share the remaining height equally (1fr each).
  */
+export function rowTemplateForCount(rowCount) {
+  if (rowCount <= 1) return 'minmax(0, 1fr)'
+  return ['minmax(0, 1.25fr)', ...Array(rowCount - 1).fill('minmax(0, 1fr)')].join(' ')
+}
+
+/**
+ * Lay tiles out in rows that always fill the width while preserving configured order
+ * (empty cards stay inline in their normal slot).
+ * Returns `{ tiles, rowTemplates }` where each tile has `spans` ({ columnCount: tracks })
+ * and `rowTemplates` maps `--rows-<columns>` to CSS `grid-template-rows` values.
+ */
+export function packDashboardGrid(tiles) {
+  const spansByCount = new Map()
+  const rowTemplates = {}
+
+  for (const columns of COLUMN_COUNTS) {
+    const rows = buildRows(tiles, columns)
+    rowTemplates[`--rows-${columns}`] = rowTemplateForCount(rows.length)
+    spansByCount.set(
+      columns,
+      new Map(rows.flatMap((row) => row.map(({ id, units }) => [id, (units * TRACKS) / totalUnits(row)]))),
+    )
+  }
+
+  return {
+    tiles: tiles.map((tile) => ({
+      ...tile,
+      spans: Object.fromEntries(COLUMN_COUNTS.map((columns) => [columns, spansByCount.get(columns).get(tile.id)])),
+    })),
+    rowTemplates,
+  }
+}
+
+/** Returns packed tiles with per-column track spans. */
 export function packTiles(tiles) {
-  const filled = tiles.filter(({ isEmpty }) => !isEmpty)
-  const empty = tiles.filter(({ isEmpty }) => isEmpty).map((tile) => ({ ...tile, width: undefined }))
-  const spansByCount = COLUMN_COUNTS.map((columns) => [
-    columns,
-    new Map([...rowSpans(filled, columns), ...rowSpans(empty, columns)]),
-  ])
-  return [...filled, ...empty].map((tile) => ({
-    ...tile,
-    spans: Object.fromEntries(spansByCount.map(([columns, spans]) => [columns, spans.get(tile.id)])),
-  }))
+  return packDashboardGrid(tiles).tiles
 }

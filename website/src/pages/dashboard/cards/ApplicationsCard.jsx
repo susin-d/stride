@@ -1,30 +1,49 @@
 import { applicationStops } from '../../../dashboard/cardData'
 
-const BASE_SIZE = 58
-const SIZE_STEP = 24
-const MAX_SIZE = 124
-
-const bubbleSize = (count) => Math.min(MAX_SIZE, Math.round(BASE_SIZE + SIZE_STEP * Math.sqrt(count)))
-
-/** Applications as packed bubbles: the more in a stage, the bigger its bubble. */
-export function ApplicationsCard({ jobs, unloaded, onOpen }) {
-  if (!jobs.length) return <p className="dashboard-widget-empty">No applications yet. Save a job to start your pipeline.</p>
-  return (
-    <ul className="bubbles">
-      {applicationStops(jobs, unloaded).filter(({ count }) => count).map(({ stage, items, count }, index) => (
-        <li key={stage}>
-          <button
-            type="button"
-            data-stage={stage.toLowerCase()}
-            style={{ '--size': `${bubbleSize(count)}px`, '--i': index }}
-            title={items.map((job) => job.company || job.role).join(', ')}
-            onClick={onOpen}
-          >
-            <strong>{count}</strong>
-            <span>{stage}</span>
+/** Compact horizontal pipeline bar + clickable stage count chips. */
+export function ApplicationsCard({ jobs, unloaded, onOpen, onCreateJob }) {
+  if (!jobs.length) {
+    return (
+      <div className="dashboard-widget-empty-row">
+        <p className="dashboard-widget-empty">No applications yet.</p>
+        {onCreateJob && (
+          <button type="button" className="dashboard-empty-action" onClick={onCreateJob}>
+            Add job
           </button>
-        </li>
-      ))}
-    </ul>
+        )}
+      </div>
+    )
+  }
+
+  const activeStops = applicationStops(jobs, unloaded).filter(({ count }) => count > 0)
+
+  return (
+    <div className="applications-card">
+      <div className="pipeline-bar" aria-hidden="true">
+        {activeStops.map(({ stage, count }, index) => (
+          <span
+            key={stage}
+            data-stage={stage.toLowerCase()}
+            style={{ '--count': count, '--i': index }}
+          />
+        ))}
+      </div>
+      <ul className="pipeline-stages dashboard-card-scroll">
+        {activeStops.map(({ stage, items, count }) => (
+          <li key={stage}>
+            <button
+              type="button"
+              data-stage={stage.toLowerCase()}
+              title={items.map((job) => job.company || job.role).join(', ')}
+              onClick={onOpen}
+            >
+              <span className="pipeline-stage-dot" aria-hidden="true" />
+              <span className="pipeline-stage-label">{stage}</span>
+              <strong>{count}</strong>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }

@@ -26,6 +26,7 @@ const EVE_PANEL_MAX_WIDTH = 760
 const LAYOUT_MODES = {
   whatsapp: 'layout-fullscreen',
   workspace: 'layout-fullscreen',
+  dashboard: 'layout-fixed',
   scheduler: 'layout-fixed',
   eve: 'layout-fixed',
   'eve-chat': 'layout-fixed',

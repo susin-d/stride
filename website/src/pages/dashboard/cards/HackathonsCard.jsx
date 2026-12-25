@@ -1,14 +1,24 @@
 import { timelineRows } from '../../../dashboard/cardData'
 
-const MAX_ROWS = 4
 const AXIS_STEPS = 4
 
 const shortDate = (date) => date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 
-/** Hackathons on a shared timeline that starts today. */
-export function HackathonsCard({ hackathons, now, onOpenHackathon }) {
-  const { span, rows } = timelineRows(hackathons.slice(0, MAX_ROWS), now)
-  if (!rows.length) return <p className="dashboard-widget-empty">No hackathons ahead. Track one to see it on the timeline.</p>
+/** Compact shared timeline axis + scrollable horizontal range rows for hackathons. */
+export function HackathonsCard({ hackathons, now, onOpenHackathon, onOpenAll }) {
+  const { span, rows } = timelineRows(hackathons, now)
+  if (!rows.length) {
+    return (
+      <div className="dashboard-widget-empty-row">
+        <p className="dashboard-widget-empty">No hackathons ahead.</p>
+        {onOpenAll && (
+          <button type="button" className="dashboard-empty-action" onClick={onOpenAll}>
+            Track one
+          </button>
+        )}
+      </div>
+    )
+  }
 
   const axis = Array.from({ length: AXIS_STEPS }, (_, step) => {
     const days = Math.round((span / AXIS_STEPS) * step)
@@ -17,16 +27,18 @@ export function HackathonsCard({ hackathons, now, onOpenHackathon }) {
 
   return (
     <div className="timeline">
-      <div className="timeline-axis" aria-hidden="true">{axis.map((label) => <span key={label}>{label}</span>)}</div>
-      <ul>
+      <div className="timeline-axis" aria-hidden="true">
+        {axis.map((label) => <span key={label}>{label}</span>)}
+      </div>
+      <ul className="timeline-list dashboard-card-scroll">
         {rows.map(({ item, left, width }, index) => (
           <li key={item.id}>
             <button type="button" onClick={() => onOpenHackathon(item.id)}>
               <span className="timeline-label">
                 <strong>{item.title}</strong>
-                <span>{shortDate(new Date(item.startsAt))}{item.mode ? `, ${item.mode}` : ''}</span>
+                <span>{shortDate(new Date(item.startsAt))}{item.mode ? ` · ${item.mode}` : ''}</span>
               </span>
-              <span className="timeline-track">
+              <span className="timeline-track" aria-hidden="true">
                 <i style={{ '--left': `${left}%`, '--width': `${width}%`, '--i': index }} />
               </span>
             </button>

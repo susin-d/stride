@@ -1,54 +1,36 @@
-import { useState } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
-
-const TICKS = Array.from({ length: 41 }, (_, index) => index)
-const CENTER = { x: 120, y: 118 }
-
-/** Half gauge of ticks for the unread share, with one alert at a time below. */
+/** Compact unread ratio bar + scrollable alert inbox list. */
 export function AlertsCard({ notifications, onOpen }) {
-  const [position, setPosition] = useState(0)
-  if (!notifications.length) return <p className="dashboard-widget-empty">You are all caught up.</p>
+  if (!notifications.length) {
+    return (
+      <div className="dashboard-widget-empty-row">
+        <p className="dashboard-widget-empty">You are all caught up.</p>
+      </div>
+    )
+  }
 
   const unread = notifications.filter((notification) => notification.unread)
-  const alerts = [...unread, ...notifications.filter((notification) => !notification.unread)]
-  const index = Math.min(position, alerts.length - 1)
-  const alert = alerts[index]
-  const litTicks = Math.round((unread.length / alerts.length) * TICKS.length)
+  const ordered = [...unread, ...notifications.filter((notification) => !notification.unread)]
+  const unreadShare = Math.round((unread.length / notifications.length) * 100)
 
   return (
     <div className="alerts-card">
-      <div className="gauge">
-        <svg viewBox="0 0 240 124" aria-hidden="true">
-          {TICKS.map((tick) => (
-            <line
-              key={tick}
-              className={tick < litTicks ? 'is-lit' : ''}
-              style={{ '--i': tick }}
-              x1={CENTER.x - 110}
-              x2={CENTER.x - 84}
-              y1={CENTER.y}
-              y2={CENTER.y}
-              transform={`rotate(${(tick / (TICKS.length - 1)) * 180} ${CENTER.x} ${CENTER.y})`}
-            />
-          ))}
-        </svg>
-        <p><strong>{unread.length}</strong><span>of {alerts.length} unread</span></p>
+      <div className="alerts-bar" aria-hidden="true">
+        <span style={{ '--progress': `${unreadShare}%` }} />
       </div>
-      <button type="button" className="alert-lead" onClick={onOpen}>
-        <strong>{alert.title}</strong>
-        <span>{[alert.message, alert.time].filter(Boolean).join(' · ')}</span>
-      </button>
-      {alerts.length > 1 && (
-        <div className="alert-pager">
-          <button type="button" aria-label="Previous alert" disabled={index === 0} onClick={() => setPosition(index - 1)}>
-            <ChevronLeft size={18} aria-hidden="true" />
-          </button>
-          <span aria-live="polite">{index + 1} of {alerts.length}</span>
-          <button type="button" aria-label="Next alert" disabled={index === alerts.length - 1} onClick={() => setPosition(index + 1)}>
-            <ChevronRight size={18} aria-hidden="true" />
-          </button>
-        </div>
-      )}
+      <ul className="alerts-list dashboard-card-scroll">
+        {ordered.map((alert, index) => (
+          <li key={alert.id ?? `${alert.title}-${index}`} className={alert.unread ? 'is-unread' : ''}>
+            <button type="button" onClick={onOpen}>
+              <span className="alert-dot" aria-hidden="true" />
+              <span className="alert-copy">
+                <strong>{alert.title}</strong>
+                {alert.message && <span>{alert.message}</span>}
+              </span>
+              {alert.time && <time>{alert.time}</time>}
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }

@@ -10,12 +10,11 @@ import {
 import { EmptyState, PageTemplate } from '../components/ui'
 import { useDashboardPreferences } from './dashboard/useDashboardPreferences'
 import { calendarDateKey } from '../utils/calendarEvents'
-import { sortDayEvents, timelineRows, upcomingDays } from '../dashboard/cardData'
+import { MINUTES_PER_DAY, activityByDay, sortDayEvents, timelineRows, upcomingDays } from '../dashboard/cardData'
 import { DASHBOARD_SECTIONS } from '../dashboard/dashboardConfig'
 import { unloadedRepositories } from '../dashboard/overflow'
-import { packTiles } from '../dashboard/packTiles'
+import { packDashboardGrid } from '../dashboard/packTiles'
 import { WidgetCard } from './dashboard/WidgetCard'
-import { HeadlineStats } from './dashboard/HeadlineStats'
 import { ActivityCard } from './dashboard/cards/ActivityCard'
 import { AlertsCard } from './dashboard/cards/AlertsCard'
 import { ApplicationsCard } from './dashboard/cards/ApplicationsCard'
@@ -31,6 +30,7 @@ const formatDate = (value, options = {}) =>
   new Date(value).toLocaleDateString(undefined, { month: 'short', day: 'numeric', ...options })
 
 const UPCOMING_DAY_COUNT = 7
+const ACTIVITY_DAY_COUNT = 14
 
 const calendarEventDestinations = {
   task: 'todo',
@@ -72,7 +72,12 @@ export function DashboardPage({
     [calendarEventIndex, todayKey],
   )
   const openTasksCount = useMemo(() => tasks.filter((task) => !task.completed).length, [tasks])
-  const unreadCount = useMemo(() => notifications.filter((notification) => notification.unread).length + overflow.unreadNotifications, [notifications, overflow])
+  const totalTasksCount = tasks.length + overflow.completedTasks
+  const completedTasksCount = totalTasksCount - openTasksCount
+  const unreadCount = useMemo(
+    () => notifications.filter((notification) => notification.unread).length + overflow.unreadNotifications,
+    [notifications, overflow],
+  )
   const projectCount = projects.length + overflow.projects + unloadedRepositories(projects, repositoryCount)
   const jobCount = Object.values(overflow.jobsByStatus).reduce((sum, count) => sum + count, jobs.length)
 
@@ -139,8 +144,16 @@ export function DashboardPage({
           : greetingHour < 22
             ? 'Good evening'
             : 'Good night'
-  const todayLabel = now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })
+  const todayLabel = now.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
   const timeLabel = now.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+
+  const minutesLeft = MINUTES_PER_DAY - (now.getHours() * 60 + now.getMinutes())
+  const leftLabel = `${Math.floor(minutesLeft / 60)}h ${minutesLeft % 60}m left`
+
+  const recentChangesCount = useMemo(
+    () => activityByDay(activityFeed, now, ACTIVITY_DAY_COUNT).reduce((sum, day) => sum + day.entries.length, 0),
+    [activityFeed, now],
+  )
 
   useEffect(() => {
     const closeMenu = (event) => {
@@ -161,25 +174,41 @@ export function DashboardPage({
   const widgetContent = {
     today: {
       total: todayEvents.length,
-      body: <TodayCard events={todayEvents} now={now} onOpenEvent={openEvent} />,
+      meta: leftLabel,
+      body: <TodayCard events={todayEvents} now={now} onOpenEvent={openEvent} onOpenCalendar={() => onNavigate('calendar')} />,
     },
     todo: {
       total: openTasksCount,
+      meta: totalTasksCount > 0 ? `${completedTasksCount}/${totalTasksCount} done` : null,
       body: <TodoWidget tasks={tasks} unloadedDone={overflow.completedTasks} setTasks={setTasks} formatDate={formatDate} />,
     },
     projects: {
       total: projectCount,
       isEmpty: !projects.length,
-      body: <ProjectsCard projects={projects} onOpenProject={(id) => onNavigate('project-detail', id)} />,
+      body: (
+        <ProjectsCard
+          projects={projects}
+          onOpenProject={(id) => onNavigate('project-detail', id)}
+          onCreateProject={() => onCreate('project')}
+        />
+      ),
     },
     calendar: {
+      meta: nextDays.length > 0 ? `${nextDays.length} busy ${nextDays.length === 1 ? 'day' : 'days'}` : null,
       isEmpty: !nextDays.length,
-      body: <UpcomingCard days={nextDays} now={now} onOpenEvent={openEvent} />,
+      body: <UpcomingCard days={nextDays} now={now} onOpenEvent={openEvent} onOpenCalendar={() => onNavigate('calendar')} />,
     },
     jobs: {
       total: jobCount,
       isEmpty: !jobs.length,
-      body: <ApplicationsCard jobs={jobs} unloaded={overflow.jobsByStatus} onOpen={() => onNavigate('jobs')} />,
+      body: (
+        <ApplicationsCard
+          jobs={jobs}
+          unloaded={overflow.jobsByStatus}
+          onOpen={() => onNavigate('jobs')}
+          onCreateJob={() => onCreate('job')}
+        />
+      ),
     },
     'competitive-coding': {
       total: contests.length + overflow.contests,
@@ -189,20 +218,29 @@ export function DashboardPage({
     hackathons: {
       total: hackathons.length + overflow.hackathons,
       isEmpty: !timelineRows(hackathons, now).rows.length,
-      body: <HackathonsCard hackathons={hackathons} now={now} onOpenHackathon={(id) => onNavigate('hackathon-detail', id)} />,
+      body: (
+        <HackathonsCard
+          hackathons={hackathons}
+          now={now}
+          onOpenHackathon={(id) => onNavigate('hackathon-detail', id)}
+          onOpenAll={() => onNavigate('hackathons')}
+        />
+      ),
     },
     documents: {
+      meta: recentChangesCount > 0 ? `${recentChangesCount} in 14d` : null,
       isEmpty: !activityFeed.length,
-      body: <ActivityCard entries={activityFeed} now={now} onNavigate={onNavigate} />,
+      body: <ActivityCard entries={activityFeed} now={now} onNavigate={onNavigate} onUpload={() => onCreate('document')} />,
     },
     notifications: {
       total: unreadCount,
+      meta: notifications.length > 0 ? (unreadCount > 0 ? `${unreadCount} unread` : 'All read') : null,
       isEmpty: !notifications.length,
       body: <AlertsCard notifications={notifications} onOpen={onOpenNotifications} />,
     },
   }
 
-  const tiles = packTiles(
+  const { tiles, rowTemplates } = packDashboardGrid(
     DASHBOARD_SECTIONS.flatMap(({ id }) => widgetLayout.filter((widget) => widget.section === id))
       .filter(({ id }) => !hiddenWidgetIds.includes(id))
       .map((definition) => ({
@@ -215,28 +253,21 @@ export function DashboardPage({
   return (
     <PageTemplate
       title="Dashboard"
-      className={`dashboard-density-${density}`}
+      variant="fill"
+      className={`dashboard-page dashboard-density-${density}`}
       header={
         <header className="dashboard-heading">
           <div className="dashboard-greeting">
             <h2>{greeting}.</h2>
             <p className="dashboard-date">{todayLabel} · {timeLabel}</p>
           </div>
-          <HeadlineStats
-            stats={[
-              { id: 'tasks', value: openTasksCount, label: 'open tasks', onOpen: () => onNavigate('todo') },
-              { id: 'events', value: todayEvents.length, label: 'on today', onOpen: () => onNavigate('calendar') },
-              { id: 'projects', value: projectCount, label: 'projects', onOpen: () => onNavigate('projects') },
-              { id: 'alerts', value: unreadCount, label: 'unread alerts', onOpen: onOpenNotifications },
-            ]}
-          />
           <div className="dashboard-heading-actions">
             <button className="secondary-button" type="button" onClick={() => setCustomizeOpen(true)}>
-              <SlidersHorizontal size={16} /> Customize
+              <SlidersHorizontal size={15} /> Customize
             </button>
             <div className="dashboard-create" ref={createRef}>
               <button className="primary-button" type="button" onClick={() => setCreateOpen((open) => !open)}>
-                <Plus size={17} /> Create new <ChevronDown size={15} />
+                <Plus size={16} /> Create new <ChevronDown size={14} />
               </button>
               {createOpen && (
                 <div className="dashboard-create-menu">
@@ -276,12 +307,13 @@ export function DashboardPage({
         />
       ) : (
         <div className="dashboard-bento">
-          <div className="dashboard-tiles">
+          <div className="dashboard-tiles" style={rowTemplates}>
             {tiles.map((tile) => (
               <WidgetCard
                 key={tile.id}
                 definition={tile}
                 total={widgetContent[tile.id].total}
+                meta={widgetContent[tile.id].meta}
                 onOpen={() => (tile.id === 'notifications' ? onOpenNotifications() : onNavigate(tile.destination))}
               >
                 {widgetContent[tile.id].body}
