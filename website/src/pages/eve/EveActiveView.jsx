@@ -5,6 +5,7 @@ import { EveChatSection } from './EveChatSection'
 import { EveMemorySection } from './EveMemorySection'
 import { EveSchedulesSection } from './EveSchedulesSection'
 import { EveSessionsSection } from './EveSessionsSection'
+import { EveSkillsSection } from './EveSkillsSection'
 import { EVE_TABS } from './eveConstants'
 
 export function EveActiveView({
@@ -14,6 +15,8 @@ export function EveActiveView({
   chat,
   error,
   library,
+  skillLibrary,
+  startWithSkill,
   callCenter,
   resumeSession,
   startNewChat,
@@ -44,7 +47,7 @@ export function EveActiveView({
     >
       <div ref={viewContainerRef} className="eve-active-view-container full-width">
         {activeTab === 'chat' && (
-          <EveChatSection chat={chat} error={error} library={library} />
+          <EveChatSection chat={chat} error={error} library={library} skills={skillLibrary.skills} />
         )}
 
         {activeTab === 'call' && (
@@ -66,6 +69,10 @@ export function EveActiveView({
             onStartNewChat={startNewChat}
             isSending={isSending}
           />
+        )}
+
+        {activeTab === 'skills' && (
+          <EveSkillsSection library={skillLibrary} onUseSkill={startWithSkill} />
         )}
 
         {activeTab === 'memory' && (

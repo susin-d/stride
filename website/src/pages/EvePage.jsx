@@ -11,6 +11,7 @@ import { useState } from 'react'
 import { useEveAvatar } from '../components/eve/avatar/useEveAvatar'
 import { EveActiveView } from './eve/EveActiveView'
 import { useEveChat } from './eve/useEveChat'
+import { useEveSkills } from './eve/useEveSkills'
 import { useEveLibrary } from './eve/useEveLibrary'
 import { rememberChat, useEveActiveTab, useEveCompanionBroadcast } from './eve/useEveViewSync'
 
@@ -30,6 +31,7 @@ export function EvePage({
     notifyError: setError,
     onActiveSessionDeleted: () => startNewChat(),
   })
+  const skillLibrary = useEveSkills()
   const chat = useEveChat({
     chatId,
     chatResetKey,
@@ -40,6 +42,7 @@ export function EvePage({
     refreshSidebar: library.refreshSidebar,
     setActiveSessionId: library.setActiveSessionId,
     setError,
+    skills: skillLibrary.skills,
   })
 
   const startNewChat = () => {
@@ -47,6 +50,11 @@ export function EvePage({
     rememberChat(null)
     setActiveTab('chat')
     onNavigate?.('eve')
+  }
+
+  const startWithSkill = (skill) => {
+    startNewChat()
+    chat.setSkill(skill)
   }
 
   const resumeSession = (session) => {
@@ -65,6 +73,8 @@ export function EvePage({
       chat={chat}
       error={error}
       library={library}
+      skillLibrary={skillLibrary}
+      startWithSkill={startWithSkill}
       callCenter={callCenter}
       resumeSession={resumeSession}
       startNewChat={startNewChat}

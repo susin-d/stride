@@ -9,6 +9,7 @@ API so existing `from app.models import X` call sites keep working.
 from app.models._shared import generate_uuid, utc_now
 from app.models.calls import Call
 from app.models.eve import EveMemory, EveSchedule, EveSession
+from app.models.eve_skill import EveSkill
 from app.models.integration_account import IntegrationAccount
 from app.models.payment import Payment
 from app.models.record_link import RecordLink
@@ -31,6 +32,7 @@ __all__ = [
     "EveMemory",
     "EveSchedule",
     "EveSession",
+    "EveSkill",
     "Hackathon",
     "IntegrationAccount",
     "Job",

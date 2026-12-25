@@ -1,4 +1,4 @@
-import { Bot, Brain, CalendarClock, History, PhoneCall } from 'lucide-react'
+import { Bot, Brain, CalendarClock, History, PhoneCall, WandSparkles } from 'lucide-react'
 
 export const EVE_PAGES_ITEMS = [
   {
@@ -24,6 +24,18 @@ export const EVE_PAGES_ITEMS = [
     page: 'eve-sessions',
     icon: History,
     keywords: ['conversations', 'history', 'saved chats', 'archive', 'sessions'],
+  },
+  {
+    id: 'page-eve-skills',
+    type: 'page',
+    category: 'eve',
+    group: 'Eve AI Assistant',
+    title: 'Eve Skills',
+    subtitle: 'Instructions for reports, notes, letters and your own kinds of work',
+    badge: 'Evolve > Skills',
+    page: 'eve-skills',
+    icon: WandSparkles,
+    keywords: ['skills', 'commands', 'templates', 'instructions', 'prompts', 'slash'],
   },
   {
     id: 'page-eve-memory',

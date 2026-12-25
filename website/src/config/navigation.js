@@ -65,6 +65,7 @@ const NAV_PARENT_MAP = {
   sources: 'scheduler',
   'eve-chat': 'eve',
   'eve-sessions': 'eve',
+  'eve-skills': 'eve',
   'eve-memory': 'eve',
   'eve-call': 'eve',
   'eve-schedules': 'eve',

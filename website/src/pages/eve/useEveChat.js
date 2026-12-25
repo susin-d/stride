@@ -7,12 +7,18 @@ import {
   streamEveMessage,
 } from '../../lib/eveApi'
 import { buildApiMessages, toVisibleMessages, untilLastUserMessage } from '../../utils/eveMessages'
+import { readSkillCommand } from '../../utils/eveSkills'
 import { dispatchEveActions } from '../../utils/eveActions'
 import { useEveQueue } from './useEveQueue'
 import { useEveReply } from './useEveReply'
-import { rememberChat } from './useEveViewSync'
+import { rememberChat, rememberedSkill, rememberSkill } from './useEveViewSync'
 
 const DEFAULT_FILE_PROMPT = 'Please review the attached file(s).'
+
+function defaultPrompt(attachments, skill) {
+  if (attachments.length) return DEFAULT_FILE_PROMPT
+  return skill ? `Use the skill "${skill.name}".` : ''
+}
 
 /** The open Eve chat: its messages, the reply being written, and the messages waiting to be sent. */
 export function useEveChat({
@@ -25,20 +31,27 @@ export function useEveChat({
   refreshSidebar,
   setActiveSessionId,
   setError,
+  skills,
 }) {
   const [messages, setMessages] = useState([])
   const [draft, setDraft] = useState('')
+  const [skill, setSkillState] = useState(null)
   const reply = useEveReply()
   const { isSending, follow, settle, detach } = reply
   const [isLoadingChat, setIsLoadingChat] = useState(false)
   const activeSessionRef = useRef(null)
   const {
     queue, isPaused, enqueue, remove: removeFromQueue, reset: resetQueue, pause: pauseQueue, resume: resumeQueue,
-  } = useEveQueue({ isBusy: isSending || isLoadingChat, send: (...args) => sendMessage(...args) })
+  } = useEveQueue({ isBusy: isSending || isLoadingChat, send: (message) => sendMessage(message) })
   const isMountedRef = useRef(false)
   useEffect(() => {
     isMountedRef.current = true
     return () => { isMountedRef.current = false }
+  }, [])
+
+  const setSkill = useCallback((chosen) => {
+    rememberSkill(chosen)
+    setSkillState(chosen)
   }, [])
 
   const selectSession = useCallback((sessionId) => {
@@ -50,15 +63,18 @@ export function useEveChat({
     detach()
     setMessages([])
     setDraft('')
+    setSkill(null)
     setError('')
     resetQueue()
     selectSession(null)
-  }, [detach, resetQueue, selectSession, setError])
+  }, [detach, resetQueue, selectSession, setError, setSkill])
 
   useEffect(() => {
+    const chosen = rememberedSkill()
     clearChat()
+    setSkill(chosen)
     refreshSidebar()
-  }, [chatResetKey, clearChat, refreshSidebar])
+  }, [chatResetKey, clearChat, refreshSidebar, setSkill])
 
   const handleActions = (actions, changedResources = []) => {
     dispatchEveActions(actions, changedResources, {
@@ -70,11 +86,11 @@ export function useEveChat({
   }
 
   /** Sends a message as the answer to `baseMessages`; what came after them is replaced. */
-  const sendMessage = async (content, attachments = [], baseMessages = messages) => {
-    const text = content.trim() || (attachments.length ? DEFAULT_FILE_PROMPT : '')
+  const sendMessage = async ({ content, attachments = [], skill: usedSkill = null }, baseMessages = messages) => {
+    const text = content.trim() || defaultPrompt(attachments, usedSkill)
     if (!text || isSending || isLoadingChat) return
     try {
-      await sendPrompt(text, baseMessages, attachments)
+      await sendPrompt({ content: text, attachments, skill: usedSkill }, baseMessages)
     } catch (requestError) {
       setError(requestError.message || 'Failed to send message to Eve.')
       pauseQueue()
@@ -108,8 +124,13 @@ export function useEveChat({
     setMessages([...baseMessages, { role: 'assistant', content, thinking, steps }])
   }
 
-  const sendPrompt = async (content, baseMessages, attachments) => {
-    const nextMessages = [...baseMessages, { role: 'user', content, ...(attachments.length ? { attachments } : {}) }]
+  const sendPrompt = async ({ content, attachments, skill: usedSkill }, baseMessages) => {
+    const nextMessages = [...baseMessages, {
+      role: 'user',
+      content,
+      ...(attachments.length ? { attachments } : {}),
+      ...(usedSkill ? { skill: { id: usedSkill.id, name: usedSkill.name } } : {}),
+    }]
     setMessages(nextMessages)
     setError('')
 
@@ -119,6 +140,7 @@ export function useEveChat({
       return streamEveMessage({
         messages: apiMessages,
         sessionId: activeSessionRef.current,
+        skillId: usedSkill?.id,
         onSession: openChat,
         ...handlers,
       })
@@ -134,7 +156,9 @@ export function useEveChat({
     try {
       if (failure && !failure.aborted) {
         const isRateLimit = failure.code === 'rate_limit' || failure.status === 429
-        const canRetry = apiMessages && !text && !thinking && !steps.length && !isRateLimit
+        // The classic endpoint knows no skills
+        const usesSkill = Boolean(baseMessages.at(-1)?.skill)
+        const canRetry = apiMessages && !text && !thinking && !steps.length && !isRateLimit && !usesSkill
         if (canRetry) {
           // The stream produced nothing: use the classic endpoint once.
           const response = await runNonStreamedTurn(apiMessages, baseMessages)
@@ -218,12 +242,14 @@ export function useEveChat({
   }, [chatId, chatResetKey, clearChat])
 
   const submit = (attachments = []) => {
-    const content = draft.trim()
-    if (!content && !attachments.length) return
+    const command = skill ? { skill, text: draft } : readSkillCommand(draft.trim(), skills)
+    const message = { content: command.text.trim(), attachments, skill: command.skill }
+    if (!message.content && !attachments.length && !message.skill) return
     setDraft('')
+    setSkill(null)
     resumeQueue()
-    if (isSending || isLoadingChat || queue.length) enqueue(content, attachments)
-    else sendMessage(content, attachments)
+    if (isSending || isLoadingChat || queue.length) enqueue(message)
+    else sendMessage(message)
   }
 
   const lastUserIndex = messages.findLastIndex(({ role }) => role === 'user')
@@ -231,7 +257,13 @@ export function useEveChat({
   /** Asks the last question again, with other words when `content` is given. */
   const resendLast = (content) => {
     const last = messages[lastUserIndex]
-    if (last) sendMessage(content ?? last.content, last.attachments, messages.slice(0, lastUserIndex))
+    if (!last) return
+    // A skill that was deleted or turned off since then would make every retry fail
+    const isSkillGone = skills.length > 0 && !skills.some(({ id, enabled }) => enabled && id === last.skill?.id)
+    sendMessage(
+      { ...last, content: content ?? last.content, skill: isSkillGone ? null : last.skill },
+      messages.slice(0, lastUserIndex),
+    )
   }
 
   return {
@@ -239,6 +271,8 @@ export function useEveChat({
     messages,
     draft,
     setDraft,
+    skill,
+    setSkill,
     isLoadingChat,
     isBusy: isSending || isLoadingChat,
     lastUserIndex,

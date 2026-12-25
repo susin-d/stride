@@ -31,6 +31,7 @@ const LABELS = {
   write_studio_files: ['Writing project files', 'Wrote project files'],
   generate_image: ['Creating an image', 'Created an image', 'prompt'],
   generate_video: ['Creating a video', 'Created a video', 'prompt'],
+  use_skill: ['Reading a skill', 'Used a skill', 'command'],
   create_chart: ['Drawing a chart', 'Drew a chart', 'title'],
   generate_qr_code: ['Making a QR code', 'Made a QR code'],
   read_pdf_file: ['Reading a PDF', 'Read a PDF', 'source'],

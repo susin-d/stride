@@ -10,8 +10,8 @@ export function useEveQueue({ isBusy, send }) {
   const sendRef = useRef(send)
   useEffect(() => { sendRef.current = send })
 
-  const enqueue = useCallback((content, attachments = []) => {
-    setQueue((current) => [...current, { id: crypto.randomUUID(), content, attachments }])
+  const enqueue = useCallback((message) => {
+    setQueue((current) => [...current, { ...message, id: crypto.randomUUID() }])
   }, [])
 
   const remove = useCallback((id) => {
@@ -30,7 +30,7 @@ export function useEveQueue({ isBusy, send }) {
   useEffect(() => {
     if (isBusy || isPaused || !next) return
     remove(next.id)
-    sendRef.current(next.content, next.attachments)
+    sendRef.current(next)
   }, [isBusy, isPaused, next, remove])
 
   return { queue, isPaused, enqueue, remove, reset, pause, resume }

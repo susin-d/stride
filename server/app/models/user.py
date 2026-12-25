@@ -38,6 +38,7 @@ class User(Base):
     device_tokens = relationship("DeviceToken", back_populates="user", cascade="all, delete-orphan")
     eve_sessions = relationship("EveSession", back_populates="user", cascade="all, delete-orphan")
     eve_memories = relationship("EveMemory", back_populates="user", cascade="all, delete-orphan")
+    eve_skills = relationship("EveSkill", back_populates="user", cascade="all, delete-orphan")
     eve_schedules = relationship("EveSchedule", back_populates="user", cascade="all, delete-orphan")
     settings = relationship("UserSetting", back_populates="user", cascade="all, delete-orphan")
     user_sessions = relationship("UserSession", back_populates="user", cascade="all, delete-orphan")
