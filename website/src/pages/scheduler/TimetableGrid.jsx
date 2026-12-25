@@ -26,13 +26,13 @@ function dayIsoKey(date) {
 
 /** Position of a block within its start day; one that runs past midnight stops at 24:00. */
 function blockPlacement({ start_at: startAt, end_at: endAt, all_day: allDay }) {
-  if (allDay) return { '--block-top': '0%', '--block-height': `${(ALL_DAY_BLOCK_MINUTES / MINUTES_PER_DAY) * 100}%` }
+  if (allDay) return { '--block-left': '0%', '--block-width': `${(ALL_DAY_BLOCK_MINUTES / MINUTES_PER_DAY) * 100}%` }
   const start = Math.min(toMinutesOfDay(startAt), MINUTES_PER_DAY - MIN_BLOCK_MINUTES)
   const endsSameDay = dayIsoKey(new Date(startAt)) === dayIsoKey(new Date(endAt))
   const end = endsSameDay ? Math.max(start + MIN_BLOCK_MINUTES, toMinutesOfDay(endAt)) : MINUTES_PER_DAY
   return {
-    '--block-top': `${(start / MINUTES_PER_DAY) * 100}%`,
-    '--block-height': `${((end - start) / MINUTES_PER_DAY) * 100}%`,
+    '--block-left': `${(start / MINUTES_PER_DAY) * 100}%`,
+    '--block-width': `${((end - start) / MINUTES_PER_DAY) * 100}%`,
   }
 }
 
@@ -67,76 +67,75 @@ export function TimetableGrid({
   return (
     <div className="sched-grid-wrap">
       <div className={`sched-grid ${days.length === 1 ? 'is-day' : 'is-week'}`}>
-        <div className="sched-grid-corner" aria-hidden="true">
-          <Clock3 size={14} />
-        </div>
-        {days.map((d) => {
-          const isToday = dayIsoKey(d) === dayIsoKey(new Date())
-          return (
-            <div key={dayIsoKey(d)} className={`sched-day-head ${isToday ? 'is-today' : ''}`}>
-              <span>{d.toLocaleDateString(undefined, { weekday: 'short' })}</span>
-              <strong>{d.getDate()}</strong>
-            </div>
-          )
-        })}
-
-        <div className="sched-time-gutter" aria-hidden="true">
-          {HOURS.map((h) => (
-            <div key={h} className="sched-hour-label">
-              <span>{formatHour(h)}</span>
-            </div>
-          ))}
-          <span className="sched-day-end">{formatHour(HOURS_PER_DAY)}</span>
+        <div className="sched-header-row">
+          <div className="sched-grid-corner" aria-hidden="true">
+            <Clock3 size={14} />
+          </div>
+          <div className="sched-time-gutter" aria-hidden="true">
+            {HOURS.map((h) => (
+              <div key={h} className="sched-hour-label">
+                <span>{formatHour(h)}</span>
+              </div>
+            ))}
+            <span className="sched-day-end">{formatHour(HOURS_PER_DAY)}</span>
+          </div>
         </div>
 
         {days.map((d) => {
           const key = dayIsoKey(d)
+          const isToday = key === dayIsoKey(new Date())
           const dayBlocks = blocksByDay.get(key) || []
           return (
-            <div key={key} className="sched-day-col">
-              {HOURS.map((h) => (
-                <button
-                  key={h}
-                  type="button"
-                  className="sched-hour-cell"
-                  aria-label={`Add block on ${key} at ${formatHour(h)}`}
-                  onClick={() => onSelectSlot(d, h)}
-                >
-                  <Plus size={12} className="sched-hour-plus" aria-hidden="true" />
-                </button>
-              ))}
-
-              {dayBlocks.map((blk) => {
-                const hasConflict = conflictIds.has(blk.id)
-                const startLabel = blk.all_day ? 'All day' : new Date(blk.start_at).toLocaleTimeString(undefined, {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })
-
-                return (
+            <div key={key} className="sched-day-row">
+              <div className={`sched-day-head ${isToday ? 'is-today' : ''}`}>
+                <span>{d.toLocaleDateString(undefined, { weekday: 'short' })}</span>
+                <strong>{d.getDate()}</strong>
+              </div>
+              <div className="sched-day-track">
+                {HOURS.map((h) => (
                   <button
-                    key={blk.id}
+                    key={h}
                     type="button"
-                    className={`sched-block sched-block--${blk.block_type || 'event'} ${
-                      hasConflict ? 'is-conflict' : ''
-                    } ${blk.status === 'completed' ? 'is-completed' : ''}`}
-                    style={blockPlacement(blk)}
-                    onClick={() => onSelectBlock(blk)}
-                    title={`${blk.title} (${startLabel})`}
+                    className="sched-hour-cell"
+                    aria-label={`Add block on ${key} at ${formatHour(h)}`}
+                    onClick={() => onSelectSlot(d, h)}
                   >
-                    <strong className="sched-block-title">{blk.title}</strong>
-                    <div className="sched-block-head">
-                      <span className="sched-block-time">{startLabel}</span>
-                      <span className="sched-block-icons">
-                        {blk.recurrence_rule && <Repeat size={11} aria-hidden="true" />}
-                        {blk.locked && <Lock size={11} aria-hidden="true" />}
-                        {hasConflict && <AlertTriangle size={11} aria-hidden="true" />}
-                      </span>
-                    </div>
-                    <span className="sched-block-source">{blk.source || blk.block_type}</span>
+                    <Plus size={12} className="sched-hour-plus" aria-hidden="true" />
                   </button>
-                )
-              })}
+                ))}
+
+                {dayBlocks.map((blk) => {
+                  const hasConflict = conflictIds.has(blk.id)
+                  const startLabel = blk.all_day ? 'All day' : new Date(blk.start_at).toLocaleTimeString(undefined, {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })
+
+                  return (
+                    <button
+                      key={blk.id}
+                      type="button"
+                      className={`sched-block sched-block--${blk.block_type || 'event'} ${
+                        hasConflict ? 'is-conflict' : ''
+                      } ${blk.status === 'completed' ? 'is-completed' : ''}`}
+                      style={blockPlacement(blk)}
+                      onClick={() => onSelectBlock(blk)}
+                      title={`${blk.title} (${startLabel})`}
+                    >
+                      <strong className="sched-block-title">{blk.title}</strong>
+                      <div className="sched-block-head">
+                        <span className="sched-block-time">{startLabel}</span>
+                        <span className="sched-block-icons">
+                          {blk.recurrence_rule && <Repeat size={11} aria-hidden="true" />}
+                          {blk.locked && <Lock size={11} aria-hidden="true" />}
+                          {hasConflict && <AlertTriangle size={11} aria-hidden="true" />}
+                        </span>
+                      </div>
+                      <span className="sched-block-source">{blk.source || blk.block_type}</span>
+                    </button>
+                  )
+                })}
+              </div>
             </div>
           )
         })}
