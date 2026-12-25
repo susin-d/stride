@@ -15,7 +15,7 @@ import { imageFileToAttachment } from '../../utils/imageAttachments'
 const FILE_TOOLS = ['write_workspace_file', 'delete_workspace_file', 'run_workspace_command']
 
 /** Conversations of the Eve side panel: saved sessions, the answer being streamed and queued prompts. */
-export function useEvePanelChat({ onNavigate, onWorkspaceChanged, callCenter, pageContext = null }) {
+export function useEvePanelChat({ isOpen = true, onNavigate, onWorkspaceChanged, callCenter, pageContext = null }) {
   const [messages, setMessages] = useState([])
   const [draft, setDraft] = useState('')
   const [attachments, setAttachments] = useState([])
@@ -64,20 +64,18 @@ export function useEvePanelChat({ onNavigate, onWorkspaceChanged, callCenter, pa
     }
   }, [showConversation])
 
-  /* Load saved sessions on mount */
+  /* Load saved sessions on mount for the session picker, starting on a fresh chat. */
   useEffect(() => {
     let cancelled = false
-    const isCurrent = showConversation()
     setIsLoadingSessions(true)
     setError('')
     listEveSessions()
       .then(({ sessions: savedSessions }) => {
-        if (cancelled) return undefined
+        if (cancelled) return
         setSessions((current) => [
           ...current,
           ...savedSessions.filter((saved) => !current.some((session) => session.id === saved.id)),
         ])
-        return savedSessions.length && isCurrent() ? openSession(savedSessions[0].id) : undefined
       })
       .catch((loadError) => {
         if (!cancelled) setError(loadError.message)
@@ -87,7 +85,24 @@ export function useEvePanelChat({ onNavigate, onWorkspaceChanged, callCenter, pa
       })
 
     return () => { cancelled = true }
-  }, [openSession, showConversation])
+  }, [])
+
+  /* Reset to a fresh chat whenever the panel/overlay is reopened (unless Eve is mid-reply). */
+  const wasOpenRef = useRef(isOpen)
+  const isSendingRef = useRef(isSending)
+  isSendingRef.current = isSending
+  useEffect(() => {
+    const reopened = isOpen && !wasOpenRef.current
+    wasOpenRef.current = isOpen
+    if (!reopened || isSendingRef.current) return
+    showConversation()
+    setError('')
+    setActiveSessionId(null)
+    setMessages([])
+    setDraft('')
+    setAttachments([])
+    setPromptQueue([])
+  }, [isOpen, showConversation])
 
   /* ── Session management ── */
   const startNewChat = () => {
@@ -97,6 +112,7 @@ export function useEvePanelChat({ onNavigate, onWorkspaceChanged, callCenter, pa
     setActiveSessionId(null)
     setMessages([])
     setDraft('')
+    setAttachments([])
     setPromptQueue([])
   }
 
@@ -120,13 +136,9 @@ export function useEvePanelChat({ onNavigate, onWorkspaceChanged, callCenter, pa
     const remaining = sessions.filter((session) => session.id !== sessionId)
     setSessions(remaining)
     if (sessionId !== activeSessionId) return
-    if (remaining.length) {
-      await openSession(remaining[0].id)
-    } else {
-      showConversation()
-      setActiveSessionId(null)
-      setMessages([])
-    }
+    showConversation()
+    setActiveSessionId(null)
+    setMessages([])
   }
 
   const reply = async (content) => {

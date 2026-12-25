@@ -26,7 +26,7 @@ export function EveAssistantPanel({
   maxWidth,
 }) {
   const pageContext = useMemo(() => buildActivePageContext(activePage), [activePage])
-  const chat = useEvePanelChat({ onNavigate, onWorkspaceChanged, callCenter, pageContext })
+  const chat = useEvePanelChat({ isOpen, onNavigate, onWorkspaceChanged, callCenter, pageContext })
   const [isExpanded, setIsExpanded] = useState(false)
   const panelRef = useRef(null)
   const dragStartX = useRef(null)

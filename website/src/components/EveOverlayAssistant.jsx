@@ -21,7 +21,7 @@ export function EveOverlayAssistant({
   callCenter,
 }) {
   const pageContext = useMemo(() => buildActivePageContext(activePage), [activePage])
-  const chat = useEvePanelChat({ onNavigate, onWorkspaceChanged, callCenter, pageContext })
+  const chat = useEvePanelChat({ isOpen, onNavigate, onWorkspaceChanged, callCenter, pageContext })
   const titleId = useId()
 
   useEffect(() => {
