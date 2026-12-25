@@ -87,6 +87,18 @@ export function buildAppPages({
     />
   )
 
+  const renderEve = (activeSubpage) => (
+    <EvePage
+      activeSubpage={activeSubpage}
+      callCenter={callCenter}
+      onNavigate={navigateWorkspace}
+      onWorkspaceChanged={() => setWorkspaceRefreshKey((current) => current + 1)}
+      chatResetKey={eveChatKey}
+      chatId={eveChatId}
+      onOpenChat={openEveChat}
+    />
+  )
+
   const renderOpportunitiesHub = (initialTab) => (
     <OpportunitiesPage
       initialTab={initialTab}
@@ -147,72 +159,13 @@ export function buildAppPages({
     scheduler: renderSchedulerHub('timetable'),
     calendar: renderSchedulerHub('calendar'),
     sources: renderSchedulerHub('sources'),
-    eve: (
-      <EvePage
-        activeSubpage="chat"
-        callCenter={callCenter}
-        onNavigate={navigateWorkspace}
-        onWorkspaceChanged={() => setWorkspaceRefreshKey((current) => current + 1)}
-        chatResetKey={eveChatKey}
-        chatId={eveChatId}
-        onOpenChat={openEveChat}
-      />
-    ),
-    'eve-chat': (
-      <EvePage
-        activeSubpage="chat"
-        callCenter={callCenter}
-        onNavigate={navigateWorkspace}
-        onWorkspaceChanged={() => setWorkspaceRefreshKey((current) => current + 1)}
-        chatResetKey={eveChatKey}
-        chatId={eveChatId}
-        onOpenChat={openEveChat}
-      />
-    ),
-    'eve-sessions': (
-      <EvePage
-        activeSubpage="sessions"
-        callCenter={callCenter}
-        onNavigate={navigateWorkspace}
-        onWorkspaceChanged={() => setWorkspaceRefreshKey((current) => current + 1)}
-        chatResetKey={eveChatKey}
-        chatId={eveChatId}
-        onOpenChat={openEveChat}
-      />
-    ),
-    'eve-memory': (
-      <EvePage
-        activeSubpage="memory"
-        callCenter={callCenter}
-        onNavigate={navigateWorkspace}
-        onWorkspaceChanged={() => setWorkspaceRefreshKey((current) => current + 1)}
-        chatResetKey={eveChatKey}
-        chatId={eveChatId}
-        onOpenChat={openEveChat}
-      />
-    ),
-    'eve-call': (
-      <EvePage
-        activeSubpage="call"
-        callCenter={callCenter}
-        onNavigate={navigateWorkspace}
-        onWorkspaceChanged={() => setWorkspaceRefreshKey((current) => current + 1)}
-        chatResetKey={eveChatKey}
-        chatId={eveChatId}
-        onOpenChat={openEveChat}
-      />
-    ),
-    'eve-schedules': (
-      <EvePage
-        activeSubpage="schedules"
-        callCenter={callCenter}
-        onNavigate={navigateWorkspace}
-        onWorkspaceChanged={() => setWorkspaceRefreshKey((current) => current + 1)}
-        chatResetKey={eveChatKey}
-        chatId={eveChatId}
-        onOpenChat={openEveChat}
-      />
-    ),
+    eve: renderEve('chat'),
+    'eve-chat': renderEve('chat'),
+    'eve-sessions': renderEve('sessions'),
+    'eve-skills': renderEve('skills'),
+    'eve-memory': renderEve('memory'),
+    'eve-call': renderEve('call'),
+    'eve-schedules': renderEve('schedules'),
     todo: <TodoPage tasks={tasks} setTasks={setTasks} createIntent={creationIntent} />,
     payments: <PaymentsPage />,
     opportunities: renderOpportunitiesHub('jobs'),

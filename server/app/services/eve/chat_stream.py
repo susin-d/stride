@@ -17,6 +17,7 @@ from app.services.eve.chat import UNEXPECTED_ERROR
 from app.services.eve.chat_context import ChatContext, resolve_chat_context
 from app.services.eve.chat_history import keep_saved_details, record_step, reply_message, visible_history
 from app.services.eve.failover import other_models
+from app.services.eve.skills import SkillError, get_skill
 
 logger = logging.getLogger(__name__)
 
@@ -75,12 +76,13 @@ def stream_chat_with_eve(
     session_id: str | None = None,
     provider: str | None = None,
     model: str | None = None,
+    skill_id: str | None = None,
 ) -> Iterator[dict[str, Any]]:
     """Stream one turn (see ``_stream_turn``). Closing it early saves the partial reply."""
     partial: list[str] = []
     steps: list[dict[str, Any]] = []
     answered = False
-    turn = _stream_turn(database, user, messages, session_id, provider, model, steps)
+    turn = _stream_turn(database, user, messages, session_id, provider, model, skill_id, steps)
     try:
         for event in turn:
             record_step(steps, event)
@@ -161,6 +163,7 @@ def _stream_turn(
     session_id: str | None,
     provider: str | None,
     model: str | None,
+    skill_id: str | None,
     steps: list[dict[str, Any]],
 ) -> Iterator[dict[str, Any]]:
     """Yield streaming events for an Eve chat turn.
@@ -209,7 +212,11 @@ def _stream_turn(
                 return
 
     try:
-        context = resolve_chat_context(database, user_id, messages, provider, model)
+        skill = get_skill(database, user_id, skill_id) if skill_id else None
+        context = resolve_chat_context(database, user_id, messages, provider, model, skill=skill)
+    except SkillError as error:
+        yield {"type": "error", "detail": str(error), "code": "skill_not_found", "status": 404}
+        return
     except Exception as error:
         logger.error(
             "[Eve Chat Stream] AI config error for user %s: %s: %s",
@@ -219,6 +226,8 @@ def _stream_turn(
         return
 
     history = visible_history(messages)
+    if skill:
+        history[-1]["skill"] = {"id": skill["id"], "name": skill["name"]}
     session_id = _save_history(database, user_id, session_id, history)
     if session_id:
         yield {"type": "session", "session_id": session_id}

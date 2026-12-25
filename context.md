@@ -1,13 +1,13 @@
 # Stride Context & Project Map
 
 Rules: `AGENTS.md`; build/deploy/security: `docs/OPERATIONS.md`.
-Last updated: 2026-12-25 — MCP server for AI apps.
+Last updated: 2026-12-25 — Eve skills.
 
 ---
 
 ## 1. Overview & Repository Layout
 
-AI timetable & task scheduler uniting messages, mail, calendars, calls and webhooks with workspace modules and the EVE AI assistant.
+AI timetable & task scheduler with workspace modules and the EVE AI assistant.
 
 ```text
 stride/
@@ -38,13 +38,13 @@ stride/
 | Path | Contents |
 |---|---|
 | `components/ui/` | Shared primitives, listed in `AGENTS.md` §4, plus `EveUiBanner`, `FilterPills`, `MetricGrid`, `ModalActions`, `UndoAction`. `PageTemplate` = layout of every `/app` page: `flow` scrolls the page, `fill` has scrolling panes, `nested` for embedded pages |
-| `components/eve/avatar/` | Dual VRM + Live2D avatar (`EveAvatar`, `EveGlobalCompanion`, `EveInlineAvatar`, `VrmModel`, `Live2DModel`, `EveAvatarProvider`, lip-sync/eye-tracking hooks) |
-| `components/calls/` | `CallScreen`, `IncomingCallOverlay`, `CallDialer`, `EveCallCard`, `RecentCallsCard`, `ScheduledCallsSection` |
-| `components/whatsapp/` | `WhatsAppChatList` (`WhatsAppChatRow`, `chatFilters.js`), `WhatsAppAvatar`, `conversation/` package (memoised bubbles, `useWhatsAppMedia`, `normalizeChatId` in `utils.js`), `WhatsAppQrModal`, `WhatsAppInfoDrawer` |
+| `components/eve/avatar/` | VRM + Live2D avatar (`EveAvatar`, `EveGlobalCompanion`, `EveAvatarProvider`, lip-sync hooks) |
+| `components/calls/` | `CallScreen`, `IncomingCallOverlay`, `CallDialer`, cards of the Calls page |
+| `components/whatsapp/` | `WhatsAppChatList`, `WhatsAppAvatar`, `conversation/` package (memoised bubbles, `useWhatsAppMedia`, `normalizeChatId` in `utils.js`), `WhatsAppQrModal`, `WhatsAppInfoDrawer` |
 | `components/Sidebar.jsx` & `Header.jsx` | Docked sidebar (`72px` collapsed, `180px`–`420px` by drag, `SIDEBAR_WIDTH_KEY`), `.topbar` with theme toggle + `⌘K` search, mobile drawer + `MobileTabBar` |
 | `components/StrideLogo.jsx` | Brushstroke "S" mask (`styles/components/brand-mark.css`, `public/logo-mark.png`) |
 | `hooks/` | `useAuth`, `useRouter`, `useThemeCustomizer`, `useWorkspaceData`, `useCustomUI`, `useDevices`, `useSyncEvents`, `useAutoUpdater`, `usePersistentState`, `call/` (`useWebRTC`, `useEveVoice`, `useCallCenter`) |
-| `lib/` | API clients via `request.js` (`apiRequest`: dedup, 30s/15s cache, concurrency 6, retries, `X-Device-Id`, 401 logout): `authApi`, `eveApi`, `eveAvatarApi`, `eveSpeechApi`, `schedulerApi`, `sourcesApi`, `callsApi`, `reconnectingSocket` (base of `callsSocket` and `whatsappSocket`), `whatsappApi`, `whatsappMedia` (attachment files), `workspaceFilesApi`, `workspaceApi/`, `todosApi`, `milestonesApi`, `paymentsApi`, `mcpApi`, `documentsApi`, `contactsApi`, `gmailApi`, `googleCalendar`, `googleContacts`, `googleDriveApi`, `githubApi`, `aiModelsApi`, `uiPreferencesApi`, `updatesApi` |
+| `lib/` | API clients via `request.js` (`apiRequest`: dedup, 30s/15s cache, concurrency 6, retries, `X-Device-Id`, 401 logout): `authApi`, `eveApi`, `eveSkillsApi`, `eveAvatarApi`, `eveSpeechApi`, `schedulerApi`, `sourcesApi`, `callsApi`, `reconnectingSocket` (base of `callsSocket` and `whatsappSocket`), `whatsappApi`, `whatsappMedia` (attachment files), `workspaceFilesApi`, `workspaceApi/`, `todosApi`, `milestonesApi`, `paymentsApi`, `mcpApi`, `documentsApi`, `contactsApi`, `gmailApi`, `googleCalendar`, `googleContacts`, `googleDriveApi`, `githubApi`, `aiModelsApi`, `uiPreferencesApi`, `updatesApi` |
 | `pages/` | Route pages (below) + `settings/`, `workspace/`, `projects/`, `contacts/`, `whatsapp/`, `landing/` (`loopsii-*`, `useLoopsiiScroll.js`) |
 | `styles/` & `themes/` | `tokens.css`, `base.css`, `utilities.css`, `responsive.css`, `layout-symmetry.css`, `components/`, `pages/`, `themes/{index,dark,void}.css`; `themes/themeApplicator.js` (`THEME_MODES`, `DEFAULT_APPEARANCE`, `applyTheme()`) |
 | `config/` & `utils/` | `config/navigation.js`, `config/search/`, `dashboard/dashboardConfig.js`, pure transformers in `utils/` |
@@ -63,7 +63,7 @@ stride/
 | `/app/todo` | `TodoPage` (`pages/todo/`) | List / Board tabs, milestones measured by tasks, a number or a percentage |
 | `/app/payments` | `PaymentsPage` (`pages/payments/`) | Subscriptions and bills by deadline, mark as paid, reminders, monthly cost per currency |
 | `/app/workspace` | `WorkspacePage` | Code IDE + Terminal + Browser |
-| `/app/eve` (+ `/chat/<id>`, `/sessions`, `/memory`, `/call`, `/schedules`) | `EvePage` | Chat (`pages/eve/useEveChat.js`), sessions, memory, voice, schedules; global `EveGlobalCompanion` dock |
+| `/app/eve` (+ `/chat/<id>`, `/sessions`, `/skills`, `/memory`, `/call`, `/schedules`) | `EvePage` | Chat (`pages/eve/useEveChat.js`) and a tab each; global `EveGlobalCompanion` dock |
 | `/app/compete`, `/app/stats` | `CompetitiveCodingPage`, `StatsPage` | Contests list; coding stats (each its own Opportunities tab) |
 | `/app/calls` | `CallsPage` | WebRTC in-app + Twilio PSTN |
 | `/app/whatsapp` | `WhatsAppPage` | Chat list + conversation; hooks in `pages/whatsapp/`, pure list updates in `whatsappState.js` |
@@ -75,7 +75,7 @@ stride/
 ### Design System (Current)
 - **Themes**: Light-first **Loopsii Paper** (`#F4F7FB` canvas + `28px` `#E2E8F0` grid, `#FFFFFF` cards, `#111418` ink), **Drafting Dark** (`#0F131A` canvas, `#1E2633` grid, `#161C26` cards, `#F8FAFC` ink), and preserved **Void Obsidian IDE** (`html.void-theme` in `void.css`/`void-shell.css`).
 - **Accents & Fonts**: `--accent-{orange,blue,lime,sage}` + chromatic `--module-*`. Fonts: `Plus Jakarta Sans` (default), `Instrument Serif`, `Caveat`, `JetBrains Mono`.
-- **Auto-updates**: `__APP_VERSION__` from `vite`; desktop, Android and Capgo OTA updaters in `lib/*Updater.js`.
+- **Auto-updates**: desktop, Android and Capgo OTA in `lib/*Updater.js`.
 
 ---
 
@@ -92,7 +92,7 @@ stride/
 | `db/` & `models/` | `db/session.py`, `db/migrations/` (automatic migrations: `runner`, `schema_sync`, `indexes`, `steps`), `db/sql/` (`table.py` ownership, soft delete and paging for all tables; one file per entity); `models/` SQLAlchemy models + mixins |
 | `repositories/` | One per entity (`users`, `projects`, `jobs`, `todos`, `milestones`, `payments`, `documents`, `contacts`, `calls`, `eve`, `eve_sessions`, `workspace_files/`, `whatsapp`, `account_deletion`, etc.); `user_rows.py` (shared CRUD + RLS), `settings.py`, `integration_accounts.py` |
 | `schemas/` | Pydantic request/response models mirroring route groups |
-| `services/` | `eve/` (chat, stream, `failover.py`, `schedule_runner.py` claims and runs due schedules, tools, handlers, memories, context), `ai_models/` (one client per provider, `AIServiceError`, fallback order; `key_encryption.py` encrypts users' own keys with the Google OAuth state secret), `prompts.py`, `mcp/` (`protocol.py`, `tools.py`), `payments/` (`dates.py` deadlines, `records.py`, `reminders.py`), `speech/`, `twilio/`, `whatsapp/` + `whatsapp_trigger.py`, `oauth/` (google, github), `google_gmail.py`, `web_browsing/`, `embeddings.py` (OpenAI 1536-dim), `ui_preferences.py` |
+| `services/` | `eve/` (chat, stream, `failover.py`, `schedule_runner.py` claims and runs due schedules, tools, handlers, memories, context), `ai_models/` (one client per provider, `AIServiceError`, fallback order; `key_encryption.py` encrypts users' own keys with the Google OAuth state secret), `prompts/`, `mcp/` (`protocol.py`, `tools.py`), `payments/` (`dates.py` deadlines, `records.py`, `reminders.py`), `speech/`, `twilio/`, `whatsapp/` + `whatsapp_trigger.py`, `oauth/` (google, github), `google_gmail.py`, `web_browsing/`, `embeddings.py` (OpenAI 1536-dim), `ui_preferences.py` |
 | `sql/` (repo root) | `extensions.sql` → `schema.sql` → `migrations.sql` → `indexes.sql` |
 
 ---
@@ -101,6 +101,7 @@ stride/
 
 - **EVE latency & streaming**: Memory extraction runs post-`done` on a daemon thread; 30s RAG cache, `MAX_INJECTED_MEMORIES=15`, 5-min session cache, `asyncio.Queue` SSE bridge. `openai_compat` caps `max_tokens` per provider. Voice (`voice_fast.py`): Groq 8b-instant, `POST /eve/voice/stream`, Twilio `ConversationRelay`.
 - **Eve live replies**: `POST /eve/chat/stream` saves the user's message, sends `{type: session}` first, and runs in a thread (`live_runs.py`, in-process: one server worker). `GET …/{id}?after=N` rejoins it, `POST …/{id}/stop` ends it. `services/eve/chat_history.py` decides what the model gets (the newest 120k characters) and what is saved (also tool steps and attached text).
+- **Skills**: built-in ones are in `services/prompts/skills.py`, own ones in `eve_skills`; `services/eve/skills.py` joins them. Chosen by the user (`skill_id`, `/command`) or loaded by Eve (`use_skill`).
 - **WhatsApp data flow**: `whatsapp_chats`/`whatsapp_messages` use `(user_id, id)` keys. `services/whatsapp/`: `incoming.py` (webhook events), `outbound.py` (`store_and_send`; status `sent`/`failed`, retry route), `worker_client.py`, `mapping.py`. Message lists carry only thumbnails; files come from `GET …/messages/{id}/media`. Worker: `internal/webhook/queue.go` sends events in order per user. Read-only routes use `sessions.Existing`. `WHATSAPP_WORKER_SECRET` (from `server/.env`, read by both containers) signs webhooks and is the Bearer token for the worker's `/session/*` routes.
 - **Scheduler**: change tasks and blocks through `services/scheduler/task_blocks.py`, which keeps both in step. Working hours, weekdays and all AI-read times use `SchedulerPreferences.zone` (`services/user_time.py`). Eve's calendar events are timetable blocks without a task (`services/eve/calendar_events.py`).
 - **Eve schedules**: go through `services/eve_schedules.py`; cron expressions (`core/cron_expression.py`) are in the user's time zone.
@@ -124,7 +125,6 @@ stride/
 - Mail attachments, forwarding, rich text and drafts are not implemented.
 - Calls use STUN only; strict NAT needs a TURN relay.
 - Terminal commands of the code workspace run as the server's user (`STUDIO_COMMANDS_ENABLED=false` turns them off).
-- Before public production release on `stride.susindran.in`, ensure DNS + TLS, OAuth redirect URIs, Vercel domain and deep links are set up.
 
 ---
 

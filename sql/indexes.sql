@@ -23,6 +23,7 @@ CREATE INDEX IF NOT EXISTS ix_contacts_user_id ON contacts (user_id);
 CREATE INDEX IF NOT EXISTS ix_notifications_user_id ON notifications (user_id);
 CREATE INDEX IF NOT EXISTS ix_eve_memories_user_id ON eve_memories (user_id);
 CREATE INDEX IF NOT EXISTS ix_eve_schedules_user_id ON eve_schedules (user_id);
+CREATE INDEX IF NOT EXISTS ix_eve_skills_user_id ON eve_skills (user_id);
 CREATE INDEX IF NOT EXISTS ix_eve_sessions_user_id ON eve_sessions (user_id);
 CREATE INDEX IF NOT EXISTS ix_user_settings_user_id ON user_settings (user_id);
 CREATE INDEX IF NOT EXISTS ix_workspace_files_user_id ON workspace_files (user_id);
@@ -64,6 +65,7 @@ CREATE INDEX IF NOT EXISTS ix_device_tokens_user ON device_tokens(user_id);
 CREATE INDEX IF NOT EXISTS ix_calls_status_updated ON calls(status, updated_at) WHERE status='ringing';
 CREATE INDEX IF NOT EXISTS ix_whatsapp_messages_user_chat_ts ON whatsapp_messages(user_id, chat_id, timestamp DESC);
 CREATE INDEX IF NOT EXISTS ix_whatsapp_chats_user_order ON whatsapp_chats(user_id, is_pinned DESC, updated_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS ix_eve_skills_user_deleted ON eve_skills(user_id, deleted);
 CREATE INDEX IF NOT EXISTS ix_eve_schedules_due ON eve_schedules(next_run_at) WHERE enabled;
 CREATE INDEX IF NOT EXISTS ix_calls_participants_created ON calls(caller_id, receiver_id, created_at DESC);
 

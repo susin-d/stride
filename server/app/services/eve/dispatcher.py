@@ -52,6 +52,7 @@ from app.services.eve.handlers.ui import (
     handle_update_ui_styles,
     handle_update_ui_theme,
 )
+from app.services.eve.handlers.skills import handle_use_skill
 from app.services.eve.handlers.studio import (
     handle_create_studio_project,
     handle_get_studio_project,
@@ -166,6 +167,7 @@ _TOOL_HANDLERS: dict[str, Any] = {
     "web_search": handle_search_web,
     "fetch_web_page": handle_fetch_web_page,
     "read_web_page": handle_fetch_web_page,
+    "use_skill": handle_use_skill,
     "create_studio_project": handle_create_studio_project,
     "list_studio_projects": handle_list_studio_projects,
     "get_studio_project": handle_get_studio_project,

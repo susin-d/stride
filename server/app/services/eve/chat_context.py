@@ -13,7 +13,9 @@ from app.services.eve.chat_history import model_messages
 from app.services.eve.dispatcher import dispatch_tool
 from app.services.eve.memories import build_memory_instructions
 from app.services.eve.tools import EVE_TOOLS, READ_ONLY_TOOL_NAMES, REPEATABLE_TOOL_NAMES
+from app.services.eve.skills import list_enabled_skills
 from app.services.prompts import eve_time_instructions
+from app.services.prompts.skills import chosen_skill_instructions, skill_catalog_instructions
 from app.services.user_time import describe_now, user_zone
 
 
@@ -58,11 +60,16 @@ def resolve_chat_context(
     provider: str | None = None,
     model: str | None = None,
     read_only: bool = False,
+    skill: dict[str, Any] | None = None,
 ) -> ChatContext:
     """Build RAG memory instructions and resolve the user's AI provider client."""
     config = resolve_ai_config(database, user_id, provider_override=provider, model_override=model)
     instructions = build_memory_instructions(database, user_id, query=last_user_query(messages))
     instructions += eve_time_instructions(describe_now(user_zone(database, user_id)))
+    if not read_only:
+        instructions += skill_catalog_instructions(list_enabled_skills(database, user_id))
+    if skill:
+        instructions += chosen_skill_instructions(skill["name"], skill["instructions"])
     return ChatContext(
         database=database,
         user_id=user_id,

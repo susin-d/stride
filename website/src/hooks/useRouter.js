@@ -9,6 +9,7 @@ const workspacePages = new Set([
   'eve',
   'eve-chat',
   'eve-sessions',
+  'eve-skills',
   'eve-memory',
   'eve-call',
   'eve-schedules',
@@ -62,6 +63,7 @@ function workspaceStateFromPath(pathname) {
     const validEveSubpages = {
       chat: 'eve',
       sessions: 'eve-sessions',
+      skills: 'eve-skills',
       memory: 'eve-memory',
       call: 'eve-call',
       schedules: 'eve-schedules',
@@ -131,6 +133,8 @@ export function useRouter() {
       path = '/app/competitive'
     } else if (page === 'eve-sessions') {
       path = '/app/eve/sessions'
+    } else if (page === 'eve-skills') {
+      path = '/app/eve/skills'
     } else if (page === 'eve-memory') {
       path = '/app/eve/memory'
     } else if (page === 'eve-call') {

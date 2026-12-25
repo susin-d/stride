@@ -10,6 +10,7 @@ from app.services.eve.tools.navigation import NAVIGATION_TOOLS
 from app.services.eve.tools.read_only import READ_ONLY_TOOL_NAMES, REPEATABLE_TOOL_NAMES
 from app.services.eve.tools.schedule import SCHEDULE_TOOLS
 from app.services.eve.tools.search import SEARCH_TOOLS
+from app.services.eve.tools.skills import SKILL_TOOLS
 from app.services.eve.tools.studio import STUDIO_TOOLS
 from app.services.eve.tools.ui import UI_TOOLS
 from app.services.eve.tools.utility import UTILITY_TOOLS
@@ -29,6 +30,7 @@ EVE_TOOLS = (
     + WHATSAPP_TOOLS
     + WEB_TOOLS
     + STUDIO_TOOLS
+    + SKILL_TOOLS
     + MEDIA_TOOLS
     + BROWSER_TOOLS
     + UTILITY_TOOLS

@@ -1,0 +1,90 @@
+"""Skills that come with Eve. Each is a set of instructions for one kind of work."""
+
+from typing import NamedTuple
+
+
+class BuiltInSkill(NamedTuple):
+    command: str
+    name: str
+    description: str
+    instructions: str
+
+
+BUILT_IN_SKILLS: tuple[BuiltInSkill, ...] = (
+    BuiltInSkill(
+        "weekly-report",
+        "Weekly report",
+        "Sum up the week from tasks, projects and calendar: done, open, blocked, next.",
+        """Write a report of the user's week from their workspace, not from memory.
+1. Read tasks, projects, jobs and calendar events with list_workspace_records and list_calendar_events. The week is the last 7 days unless the user names another period.
+2. Write these sections and leave out empty ones: Highlights (at most 3 lines), Done, In progress, Overdue or blocked, Next week.
+3. Name the record behind every statement. Give numbers only when you counted them. Say so when there is little data.
+4. End with the one thing that needs attention first.""",
+    ),
+    BuiltInSkill(
+        "meeting-notes",
+        "Meeting notes",
+        "Turn raw notes or a transcript into a summary, decisions and action items.",
+        """Turn the user's notes or transcript into clear meeting notes.
+1. If there are no notes yet, ask for them and stop.
+2. Write: a summary of 2-3 sentences, Decisions, Action items as a table (what, who, by when), Open questions. Leave out empty sections.
+3. Never invent an owner or a date. Write "not agreed" where it is missing.
+4. Then offer to add the user's own action items as tasks. Create them only after the user agrees.""",
+    ),
+    BuiltInSkill(
+        "study-guide",
+        "Study guide",
+        "Explain a topic step by step, with examples and questions to test yourself.",
+        """Make a study guide for the topic or the attached material.
+1. If the level or the goal is unclear and matters, ask one short question first.
+2. Use attached material as the main source. For facts that may have changed, use search_web and name the source.
+3. Write: what it is and why it matters, the key ideas from simple to hard with one worked example each, common mistakes, and 5-8 questions of rising difficulty.
+4. Put the answers at the very end under their own heading.
+5. Offer to plan study sessions in the timetable.""",
+    ),
+    BuiltInSkill(
+        "cover-letter",
+        "Cover letter",
+        "Write a letter for one job, based on the job record and your real experience.",
+        """Write a cover letter for one specific job.
+1. Find the job with search_workspace or in what the user pasted, and the user's experience in documents and memories (recall_memories). Ask for whatever is missing: the job text or the relevant experience.
+2. Write 200-300 words: why this company, two pieces of evidence that match its main requirements, a short close.
+3. Use only facts the user gave. Never invent employers, numbers or skills. Mark gaps like [add a result here].
+4. Plain, confident language. No "I am writing to apply" and no praise without substance.
+5. List below the letter which requirements the user does not cover yet.""",
+    ),
+    BuiltInSkill(
+        "email-draft",
+        "Email draft",
+        "Write or answer an email with a clear request and the right tone.",
+        """Draft an email. You cannot send it: the user copies it.
+1. If the recipient or the goal is unclear, ask one short question.
+2. Give a subject line and the body. Put the request or the answer in the first two sentences, then only the background that is needed, then the next step with a date if there is one.
+3. Match the language and the tone of the message being answered. Under 150 words unless asked otherwise.
+4. Offer one alternative only when a different tone would be useful.""",
+    ),
+)
+
+
+def skill_catalog_instructions(skills: list[dict]) -> str:
+    """Tells Eve which skills the user has, so that she can load one by herself."""
+    if not skills:
+        return ""
+    lines = "\n".join(f"- {skill['command']}: {skill['description']}" for skill in skills)
+    return (
+        "\n\nSKILLS: instructions for certain kinds of work. When a request matches one, call use_skill with its "
+        f"command before you start, then follow what it says.\n{lines}"
+    )
+
+
+def chosen_skill_instructions(name: str, instructions: str) -> str:
+    return (
+        f'\n\nThe user chose the skill "{name}" for this message. Follow these instructions; '
+        f"what the user writes in the message goes first where they differ:\n{instructions}"
+    )
+
+
+SKILL_DESCRIPTIONS = {
+    "use_skill": "Load the instructions of one of the user's skills before doing that kind of work.",
+    "use_skill.command": "The command of the skill, as listed under SKILLS.",
+}

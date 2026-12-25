@@ -62,7 +62,7 @@ export function resolveLayoutPage(activePage) {
   if (activePage === 'project-detail') return 'projects'
   if (activePage === 'hackathon-detail') return 'hackathons'
   if (activePage === 'document-opener') return 'documents'
-  if (activePage === 'eve-sessions' || activePage === 'eve-memory' || activePage === 'eve-call' || activePage === 'eve-schedules') return 'eve'
+  if (activePage === 'eve-sessions' || activePage === 'eve-skills' || activePage === 'eve-memory' || activePage === 'eve-call' || activePage === 'eve-schedules') return 'eve'
   if (activePage === 'competitive-coding') return 'compete'
   return activePage
 }

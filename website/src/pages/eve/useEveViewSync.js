@@ -15,6 +15,17 @@ export function rememberChat(chatId) {
   lastChatId = chatId
 }
 
+// The same for a skill that was chosen on the Skills tab.
+let chosenSkill = null
+
+export function rememberSkill(skill) {
+  chosenSkill = skill
+}
+
+export function rememberedSkill() {
+  return chosenSkill
+}
+
 export function useEveActiveTab({ activeSubpage, setActiveTab, onNavigate, onOpenChat }) {
   useEffect(() => {
     if (activeSubpage) {

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { FileText } from 'lucide-react'
+import { FileText, WandSparkles } from 'lucide-react'
 import { EveSteps } from '../../components/eve/EveSteps'
 import { Markdown } from '../../components/ui/Markdown'
 import { formatFileSize } from '../../utils/fileSize'
@@ -44,6 +44,7 @@ function UserMessage({ message, isBusy, onEdit }) {
   }
   return (
     <article className="eve-chat-bubble user" aria-label="You">
+      {message.skill && <span className="eve-bubble-skill"><WandSparkles size={12} aria-hidden="true" /> {message.skill.name}</span>}
       <Attachments files={message.attachments} />
       <p className="eve-bubble-text">{message.content}</p>
       <EveMessageActions content={message.content} isBusy={isBusy} onEdit={onEdit && (() => setIsEditing(true))} />

@@ -67,7 +67,7 @@ def test_steps_are_saved_with_the_reply_and_survive_the_next_turn(db, monkeypatc
     monkeypatch.setattr(
         chat_stream,
         "resolve_chat_context",
-        lambda client, user_id, messages, *a: ChatContext(
+        lambda client, user_id, messages, *a, **k: ChatContext(
             client, user_id, "", simple_config(), provider, model_messages(messages)
         ),
     )

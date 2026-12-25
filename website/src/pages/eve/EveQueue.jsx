@@ -18,9 +18,9 @@ export function EveQueue({ queue, isPaused, isBusy, onResume, onRemove, onEdit }
       <ul className="eve-queued-list">
         {queue.map((item) => (
           <li className="eve-queued-item-row" key={item.id}>
-            <span className="eve-queued-item-text">{item.content || item.attachments.map(({ name }) => name).join(', ')}</span>
+            <span className="eve-queued-item-text">{item.content || item.skill?.name || item.attachments.map(({ name }) => name).join(', ')}</span>
             <span className="eve-queued-item-actions">
-              {!item.attachments.length && (
+              {!item.attachments.length && !item.skill && (
                 <button type="button" className="eve-queued-action-btn" onClick={() => onEdit(item)} aria-label="Edit waiting message">
                   <Pencil size={13} />
                 </button>

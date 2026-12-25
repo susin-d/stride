@@ -186,6 +186,13 @@ DO $$ BEGIN
 EXCEPTION WHEN OTHERS THEN NULL; END $$;
 
 DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'user_isolation_eve_skills') THEN
+    ALTER TABLE eve_skills ENABLE ROW LEVEL SECURITY;
+    CREATE POLICY user_isolation_eve_skills ON eve_skills USING (user_id = current_setting('app.current_user_id', true)) WITH CHECK (user_id = current_setting('app.current_user_id', true));
+  END IF;
+EXCEPTION WHEN OTHERS THEN NULL; END $$;
+
+DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'user_isolation_documents') THEN
     ALTER TABLE documents ENABLE ROW LEVEL SECURITY;
     CREATE POLICY user_isolation_documents ON documents USING (user_id = current_setting('app.current_user_id', true)) WITH CHECK (user_id = current_setting('app.current_user_id', true));

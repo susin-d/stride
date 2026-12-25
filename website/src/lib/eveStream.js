@@ -185,13 +185,13 @@ async function followReply(open, knownSessionId, { signal: outerSignal, ...handl
 }
 
 /** Sends a chat turn and streams the reply (`POST /eve/chat/stream`). */
-export function streamEveMessage({ messages, sessionId, modelSelection = null, ...handlers }) {
+export function streamEveMessage({ messages, sessionId, skillId = null, modelSelection = null, ...handlers }) {
   const model = modelSelection?.provider && modelSelection?.model
     ? { provider: modelSelection.provider, model: modelSelection.model }
     : {}
   const open = (signal) => openStream('/eve/chat/stream', {
     method: 'POST',
-    body: { messages, session_id: sessionId ?? null, ...model },
+    body: { messages, session_id: sessionId ?? null, ...(skillId ? { skill_id: skillId } : {}), ...model },
     signal,
     failureMessage: 'Eve stream could not be started.',
   })
