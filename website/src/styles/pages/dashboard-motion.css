@@ -20,7 +20,7 @@
       chart-breathe 2.4s ease-in-out 1s infinite;
   }
 
-  .todo-segments span,
+  .dashboard-todo-segments span,
   .project-bar-fill,
   .pipeline-bar span,
   .timeline-track i {

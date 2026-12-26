@@ -75,13 +75,13 @@ export function TodoWidget({ tasks, unloadedDone = 0, setTasks, formatDate }) {
   return (
     <div className="dashboard-todo-widget">
       {taskCount > 0 && (
-        <div className="todo-progress">
-          <div className="todo-segments" aria-hidden="true">
+        <div className="dashboard-todo-progress">
+          <div className="dashboard-todo-segments" aria-hidden="true">
             {segments.map(({ id, count }, index) => (
               <span key={id} data-segment={id} style={{ '--count': count, '--i': index }} />
             ))}
           </div>
-          <ul className="todo-legend">
+          <ul className="dashboard-todo-legend">
             {segments.map(({ id, label, count }) => (
               <li key={id} data-segment={id}>
                 <span>{label}</span>
