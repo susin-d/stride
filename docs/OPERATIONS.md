@@ -106,6 +106,10 @@ cd ~/stride && TAG=latest bash scripts/vm-deploy.sh
 - Set `VITE_API_URL=https://api.stride.susindran.in/api/v1` in Vercel Project Settings.
 - Set `stride.susindran.in` as Primary domain (`vercel.json` handles SPA rewrites, 308 redirect from `stride.vercel.app`, and cron `*/15 * * * *` → `/api/v1/cron/execute-schedules`).
 
+### Watchlist Catalog
+
+Set `TMDB_READ_ACCESS_TOKEN` in the backend environment. Use the [TMDB API Read Access Token](https://developer.themoviedb.org/docs/authentication-application) from the app's TMDB account. For Docker, add it to `server/.env` and recreate the server container. Manual watchlist entry is available without a token.
+
 ### Database Migrations
 - They run automatically each time the server starts; no manual SQL is needed. Look for `Database migrations:` in `docker logs stride-server`.
 - Each run is one transaction behind a lock: a failure changes nothing, and servers starting together do not clash. The server still starts after a failure, so check the log for `Database migration failed`.

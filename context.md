@@ -1,7 +1,7 @@
 # Stride Context & Project Map
 
 Rules: `AGENTS.md`; build/deploy/security: `docs/OPERATIONS.md`.
-Last updated: 2026-12-27 — Added the account-backed Watchlist for movies and series with poster links and watched status.
+Last updated: 2026-12-27 — Watchlist searches TMDB for movies and series and saves posters automatically.
 
 ---
 
@@ -57,7 +57,7 @@ stride/
 | `/documents`, `/documents/:id` | `DocumentsPage` → `DocumentOpenerPage` | Monaco editor |
 | `/todo` | `TodoPage` (`pages/todo/`) | List / Board tabs, milestones measured by tasks, a number or a percentage |
 | `/payments` | `PaymentsPage` (`pages/payments/`) | Subscriptions and bills by deadline, mark as paid, reminders, monthly cost per currency |
-| `/watchlist` | `WatchlistPage` (`pages/watchlist/`) | Saved movies and series with optional HTTPS poster links, search, and watched status |
+| `/watchlist` | `WatchlistPage` (`pages/watchlist/`) | Movie and series search, posters, and watched status |
 | `/workspace` | `WorkspacePage` | Code IDE + Terminal + Browser |
 | `/eve` (+ `/chat/<id>`, `/sessions`, `/skills`, `/memory`, `/call`, `/schedules`) | `EvePage` | Chat (`pages/eve/useEveChat.js`) and a tab each; global `EveGlobalCompanion` dock |
 | `/compete`, `/stats` | `CompetitiveCodingPage`, `StatsPage` | Contests list; coding stats (each its own Opportunities tab) |
@@ -106,7 +106,7 @@ stride/
 - **Scheduler**: change tasks and blocks through `services/scheduler/task_blocks.py`, which keeps both in step. Working hours, weekdays and all AI-read times use `SchedulerPreferences.zone` (`services/user_time.py`). Eve's calendar events are timetable blocks without a task (`services/eve/calendar_events.py`).
 - **Eve schedules**: go through `services/eve_schedules.py`; cron expressions (`core/cron_expression.py`) are in the user's time zone.
 - **Payments**: automatic ones move to the next date when read (`current_due_date`), others when marked as paid. `billing_day` brings the 31st back after short months. The worker and cron claim `remind_on` before sending a `payment_due` notification, from 8:00 user time.
-- **Watchlist**: `/api/v1/watchlist` uses `repositories/watchlist.py` to store per-user titles in `watchlist_items`. The client renders poster links directly.
+- **Watchlist**: `/api/v1/watchlist` stores titles in `watchlist_items`. Its `/search` endpoint uses `services/watchlist_catalog.py` and server env `TMDB_READ_ACCESS_TOKEN`.
 - **Linked records**: `record_links` holds one row per pair, without a direction; `repositories/record_links.py` lists the linkable kinds. A project with linked tasks (or milestones with tasks) gets its progress from them in `ProjectRepository`.
 - **Source syncs**: calendar events are matched by UID (`services/intake/feed_events.py`), in their own zones (`ics_timezones.py`); chat sources keep the ids they have read (`connectors/seen_messages.py`).
 - **Stale lists**: after writing outside a route call `forget_cached_records` (`services/workspace_cache.py`); the app uses `lib/workspaceCache.js`.
@@ -115,7 +115,7 @@ stride/
 - **Caching & Health**: Database reads use `asyncio.to_thread` (`IO_THREADS=32`); anything that waits on AI, Twilio, git or mail uses `run_slow` (`SLOW_THREADS=16`). A full DB pool answers 503 with `Retry-After`. `/health/ready` is zero-I/O liveness.
 - **Read-only Eve**: replies that a WhatsApp contact triggers only get `READ_ONLY_TOOL_NAMES`, never see `PRIVATE_RESOURCES` (contacts, payments; `services/eve/visibility.py`) and save no memories.
 - **401 means the Stride session ended**: the website signs out on any 401, so problems with Google or an AI key answer 400.
-- **Auth**: Bearer `itsdangerous` tokens + Google/GitHub OAuth (web popup + native deep-link `com.stride.app://` / `app.stride.workspace://`). Firebase is only used for FCM push. Password sign-up (`services/signup.py`) needs the emailed code; no answer tells who has an account.
+- **Auth**: Bearer tokens and Google/GitHub OAuth (web popup, native deep links). Firebase handles FCM push. Password signup requires an emailed code (`services/signup.py`).
 - **MCP server**: `POST /api/v1/mcp` (stateless) offers a subset of Eve's tools (`services/mcp/tools.py`). Its 90-day tokens (Settings → Integrations) open nothing else; they are `user_sessions` rows.
 - **Live2D uploads** stay zipped; `services/avatar_files.py` serves the files in them.
 

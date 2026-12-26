@@ -22,6 +22,7 @@ app_env = _app_env()
 @dataclass(frozen=True)
 class Settings:
     app_name: str = os.getenv("APP_NAME", "Stride API")
+    tmdb_read_access_token: str = os.getenv("TMDB_READ_ACCESS_TOKEN", "").strip()
     app_env: str = app_env
     api_v1_prefix: str = os.getenv("API_V1_PREFIX", "/api/v1")
     cors_origins_raw: str = os.getenv(

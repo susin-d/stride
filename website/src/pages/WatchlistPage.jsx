@@ -4,6 +4,7 @@ import { Film, Plus, Search } from 'lucide-react'
 import { Alert, ConfirmDialog, EmptyState, FilterBar, FilterPills, LoadingState, PageTemplate, SearchBar } from '../components/ui'
 import { WatchlistCard } from './watchlist/WatchlistCard'
 import { WatchlistForm } from './watchlist/WatchlistForm'
+import { WatchlistSearchModal } from './watchlist/WatchlistSearchModal'
 import { useWatchlist } from './watchlist/useWatchlist'
 
 const TYPE_FILTERS = [
@@ -16,6 +17,7 @@ export function WatchlistPage() {
   const { items, loading, error, retry, save, remove } = useWatchlist()
   const [query, setQuery] = useState('')
   const [kind, setKind] = useState('all')
+  const [searchOpen, setSearchOpen] = useState(false)
   const [editing, setEditing] = useState(null)
   const [removing, setRemoving] = useState(null)
   const searchText = query.trim().toLowerCase()
@@ -31,6 +33,10 @@ export function WatchlistPage() {
     await remove(removing.id)
     setRemoving(null)
   }
+  const addMatch = async (entry) => {
+    await save(null, entry)
+    clearFilters()
+  }
 
   return (
     <PageTemplate
@@ -45,7 +51,7 @@ export function WatchlistPage() {
           search={<SearchBar value={query} onChange={setQuery} placeholder="Search titles…" ariaLabel="Search watchlist" />}
           filters={<FilterPills ariaLabel="Filter by title type" items={TYPE_FILTERS} activeId={kind} onChange={setKind} />}
           actions={(
-            <button type="button" className="primary-button" disabled={loading} onClick={() => setEditing({})}>
+            <button type="button" className="primary-button" disabled={loading} onClick={() => setSearchOpen(true)}>
               <Plus size={16} aria-hidden="true" /> Add title
             </button>
           )}
@@ -55,6 +61,16 @@ export function WatchlistPage() {
       )}
       overlays={(
         <>
+          {searchOpen && (
+            <WatchlistSearchModal
+              onAdd={addMatch}
+              onClose={() => setSearchOpen(false)}
+              onManualEntry={() => {
+                setSearchOpen(false)
+                setEditing({})
+              }}
+            />
+          )}
           {editing && <WatchlistForm item={editing} onSave={save} onClose={() => setEditing(null)} />}
           <ConfirmDialog
             isOpen={Boolean(removing)}
@@ -79,7 +95,7 @@ export function WatchlistPage() {
         isFiltered ? (
           <EmptyState icon={Search} title="No matching titles" description="Try another search or clear the filters." />
         ) : (
-          <EmptyState icon={Film} title="Your watchlist is empty" description="Save a movie or series and add its poster with an image link." />
+          <EmptyState icon={Film} title="Your watchlist is empty" description="Search for a movie or series to save it with its poster." />
         )
       )}
     </PageTemplate>

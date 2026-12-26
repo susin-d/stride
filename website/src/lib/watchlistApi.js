@@ -28,6 +28,10 @@ export function saveWatchlistItem(id, entry) {
   })
 }
 
+export function searchWatchlistCatalog(query) {
+  return request(`/search?q=${encodeURIComponent(query)}`)
+}
+
 export function removeWatchlistItem(id) {
   return request(`/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }

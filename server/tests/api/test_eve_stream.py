@@ -8,14 +8,13 @@ from app.main import app
 from app.core.auth import get_current_user
 from app.db import get_db_client
 from app.services.ai_models.contracts import (
-    AIServiceError,
     AiConfig,
     ProviderClient,
     ProviderResponse,
     StreamChunk,
     ToolCall,
 )
-from app.services.ai_models.loop import run_tool_loop_stream
+from app.services.ai_models.loop import MAX_TOOL_ROUNDS, run_tool_loop_stream
 
 mock_user = {"uid": "test-user-123", "email": "test@example.com"}
 mock_db = MagicMock()
@@ -119,21 +118,26 @@ class TestRunToolLoopStream(unittest.TestCase):
         self.assertEqual([event["type"] for event in events], ["delta", "done"])
         self.assertEqual(events[-1]["message"], "Just text.")
 
-    def test_exceeding_max_tool_rounds_raises(self):
-        endless_tool_call = ToolCall(call_id="c", name="loop_forever", arguments={})
-        provider = FakeStreamProvider([
-            _text_round([], tool_calls=[endless_tool_call]),
-        ])
+    def test_reaching_max_tool_rounds_streams_a_final_answer_without_tools(self):
+        rounds = [
+            _text_round([], tool_calls=[ToolCall(call_id=f"c{index}", name="lookup", arguments={"page": index})])
+            for index in range(MAX_TOOL_ROUNDS)
+        ]
+        provider = FakeStreamProvider([*rounds, _text_round(["Here is what I found."])])
+        tools = [{"name": "lookup"}]
+        run_tool = MagicMock(return_value=({}, None, None))
 
-        with self.assertRaises(AIServiceError):
-            list(run_tool_loop_stream(
-                provider,
-                self._config(),
-                "instructions",
-                [{"role": "user", "content": "hi"}],
-                [],
-                lambda name, arguments: ({}, None, None),
+        with patch.object(provider, "call_stream", wraps=provider.call_stream) as stream:
+            events = list(run_tool_loop_stream(
+                provider, self._config(), "instructions", [{"role": "user", "content": "hi"}], tools, run_tool,
             ))
+
+        self.assertEqual(run_tool.call_count, MAX_TOOL_ROUNDS)
+        self.assertEqual(stream.call_count, MAX_TOOL_ROUNDS + 1)
+        self.assertEqual(stream.call_args.args[-1], [])
+        self.assertEqual(events[-2], {"type": "delta", "text": "Here is what I found."})
+        self.assertEqual(events[-1]["type"], "done")
+        self.assertEqual(events[-1]["message"], "Here is what I found.")
 
 
 class TestEveChatStreamEndpoint(unittest.IsolatedAsyncioTestCase):

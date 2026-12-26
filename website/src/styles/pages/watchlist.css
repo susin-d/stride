@@ -82,6 +82,57 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+.watchlist-catalog-search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-xs);
+}
+
+.watchlist-catalog-results {
+  display: grid;
+  gap: var(--space-2xs);
+  margin: var(--space-md) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.watchlist-catalog-results li {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-2xs);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.watchlist-catalog-results .watchlist-poster {
+  border-radius: var(--radius-sm);
+}
+
+.watchlist-catalog-result-copy {
+  display: grid;
+  gap: var(--space-3xs);
+  overflow-wrap: anywhere;
+}
+
+.watchlist-catalog-result-copy small,
+.watchlist-catalog-credits {
+  color: var(--text-muted);
+}
+
+.watchlist-catalog-credits {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-top: var(--space-md);
+  font-size: var(--text-xs);
+}
+
+.watchlist-catalog-credits a {
+  flex: none;
+}
+
 @media (max-width: 480px) {
   .watchlist-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

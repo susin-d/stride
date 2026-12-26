@@ -17,6 +17,7 @@ LIMITS: dict[str, tuple[int, int]] = {
     "/api/v1/auth": (60, 10),  # signup, login, forgot password
     "/api/v1/auth/google": (60, 10),  # a sign-in takes two requests, and an office shares one address
     "/api/v1/eve": (60, 20),
+    "/api/v1/watchlist/search": (60, 30),
     "/api/v1/cron": (60, 10),
     "/api/v1/email": (60, 10),
     "/api/v1/calls/twilio": (60, 30),

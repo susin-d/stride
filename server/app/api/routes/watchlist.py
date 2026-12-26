@@ -6,11 +6,12 @@ from typing import Annotated
 from fastapi import APIRouter, Query, Response, status
 
 from app.core.dependencies import CurrentUserId, DbClient
-from app.core.errors import not_found
+from app.core.errors import bad_request, not_found, service_unavailable
 from app.core.pagination import MAX_PAGE_SIZE, PageResponse
 from app.core.sync import broadcast_data_change
 from app.repositories.watchlist import WatchlistRepository
-from app.schemas.watchlist import WatchlistEntry, WatchlistItemResponse
+from app.schemas.watchlist import WatchlistEntry, WatchlistItemResponse, WatchlistMatch
+from app.services.watchlist_catalog import CatalogError, search_catalog
 
 router = APIRouter(prefix="/watchlist")
 
@@ -24,6 +25,17 @@ def list_watchlist(
 ):
     items, next_cursor, has_more = WatchlistRepository(database, user_id).page(cursor, limit)
     return {"items": items, "next_cursor": next_cursor, "has_more": has_more}
+
+
+@router.get("/search", response_model=list[WatchlistMatch])
+async def search_watchlist_catalog(_user_id: CurrentUserId, q: Annotated[str, Query(min_length=1, max_length=200)]):
+    query = q.strip()
+    if not query:
+        raise bad_request("Enter a movie or series title.")
+    try:
+        return await search_catalog(query)
+    except CatalogError as error:
+        raise service_unavailable(str(error)) from error
 
 
 @router.post("", response_model=WatchlistItemResponse, status_code=status.HTTP_201_CREATED)

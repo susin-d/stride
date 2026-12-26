@@ -1,6 +1,11 @@
 """Watchlist persistence, pagination, and ownership through the public API."""
 
+from types import SimpleNamespace
+
+import httpx
 import pytest
+
+from app.services import watchlist_catalog
 
 PATH = "/api/v1/watchlist"
 
@@ -45,3 +50,49 @@ def test_watchlist_crud_and_user_isolation(auth_client, other_user_headers):
 ])
 def test_watchlist_rejects_invalid_entries(auth_client, changes):
     assert auth_client.post(PATH, json={"title": "Title", "kind": "movie", **changes}).status_code == 422
+
+
+def test_catalog_search_maps_movies_and_series_and_saves_the_poster(auth_client, monkeypatch):
+    def handle_search(request):
+        assert request.url.host == "api.themoviedb.org"
+        assert request.url.path == "/3/search/multi"
+        assert request.url.params["query"] == "Title & Co"
+        assert request.headers["Authorization"] == "Bearer test-token"
+        return httpx.Response(200, json={"results": [
+            {"id": 42, "media_type": "movie", "title": "Title & Co", "poster_path": "/poster.jpg", "release_date": "2021-04-01"},
+            {"id": 42, "media_type": "tv", "name": "Title & Co", "first_air_date": "2024-08-12"},
+            {"id": 7, "media_type": "person", "name": "Unrelated"},
+            {"id": 8, "media_type": "movie", "title": "Adult result", "adult": True},
+        ]})
+
+    monkeypatch.setattr(watchlist_catalog, "settings", SimpleNamespace(tmdb_read_access_token="test-token"))
+    monkeypatch.setattr(
+        watchlist_catalog, "create_async_client",
+        lambda **kwargs: httpx.AsyncClient(transport=httpx.MockTransport(handle_search), **kwargs),
+    )
+
+    response = auth_client.get(f"{PATH}/search", params={"q": " Title & Co "})
+    assert response.status_code == 200
+    movie, series = response.json()
+    assert movie == {
+        "id": "movie:42", "title": "Title & Co", "kind": "movie",
+        "poster_url": "https://image.tmdb.org/t/p/w500/poster.jpg", "year": "2021",
+    }
+    assert series == {
+        "id": "tv:42", "title": "Title & Co", "kind": "series", "poster_url": None, "year": "2024",
+    }
+
+    entry = {key: movie[key] for key in ("title", "kind", "poster_url")}
+    saved = auth_client.post(PATH, json=entry)
+    assert saved.status_code == 201
+    assert auth_client.get(PATH).json()["items"][0]["poster_url"] == entry["poster_url"]
+
+
+def test_catalog_requires_sign_in(client):
+    assert client.get(f"{PATH}/search", params={"q": "Title"}).status_code == 401
+
+
+def test_unconfigured_catalog_preserves_manual_entry(auth_client, monkeypatch):
+    monkeypatch.setattr(watchlist_catalog, "settings", SimpleNamespace(tmdb_read_access_token=""))
+    assert auth_client.get(f"{PATH}/search", params={"q": "Title"}).status_code == 503
+    assert auth_client.post(PATH, json={"title": "Title", "kind": "movie"}).status_code == 201

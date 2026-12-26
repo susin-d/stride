@@ -1,18 +1,6 @@
-import { useState } from 'react'
-import { Film, Trash2, Tv } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 import { Badge } from '../../components/ui'
-
-function WatchlistPoster({ url, icon: Icon }) {
-  const [failed, setFailed] = useState(false)
-
-  return (
-    <span className="watchlist-poster" aria-hidden="true">
-      {url && !failed ? (
-        <img src={url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
-      ) : <Icon size={30} />}
-    </span>
-  )
-}
+import { WatchlistPoster } from './WatchlistPoster'
 
 export function WatchlistCard({ item, onEdit, onRemove }) {
   const isMovie = item.kind === 'movie'
@@ -20,7 +8,7 @@ export function WatchlistCard({ item, onEdit, onRemove }) {
   return (
     <li className="watchlist-card">
       <button type="button" className="watchlist-card-edit" aria-label={`Edit ${item.title}`} onClick={() => onEdit(item)}>
-        <WatchlistPoster key={item.poster_url} url={item.poster_url} icon={isMovie ? Film : Tv} />
+        <WatchlistPoster key={item.poster_url} url={item.poster_url} kind={item.kind} />
         <span className="watchlist-card-title">{item.title}</span>
       </button>
       <div className="watchlist-card-meta">

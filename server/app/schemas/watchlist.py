@@ -29,3 +29,11 @@ class WatchlistEntry(BaseModel):
 
 class WatchlistItemResponse(WatchlistEntry):
     id: str
+
+
+class WatchlistMatch(BaseModel):
+    id: str
+    title: str
+    kind: Literal["movie", "series"]
+    poster_url: str | None
+    year: str | None
