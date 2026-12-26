@@ -27,6 +27,7 @@
     "@capacitor/browser": "^8.0.4",
     "@capacitor/cli": "^8.4.2",
     "@capacitor/core": "^8.4.2",
+    "@capacitor/push-notifications": "^8.1.4",
     "@monaco-editor/react": "^4.7.0",
     "@pixiv/three-vrm": "^3.5.5",
     "gsap": "^3.15.1",

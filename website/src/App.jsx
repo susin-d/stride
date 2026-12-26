@@ -26,6 +26,7 @@ import { eveChatIdFromPath, isWorkspaceRoute, useRouter } from './hooks/useRoute
 import { useWorkspaceData } from './hooks/useWorkspaceData'
 import { useCallCenter } from './hooks/call/useCallCenter'
 import { useSyncEvents } from './hooks/useSyncEvents'
+import { usePushNotifications, unregisterCurrentPushDevice } from './hooks/usePushNotifications'
 import { useSavedTimezone } from './hooks/useSavedTimezone'
 import { WaveLoader } from './components/WaveLoader'
 import { LoadingState } from './components/ui'
@@ -62,6 +63,17 @@ function App() {
     selectedHackathonId,
     navigate,
   } = useRouter()
+
+  usePushNotifications({
+    user: activeUser,
+    onNotificationReceived: () => setWorkspaceRefreshKey((k) => k + 1),
+    onNotificationAction: (action) => {
+      setWorkspaceRefreshKey((k) => k + 1)
+      if (action?.notification?.data?.type === 'call_incoming') {
+        navigate('calls')
+      }
+    },
+  })
 
   useEffect(() => {
     setSiteContext({
@@ -183,6 +195,7 @@ function App() {
   }
 
   const handleSignOut = () => {
+    unregisterCurrentPushDevice()
     logout()
     setSessionUser(null)
     navigateRoute('/login')

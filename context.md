@@ -1,7 +1,7 @@
 # Stride Context & Project Map
 
 Rules: `AGENTS.md`; build/deploy/security: `docs/OPERATIONS.md`.
-Last updated: 2026-12-25 — Fixed Eve tool-call error loops, enabled any-framework Studio builds/previews (Node 20 in server Dockerfile, SPA fallback, asset path rewriting), and added subdomain publishing (`studio_publications`, `POST /studio/projects/{id}/publish`, `PublishModal`).
+Last updated: 2026-12-26 — Initialized Firebase Admin SDK (`init_fcm` in `services/notifications.py`) and wired Capacitor `@capacitor/push-notifications` device token registration (`hooks/usePushNotifications.js`).
 
 ---
 
@@ -45,7 +45,7 @@ stride/
 | `components/whatsapp/` | `WhatsAppChatList`, `WhatsAppAvatar`, `conversation/` package, `WhatsAppQrModal`, `WhatsAppInfoDrawer` |
 | `components/Sidebar.jsx` & `Header.jsx` | Docked sidebar, `.topbar` with theme toggle + `⌘K` search, mobile drawer + `MobileTabBar`, floating `EveOverlayAssistant` (`Alt+E`) |
 | `components/StrideLogo.jsx` | Brushstroke "S" mask |
-| `hooks/` | `useAuth`, `useRouter`, `useThemeCustomizer`, `useWorkspaceData`, `useCustomUI`, `useDevices`, `useSyncEvents`, `useAutoUpdater`, `usePersistentState`, `call/` (`useWebRTC`, `useEveVoice`, `useCallCenter`) |
+| `hooks/` | `useAuth`, `useRouter`, `useThemeCustomizer`, `useWorkspaceData`, `useCustomUI`, `useDevices`, `useSyncEvents`, `usePushNotifications`, `useAutoUpdater`, `usePersistentState`, `call/` (`useWebRTC`, `useEveVoice`, `useCallCenter`) |
 | `lib/` | API clients via `request.js` (`apiRequest`: dedup, per-path TTL cache, session-scoped SWR snapshots in `sessionCache.js`, CORS-simple public GETs, retries, 401 logout): `authApi`, `bootstrapApi`, `eveApi`, `eveSkillsApi`, `eveArtifactsApi`, `eveAttachmentsApi`, `studioApi`, `eveAvatarApi`, `eveSpeechApi`, `schedulerApi`, `sourcesApi`, `callsApi`, `reconnectingSocket`, `whatsappApi`, `whatsappMedia`, `workspaceFilesApi`, `workspaceApi/`, `todosApi`, `milestonesApi`, `paymentsApi`, `linksApi`, `mcpApi`, `documentsApi`, `contactsApi`, `gmailApi`, `googleCalendar`, `googleContacts`, `googleDriveApi`, `githubApi`, `aiModelsApi`, `uiPreferencesApi`, `updatesApi` |
 | `pages/` | Route pages (below) + `settings/`, `workspace/`, `projects/`, `contacts/`, `whatsapp/`, `landing/` |
 | `styles/` & `themes/` | `tokens.css`, `base.css`, `utilities.css`, `responsive.css`, `layout-symmetry.css`, `components/`, `pages/`, `themes/{index,dark,void}.css`; `themes/themeApplicator.js` |

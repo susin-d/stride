@@ -8,6 +8,9 @@
   },
   "plugins": {
     "Browser": {},
-    "App": {}
+    "App": {},
+    "PushNotifications": {
+      "presentationOptions": ["badge", "sound", "alert"]
+    }
   }
 }
