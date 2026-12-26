@@ -416,6 +416,7 @@
 
 .dashboard-todo-quickadd input:focus {
   outline: none;
+  box-shadow: none;
 }
 
 .dashboard-todo-add-btn {
