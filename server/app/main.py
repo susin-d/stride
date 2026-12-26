@@ -50,6 +50,8 @@ async def lifespan(app: FastAPI):
         settings.openai_url or "https://api.openai.com/v1 (default)",
     )
     use_io_pool()
+    from app.services.notifications import init_fcm
+    init_fcm()
     try:
         await init_db()
     except Exception:

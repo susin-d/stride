@@ -49,6 +49,7 @@ class Settings:
         "FIREBASE_CLIENT_X509_CERT_URL",
     )
     firebase_type: str = os.getenv("FIREBASE_TYPE", "service_account")
+    google_application_credentials: str | None = os.getenv("GOOGLE_APPLICATION_CREDENTIALS")
     github_oauth_client_id: str | None = os.getenv("GITHUB_OAUTH_CLIENT_ID")
     github_oauth_client_secret: str | None = os.getenv("GITHUB_OAUTH_CLIENT_SECRET")
     github_oauth_state_secret: str | None = os.getenv("GITHUB_OAUTH_STATE_SECRET")
