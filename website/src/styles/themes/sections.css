@@ -8,6 +8,7 @@ html[data-section="projects"] { --section: var(--module-projects); --section-lig
 html[data-section="documents"] { --section: var(--module-documents); --section-light: var(--module-documents-light); }
 html[data-section="todo"] { --section: var(--module-todo); --section-light: var(--module-todo-light); }
 html[data-section="payments"] { --section: var(--module-payments); --section-light: var(--module-payments-light); }
+html[data-section="watchlist"] { --section: var(--module-watchlist); --section-light: var(--module-watchlist-light); }
 html[data-section="mail"] { --section: var(--module-mail); --section-light: var(--module-mail-light); }
 html[data-section="growth"] { --section: var(--module-growth); --section-light: var(--module-growth-light); }
 html[data-section="account"] { --section: var(--module-account); --section-light: var(--module-account-light); }

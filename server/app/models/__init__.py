@@ -20,6 +20,7 @@ from app.models.settings import UserSetting
 from app.models.studio_publication import StudioPublication
 from app.models.usage import AiUsage
 from app.models.user import User
+from app.models.watchlist import WatchlistItem
 from app.models.call_approval import CallApproval
 from app.models.whatsapp import WhatsAppApproval, WhatsAppChat, WhatsAppMessage
 from app.models.workspace import Contact, DeviceToken, Document, Hackathon, Job, Milestone, Notification, Project, Todo
@@ -52,6 +53,7 @@ __all__ = [
     "User",
     "UserSession",
     "UserSetting",
+    "WatchlistItem",
     "CallApproval",
     "WhatsAppApproval",
     "WhatsAppChat",

@@ -1,7 +1,7 @@
 # Stride Context & Project Map
 
 Rules: `AGENTS.md`; build/deploy/security: `docs/OPERATIONS.md`.
-Last updated: 2026-12-26 — Initialized Firebase Admin SDK (`init_fcm` in `services/notifications.py`) and wired Capacitor `@capacitor/push-notifications` device token registration (`hooks/usePushNotifications.js`).
+Last updated: 2026-12-27 — Added the account-backed Watchlist for movies and series with poster links and watched status.
 
 ---
 
@@ -11,20 +11,13 @@ AI timetable & task scheduler with workspace modules and the EVE AI assistant.
 
 ```text
 stride/
-├── website/                  React 19 + Vite frontend (+ src-tauri/ desktop, android/ Capacitor)
-├── server/                   FastAPI backend
-├── services/whatsapp-worker/ Go (WhatsMeow) WhatsApp bridge
-├── sql/                      Idempotent DB SQL (extensions, schema, migrations, indexes)
-├── nginx/                    Reverse proxy
-├── scripts/                  Build (build-{android,desktop,ota,all}), deploy (vm-deploy), smart tests (test-smart)
-├── docs/OPERATIONS.md        Build, deploy, security, and speech provider guide
-├── AGENTS.md                 Permanent agent rules & architecture boundaries
-├── context.md                This file — current state + file/route index
-├── README.md                 Human setup
-├── todo.md                   Planned feature additions (remove once implemented)
-├── opencode.json             Preloads AGENTS.md + context.md
-├── docker-compose*.yml       Local & VM Docker stacks
-└── vercel.json               SPA rewrites + cron (*/15 * * * * → /api/v1/cron/execute-schedules)
+├── website/            React + Vite, Tauri, Capacitor
+├── server/             FastAPI
+├── services/whatsapp-worker/  Go WhatsMeow bridge
+├── sql/                Manual database setup
+├── nginx/              Reverse proxy
+├── scripts/            Build, deploy, and test commands
+└── docs/OPERATIONS.md  Build, deploy, and security
 ```
 
 ---
@@ -37,7 +30,7 @@ stride/
 ### Key Directories
 | Path | Contents |
 |---|---|
-| `components/ui/` | Shared primitives, listed in `AGENTS.md` §4, plus `AiGlobeIcon`, `EveUiBanner`, `FilterPills`, `MetricGrid`, `ModalActions`, `UndoAction`. `PageTemplate` = layout of every `/app` page: `flow` scrolls the page, `fill` has scrolling panes, `nested` for embedded pages |
+| `components/ui/` | Shared primitives (see `AGENTS.md` §4). `PageTemplate` provides flow, fill and nested layouts. |
 | `components/eve/avatar/` | VRM + Live2D avatar |
 | `components/eve/results/` | What Eve made, beside the chat: `openResult` (what is open), `ResultPanel`, `ArtifactPanel`, `ProjectPanel` with live preview & `PublishModal` (subdomain publishing), `BuildPlanCard` |
 | `components/calls/` | `CallScreen`, `IncomingCallOverlay`, `CallDialer`, cards of the Calls page |
@@ -54,16 +47,17 @@ stride/
 ### Page & Route Map
 | Route | Page | Notes |
 |---|---|---|
-| `/`, `/login`, `/onboarding`, `/privacy`, `/terms` | Public pages | `LandingPage`, `AuthPage`, `OnboardingPage`, legal pages |
+| `/`, `/login`, `/onboarding`, `/privacy`, `/terms` | Public pages | Landing, auth, onboarding, legal |
 | `/scheduler` | `SchedulerPage` | Default home: Day/Week timetable, AI Auto-Plan, Task Queue, Triage Inbox & Quick Drop |
 | `/sources` | `SourcesPage` | Connected channels, ICS feeds, Notion/Slack/Discord & signed webhooks |
-| `/dashboard` | `DashboardPage` | Single-screen Clean Bento Cockpit (`fill` mode, weighted rows, compact cards in `pages/dashboard/cards/`, inline `TodoWidget`) |
+| `/dashboard` | `DashboardPage` | Fill layout with cards in `pages/dashboard/cards/` and `TodoWidget` |
 | `/projects`, `/projects/:id` | `ProjectsPage` → `ProjectDetailPage` | Lifecycle phases |
 | `/jobs` | `JobsPage` | Application timeline chart |
 | `/hackathons`, `/hackathons/:id` | `HackathonsPage` → `HackathonDetailPage` | Sources + manual entry |
 | `/documents`, `/documents/:id` | `DocumentsPage` → `DocumentOpenerPage` | Monaco editor |
 | `/todo` | `TodoPage` (`pages/todo/`) | List / Board tabs, milestones measured by tasks, a number or a percentage |
 | `/payments` | `PaymentsPage` (`pages/payments/`) | Subscriptions and bills by deadline, mark as paid, reminders, monthly cost per currency |
+| `/watchlist` | `WatchlistPage` (`pages/watchlist/`) | Saved movies and series with optional HTTPS poster links, search, and watched status |
 | `/workspace` | `WorkspacePage` | Code IDE + Terminal + Browser |
 | `/eve` (+ `/chat/<id>`, `/sessions`, `/skills`, `/memory`, `/call`, `/schedules`) | `EvePage` | Chat (`pages/eve/useEveChat.js`) and a tab each; global `EveGlobalCompanion` dock |
 | `/compete`, `/stats` | `CompetitiveCodingPage`, `StatsPage` | Contests list; coding stats (each its own Opportunities tab) |
@@ -72,7 +66,7 @@ stride/
 | `/mails` | `MailsPage` | Gmail OAuth inbox + Calendar/Todo/Eve scheduling |
 | `/chats`, `/contacts`, `/calendar` | Team/Comms | Team chats, `contacts/` package, Google Calendar + ICS |
 | `/usage`, `/setting`, `/themes`, `/profile` | Account | AI usage, `settings/`, Themes, Profile |
-| `/custom/:slug`, `/avatar-overlay` | Special | User-defined pages, Tauri desktop avatar overlay (legacy `/app/*` redirects automatically) |
+| `/custom/:slug`, `/avatar-overlay` | Special | User-defined pages, Tauri desktop avatar overlay |
 
 ### Design System (Current)
 - **Themes**: Light-first **Loopsii Paper** (light canvas, white cards), **Drafting Dark** (`html.dark-theme`), **Void Obsidian IDE** (`html.void-theme` in `void.css`/`void-shell.css`).
@@ -83,14 +77,14 @@ stride/
 
 ## 3. Backend (`server/app/`)
 
-**Stack**: FastAPI (Python 3.12), Async SQLAlchemy 2.0, PostgreSQL 16 + pgvector, Redis/LRU cache, `httpx`.
+**Stack**: FastAPI (Python 3.12), Async SQLAlchemy 2.0, PostgreSQL 16 + pgvector, Redis/LRU, `httpx`.
 **Entry**: `main.py` `create_app()` — CORS, `/api/v1` router, `/ws/calls`, `/ws/whatsapp`, `/updates` StaticFiles (`server/static/updates`), `ServerBackgroundWorker`.
 
 ### Directory Map
 | Path | Contents |
 |---|---|
 | `api/router.py` & `api/routes/` | `auth/` (oauth, credentials, password, account, combine, sessions + logout), `bootstrap.py` (`/bootstrap`, `/approvals`), `workspace/` (jobs, hackathons, projects, notifications, contests, calendar, overview incl. payments), `whatsapp/` (status, chats, messages, settings, webhook), `eve.py`, `eve_stream.py`, `calls.py`, `calls_*.py`, `whatsapp_ws.py`, `workspace_files.py`, `ai_models.py`, `eve_speech.py`, `gmail*.py`, `google_*.py`, `github.py`, `updates.py`, `cron.py`, `mcp.py`, `health.py`, scheduler/sources routes |
-| `core/` | `config.py`, `auth.py` (Bearer `itsdangerous` + 30d/10-LRU `user_sessions`), `errors.py`, `http.py`, `public_http.py`, `one_time_code.py`, `dependencies.py`, `pagination.py`, `cache/` (Redis/LRU + SWR snapshots, `flight.py` one load per key), `threads.py` (`run_slow`), `rate_limit.py`, `security_headers.py`, `worker.py`, `rls.py`, `app_logging.py`, `ws/` |
+| `core/` | `config.py`, `auth.py` (Bearer `itsdangerous` + 30d/10-LRU `user_sessions`), `errors.py`, `http.py`, `public_http.py`, `one_time_code.py`, `dependencies.py`, `pagination.py`, `cache/` (Redis/LRU, SWR, single flight), `threads.py` (`run_slow`), `rate_limit.py`, `security_headers.py`, `worker.py`, `rls.py`, `app_logging.py`, `ws/` |
 | `db/` & `models/` | `db/session.py`, `db/migrations/` (automatic migrations: `runner`, `schema_sync`, `indexes`, `steps`), `db/sql/` (`table.py`; one file per entity); `models/` SQLAlchemy models + mixins |
 | `repositories/` | One per entity (`users`, `projects`, `jobs`, `todos`, `milestones`, `payments`, `record_links`, `documents`, `contacts`, `calls`, `eve`, `eve_sessions`, `workspace_files/`, `whatsapp`, `account_deletion`, etc.); `user_rows.py` (shared CRUD + RLS), `settings.py`, `integration_accounts.py` |
 | `schemas/` | Pydantic request/response models mirroring route groups |
@@ -112,6 +106,7 @@ stride/
 - **Scheduler**: change tasks and blocks through `services/scheduler/task_blocks.py`, which keeps both in step. Working hours, weekdays and all AI-read times use `SchedulerPreferences.zone` (`services/user_time.py`). Eve's calendar events are timetable blocks without a task (`services/eve/calendar_events.py`).
 - **Eve schedules**: go through `services/eve_schedules.py`; cron expressions (`core/cron_expression.py`) are in the user's time zone.
 - **Payments**: automatic ones move to the next date when read (`current_due_date`), others when marked as paid. `billing_day` brings the 31st back after short months. The worker and cron claim `remind_on` before sending a `payment_due` notification, from 8:00 user time.
+- **Watchlist**: `/api/v1/watchlist` uses `repositories/watchlist.py` to store per-user titles in `watchlist_items`. The client renders poster links directly.
 - **Linked records**: `record_links` holds one row per pair, without a direction; `repositories/record_links.py` lists the linkable kinds. A project with linked tasks (or milestones with tasks) gets its progress from them in `ProjectRepository`.
 - **Source syncs**: calendar events are matched by UID (`services/intake/feed_events.py`), in their own zones (`ics_timezones.py`); chat sources keep the ids they have read (`connectors/seen_messages.py`).
 - **Stale lists**: after writing outside a route call `forget_cached_records` (`services/workspace_cache.py`); the app uses `lib/workspaceCache.js`.

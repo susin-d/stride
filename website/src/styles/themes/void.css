@@ -80,6 +80,8 @@ html.void-theme {
   --module-todo-light: rgba(255, 255, 255, 0.08);
   --module-payments: #ffffff;
   --module-payments-light: rgba(255, 255, 255, 0.08);
+  --module-watchlist: #ffffff;
+  --module-watchlist-light: rgba(255, 255, 255, 0.08);
   --module-mail: #ffffff;
   --module-mail-light: rgba(255, 255, 255, 0.08);
   --module-mail-plate: #242424;

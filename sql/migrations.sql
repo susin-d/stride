@@ -205,6 +205,18 @@ DO $$ BEGIN
   END IF;
 EXCEPTION WHEN OTHERS THEN NULL; END $$;
 
+ALTER TABLE watchlist_items ENABLE ROW LEVEL SECURITY;
+DO $$ BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies WHERE schemaname = current_schema()
+    AND tablename = 'watchlist_items' AND policyname = 'user_isolation_watchlist_items'
+  ) THEN
+    CREATE POLICY user_isolation_watchlist_items ON watchlist_items
+      USING (user_id = current_setting('app.current_user_id', true))
+      WITH CHECK (user_id = current_setting('app.current_user_id', true));
+  END IF;
+END $$;
+
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'user_isolation_eve_skills') THEN
     ALTER TABLE eve_skills ENABLE ROW LEVEL SECURITY;

@@ -1,0 +1,50 @@
+"""Authenticated, user-scoped watchlist endpoints."""
+
+import asyncio
+from typing import Annotated
+
+from fastapi import APIRouter, Query, Response, status
+
+from app.core.dependencies import CurrentUserId, DbClient
+from app.core.errors import not_found
+from app.core.pagination import MAX_PAGE_SIZE, PageResponse
+from app.core.sync import broadcast_data_change
+from app.repositories.watchlist import WatchlistRepository
+from app.schemas.watchlist import WatchlistEntry, WatchlistItemResponse
+
+router = APIRouter(prefix="/watchlist")
+
+
+@router.get("", response_model=PageResponse[WatchlistItemResponse])
+def list_watchlist(
+    database: DbClient,
+    user_id: CurrentUserId,
+    cursor: str | None = None,
+    limit: Annotated[int, Query(ge=1, le=MAX_PAGE_SIZE)] = MAX_PAGE_SIZE,
+):
+    items, next_cursor, has_more = WatchlistRepository(database, user_id).page(cursor, limit)
+    return {"items": items, "next_cursor": next_cursor, "has_more": has_more}
+
+
+@router.post("", response_model=WatchlistItemResponse, status_code=status.HTTP_201_CREATED)
+async def create_watchlist_item(entry: WatchlistEntry, database: DbClient, user_id: CurrentUserId):
+    item = await asyncio.to_thread(WatchlistRepository(database, user_id).create, entry.model_dump())
+    await broadcast_data_change(user_id, "watchlist", "create", item["id"])
+    return item
+
+
+@router.put("/{item_id}", response_model=WatchlistItemResponse)
+async def update_watchlist_item(item_id: str, entry: WatchlistEntry, database: DbClient, user_id: CurrentUserId):
+    item = await asyncio.to_thread(WatchlistRepository(database, user_id).update, item_id, entry.model_dump())
+    if item is None:
+        raise not_found("Watchlist title not found.")
+    await broadcast_data_change(user_id, "watchlist", "update", item_id)
+    return item
+
+
+@router.delete("/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def remove_watchlist_item(item_id: str, database: DbClient, user_id: CurrentUserId):
+    if not await asyncio.to_thread(WatchlistRepository(database, user_id).soft_delete, item_id):
+        raise not_found("Watchlist title not found.")
+    await broadcast_data_change(user_id, "watchlist", "delete", item_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

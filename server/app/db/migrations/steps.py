@@ -8,7 +8,7 @@ SQL on each goes in ``action``, which runs before the statements.
 
 from typing import Callable, NamedTuple
 
-from sqlalchemy import Connection
+from sqlalchemy import Connection, text
 
 from app.db.migrations.primary_keys import scope_whatsapp_keys_to_user
 from app.db.migrations.schedule_changes import plan_recurring_schedules
@@ -19,6 +19,18 @@ class Step(NamedTuple):
     version: str
     statements: tuple[str, ...] = ()
     action: Callable[[Connection], None] | None = None
+
+
+def _enable_watchlist_rls(conn: Connection) -> None:
+    if conn.dialect.name != "postgresql":
+        return
+    conn.execute(text("ALTER TABLE watchlist_items ENABLE ROW LEVEL SECURITY"))
+    conn.execute(text("DROP POLICY IF EXISTS user_isolation_watchlist_items ON watchlist_items"))
+    conn.execute(text(
+        "CREATE POLICY user_isolation_watchlist_items ON watchlist_items "
+        "USING (user_id = current_setting('app.current_user_id', true)) "
+        "WITH CHECK (user_id = current_setting('app.current_user_id', true))"
+    ))
 
 
 STEPS: tuple[Step, ...] = (
@@ -35,4 +47,5 @@ STEPS: tuple[Step, ...] = (
     )),
     Step("0005_unset_default_timezone", action=unset_default_timezone),
     Step("0006_plan_recurring_schedules", action=plan_recurring_schedules),
+    Step("0007_watchlist_rls", action=_enable_watchlist_rls),
 )

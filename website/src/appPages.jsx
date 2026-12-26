@@ -12,6 +12,7 @@ const ProjectDetailPage = lazy(() => import('./pages/ProjectDetailPage').then((m
 const SettingPage = lazy(() => import('./pages/SettingPage').then((m) => ({ default: m.SettingPage })))
 const TodoPage = lazy(() => import('./pages/TodoPage').then((m) => ({ default: m.TodoPage })))
 const PaymentsPage = lazy(() => import('./pages/PaymentsPage').then((m) => ({ default: m.PaymentsPage })))
+const WatchlistPage = lazy(() => import('./pages/WatchlistPage').then((m) => ({ default: m.WatchlistPage })))
 const EvePage = lazy(() => import('./pages/EvePage').then((m) => ({ default: m.EvePage })))
 const WorkspacePage = lazy(() => import('./pages/WorkspacePage').then((m) => ({ default: m.WorkspacePage })))
 const SchedulerHubPage = lazy(() => import('./pages/SchedulerHubPage').then((m) => ({ default: m.SchedulerHubPage })))
@@ -168,6 +169,7 @@ export function buildAppPages({
     'eve-schedules': renderEve('schedules'),
     todo: <TodoPage tasks={tasks} setTasks={setTasks} createIntent={creationIntent} />,
     payments: <PaymentsPage />,
+    watchlist: <WatchlistPage key={activeUser?.uid} />,
     opportunities: renderOpportunitiesHub('jobs'),
     jobs: renderOpportunitiesHub('jobs'),
     hackathons: renderOpportunitiesHub('hackathons'),

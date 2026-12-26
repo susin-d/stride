@@ -19,6 +19,7 @@ CREATE INDEX IF NOT EXISTS ix_todos_user_id ON todos (user_id);
 CREATE INDEX IF NOT EXISTS ix_milestones_user_id ON milestones (user_id);
 CREATE INDEX IF NOT EXISTS ix_record_links_user_id ON record_links (user_id);
 CREATE INDEX IF NOT EXISTS ix_payments_user_id ON payments (user_id);
+CREATE INDEX IF NOT EXISTS ix_watchlist_items_user_id ON watchlist_items (user_id);
 CREATE INDEX IF NOT EXISTS ix_documents_user_id ON documents (user_id);
 CREATE INDEX IF NOT EXISTS ix_contacts_user_id ON contacts (user_id);
 CREATE INDEX IF NOT EXISTS ix_notifications_user_id ON notifications (user_id);
@@ -57,6 +58,7 @@ CREATE INDEX IF NOT EXISTS ix_todos_user_deleted_due ON todos(user_id, deleted, 
 CREATE INDEX IF NOT EXISTS ix_todos_user_deleted_sched ON todos(user_id, deleted, scheduled_start);
 CREATE INDEX IF NOT EXISTS ix_milestones_user_deleted_created ON milestones(user_id, deleted, created_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS ix_payments_user_deleted_created ON payments(user_id, deleted, created_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS ix_watchlist_items_user_deleted_created ON watchlist_items(user_id, deleted, created_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS ix_record_links_user_b ON record_links(user_id, b_kind, b_id);
 CREATE INDEX IF NOT EXISTS ix_payments_remind_on ON payments(remind_on) WHERE deleted = false;
 CREATE INDEX IF NOT EXISTS ix_timetable_blocks_user_deleted_start ON timetable_blocks(user_id, deleted, start_at, end_at);

@@ -45,6 +45,7 @@ from app.api.routes import (
     ui_preferences,
     updates,
     usage,
+    watchlist,
     whatsapp,
     workspace,
     workspace_files,
@@ -102,6 +103,7 @@ api_router.include_router(mcp_connections.router, tags=["MCP connections"])
 api_router.include_router(mcp.router, tags=["MCP server"])
 api_router.include_router(milestones.router, tags=["milestones"])
 api_router.include_router(payments.router, tags=["payments"])
+api_router.include_router(watchlist.router, tags=["watchlist"])
 api_router.include_router(scheduler.router, tags=["AI scheduler & timetable"])
 api_router.include_router(intake.router, tags=["AI scheduler intake"])
 api_router.include_router(sources.router, tags=["AI scheduler sources"])

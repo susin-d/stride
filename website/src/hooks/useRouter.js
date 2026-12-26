@@ -16,6 +16,7 @@ const workspacePages = new Set([
   'stats',
   'todo',
   'payments',
+  'watchlist',
   'calendar',
   'mails',
   'whatsapp',
