@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { PanelLeftClose, PanelLeftOpen, X } from 'lucide-react'
+import { PanelLeftClose, PanelLeftOpen, SlidersHorizontal, X } from 'lucide-react'
 import { getGroupModuleKey, navigationItems, resolveNavId } from '../config/navigation'
 import { StrideLogo } from './StrideLogo'
 import { RAIL_MEDIA_QUERY } from './sidebarHoverIntent'
+import { usePersistentState } from '../hooks/usePersistentState'
+import { SIDEBAR_LAYOUT_KEY } from '../lib/storageKeys'
+import { sidebarGroups } from './sidebarPreferences'
+import { SidebarPreferencesDialog } from './SidebarPreferencesDialog'
 
 const RESIZE_KEYBOARD_STEP = 12
 
@@ -43,7 +47,9 @@ export function Sidebar({
   const [hoveredItem, setHoveredItem] = useState(null)
   const [isResizing, setIsResizing] = useState(false)
 
-  const navigationGroups = Array.from(new Set(navigationItems.map(({ group }) => group)))
+  const [preferences, setPreferences] = usePersistentState(SIDEBAR_LAYOUT_KEY, {})
+  const [editing, setEditing] = useState(false)
+  const groups = sidebarGroups(navigationItems, preferences)
   const expanded = Boolean(isOpen) || !railCapable || Boolean(isExpanded)
   const resolvedActivePage = resolveNavId(activePage)
 
@@ -145,36 +151,50 @@ export function Sidebar({
         </div>
 
         <nav ref={navRef} aria-label="Main navigation">
-          {navigationGroups.map((group) => (
-            <div className="sidebar-nav-group" key={group} data-group={getGroupModuleKey(group)}>
-              <span className="sidebar-nav-group-label" aria-hidden="true">{group}</span>
-              {navigationItems
-                .filter((item) => item.group === group)
-                .map(({ id, label, icon: Icon, module: itemModule }) => {
-                  const isActive = resolvedActivePage === id
-                  return (
-                    <button
-                      key={id}
-                      className={`nav-item ${isActive ? 'active' : ''}`}
-                      data-module={itemModule || id}
-                      onClick={() => handleNavigate(id)}
-                      onMouseEnter={(e) => showTooltip(e, label)}
-                      onMouseLeave={() => setHoveredItem(null)}
-                      onFocus={(e) => showTooltip(e, label)}
-                      onBlur={() => setHoveredItem(null)}
-                      aria-current={isActive ? 'page' : undefined}
-                      aria-label={label}
-                    >
-                      <Icon size={18} aria-hidden="true" />
-                      <span className="nav-item-label">{label}</span>
-                    </button>
-                  )
-                })}
-            </div>
-          ))}
+          {groups.map(({ group, items }) => {
+            const visible = items.filter(({ hidden }) => !hidden)
+            if (!visible.length) return null
+            return (
+              <div className="sidebar-nav-group" key={group} data-group={getGroupModuleKey(group)}>
+                <span className="sidebar-nav-group-label" aria-hidden="true">{group}</span>
+                {visible
+                  .map(({ id, label, icon: Icon, module: itemModule }) => {
+                    const isActive = resolvedActivePage === id
+                    return (
+                      <button
+                        key={id}
+                        className={`nav-item ${isActive ? 'active' : ''}`}
+                        data-module={itemModule || id}
+                        onClick={() => handleNavigate(id)}
+                        onMouseEnter={(e) => showTooltip(e, label)}
+                        onMouseLeave={() => setHoveredItem(null)}
+                        onFocus={(e) => showTooltip(e, label)}
+                        onBlur={() => setHoveredItem(null)}
+                        aria-current={isActive ? 'page' : undefined}
+                        aria-label={label}
+                      >
+                        <Icon size={18} aria-hidden="true" />
+                        <span className="nav-item-label">{label}</span>
+                      </button>
+                    )
+                  })}
+              </div>
+            )
+          })}
         </nav>
 
         <div className="sidebar-footer">
+          <button
+            type="button"
+            className="sidebar-footer-toggle"
+            onClick={() => { setHoveredItem(null); setEditing(true) }}
+            aria-label="Customize sidebar"
+            aria-haspopup="dialog"
+            title="Customize sidebar"
+          >
+            <SlidersHorizontal size={18} aria-hidden="true" />
+            <span className="sidebar-footer-label">Customize sidebar</span>
+          </button>
           <button
             type="button"
             className="sidebar-footer-toggle"
@@ -209,6 +229,13 @@ export function Sidebar({
           />
         )}
       </aside>
+
+      <SidebarPreferencesDialog
+        open={editing}
+        onClose={() => setEditing(false)}
+        groups={groups}
+        onChange={setPreferences}
+      />
 
       {!expanded && hoveredItem && (
         <div
