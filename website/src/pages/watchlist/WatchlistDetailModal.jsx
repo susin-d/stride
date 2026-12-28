@@ -1,7 +1,9 @@
+import '../../styles/pages/watchlist-detail.css'
 import { useEffect, useState } from 'react'
-import { Check, Clock, ExternalLink, Film, Pencil, Play, Plus, Star, Trash2, Tv } from 'lucide-react'
+import { ArrowLeft, Check, Clock, ExternalLink, Film, Pencil, Play, Plus, Star, Trash2, Tv } from 'lucide-react'
 import { Alert, Badge, LoadingState, Modal } from '../../components/ui'
 import { loadWatchlistDetails } from '../../lib/watchlistApi'
+import { WatchlistDetailSections } from './WatchlistDetailSections'
 import { WatchlistPoster } from './WatchlistPoster'
 
 const TMDB_ID_PATTERN = /^(movie|tv):[1-9]\d*$/
@@ -22,18 +24,12 @@ function formatReleaseDate(dateStr) {
   return parsed.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
-function initialsFor(name) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0].toUpperCase())
-    .join('')
-}
-
 export function WatchlistDetailModal({
   item,
   savedItem,
+  previousTitle,
+  onBack,
+  onSelectRelated,
   onAdd,
   onToggleWatched,
   onEdit,
@@ -134,6 +130,12 @@ export function WatchlistDetailModal({
       className="watchlist-detail-modal"
     >
       <div className="watchlist-detail">
+        {previousTitle && onBack && (
+          <button type="button" className="secondary-button watchlist-detail-back" onClick={onBack}>
+            <ArrowLeft size={14} aria-hidden="true" /> Back to {previousTitle}
+          </button>
+        )}
+
         {details?.backdrop_url && (
           <div className="watchlist-detail-backdrop">
             <img src={details.backdrop_url} alt="" loading="lazy" />
@@ -153,6 +155,9 @@ export function WatchlistDetailModal({
                 {isMovie ? <Film size={14} aria-hidden="true" /> : <Tv size={14} aria-hidden="true" />}
                 {isMovie ? 'Movie' : 'Series'}
               </span>
+              {details?.certification && (
+                <span className="watchlist-detail-cert">{details.certification}</span>
+              )}
               {(formattedDate || year) && <span>{formattedDate || year}</span>}
               {runtimeLabel && (
                 <span className="watchlist-detail-meta-item">
@@ -272,52 +277,19 @@ export function WatchlistDetailModal({
           </section>
         )}
 
-        {(details?.directors?.length > 0 || details?.networks?.length > 0) && (
-          <dl className="watchlist-detail-facts">
-            {details.directors.length > 0 && (
-              <div>
-                <dt>{isMovie ? (details.directors.length > 1 ? 'Directors' : 'Director') : (details.directors.length > 1 ? 'Creators' : 'Creator')}</dt>
-                <dd>{details.directors.join(', ')}</dd>
-              </div>
-            )}
-            {details.networks.length > 0 && (
-              <div>
-                <dt>{details.networks.length > 1 ? 'Networks' : 'Network'}</dt>
-                <dd>{details.networks.join(', ')}</dd>
-              </div>
-            )}
-          </dl>
-        )}
-
-        {details?.cast?.length > 0 && (
-          <section className="watchlist-detail-section">
-            <h3>Top cast</h3>
-            <ul className="watchlist-detail-cast">
-              {details.cast.map((member) => (
-                <li key={`${member.name}-${member.character ?? ''}`} className="watchlist-detail-cast-card">
-                  <div className="watchlist-detail-cast-avatar" aria-hidden="true">
-                    {member.profile_url ? (
-                      <img src={member.profile_url} alt="" loading="lazy" />
-                    ) : (
-                      <span>{initialsFor(member.name)}</span>
-                    )}
-                  </div>
-                  <div className="watchlist-detail-cast-copy">
-                    <strong>{member.name}</strong>
-                    {member.character && <span>{member.character}</span>}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+        <WatchlistDetailSections
+          key={details?.id ?? item.id}
+          details={details}
+          isMovie={isMovie}
+          onSelectRelated={onSelectRelated}
+        />
 
         {details && (
           <footer className="watchlist-catalog-credits" aria-label="Credits">
             <a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer">
               <img src="/tmdb-logo.svg" alt="TMDB" width="56" />
             </a>
-            <small>Powered by TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</small>
+            <small>Powered by TMDB. Watch availability via JustWatch. Not endorsed or certified by TMDB.</small>
           </footer>
         )}
       </div>

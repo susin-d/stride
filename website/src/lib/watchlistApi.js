@@ -36,7 +36,14 @@ export function loadWatchlistRecommendations(kind = 'all') {
   return request(`/recommendations?kind=${encodeURIComponent(kind)}`)
 }
 
-export function loadWatchlistDetails({ tmdbId, title, kind }) {
+function detectRegion() {
+  if (typeof navigator === 'undefined') return null
+  const locale = navigator.language || ''
+  const match = locale.match(/[-_]([A-Za-z]{2})\b/)
+  return match ? match[1].toUpperCase() : null
+}
+
+export function loadWatchlistDetails({ tmdbId, title, kind, region = detectRegion() }) {
   const params = new URLSearchParams()
   if (tmdbId) {
     params.set('tmdb_id', tmdbId)
@@ -44,6 +51,7 @@ export function loadWatchlistDetails({ tmdbId, title, kind }) {
     if (title) params.set('title', title)
     if (kind) params.set('kind', kind)
   }
+  if (region) params.set('region', region)
   return request(`/details?${params.toString()}`, { useCache: true })
 }
 

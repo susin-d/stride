@@ -4,7 +4,7 @@ import { Alert, LoadingState, Modal, ModalActions, SearchBar } from '../../compo
 import { searchWatchlistCatalog } from '../../lib/watchlistApi'
 import { WatchlistPoster } from './WatchlistPoster'
 
-export function WatchlistSearchModal({ onAdd, onManualEntry, onClose }) {
+export function WatchlistSearchModal({ onAdd, onSelect, onManualEntry, onClose }) {
   const [query, setQuery] = useState('')
   const [results, setResults] = useState(null)
   const [searching, setSearching] = useState(false)
@@ -73,11 +73,19 @@ export function WatchlistSearchModal({ onAdd, onManualEntry, onClose }) {
         <ul className="watchlist-catalog-results" aria-label="Title search results" aria-busy={Boolean(adding)}>
           {results.map((item) => (
             <li key={item.id}>
-              <WatchlistPoster url={item.poster_url} kind={item.kind} />
-              <span className="watchlist-catalog-result-copy">
-                <strong>{item.title}</strong>
-                <small>{item.kind === 'movie' ? 'Movie' : 'Series'}{item.year && ` · ${item.year}`}</small>
-              </span>
+              <button
+                type="button"
+                className="watchlist-catalog-result-trigger"
+                aria-label={`View details for ${item.title}`}
+                disabled={Boolean(adding)}
+                onClick={() => onSelect?.(item)}
+              >
+                <WatchlistPoster url={item.poster_url} kind={item.kind} />
+                <span className="watchlist-catalog-result-copy">
+                  <strong>{item.title}</strong>
+                  <small>{item.kind === 'movie' ? 'Movie' : 'Series'}{item.year && ` · ${item.year}`}</small>
+                </span>
+              </button>
               <button
                 type="button"
                 className="secondary-button"

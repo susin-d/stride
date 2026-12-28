@@ -181,7 +181,7 @@ def test_unconfigured_recommendations_return_503(auth_client, monkeypatch):
 def test_title_details_by_tmdb_id_maps_movie_credits_and_trailer(auth_client, monkeypatch):
     def handle_details(request):
         assert request.url.path == "/3/movie/566525"
-        assert request.url.params["append_to_response"] == "credits,videos"
+        assert request.url.params["append_to_response"] == "credits,videos,watch/providers,recommendations,release_dates"
         return httpx.Response(200, json={
             "id": 566525,
             "title": "Shang-Chi",
@@ -196,6 +196,28 @@ def test_title_details_by_tmdb_id_maps_movie_credits_and_trailer(auth_client, mo
             "status": "Released",
             "original_language": "en",
             "runtime": 132,
+            "budget": 150000000,
+            "revenue": 432243292,
+            "release_dates": {
+                "results": [
+                    {"iso_3166_1": "US", "release_dates": [{"certification": "PG-13"}]},
+                    {"iso_3166_1": "IN", "release_dates": [{"certification": "UA"}]},
+                ],
+            },
+            "watch/providers": {
+                "results": {
+                    "IN": {
+                        "link": "https://www.themoviedb.org/movie/566525/watch?locale=IN",
+                        "flatrate": [{"provider_name": "Disney+ Hotstar", "logo_path": "/hotstar.png"}],
+                        "rent": [{"provider_name": "Apple TV", "logo_path": "/apple.jpg"}],
+                    },
+                },
+            },
+            "recommendations": {
+                "results": [
+                    {"id": 284054, "media_type": "movie", "title": "Black Panther", "poster_path": "/bp.jpg", "release_date": "2018-02-13", "vote_average": 7.4, "vote_count": 21000},
+                ],
+            },
             "credits": {
                 "crew": [
                     {"name": "Destin Daniel Cretton", "job": "Director"},
@@ -220,7 +242,7 @@ def test_title_details_by_tmdb_id_maps_movie_credits_and_trailer(auth_client, mo
         lambda **kwargs: httpx.AsyncClient(transport=httpx.MockTransport(handle_details), **kwargs),
     )
 
-    response = auth_client.get(f"{PATH}/details", params={"tmdb_id": "movie:566525"})
+    response = auth_client.get(f"{PATH}/details", params={"tmdb_id": "movie:566525", "region": "in"})
     assert response.status_code == 200
     assert response.json() == {
         "id": "movie:566525",
@@ -232,12 +254,15 @@ def test_title_details_by_tmdb_id_maps_movie_credits_and_trailer(auth_client, mo
         "backdrop_url": "https://image.tmdb.org/t/p/w1280/backdrop.jpg",
         "release_date": "2021-09-01",
         "year": "2021",
+        "certification": "UA",
         "rating": 7.5,
         "vote_count": 9000,
         "genres": ["Action", "Fantasy"],
         "status": "Released",
         "original_language": "EN",
         "runtime_minutes": 132,
+        "budget": 150000000,
+        "revenue": 432243292,
         "seasons_count": None,
         "episodes_count": None,
         "episode_runtime_minutes": None,
@@ -246,6 +271,24 @@ def test_title_details_by_tmdb_id_maps_movie_credits_and_trailer(auth_client, mo
         "cast": [
             {"name": "Simu Liu", "character": "Shaun / Shang-Chi", "profile_url": "https://image.tmdb.org/t/p/w185/simu.jpg"},
             {"name": "Awkwafina", "character": "Katy", "profile_url": None},
+        ],
+        "watch_providers": {
+            "region": "IN",
+            "link": "https://www.themoviedb.org/movie/566525/watch?locale=IN",
+            "stream": [{"name": "Disney+ Hotstar", "logo_url": "https://image.tmdb.org/t/p/w92/hotstar.png"}],
+            "rent": [{"name": "Apple TV", "logo_url": "https://image.tmdb.org/t/p/w92/apple.jpg"}],
+            "buy": [],
+        },
+        "seasons": [],
+        "recommendations": [
+            {
+                "id": "movie:284054",
+                "title": "Black Panther",
+                "kind": "movie",
+                "poster_url": "https://image.tmdb.org/t/p/w500/bp.jpg",
+                "year": "2018",
+                "rating": 7.4,
+            },
         ],
         "trailer_url": "https://www.youtube.com/watch?v=trailerKey1",
         "tmdb_url": "https://www.themoviedb.org/movie/566525",
@@ -258,6 +301,7 @@ def test_title_details_by_title_resolves_series(auth_client, monkeypatch):
             assert request.url.params["query"] == "Severance"
             return httpx.Response(200, json={"results": [{"id": 95396, "name": "Severance"}]})
         if request.url.path == "/3/tv/95396":
+            assert request.url.params["append_to_response"] == "credits,videos,watch/providers,recommendations,content_ratings"
             return httpx.Response(200, json={
                 "id": 95396,
                 "name": "Severance",
@@ -270,6 +314,11 @@ def test_title_details_by_title_resolves_series(auth_client, monkeypatch):
                 "episode_run_time": [50],
                 "networks": [{"name": "Apple TV+"}],
                 "created_by": [{"name": "Dan Erickson"}],
+                "content_ratings": {"results": [{"iso_3166_1": "US", "rating": "TV-MA"}]},
+                "seasons": [
+                    {"season_number": 0, "name": "Specials", "episode_count": 1},
+                    {"season_number": 1, "name": "Season 1", "episode_count": 9, "air_date": "2022-02-17", "vote_average": 8.5},
+                ],
                 "credits": {"cast": [{"name": "Adam Scott", "character": "Mark Scout"}]},
             })
         return httpx.Response(404)
@@ -284,11 +333,15 @@ def test_title_details_by_title_resolves_series(auth_client, monkeypatch):
     assert response.status_code == 200
     body = response.json()
     assert body["id"] == "tv:95396"
+    assert body["certification"] == "TV-MA"
     assert body["seasons_count"] == 2
     assert body["episodes_count"] == 19
     assert body["episode_runtime_minutes"] == 50
     assert body["networks"] == ["Apple TV+"]
     assert body["directors"] == ["Dan Erickson"]
+    assert [s["season_number"] for s in body["seasons"]] == [1, 0]
+    assert body["seasons"][0]["year"] == "2022"
+    assert body["seasons"][0]["rating"] == 8.5
 
 
 def test_title_details_requires_sign_in(client):

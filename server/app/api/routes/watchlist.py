@@ -66,9 +66,10 @@ async def get_watchlist_title_details(
     tmdb_id: Annotated[str | None, Query(max_length=40)] = None,
     title: Annotated[str | None, Query(max_length=200)] = None,
     kind: Literal["movie", "series"] | None = None,
+    region: Annotated[str | None, Query(max_length=5)] = None,
 ):
     try:
-        return await get_title_details(tmdb_id=tmdb_id, title=title, kind=kind)
+        return await get_title_details(tmdb_id=tmdb_id, title=title, kind=kind, region=region)
     except ValueError as error:
         raise bad_request(str(error)) from error
     except TitleNotFoundError as error:

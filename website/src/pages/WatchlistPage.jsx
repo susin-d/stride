@@ -32,9 +32,16 @@ export function WatchlistPage() {
   const [query, setQuery] = useState('')
   const [kind, setKind] = useState('all')
   const [searchOpen, setSearchOpen] = useState(false)
-  const [selected, setSelected] = useState(null)
+  const [selectedHistory, setSelectedHistory] = useState([])
   const [editing, setEditing] = useState(null)
   const [removing, setRemoving] = useState(null)
+
+  const selected = selectedHistory[selectedHistory.length - 1] ?? null
+  const previousSelected = selectedHistory.length > 1 ? selectedHistory[selectedHistory.length - 2] : null
+  const openDetails = (entry) => setSelectedHistory([entry])
+  const openRelatedDetails = (entry) => setSelectedHistory((stack) => [...stack, entry])
+  const goBackDetails = () => setSelectedHistory((stack) => stack.slice(0, -1))
+  const closeDetails = () => setSelectedHistory([])
 
   const catalogSearch = useWatchlistCatalogSearch(query, kind)
   const isEmptyList = !loading && !error && items.length === 0
@@ -56,7 +63,7 @@ export function WatchlistPage() {
     const removedId = removing.id
     await remove(removedId)
     setRemoving(null)
-    setSelected((current) => (current?.id === removedId ? null : current))
+    setSelectedHistory((stack) => (stack[stack.length - 1]?.id === removedId ? stack.slice(0, -1) : stack))
   }
   const addMatch = async (entry) => {
     await save(null, entry)
@@ -132,6 +139,10 @@ export function WatchlistPage() {
           {searchOpen && (
             <WatchlistSearchModal
               onAdd={addMatch}
+              onSelect={(entry) => {
+                setSearchOpen(false)
+                openDetails(entry)
+              }}
               onClose={() => setSearchOpen(false)}
               onManualEntry={() => {
                 setSearchOpen(false)
@@ -143,14 +154,17 @@ export function WatchlistPage() {
             <WatchlistDetailModal
               item={selected}
               savedItem={selectedSavedItem}
+              previousTitle={previousSelected?.title ?? null}
+              onBack={goBackDetails}
+              onSelectRelated={openRelatedDetails}
               onAdd={addRecommendation}
               onToggleWatched={toggleWatched}
               onEdit={(saved) => {
-                setSelected(null)
+                closeDetails()
                 setEditing(saved)
               }}
               onRemove={setRemoving}
-              onClose={() => setSelected(null)}
+              onClose={closeDetails}
             />
           )}
           {editing && <WatchlistForm item={editing} onSave={save} onClose={() => setEditing(null)} />}
@@ -172,7 +186,7 @@ export function WatchlistPage() {
               <SectionHeading title="In your watchlist" />
               <ul className="watchlist-grid" aria-label="Matching watchlist titles">
                 {visibleItems.map((item) => (
-                  <WatchlistCard key={item.id} item={item} onSelect={setSelected} onEdit={setEditing} onRemove={setRemoving} />
+                  <WatchlistCard key={item.id} item={item} onSelect={openDetails} onEdit={setEditing} onRemove={setRemoving} />
                 ))}
               </ul>
             </section>
@@ -185,7 +199,7 @@ export function WatchlistPage() {
               loading={catalogSearch.loading}
               error={catalogSearch.error}
               onAdd={addRecommendation}
-              onSelect={setSelected}
+              onSelect={openDetails}
               loadingLabel={`Searching for “${query.trim()}”`}
               emptyTitle="No matching titles"
               emptyDescription="Try another title or click Add title to save it manually."
@@ -199,7 +213,7 @@ export function WatchlistPage() {
           {!loading && visibleItems.length > 0 && (
             <ul className="watchlist-grid" aria-label="Watchlist titles">
               {visibleItems.map((item) => (
-                <WatchlistCard key={item.id} item={item} onSelect={setSelected} onEdit={setEditing} onRemove={setRemoving} />
+                <WatchlistCard key={item.id} item={item} onSelect={openDetails} onEdit={setEditing} onRemove={setRemoving} />
               ))}
             </ul>
           )}
@@ -214,7 +228,7 @@ export function WatchlistPage() {
                   error={recommendations.error}
                   onRetry={recommendations.refresh}
                   onAdd={addRecommendation}
-                  onSelect={setSelected}
+                  onSelect={openDetails}
                   loadingLabel="Finding shows and movies"
                 />
               </section>
@@ -231,7 +245,7 @@ export function WatchlistPage() {
           error={recommendations.error}
           onRetry={recommendations.refresh}
           onAdd={addRecommendation}
-          onSelect={setSelected}
+          onSelect={openDetails}
           loadingLabel="Finding recommendations for you"
         />
       )}
