@@ -3,15 +3,17 @@ import { searchWatchlistCatalog } from '../../lib/watchlistApi'
 
 const DEBOUNCE_MS = 350
 
-export function useWatchlistCatalogSearch(query, kind) {
+export function useWatchlistCatalogSearch(query, { kind = 'all', genre = '', yearFrom = null, yearTo = null, minRating = null, sort = 'relevance' } = {}) {
   const [results, setResults] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const versionRef = useRef(0)
   const trimmed = query.trim()
+  const hasCatalogFilters = Boolean(genre || yearFrom || yearTo || minRating || sort !== 'relevance')
+  const active = trimmed.length >= 2 || hasCatalogFilters
 
   useEffect(() => {
-    if (trimmed.length < 2) {
+    if (!active) {
       versionRef.current += 1
       setResults([])
       setLoading(false)
@@ -19,32 +21,40 @@ export function useWatchlistCatalogSearch(query, kind) {
       return undefined
     }
 
-    let active = true
+    let mounted = true
     const version = ++versionRef.current
     setLoading(true)
     setError('')
 
+    const delay = trimmed.length >= 2 ? DEBOUNCE_MS : 120
     const timer = window.setTimeout(async () => {
       try {
-        const matches = await searchWatchlistCatalog(trimmed)
-        if (!active || version !== versionRef.current) return
+        const matches = await searchWatchlistCatalog({
+          query: trimmed.length >= 2 ? trimmed : undefined,
+          kind,
+          genre: genre || undefined,
+          yearFrom,
+          yearTo,
+          minRating,
+          sort,
+        })
+        if (!mounted || version !== versionRef.current) return
         setResults(matches)
       } catch (failure) {
-        if (active && version === versionRef.current) {
+        if (mounted && version === versionRef.current) {
           setResults([])
           setError(failure.message)
         }
       } finally {
-        if (active && version === versionRef.current) setLoading(false)
+        if (mounted && version === versionRef.current) setLoading(false)
       }
-    }, DEBOUNCE_MS)
+    }, delay)
 
     return () => {
-      active = false
+      mounted = false
       window.clearTimeout(timer)
     }
-  }, [trimmed])
+  }, [active, trimmed, kind, genre, yearFrom, yearTo, minRating, sort])
 
-  const filtered = kind === 'all' ? results : results.filter((item) => item.kind === kind)
-  return { results: filtered, loading, error, active: trimmed.length >= 2 }
+  return { results, loading, error, active, hasCatalogFilters }
 }

@@ -37,12 +37,12 @@ class WatchlistMatch(BaseModel):
     kind: Literal["movie", "series"]
     poster_url: str | None
     year: str | None
+    rating: float | None = None
+    overview: str | None = None
 
 
 class WatchlistRecommendation(WatchlistMatch):
     reason: str
-    rating: float | None = None
-    overview: str | None = None
 
 
 class WatchlistCastMember(BaseModel):

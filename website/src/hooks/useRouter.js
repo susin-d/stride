@@ -68,23 +68,26 @@ export function eveChatIdFromPath(pathname) {
 function workspaceStateFromPath(pathname) {
   const normalized = stripAppPrefix(pathname)
   if (!isWorkspaceRoute(normalized)) {
-    return { page: 'scheduler', projectId: null, documentId: null, hackathonId: null }
+    return { page: 'scheduler', projectId: null, documentId: null, hackathonId: null, watchlistId: null }
   }
   const [, page, detailId] = normalized.split('/')
   if (page === 'custom' && detailId) {
-    return { page: `custom-${detailId}`, projectId: null, documentId: null, hackathonId: null }
+    return { page: `custom-${detailId}`, projectId: null, documentId: null, hackathonId: null, watchlistId: null }
   }
   if (page === 'competitive') {
-    return { page: 'competitive-coding', projectId: null, documentId: null, hackathonId: null }
+    return { page: 'competitive-coding', projectId: null, documentId: null, hackathonId: null, watchlistId: null }
   }
   if (page === 'projects' && detailId) {
-    return { page: 'project-detail', projectId: detailId, documentId: null, hackathonId: null }
+    return { page: 'project-detail', projectId: detailId, documentId: null, hackathonId: null, watchlistId: null }
   }
   if (page === 'documents' && detailId) {
-    return { page: 'document-opener', projectId: null, documentId: detailId, hackathonId: null }
+    return { page: 'document-opener', projectId: null, documentId: detailId, hackathonId: null, watchlistId: null }
   }
   if (page === 'hackathons' && detailId) {
-    return { page: 'hackathon-detail', projectId: null, documentId: null, hackathonId: detailId }
+    return { page: 'hackathon-detail', projectId: null, documentId: null, hackathonId: detailId, watchlistId: null }
+  }
+  if (page === 'watchlist' && detailId) {
+    return { page: 'watchlist-detail', projectId: null, documentId: null, hackathonId: null, watchlistId: decodeURIComponent(detailId) }
   }
   if (page === 'eve' && detailId) {
     const validEveSubpages = {
@@ -95,13 +98,14 @@ function workspaceStateFromPath(pathname) {
       call: 'eve-call',
       schedules: 'eve-schedules',
     }
-    return { page: validEveSubpages[detailId] || 'eve', projectId: null, documentId: null, hackathonId: null }
+    return { page: validEveSubpages[detailId] || 'eve', projectId: null, documentId: null, hackathonId: null, watchlistId: null }
   }
   return {
     page: workspacePages.has(page) ? page : 'scheduler',
     projectId: null,
     documentId: null,
     hackathonId: null,
+    watchlistId: null,
   }
 }
 
@@ -121,6 +125,9 @@ export function useRouter() {
   const [selectedHackathonId, setSelectedHackathonId] = useState(
     initialWorkspace.hackathonId,
   )
+  const [selectedWatchlistId, setSelectedWatchlistId] = useState(
+    initialWorkspace.watchlistId,
+  )
 
   useEffect(() => {
     const syncRoute = () => {
@@ -132,6 +139,7 @@ export function useRouter() {
         setSelectedProjectId(workspace.projectId)
         setSelectedDocumentId(workspace.documentId)
         setSelectedHackathonId(workspace.hackathonId)
+        setSelectedWatchlistId(workspace.watchlistId)
       }
     }
 
@@ -156,6 +164,8 @@ export function useRouter() {
       path = `/documents/${options.documentId}`
     } else if (page === 'hackathon-detail' && options.hackathonId) {
       path = `/hackathons/${options.hackathonId}`
+    } else if (page === 'watchlist-detail' && options.watchlistId) {
+      path = `/watchlist/${encodeURIComponent(options.watchlistId)}`
     } else if (page === 'competitive-coding') {
       path = '/competitive-coding'
     } else if (page === 'eve-sessions') {
@@ -182,6 +192,7 @@ export function useRouter() {
       setSelectedProjectId(options.projectId ?? null)
       setSelectedDocumentId(options.documentId ?? null)
       setSelectedHackathonId(options.hackathonId ?? null)
+      setSelectedWatchlistId(options.watchlistId ?? null)
     }
   }, [])
 
@@ -196,6 +207,8 @@ export function useRouter() {
     setSelectedDocumentId,
     selectedHackathonId,
     setSelectedHackathonId,
+    selectedWatchlistId,
+    setSelectedWatchlistId,
     navigate,
   }
 }

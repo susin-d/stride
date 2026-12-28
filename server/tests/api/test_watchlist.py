@@ -77,9 +77,11 @@ def test_catalog_search_maps_movies_and_series_and_saves_the_poster(auth_client,
     assert movie == {
         "id": "movie:42", "title": "Title & Co", "kind": "movie",
         "poster_url": "https://image.tmdb.org/t/p/w500/poster.jpg", "year": "2021",
+        "rating": None, "overview": None,
     }
     assert series == {
         "id": "tv:42", "title": "Title & Co", "kind": "series", "poster_url": None, "year": "2024",
+        "rating": None, "overview": None,
     }
 
     entry = {key: movie[key] for key in ("title", "kind", "poster_url")}
@@ -96,6 +98,50 @@ def test_unconfigured_catalog_preserves_manual_entry(auth_client, monkeypatch):
     monkeypatch.setattr(watchlist_catalog, "settings", SimpleNamespace(tmdb_read_access_token=""))
     assert auth_client.get(f"{PATH}/search", params={"q": "Title"}).status_code == 503
     assert auth_client.post(PATH, json={"title": "Title", "kind": "movie"}).status_code == 201
+
+
+def test_catalog_search_with_filters_and_filter_only_discover(auth_client, monkeypatch):
+    def handle_filtered(request):
+        if request.url.path == "/3/search/movie":
+            return httpx.Response(200, json={"results": [
+                {"id": 1, "title": "Old Action", "genre_ids": [28], "release_date": "1999-05-01", "vote_average": 8.2, "vote_count": 500, "popularity": 50},
+                {"id": 2, "title": "New Action Hit", "genre_ids": [28], "release_date": "2023-06-01", "vote_average": 7.9, "vote_count": 300, "popularity": 90, "overview": "Explosive."},
+                {"id": 3, "title": "New Action Flop", "genre_ids": [28], "release_date": "2023-07-01", "vote_average": 5.1, "vote_count": 200, "popularity": 80},
+                {"id": 4, "title": "New Comedy", "genre_ids": [35], "release_date": "2023-08-01", "vote_average": 8.5, "vote_count": 400, "popularity": 70},
+            ]})
+        if request.url.path == "/3/discover/tv":
+            assert request.url.params["with_genres"] == "16"
+            assert request.url.params["vote_average.gte"] == "8.0"
+            assert request.url.params["sort_by"] == "vote_average.desc"
+            return httpx.Response(200, json={"results": [
+                {"id": 99, "name": "Top Anime", "first_air_date": "2025-04-06", "vote_average": 8.6, "vote_count": 250, "popularity": 120},
+            ]})
+        return httpx.Response(404)
+
+    monkeypatch.setattr(watchlist_catalog, "settings", SimpleNamespace(tmdb_read_access_token="test-token"))
+    monkeypatch.setattr(
+        watchlist_catalog, "create_async_client",
+        lambda **kwargs: httpx.AsyncClient(transport=httpx.MockTransport(handle_filtered), **kwargs),
+    )
+
+    text_filtered = auth_client.get(
+        f"{PATH}/search",
+        params={"q": "Action", "kind": "movie", "genre": "action", "year_from": 2020, "year_to": 2025, "min_rating": 7},
+    )
+    assert text_filtered.status_code == 200
+    assert [m["title"] for m in text_filtered.json()] == ["New Action Hit"]
+    assert text_filtered.json()[0]["rating"] == 7.9
+    assert text_filtered.json()[0]["overview"] == "Explosive."
+
+    discover = auth_client.get(
+        f"{PATH}/search",
+        params={"kind": "series", "genre": "animation", "min_rating": 8, "sort": "rating"},
+    )
+    assert discover.status_code == 200
+    assert [m["title"] for m in discover.json()] == ["Top Anime"]
+
+    assert auth_client.get(f"{PATH}/search").status_code == 400
+    assert auth_client.get(f"{PATH}/search", params={"genre": "unknown"}).status_code == 400
 
 
 def test_recommendations_rank_overlap_and_exclude_existing(auth_client, monkeypatch):

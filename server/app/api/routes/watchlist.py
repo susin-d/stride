@@ -36,12 +36,28 @@ def list_watchlist(
 
 
 @router.get("/search", response_model=list[WatchlistMatch])
-async def search_watchlist_catalog(_user_id: CurrentUserId, q: Annotated[str, Query(min_length=1, max_length=200)]):
-    query = q.strip()
-    if not query:
-        raise bad_request("Enter a movie or series title.")
+async def search_watchlist_catalog(
+    _user_id: CurrentUserId,
+    q: Annotated[str | None, Query(max_length=200)] = None,
+    kind: Literal["all", "movie", "series"] = "all",
+    genre: Annotated[str | None, Query(max_length=40)] = None,
+    year_from: Annotated[int | None, Query(ge=1900, le=2100)] = None,
+    year_to: Annotated[int | None, Query(ge=1900, le=2100)] = None,
+    min_rating: Annotated[float | None, Query(ge=0.0, le=10.0)] = None,
+    sort: Literal["relevance", "popularity", "rating", "newest"] = "relevance",
+):
     try:
-        return await search_catalog(query)
+        return await search_catalog(
+            q,
+            kind=kind,
+            genre=genre,
+            year_from=year_from,
+            year_to=year_to,
+            min_rating=min_rating,
+            sort=sort,
+        )
+    except ValueError as error:
+        raise bad_request(str(error)) from error
     except CatalogError as error:
         raise service_unavailable(str(error)) from error
 

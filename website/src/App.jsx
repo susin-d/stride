@@ -62,6 +62,7 @@ function App() {
     setSelectedProjectId,
     selectedDocumentId,
     selectedHackathonId,
+    selectedWatchlistId,
     navigate,
   } = useRouter()
 
@@ -238,6 +239,7 @@ function App() {
     selectedDocument,
     selectedHackathon,
     selectedProject,
+    selectedWatchlistId,
     setContestSites,
     setGoogleCalendarEvents,
     setSessionUser,

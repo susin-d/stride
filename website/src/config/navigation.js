@@ -74,6 +74,7 @@ const NAV_PARENT_MAP = {
   'eve-schedules': 'eve',
   'project-detail': 'projects',
   'document-opener': 'documents',
+  'watchlist-detail': 'watchlist',
   mails: 'inbox',
   whatsapp: 'inbox',
   chats: 'inbox',

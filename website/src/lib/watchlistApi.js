@@ -28,8 +28,19 @@ export function saveWatchlistItem(id, entry) {
   })
 }
 
-export function searchWatchlistCatalog(query) {
-  return request(`/search?q=${encodeURIComponent(query)}`)
+export function searchWatchlistCatalog(queryOrOptions) {
+  const options = typeof queryOrOptions === 'string'
+    ? { query: queryOrOptions }
+    : (queryOrOptions ?? {})
+  const params = new URLSearchParams()
+  if (options.query?.trim()) params.set('q', options.query.trim())
+  if (options.kind && options.kind !== 'all') params.set('kind', options.kind)
+  if (options.genre) params.set('genre', options.genre)
+  if (options.yearFrom) params.set('year_from', String(options.yearFrom))
+  if (options.yearTo) params.set('year_to', String(options.yearTo))
+  if (options.minRating) params.set('min_rating', String(options.minRating))
+  if (options.sort && options.sort !== 'relevance') params.set('sort', options.sort)
+  return request(`/search?${params.toString()}`)
 }
 
 export function loadWatchlistRecommendations(kind = 'all') {

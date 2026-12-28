@@ -1,7 +1,7 @@
 # Stride Context & Project Map
 
 Rules: `AGENTS.md`; build/deploy/security: `docs/OPERATIONS.md`.
-Last updated: 2026-12-28 — Watchlist title details modal (`GET /api/v1/watchlist/details`, `services/watchlist_details.py`, and `WatchlistDetailModal`).
+Last updated: 2026-12-28 — Watchlist detail page (`/watchlist/:id` → `WatchlistDetailPage`) and filtered catalog search/discover.
 
 ---
 
@@ -57,7 +57,7 @@ stride/
 | `/documents`, `/documents/:id` | `DocumentsPage` → `DocumentOpenerPage` | Monaco editor |
 | `/todo` | `TodoPage` (`pages/todo/`) | List / Board tabs, milestones measured by tasks, a number or a percentage |
 | `/payments` | `PaymentsPage` (`pages/payments/`) | Subscriptions and bills by deadline, mark as paid, reminders, monthly cost per currency |
-| `/watchlist` | `WatchlistPage` (`pages/watchlist/`) | Movie and series search, posters, and watched status |
+| `/watchlist`, `/watchlist/:id` | `WatchlistPage` → `WatchlistDetailPage` | Movie/series filtered search, recommendations, and full detail page |
 | `/workspace` | `WorkspacePage` | Code IDE + Terminal + Browser |
 | `/eve` (+ `/chat/<id>`, `/sessions`, `/skills`, `/memory`, `/call`, `/schedules`) | `EvePage` | Chat (`pages/eve/useEveChat.js`) and a tab each; global `EveGlobalCompanion` dock |
 | `/compete`, `/stats` | `CompetitiveCodingPage`, `StatsPage` | Contests list; coding stats (each its own Opportunities tab) |
