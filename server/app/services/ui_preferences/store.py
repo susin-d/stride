@@ -191,6 +191,29 @@ def reset_preferences(
     return _persist_raw(database, user_id, raw)
 
 
+def delete_history_version(database: SqlClient, user_id: str, version: int) -> dict[str, Any]:
+    raw = load_raw(database, user_id)
+    if not raw:
+        raise ValueError(f"Version {version} not found in history.")
+    history = list(raw.get("history", []))
+    remaining = [h for h in history if int(h.get("version", 0)) != int(version)]
+    if len(remaining) == len(history):
+        raise ValueError(f"Version {version} not found in history.")
+    payload: dict[str, Any] = {
+        "version": int(raw.get("version", 1)),
+        "global_tokens": raw.get("global_tokens", {}),
+        "global_css": raw.get("global_css", ""),
+        "pages": raw.get("pages", {}),
+        "history": remaining,
+    }
+    if "last_reason" in raw:
+        payload["last_reason"] = raw["last_reason"]
+    if "updated_at" in raw:
+        payload["updated_at"] = raw["updated_at"]
+    save_setting(database, user_id, UI_PREFS_DOC, payload)
+    return get_ui_preferences(database, user_id)
+
+
 def clear_all(database: SqlClient, user_id: str) -> dict[str, Any]:
     save_setting(
         database,

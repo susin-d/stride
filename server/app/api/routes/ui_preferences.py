@@ -4,7 +4,7 @@ from fastapi import APIRouter
 
 from app.core.cache import CACHE_TTL_LONG, cache_invalidate_prefix, cached
 from app.core.dependencies import CurrentUserId, DbClient
-from app.core.errors import bad_request
+from app.core.errors import bad_request, not_found
 from app.schemas.ui import (
     UiHistoryResponse,
     UiPreferencesResponse,
@@ -17,6 +17,7 @@ from app.schemas.ui import (
 from app.services.eve.constants import WORKSPACE_PAGES
 from app.services.ui_preferences import (
     clear_all,
+    delete_history_version,
     get_ui_preferences,
     reset_preferences,
     save_css,
@@ -93,6 +94,16 @@ def post_restore(payload: UiRestoreRequest, db: DbClient, user_id: CurrentUserId
         prefs = reset_preferences(db, user_id, None, payload.version)
     except ValueError as exc:
         raise bad_request(str(exc)) from exc
+    _invalidate_ui_prefs(user_id)
+    return {"preferences": prefs, "available_pages": list(WORKSPACE_PAGES)}
+
+
+@router.delete("/history/{version}", response_model=UiPreferencesResponse)
+def delete_history_entry(version: int, db: DbClient, user_id: CurrentUserId):
+    try:
+        prefs = delete_history_version(db, user_id, version)
+    except ValueError as exc:
+        raise not_found(str(exc)) from exc
     _invalidate_ui_prefs(user_id)
     return {"preferences": prefs, "available_pages": list(WORKSPACE_PAGES)}
 

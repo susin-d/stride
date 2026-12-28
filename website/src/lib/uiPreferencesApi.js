@@ -28,6 +28,15 @@ export function restoreUiVersion(version) {
   })
 }
 
+export function deleteUiHistoryVersion(version) {
+  return apiRequest(`/ui/preferences/history/${encodeURIComponent(version)}`, {
+    method: 'DELETE',
+  }).then((res) => {
+    invalidateCacheForPath('/ui/preferences')
+    return res
+  })
+}
+
 export function clearUiPreferences() {
   return apiRequest('/ui/preferences', { method: 'DELETE' }).then((res) => {
     invalidateCacheForPath('/ui/preferences')

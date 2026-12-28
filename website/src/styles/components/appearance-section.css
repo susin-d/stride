@@ -51,6 +51,12 @@
 }
 .appearance-pill-btn:hover:not(:disabled) { background: var(--bg-hover); border-color: var(--border-heavy); }
 .appearance-pill-btn:disabled { opacity: 0.5; cursor: default; }
+.appearance-pill-btn-danger:hover:not(:disabled) {
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+  background: color-mix(in srgb, var(--color-danger) 10%, transparent);
+}
+.appearance-row-actions { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
 .appearance-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .appearance-primary-btn {
   display: inline-flex;

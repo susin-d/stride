@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Palette, RotateCcw, History, Eye } from 'lucide-react'
+import { Palette, RotateCcw, History, Eye, Trash2 } from 'lucide-react'
 import { SettingsCard, SettingsSection } from '../../components/ui'
 import {
   getUiHistory,
   resetUiPreferences,
   restoreUiVersion,
+  deleteUiHistoryVersion,
   clearUiPreferences,
 } from '../../lib/uiPreferencesApi'
 import { useCustomUI } from '../../hooks/useCustomUI'
@@ -106,6 +107,24 @@ export function AppearanceSection() {
     }
   }
 
+  const handleDeleteVersion = async (targetVersion) => {
+    setBusy(true)
+    setError('')
+    try {
+      const res = await deleteUiHistoryVersion(targetVersion)
+      const p = res?.preferences
+      if (p) {
+        setPrefs(p)
+        setHistory(p.history || [])
+        window.dispatchEvent(new CustomEvent('eve-ui-update', { detail: { preferences: p } }))
+      }
+    } catch (err) {
+      setError(err.message || `Delete v${targetVersion} failed.`)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const handleResetPage = async (page) => {
     setBusy(true)
     try {
@@ -196,7 +215,7 @@ export function AppearanceSection() {
         )}
       </SettingsCard>
 
-      <SettingsCard title="Version history" description={`Last ${history.length} versions — click Restore to undo`}>
+      <SettingsCard title="Version history" description={`Last ${history.length} versions — restore to undo or delete`}>
         {history.length === 0 ? (
           <p className="appearance-note">No history yet.</p>
         ) : (
@@ -207,9 +226,20 @@ export function AppearanceSection() {
                   <strong>v{h.version}</strong> · {h.cause || 'update'} ·{' '}
                   <span className="appearance-row-time">{h.at ? new Date(h.at).toLocaleString() : ''}</span>
                 </span>
-                <button type="button" disabled={busy || h.version === version} onClick={() => handleRestore(h.version)} className="appearance-pill-btn">
-                  <History size={10} />Restore
-                </button>
+                <div className="appearance-row-actions">
+                  <button type="button" disabled={busy || h.version === version} onClick={() => handleRestore(h.version)} className="appearance-pill-btn">
+                    <History size={10} />Restore
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => handleDeleteVersion(h.version)}
+                    className="appearance-pill-btn appearance-pill-btn-danger"
+                    aria-label={`Delete version v${h.version}`}
+                  >
+                    <Trash2 size={10} />Delete
+                  </button>
+                </div>
               </div>
             ))}
           </div>
