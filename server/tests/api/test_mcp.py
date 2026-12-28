@@ -60,7 +60,8 @@ class TestTokens:
     def test_missing_token_names_the_scheme(self, client):
         res = client.post(URL, json={})
         assert res.status_code == 401
-        assert res.headers["www-authenticate"] == "Bearer"
+        assert res.headers["www-authenticate"].startswith("Bearer ")
+        assert 'resource_metadata="' in res.headers["www-authenticate"]
 
     def test_revoking_the_device_ends_the_token(self, client, token):
         assert _send(client, token, "ping").status_code == 200
