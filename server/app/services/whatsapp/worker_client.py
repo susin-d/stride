@@ -61,3 +61,11 @@ async def send_message(user_id: str, chat_id: str, message: dict[str, Any]) -> N
 async def react(user_id: str, chat_id: str, message_id: str, sender_id: str, emoji: str) -> None:
     payload = {"userId": user_id, "chatId": chat_id, "messageId": message_id, "senderId": sender_id, "reaction": emoji}
     await _call("POST", "react", _PAIR, payload)
+
+
+async def post_action(path: str, payload: dict[str, Any], *, timeout: httpx.Timeout = _PAIR) -> dict[str, Any]:
+    return await _call("POST", path, timeout, payload)
+
+
+async def get_action(path: str, *, timeout: httpx.Timeout = _PAIR) -> dict[str, Any]:
+    return await _call("GET", path, timeout)

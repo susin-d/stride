@@ -4,6 +4,7 @@ import { WhatsAppChatList } from '../components/whatsapp/WhatsAppChatList'
 import { WhatsAppConversation } from '../components/whatsapp/WhatsAppConversation'
 import { WhatsAppQrModal } from '../components/whatsapp/WhatsAppQrModal'
 import { WhatsAppInfoDrawer } from '../components/whatsapp/WhatsAppInfoDrawer'
+import { WhatsAppNewChatModal } from '../components/whatsapp/WhatsAppNewChatModal'
 import { WhatsAppSummaryModal } from '../components/whatsapp/WhatsAppSummaryModal'
 import { useWhatsAppChatActions } from './whatsapp/useWhatsAppChatActions'
 import { useWhatsAppChats } from './whatsapp/useWhatsAppChats'
@@ -42,6 +43,7 @@ export function WhatsAppPage() {
   const [statusLoaded, setStatusLoaded] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [isInfoDrawerOpen, setIsInfoDrawerOpen] = useState(false)
+  const [isNewChatOpen, setIsNewChatOpen] = useState(false)
   const [summary, setSummary] = useState(null)
   const [typingText, showTyping] = useTemporaryText(TYPING_TIMEOUT_MS)
   const [toast, showToast] = useTemporaryText(TOAST_DURATION_MS)
@@ -176,6 +178,15 @@ export function WhatsAppPage() {
             chatId={selectedChatId}
             chatName={selectedChat?.name || 'this conversation'}
           />
+          <WhatsAppNewChatModal
+            isOpen={isNewChatOpen}
+            onClose={() => setIsNewChatOpen(false)}
+            onNotify={showToast}
+            onChatStarted={(chatId) => {
+              loadChats()
+              if (chatId) setSelectedChatId(chatId)
+            }}
+          />
         </>
       }
     >
@@ -197,6 +208,7 @@ export function WhatsAppPage() {
               selectedChatId={selectedChatId}
               onSelectChat={setSelectedChatId}
               onOpenQrModal={pairing.openPairing}
+              onOpenNewChat={() => setIsNewChatOpen(true)}
               onTogglePinChat={chatActions.togglePin}
               onToggleMuteChat={chatActions.toggleMute}
               onToggleArchiveChat={chatActions.toggleArchive}

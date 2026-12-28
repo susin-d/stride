@@ -1,7 +1,7 @@
 /** Chat list — single responsibility: search, filter and scroll through the chats. */
 import '../../styles/pages/whatsapp-shell.css'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Archive, QrCode } from 'lucide-react'
+import { Archive, MessageSquarePlus, QrCode } from 'lucide-react'
 import { ConfirmDialog, SearchBar } from '../ui'
 import { visibleChats } from './chatFilters'
 import { WhatsAppChatMenu } from './WhatsAppChatMenu'
@@ -27,6 +27,7 @@ export const WhatsAppChatList = memo(function WhatsAppChatList({
   selectedChatId = null,
   onSelectChat,
   onOpenQrModal,
+  onOpenNewChat,
   onTogglePinChat,
   onToggleMuteChat,
   onToggleArchiveChat,
@@ -72,6 +73,11 @@ export const WhatsAppChatList = memo(function WhatsAppChatList({
         <div className="whatsapp-sidebar-spacer" aria-hidden="true" />
         <h2 className="whatsapp-sidebar-centered-title">Chats</h2>
         <div className="whatsapp-sidebar-actions">
+          {onOpenNewChat && (
+            <button type="button" className="whatsapp-icon-btn" onClick={onOpenNewChat} title="New chat or group" aria-label="New chat or group">
+              <MessageSquarePlus size={18} />
+            </button>
+          )}
           <button type="button" className="whatsapp-icon-btn" onClick={onOpenQrModal} title={linkLabel} aria-label={linkLabel}>
             <QrCode size={18} />
           </button>

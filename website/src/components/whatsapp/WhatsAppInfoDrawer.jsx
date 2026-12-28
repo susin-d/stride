@@ -2,6 +2,7 @@ import '../../styles/pages/whatsapp-drawer.css'
 import { useCallback, useMemo, useState } from 'react'
 import { X, Bot, Image as ImageIcon, FileText, Star, User, ShieldCheck, Download } from 'lucide-react'
 import { WhatsAppAvatar } from './WhatsAppAvatar'
+import { WhatsAppDrawerControls } from './WhatsAppDrawerControls'
 import { WhatsAppLightbox } from './conversation/WhatsAppLightbox'
 import { saveWhatsAppMedia, useSeen, useWhatsAppMedia } from './conversation/useWhatsAppMedia'
 
@@ -198,6 +199,8 @@ export function WhatsAppInfoDrawer({ chat, messages, onClose, onNotify, onToggle
           )}
 
           {/* Privacy & Security */}
+          <WhatsAppDrawerControls chat={chat} onNotify={onNotify} />
+
           <div className="whatsapp-drawer-section">
             <h4>Security & Encryption</h4>
             <div className="whatsapp-drawer-security">

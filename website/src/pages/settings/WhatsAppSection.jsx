@@ -9,6 +9,7 @@ import {
 } from '../../lib/whatsappApi'
 import { whatsappSocket } from '../../lib/whatsappSocket'
 import { WhatsAppQrModal } from '../../components/whatsapp/WhatsAppQrModal'
+import { WhatsAppPrivacyCard } from '../../components/whatsapp/WhatsAppPrivacyCard'
 import { useWhatsAppPairing } from '../whatsapp/useWhatsAppPairing'
 
 export function WhatsAppSection() {
@@ -350,6 +351,7 @@ export function WhatsAppSection() {
           </div>
         </div>
       </SettingsCard>
+      <WhatsAppPrivacyCard connected={status.connected} />
       </div>
 
       <WhatsAppQrModal

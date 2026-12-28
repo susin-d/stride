@@ -112,6 +112,11 @@ export function useWhatsAppSocket({
         const messageId = event.message_id || event.messageId
         setMessages((prev) => prev.filter((message) => message.id !== messageId))
       },
+      message_updated: (event) => {
+        const messageId = event.message_id || event.messageId
+        if (!messageId || !event.content) return
+        setMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, content: event.content } : m)))
+      },
     }
     handlers.status_update = handlers.connection_state
     handlers.typing_indicator = handlers.presence
