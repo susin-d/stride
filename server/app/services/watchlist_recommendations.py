@@ -2,6 +2,7 @@
 
 import asyncio
 import math
+import random
 import re
 from dataclasses import dataclass, field
 from typing import Literal
@@ -161,11 +162,43 @@ def _format_reason(reasons: list[tuple[str, bool]]) -> str:
     return f"{verb} {titles[0]} & {titles[1]}"
 
 
+async def _fetch_random_discover(
+    client: httpx.AsyncClient,
+    kind: Literal["all", "movie", "series"],
+) -> list[tuple[str, list[dict]]]:
+    """Fetch random high-rated pages from TMDB discover for fresh shows and movies."""
+    types = ["movie", "tv"] if kind == "all" else [_media_type(kind)]
+    pages = [(mtype, random.randint(1, 10)) for mtype in types]
+    batches = await asyncio.gather(
+        *(
+            _tmdb_get(
+                client,
+                f"/discover/{mtype}",
+                {
+                    "include_adult": "false",
+                    "sort_by": "popularity.desc",
+                    "vote_count.gte": "100",
+                    "vote_average.gte": "6.5",
+                    "page": page,
+                },
+            )
+            for mtype, page in pages
+        ),
+        return_exceptions=True,
+    )
+    output: list[tuple[str, list[dict]]] = []
+    for (mtype, _), batch in zip(pages, batches):
+        if isinstance(batch, list):
+            output.append((mtype, batch))
+    return output
+
+
 async def get_recommendations(
     items: list[dict],
     *,
     kind: Literal["all", "movie", "series"] = "all",
     limit: int = 18,
+    shuffle: bool = False,
 ) -> list[WatchlistRecommendation]:
     token = settings.tmdb_read_access_token
     if not token:
@@ -176,7 +209,7 @@ async def get_recommendations(
         for item in items
         if isinstance(item.get("title"), str) and item.get("kind") in ("movie", "series")
     }
-    seeds = _select_seeds(items, kind)
+    seeds = [] if shuffle else _select_seeds(items, kind)
 
     try:
         async with create_async_client(
@@ -219,6 +252,18 @@ async def get_recommendations(
                                 cand.reasons.append(reason_pair)
                                 candidates[cand.item_id] = cand
 
+            if shuffle:
+                for mtype, raw_list in await _fetch_random_discover(client, kind):
+                    for raw in raw_list:
+                        cand = _parse_candidate(raw, fallback_media_type=mtype)
+                        if not cand:
+                            continue
+                        if kind != "all" and cand.kind != kind:
+                            continue
+                        if (_normalize_title(cand.title), cand.kind) in existing:
+                            continue
+                        candidates.setdefault(cand.item_id, cand)
+
             if not candidates:
                 trending_type = "all" if kind == "all" else _media_type(kind)
                 trending = await _tmdb_get(client, f"/trending/{trending_type}/week")
@@ -235,12 +280,18 @@ async def get_recommendations(
     except (httpx.HTTPError, ValueError) as error:
         raise CatalogError("Recommendations are temporarily unavailable. Try again shortly.") from error
 
-    ranked = sorted(
-        candidates.values(),
-        key=lambda c: (len(c.reasons) * 5.0 + c.base_score, c.rating or 0.0),
-        reverse=True,
-    )[:limit]
+    if shuffle:
+        pool = list(candidates.values())
+        random.shuffle(pool)
+        ranked = pool[:limit]
+    else:
+        ranked = sorted(
+            candidates.values(),
+            key=lambda c: (len(c.reasons) * 5.0 + c.base_score, c.rating or 0.0),
+            reverse=True,
+        )[:limit]
 
+    default_reason = "Random pick" if shuffle else "Trending this week"
     return [
         WatchlistRecommendation(
             id=c.item_id,
@@ -248,7 +299,7 @@ async def get_recommendations(
             kind=c.kind,
             poster_url=c.poster_url,
             year=c.year,
-            reason=_format_reason(c.reasons),
+            reason=_format_reason(c.reasons) if c.reasons else default_reason,
             rating=c.rating,
             overview=c.overview,
         )

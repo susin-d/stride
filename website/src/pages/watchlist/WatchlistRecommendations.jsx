@@ -7,7 +7,18 @@ function normalizeKey(title, kind) {
   return `${kind}:${title.trim().toLowerCase().replace(/\s+/g, ' ')}`
 }
 
-export function WatchlistRecommendations({ items, savedItems, loading, error, onRetry, onAdd }) {
+export function WatchlistRecommendations({
+  items,
+  savedItems,
+  loading,
+  error,
+  onRetry,
+  onAdd,
+  loadingLabel = 'Finding recommendations for you',
+  emptyTitle = 'No recommendations yet',
+  emptyDescription = 'Add a few movies or series to your watchlist and refresh to get personalized picks.',
+  ariaLabel = 'Recommended movies and series',
+}) {
   const [addingId, setAddingId] = useState(null)
   const [addError, setAddError] = useState('')
   const savedKeys = new Set(savedItems.map((item) => normalizeKey(item.title, item.kind)))
@@ -35,14 +46,14 @@ export function WatchlistRecommendations({ items, savedItems, loading, error, on
       {error && (
         <Alert variant="error">
           {error}{' '}
-          <button type="button" className="secondary-button" onClick={onRetry}>Try again</button>
+          {onRetry && <button type="button" className="secondary-button" onClick={onRetry}>Try again</button>}
         </Alert>
       )}
       {addError && <Alert variant="error">{addError}</Alert>}
-      {loading && <LoadingState label="Finding recommendations for you" bar />}
+      {loading && <LoadingState label={loadingLabel} bar />}
       {!loading && items.length > 0 && (
         <>
-          <ul className="watchlist-grid" aria-label="Recommended movies and series">
+          <ul className="watchlist-grid" aria-label={ariaLabel}>
             {items.map((rec) => {
               const isSaved = savedKeys.has(normalizeKey(rec.title, rec.kind))
               const isAdding = addingId === rec.id
@@ -60,7 +71,7 @@ export function WatchlistRecommendations({ items, savedItems, loading, error, on
                         </span>
                       )}
                     </div>
-                    <p className="watchlist-rec-reason">{rec.reason}</p>
+                    {rec.reason && <p className="watchlist-rec-reason">{rec.reason}</p>}
                     {rec.overview && <p className="watchlist-rec-overview">{rec.overview}</p>}
                   </div>
                   <div className="watchlist-rec-actions">
@@ -89,16 +100,12 @@ export function WatchlistRecommendations({ items, savedItems, loading, error, on
             <a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer">
               <img src="/tmdb-logo.svg" alt="TMDB" width="56" />
             </a>
-            <small>Recommendations powered by TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</small>
+            <small>Powered by TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</small>
           </footer>
         </>
       )}
       {!loading && !error && items.length === 0 && (
-        <EmptyState
-          icon={Sparkles}
-          title="No recommendations yet"
-          description="Add a few movies or series to your watchlist and refresh to get personalized picks."
-        />
+        <EmptyState icon={Sparkles} title={emptyTitle} description={emptyDescription} />
       )}
     </div>
   )

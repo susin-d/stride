@@ -45,10 +45,11 @@ async def list_watchlist_recommendations(
     user_id: CurrentUserId,
     kind: Literal["all", "movie", "series"] = "all",
     limit: Annotated[int, Query(ge=1, le=24)] = 18,
+    shuffle: bool = False,
 ):
     items, _, _ = await asyncio.to_thread(WatchlistRepository(database, user_id).page, None, MAX_PAGE_SIZE)
     try:
-        return await get_recommendations(items, kind=kind, limit=limit)
+        return await get_recommendations(items, kind=kind, limit=limit, shuffle=shuffle)
     except CatalogError as error:
         raise service_unavailable(str(error)) from error
 

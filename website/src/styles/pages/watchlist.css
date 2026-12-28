@@ -133,7 +133,9 @@
   flex: none;
 }
 
-.watchlist-recs {
+.watchlist-recs,
+.watchlist-sections,
+.watchlist-section {
   display: grid;
   gap: var(--page-gap);
 }
