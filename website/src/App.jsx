@@ -11,6 +11,7 @@ import {
   EveGlobalCompanionHost,
   ForgotPasswordPage,
   LandingPage,
+  McpAuthorizePage,
   OnboardingPage,
   PrivacyPolicyPage,
   TermsOfServicePage,
@@ -259,6 +260,13 @@ function App() {
   }
   if (route === '/privacy') return publicRoute(<PrivacyPolicyPage onNavigate={navigateRoute} />)
   if (route === '/terms') return publicRoute(<TermsOfServicePage onNavigate={navigateRoute} />)
+  if (route === '/mcp/authorize') {
+    if (!authReady) return <WaveLoader />
+    if (!activeUser) {
+      return publicRoute(<AuthPage mode="login" onNavigate={navigateRoute} onAuthenticate={(user) => setSessionUser(user)} />)
+    }
+    return publicRoute(<McpAuthorizePage user={activeUser} onNavigate={navigateRoute} />)
+  }
   if (route === '/login') {
     if (!authReady) return <WaveLoader />
     if (resetToken) {

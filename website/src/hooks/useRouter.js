@@ -45,6 +45,7 @@ const PUBLIC_ROUTES = new Set([
   '/privacy',
   '/terms',
   '/auth',
+  '/mcp/authorize',
 ])
 
 function stripAppPrefix(pathname) {

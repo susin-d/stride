@@ -12,6 +12,7 @@ from app.models.eve import EveMemory, EveSchedule, EveSession
 from app.models.eve_artifact import EveArtifact
 from app.models.eve_skill import EveSkill
 from app.models.integration_account import IntegrationAccount
+from app.models.mcp_oauth import McpOAuthClient, McpOAuthCode
 from app.models.payment import Payment
 from app.models.record_link import RecordLink
 from app.models.scheduler import SchedulerIntakeItem, SchedulerSource, TimetableBlock
@@ -40,6 +41,8 @@ __all__ = [
     "Hackathon",
     "IntegrationAccount",
     "Job",
+    "McpOAuthClient",
+    "McpOAuthCode",
     "Milestone",
     "Notification",
     "Payment",

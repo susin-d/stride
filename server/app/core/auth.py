@@ -10,7 +10,7 @@ import time
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from fastapi import Header, HTTPException
+from fastapi import Header, HTTPException, Request
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 
 from app.core.cache import cache_get, cache_invalidate_prefix, cache_set
@@ -21,6 +21,8 @@ logger = logging.getLogger(__name__)
 
 TOKEN_LIFETIME = timedelta(days=30)
 MCP_TOKEN_LIFETIME = timedelta(days=90)
+MCP_OAUTH_ACCESS_LIFETIME = timedelta(hours=1)
+MCP_OAUTH_REFRESH_LIFETIME = timedelta(days=90)
 MCP_DEVICE_ID = "mcp"
 _BEARER = "Bearer "
 _INVALID_TOKEN = "The authentication token is invalid or expired."
@@ -84,6 +86,11 @@ def _mcp_serializer() -> URLSafeTimedSerializer:
     return create_serializer("stride-mcp-token")
 
 
+def _mcp_refresh_serializer() -> URLSafeTimedSerializer:
+    """Refresh tokens for MCP OAuth clients; cannot be used directly as access tokens."""
+    return create_serializer("stride-mcp-refresh-token")
+
+
 def create_mcp_token(user_id: str, name: str, ip_address: str | None = None) -> tuple[str, datetime]:
     """A token for an AI client and when it ends. It is listed, and can be revoked, among the devices."""
     from app.repositories.user_sessions import create_session
@@ -100,6 +107,53 @@ def create_mcp_token(user_id: str, name: str, ip_address: str | None = None) -> 
         expires_at=expires_at,
     )
     return _mcp_serializer().dumps({"uid": user_id, "jti": jti}), expires_at
+
+
+def create_mcp_oauth_tokens(
+    user_id: str,
+    client_name: str,
+    client_id: str,
+    ip_address: str | None = None,
+) -> tuple[str, str, int]:
+    """Create an OAuth access + refresh token pair tied to one revocable user_sessions row."""
+    from app.repositories.user_sessions import create_session
+
+    jti = uuid.uuid4().hex
+    expires_at = datetime.now(timezone.utc) + MCP_OAUTH_REFRESH_LIFETIME
+    create_session(
+        user_id=user_id,
+        device_id=MCP_DEVICE_ID,
+        device_name=f"{client_name} (MCP)",
+        user_agent=None,
+        ip_address=ip_address,
+        token_jti=jti,
+        expires_at=expires_at,
+    )
+    access_token = _mcp_serializer().dumps({"uid": user_id, "jti": jti, "cid": client_id})
+    refresh_token = _mcp_refresh_serializer().dumps({"uid": user_id, "jti": jti, "cid": client_id})
+    return access_token, refresh_token, int(MCP_OAUTH_ACCESS_LIFETIME.total_seconds())
+
+
+def refresh_mcp_oauth_tokens(refresh_token: str, client_id: str) -> tuple[str, str, int] | None:
+    """Validate an MCP OAuth refresh token and issue a fresh access + refresh pair for the same session."""
+    data = _read_token(refresh_token, _mcp_refresh_serializer(), MCP_OAUTH_REFRESH_LIFETIME)
+    if not data or data.get("cid") != client_id:
+        return None
+    jti = data.get("jti")
+    if not jti or _session_ended(jti):
+        return None
+    _note_use(jti)
+    uid = data["uid"]
+    access_token = _mcp_serializer().dumps({"uid": uid, "jti": jti, "cid": client_id})
+    next_refresh = _mcp_refresh_serializer().dumps({"uid": uid, "jti": jti, "cid": client_id})
+    return access_token, next_refresh, int(MCP_OAUTH_ACCESS_LIFETIME.total_seconds())
+
+
+def public_request_origin(request: Request) -> str:
+    """External scheme + host for the incoming request, honoring reverse-proxy headers."""
+    proto = (request.headers.get("x-forwarded-proto") or request.url.scheme or "https").split(",")[0].strip()
+    host = (request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc).split(",")[0].strip()
+    return f"{proto}://{host}".rstrip("/")
 
 
 def bearer_token(authorization: str | None) -> str | None:
@@ -174,7 +228,7 @@ async def get_current_user(authorization: str | None = Header(default=None)) -> 
     return await get_current_user_from_token_async(token)
 
 
-async def get_mcp_user(authorization: str | None = Header(default=None)) -> dict:
+async def get_mcp_user(request: Request, authorization: str | None = Header(default=None)) -> dict:
     """The user an MCP client works for."""
     token = bearer_token(authorization)
     try:
@@ -182,7 +236,9 @@ async def get_mcp_user(authorization: str | None = Header(default=None)) -> dict
             _read_token(token, _mcp_serializer(), MCP_TOKEN_LIFETIME) if token else None
         )
     except HTTPException as error:
-        error.headers = {"WWW-Authenticate": "Bearer"}  # MCP clients look for it
+        origin = public_request_origin(request)
+        metadata_url = f"{origin}/.well-known/oauth-protected-resource{settings.api_v1_prefix}/mcp"
+        error.headers = {"WWW-Authenticate": f'Bearer resource_metadata="{metadata_url}"'}
         raise
 
 

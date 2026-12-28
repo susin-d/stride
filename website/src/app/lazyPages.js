@@ -6,6 +6,7 @@ export const OnboardingPage = lazy(() => import('../pages/OnboardingPage').then(
 export const LandingPage = lazy(() => import('../pages/LandingPage').then((m) => ({ default: m.LandingPage })))
 export const PrivacyPolicyPage = lazy(() => import('../pages/PrivacyPolicyPage').then((m) => ({ default: m.PrivacyPolicyPage })))
 export const TermsOfServicePage = lazy(() => import('../pages/TermsOfServicePage').then((m) => ({ default: m.TermsOfServicePage })))
+export const McpAuthorizePage = lazy(() => import('../pages/McpAuthorizePage').then((m) => ({ default: m.McpAuthorizePage })))
 export const CustomPage = lazy(() => import('../pages/CustomPage').then((m) => ({ default: m.CustomPage })))
 export const EveGlobalCompanionHost = lazy(() => import('../components/eve/avatar/EveGlobalCompanionHost').then((m) => ({ default: m.EveGlobalCompanionHost })))
 export const AvatarOverlayManager = lazy(() => import('../components/eve/avatar/AvatarOverlayManager').then((m) => ({ default: m.AvatarOverlayManager })))

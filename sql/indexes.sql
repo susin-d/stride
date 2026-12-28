@@ -86,6 +86,12 @@ CREATE INDEX IF NOT EXISTS ix_ai_usage_provider_model ON ai_usage(provider, mode
 CREATE UNIQUE INDEX IF NOT EXISTS ix_studio_publications_slug ON studio_publications(slug);
 CREATE INDEX IF NOT EXISTS idx_studio_publications_user_workspace ON studio_publications(user_id, workspace_id);
 
+CREATE UNIQUE INDEX IF NOT EXISTS ix_mcp_oauth_clients_client_id ON mcp_oauth_clients(client_id);
+CREATE INDEX IF NOT EXISTS ix_mcp_oauth_clients_user_created ON mcp_oauth_clients(user_id, created_at);
+CREATE INDEX IF NOT EXISTS ix_mcp_oauth_codes_client_id ON mcp_oauth_codes(client_id);
+CREATE INDEX IF NOT EXISTS ix_mcp_oauth_codes_user_id ON mcp_oauth_codes(user_id);
+CREATE INDEX IF NOT EXISTS ix_mcp_oauth_codes_expires ON mcp_oauth_codes(expires_at);
+
 -- ---------------------------------------------------------------------------
 -- pgvector semantic recall index
 -- (server/app/db/migrations/indexes.py; requires the

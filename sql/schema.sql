@@ -565,3 +565,30 @@ CREATE TABLE IF NOT EXISTS studio_publications (
 	updated_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	CONSTRAINT uq_studio_publications_workspace UNIQUE (user_id, workspace_id)
 );
+
+CREATE TABLE IF NOT EXISTS mcp_oauth_clients (
+	id VARCHAR(64) NOT NULL PRIMARY KEY,
+	user_id VARCHAR(64) REFERENCES users (id) ON DELETE CASCADE,
+	name VARCHAR(120) NOT NULL,
+	client_id VARCHAR(96) NOT NULL UNIQUE,
+	client_secret_hash VARCHAR(128),
+	redirect_uris TEXT NOT NULL DEFAULT '[]',
+	is_dynamic BOOLEAN NOT NULL DEFAULT FALSE,
+	revoked_at TIMESTAMP WITH TIME ZONE,
+	created_at TIMESTAMP WITH TIME ZONE NOT NULL,
+	updated_at TIMESTAMP WITH TIME ZONE NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS mcp_oauth_codes (
+	code_hash VARCHAR(128) NOT NULL PRIMARY KEY,
+	client_id VARCHAR(96) NOT NULL,
+	user_id VARCHAR(64) NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+	redirect_uri TEXT NOT NULL,
+	scope VARCHAR(255) NOT NULL DEFAULT 'mcp:tools',
+	resource TEXT,
+	code_challenge VARCHAR(128),
+	code_challenge_method VARCHAR(16),
+	expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+	used_at TIMESTAMP WITH TIME ZONE,
+	created_at TIMESTAMP WITH TIME ZONE NOT NULL
+);

@@ -11,6 +11,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.router import api_router
 from app.api.routes.calls_ws import router as calls_ws_router
+from app.api.routes.mcp_oauth import well_known_router as mcp_well_known_router
 from app.api.routes.twilio_relay import router as twilio_relay_router
 from app.api.routes.whatsapp_ws import router as whatsapp_ws_router
 from app.core.config import settings
@@ -154,6 +155,8 @@ def create_app() -> FastAPI:
         return response
 
     application.include_router(api_router, prefix=settings.api_v1_prefix)
+    # OAuth 2.1 well-known discovery endpoints for MCP clients
+    application.include_router(mcp_well_known_router)
     # WebSocket endpoints mount at root path (/ws/calls, /ws/whatsapp, /ws/twilio-relay)
     application.include_router(calls_ws_router)
     application.include_router(whatsapp_ws_router)

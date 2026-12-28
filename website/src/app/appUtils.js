@@ -6,6 +6,7 @@ export const routeTitles = {
   '/onboarding': 'Set up your workspace — Stride',
   '/privacy': 'Privacy policy — Stride',
   '/terms': 'Terms of service — Stride',
+  '/mcp/authorize': 'Authorize AI app — Stride',
 }
 
 export function detectNativeApp() {
