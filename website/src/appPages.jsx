@@ -14,6 +14,7 @@ const TodoPage = lazy(() => import('./pages/TodoPage').then((m) => ({ default: m
 const PaymentsPage = lazy(() => import('./pages/PaymentsPage').then((m) => ({ default: m.PaymentsPage })))
 const WatchlistPage = lazy(() => import('./pages/WatchlistPage').then((m) => ({ default: m.WatchlistPage })))
 const WatchlistDetailPage = lazy(() => import('./pages/WatchlistDetailPage').then((m) => ({ default: m.WatchlistDetailPage })))
+const WatchlistEntityPage = lazy(() => import('./pages/WatchlistEntityPage').then((m) => ({ default: m.WatchlistEntityPage })))
 const EvePage = lazy(() => import('./pages/EvePage').then((m) => ({ default: m.EvePage })))
 const WorkspacePage = lazy(() => import('./pages/WorkspacePage').then((m) => ({ default: m.WorkspacePage })))
 const SchedulerHubPage = lazy(() => import('./pages/SchedulerHubPage').then((m) => ({ default: m.SchedulerHubPage })))
@@ -182,6 +183,18 @@ export function buildAppPages({
         key={`${activeUser?.uid ?? ''}:${selectedWatchlistId ?? ''}`}
         watchlistId={selectedWatchlistId}
         onBack={() => navigateWorkspace('watchlist')}
+        onOpenTitle={(watchlistId) => navigate('watchlist-detail', { watchlistId })}
+        onOpenEntity={(entityType, entityId) => navigate('watchlist-entity', { entityType, entityId })}
+      />
+    ),
+    'watchlist-entity': (
+      <WatchlistEntityPage
+        key={`${activeUser?.uid ?? ''}:${selectedWatchlistId ?? ''}`}
+        entityKey={selectedWatchlistId}
+        onBack={() => {
+          if (window.history.length > 1) window.history.back()
+          else navigateWorkspace('watchlist')
+        }}
         onOpenTitle={(watchlistId) => navigate('watchlist-detail', { watchlistId })}
       />
     ),

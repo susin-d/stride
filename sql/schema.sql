@@ -158,6 +158,8 @@ CREATE TABLE IF NOT EXISTS watchlist_items (
   kind VARCHAR(8) NOT NULL,
   poster_url VARCHAR(2048),
   watched BOOLEAN NOT NULL DEFAULT FALSE,
+  episodes_watched INTEGER NOT NULL DEFAULT 0,
+  total_episodes INTEGER,
   deleted BOOLEAN NOT NULL DEFAULT FALSE,
   deleted_at TIMESTAMP WITH TIME ZONE,
   created_at TIMESTAMP WITH TIME ZONE NOT NULL,

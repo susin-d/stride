@@ -70,7 +70,7 @@ function workspaceStateFromPath(pathname) {
   if (!isWorkspaceRoute(normalized)) {
     return { page: 'scheduler', projectId: null, documentId: null, hackathonId: null, watchlistId: null }
   }
-  const [, page, detailId] = normalized.split('/')
+  const [, page, detailId, subId] = normalized.split('/')
   if (page === 'custom' && detailId) {
     return { page: `custom-${detailId}`, projectId: null, documentId: null, hackathonId: null, watchlistId: null }
   }
@@ -85,6 +85,9 @@ function workspaceStateFromPath(pathname) {
   }
   if (page === 'hackathons' && detailId) {
     return { page: 'hackathon-detail', projectId: null, documentId: null, hackathonId: detailId, watchlistId: null }
+  }
+  if (page === 'watchlist' && (detailId === 'person' || detailId === 'network') && subId) {
+    return { page: 'watchlist-entity', projectId: null, documentId: null, hackathonId: null, watchlistId: `${detailId}:${decodeURIComponent(subId)}` }
   }
   if (page === 'watchlist' && detailId) {
     return { page: 'watchlist-detail', projectId: null, documentId: null, hackathonId: null, watchlistId: decodeURIComponent(detailId) }
@@ -166,6 +169,8 @@ export function useRouter() {
       path = `/hackathons/${options.hackathonId}`
     } else if (page === 'watchlist-detail' && options.watchlistId) {
       path = `/watchlist/${encodeURIComponent(options.watchlistId)}`
+    } else if (page === 'watchlist-entity' && options.entityType && options.entityId) {
+      path = `/watchlist/${encodeURIComponent(options.entityType)}/${encodeURIComponent(options.entityId)}`
     } else if (page === 'competitive-coding') {
       path = '/competitive-coding'
     } else if (page === 'eve-sessions') {
@@ -192,7 +197,10 @@ export function useRouter() {
       setSelectedProjectId(options.projectId ?? null)
       setSelectedDocumentId(options.documentId ?? null)
       setSelectedHackathonId(options.hackathonId ?? null)
-      setSelectedWatchlistId(options.watchlistId ?? null)
+      setSelectedWatchlistId(
+        options.watchlistId
+          ?? (options.entityType && options.entityId ? `${options.entityType}:${options.entityId}` : null),
+      )
     }
   }, [])
 

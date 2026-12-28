@@ -10,6 +10,8 @@ from app.core.http import create_async_client
 from app.schemas.watchlist import (
     WatchlistCastMember,
     WatchlistDetails,
+    WatchlistEntity,
+    WatchlistNextEpisode,
     WatchlistProvider,
     WatchlistRelatedTitle,
     WatchlistSeason,
@@ -197,6 +199,7 @@ def _extract_seasons(payload: dict) -> list[WatchlistSeason]:
             season_number=number,
             name=name,
             episode_count=ep_count if type(ep_count) is int and ep_count >= 0 else None,
+            air_date=air_date,
             year=year_match[1] if year_match else None,
             overview=_clean_text(entry.get("overview")),
             poster_url=_image_url(_POSTER_BASE_URL, entry.get("poster_path")),
@@ -247,32 +250,31 @@ def _extract_recommendations(payload: dict, fallback_media_type: str) -> list[Wa
     return related
 
 
-def _extract_directors(payload: dict, is_movie: bool) -> list[str]:
+def _extract_directors(payload: dict, is_movie: bool) -> tuple[list[str], list[WatchlistEntity]]:
     names: list[str] = []
+    links: list[WatchlistEntity] = []
+    raw_list: list = []
     if is_movie:
         credits = payload.get("credits")
         crew = credits.get("crew") if isinstance(credits, dict) else None
         if isinstance(crew, list):
-            for member in crew:
-                if not isinstance(member, dict) or member.get("job") != "Director":
-                    continue
-                name = _clean_text(member.get("name"))
-                if name and name not in names:
-                    names.append(name)
-                if len(names) == _MAX_DIRECTORS:
-                    break
+            raw_list = [m for m in crew if isinstance(m, dict) and m.get("job") == "Director"]
     else:
         creators = payload.get("created_by")
         if isinstance(creators, list):
-            for creator in creators:
-                if not isinstance(creator, dict):
-                    continue
-                name = _clean_text(creator.get("name"))
-                if name and name not in names:
-                    names.append(name)
-                if len(names) == _MAX_DIRECTORS:
-                    break
-    return names
+            raw_list = [c for c in creators if isinstance(c, dict)]
+
+    for person in raw_list:
+        name = _clean_text(person.get("name"))
+        if not name or name in names:
+            continue
+        names.append(name)
+        pid = person.get("id")
+        if type(pid) is int and pid > 0:
+            links.append(WatchlistEntity(id=pid, name=name, image_url=_image_url(_PROFILE_BASE_URL, person.get("profile_path"))))
+        if len(names) == _MAX_DIRECTORS:
+            break
+    return names, links
 
 
 def _extract_cast(payload: dict) -> list[WatchlistCastMember]:
@@ -287,8 +289,10 @@ def _extract_cast(payload: dict) -> list[WatchlistCastMember]:
         name = _clean_text(entry.get("name"))
         if not name:
             continue
+        pid = entry.get("id")
         members.append(
             WatchlistCastMember(
+                id=pid if type(pid) is int and pid > 0 else None,
                 name=name,
                 character=_clean_text(entry.get("character")),
                 profile_url=_image_url(_PROFILE_BASE_URL, entry.get("profile_path")),
@@ -297,6 +301,24 @@ def _extract_cast(payload: dict) -> list[WatchlistCastMember]:
         if len(members) == _MAX_CAST:
             break
     return members
+
+
+def _extract_next_episode(payload: dict) -> WatchlistNextEpisode | None:
+    raw = payload.get("next_episode_to_air")
+    if not isinstance(raw, dict):
+        return None
+    air_date = _clean_text(raw.get("air_date"))
+    season_num = raw.get("season_number")
+    ep_num = raw.get("episode_number")
+    name = _clean_text(raw.get("name"))
+    if not any([air_date, name, type(season_num) is int]):
+        return None
+    return WatchlistNextEpisode(
+        air_date=air_date,
+        season_number=season_num if type(season_num) is int else None,
+        episode_number=ep_num if type(ep_num) is int else None,
+        name=name,
+    )
 
 
 def _positive_int(value: object) -> int | None:
@@ -327,13 +349,22 @@ def _map_details(media_type: str, numeric_id: int, payload: dict, region: str) -
 
     raw_networks = payload.get("networks") if not is_movie else None
     networks: list[str] = []
+    network_links: list[WatchlistEntity] = []
     if isinstance(raw_networks, list):
         for net in raw_networks:
-            if isinstance(net, dict) and (name := _clean_text(net.get("name"))) and name not in networks:
-                networks.append(name)
+            if not isinstance(net, dict):
+                continue
+            name = _clean_text(net.get("name"))
+            if not name or name in networks:
+                continue
+            networks.append(name)
+            nid = net.get("id")
+            if type(nid) is int and nid > 0:
+                network_links.append(WatchlistEntity(id=nid, name=name, image_url=_image_url(_LOGO_BASE_URL, net.get("logo_path"))))
             if len(networks) == _MAX_NETWORKS:
                 break
 
+    directors, director_links = _extract_directors(payload, is_movie)
     lang = _clean_text(payload.get("original_language"))
 
     return WatchlistDetails(
@@ -359,10 +390,13 @@ def _map_details(media_type: str, numeric_id: int, payload: dict, region: str) -
         episodes_count=_positive_int(payload.get("number_of_episodes")) if not is_movie else None,
         episode_runtime_minutes=episode_runtime_minutes,
         networks=networks,
-        directors=_extract_directors(payload, is_movie),
+        network_links=network_links,
+        directors=directors,
+        director_links=director_links,
         cast=_extract_cast(payload),
         watch_providers=_extract_watch_providers(payload, region),
         seasons=[] if is_movie else _extract_seasons(payload),
+        next_episode_to_air=None if is_movie else _extract_next_episode(payload),
         recommendations=_extract_recommendations(payload, media_type),
         trailer_url=_extract_trailer_url(payload.get("videos")),
         tmdb_url=f"https://www.themoviedb.org/{media_type}/{numeric_id}",

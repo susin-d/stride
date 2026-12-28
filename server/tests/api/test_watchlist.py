@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from app.services import watchlist_catalog, watchlist_details, watchlist_recommendations
+from app.services import watchlist_catalog, watchlist_details, watchlist_entities, watchlist_recommendations
 
 PATH = "/api/v1/watchlist"
 
@@ -30,12 +30,21 @@ def test_watchlist_crud_and_user_isolation(auth_client, other_user_headers):
     assert auth_client.get(PATH, headers=other_user_headers).json()["items"] == []
 
     entry_path = f"{PATH}/{first['id']}"
-    changes = {"title": first["title"], "kind": "movie", "poster_url": None, "watched": True}
+    changes = {"title": first["title"], "kind": "movie", "poster_url": None, "watched": True, "episodes_watched": 0, "total_episodes": None}
     assert auth_client.put(entry_path, json=changes, headers=other_user_headers).status_code == 404
     assert auth_client.delete(entry_path, headers=other_user_headers).status_code == 404
     response = auth_client.put(entry_path, json=changes)
     assert response.status_code == 200
     assert response.json() == {"id": first["id"], **changes}
+
+    ep_update = auth_client.put(
+        f"{PATH}/{latest['id']}",
+        json={"title": latest["title"], "kind": "series", "poster_url": None, "watched": False, "episodes_watched": 12, "total_episodes": 24},
+    )
+    assert ep_update.status_code == 200
+    assert ep_update.json()["episodes_watched"] == 12
+    assert ep_update.json()["total_episodes"] == 24
+    latest = ep_update.json()
 
     assert auth_client.delete(entry_path).status_code == 204
     assert auth_client.get(PATH).json()["items"] == [latest]
@@ -266,11 +275,11 @@ def test_title_details_by_tmdb_id_maps_movie_credits_and_trailer(auth_client, mo
             },
             "credits": {
                 "crew": [
-                    {"name": "Destin Daniel Cretton", "job": "Director"},
-                    {"name": "Someone Else", "job": "Producer"},
+                    {"id": 1001, "name": "Destin Daniel Cretton", "job": "Director", "profile_path": "/ddc.jpg"},
+                    {"id": 1002, "name": "Someone Else", "job": "Producer"},
                 ],
                 "cast": [
-                    {"name": "Simu Liu", "character": "Shaun / Shang-Chi", "profile_path": "/simu.jpg"},
+                    {"id": 2001, "name": "Simu Liu", "character": "Shaun / Shang-Chi", "profile_path": "/simu.jpg"},
                     {"name": "Awkwafina", "character": "Katy"},
                 ],
             },
@@ -313,10 +322,14 @@ def test_title_details_by_tmdb_id_maps_movie_credits_and_trailer(auth_client, mo
         "episodes_count": None,
         "episode_runtime_minutes": None,
         "networks": [],
+        "network_links": [],
         "directors": ["Destin Daniel Cretton"],
+        "director_links": [
+            {"id": 1001, "name": "Destin Daniel Cretton", "image_url": "https://image.tmdb.org/t/p/w185/ddc.jpg"},
+        ],
         "cast": [
-            {"name": "Simu Liu", "character": "Shaun / Shang-Chi", "profile_url": "https://image.tmdb.org/t/p/w185/simu.jpg"},
-            {"name": "Awkwafina", "character": "Katy", "profile_url": None},
+            {"id": 2001, "name": "Simu Liu", "character": "Shaun / Shang-Chi", "profile_url": "https://image.tmdb.org/t/p/w185/simu.jpg"},
+            {"id": None, "name": "Awkwafina", "character": "Katy", "profile_url": None},
         ],
         "watch_providers": {
             "region": "IN",
@@ -326,6 +339,7 @@ def test_title_details_by_tmdb_id_maps_movie_credits_and_trailer(auth_client, mo
             "buy": [],
         },
         "seasons": [],
+        "next_episode_to_air": None,
         "recommendations": [
             {
                 "id": "movie:284054",
@@ -358,8 +372,9 @@ def test_title_details_by_title_resolves_series(auth_client, monkeypatch):
                 "number_of_seasons": 2,
                 "number_of_episodes": 19,
                 "episode_run_time": [50],
-                "networks": [{"name": "Apple TV+"}],
-                "created_by": [{"name": "Dan Erickson"}],
+                "networks": [{"id": 2552, "name": "Apple TV+", "logo_path": "/appletv.png"}],
+                "created_by": [{"id": 777, "name": "Dan Erickson"}],
+                "next_episode_to_air": {"air_date": "2027-01-15", "season_number": 3, "episode_number": 1, "name": "Premiere"},
                 "content_ratings": {"results": [{"iso_3166_1": "US", "rating": "TV-MA"}]},
                 "seasons": [
                     {"season_number": 0, "name": "Specials", "episode_count": 1},
@@ -384,8 +399,12 @@ def test_title_details_by_title_resolves_series(auth_client, monkeypatch):
     assert body["episodes_count"] == 19
     assert body["episode_runtime_minutes"] == 50
     assert body["networks"] == ["Apple TV+"]
+    assert body["network_links"] == [{"id": 2552, "name": "Apple TV+", "image_url": "https://image.tmdb.org/t/p/w92/appletv.png"}]
     assert body["directors"] == ["Dan Erickson"]
+    assert body["director_links"] == [{"id": 777, "name": "Dan Erickson", "image_url": None}]
+    assert body["next_episode_to_air"] == {"air_date": "2027-01-15", "season_number": 3, "episode_number": 1, "name": "Premiere"}
     assert [s["season_number"] for s in body["seasons"]] == [1, 0]
+    assert body["seasons"][0]["air_date"] == "2022-02-17"
     assert body["seasons"][0]["year"] == "2022"
     assert body["seasons"][0]["rating"] == 8.5
 
@@ -407,3 +426,53 @@ def test_title_details_validation_and_errors(auth_client, monkeypatch):
         lambda **kwargs: httpx.AsyncClient(transport=httpx.MockTransport(lambda _r: httpx.Response(404)), **kwargs),
     )
     assert auth_client.get(f"{PATH}/details", params={"tmdb_id": "movie:999999"}).status_code == 404
+
+
+def test_entity_catalog_for_person_and_network(auth_client, monkeypatch):
+    def handle_entity(request):
+        if request.url.path == "/3/person/123":
+            return httpx.Response(200, json={
+                "id": 123,
+                "name": "Li Haoling",
+                "known_for_department": "Directing",
+                "biography": "Chinese animation director.",
+                "profile_path": "/lh.jpg",
+                "combined_credits": {
+                    "crew": [
+                        {"id": 10, "media_type": "tv", "name": "Link Click", "first_air_date": "2021-04-30", "vote_average": 8.7, "vote_count": 300, "popularity": 95},
+                        {"id": 11, "media_type": "tv", "name": "TO BE HERO X", "first_air_date": "2025-04-06", "vote_average": 8.5, "vote_count": 155, "popularity": 120},
+                    ],
+                    "cast": [],
+                },
+            })
+        if request.url.path == "/3/network/1605":
+            return httpx.Response(200, json={"id": 1605, "name": "bilibili", "origin_country": "CN", "logo_path": "/bili.png"})
+        if request.url.path == "/3/discover/tv":
+            if request.url.params.get("page") == "1":
+                return httpx.Response(200, json={"results": [
+                    {"id": 11, "name": "TO BE HERO X", "first_air_date": "2025-04-06", "vote_average": 8.5, "vote_count": 155, "popularity": 120},
+                ]})
+            return httpx.Response(200, json={"results": []})
+        return httpx.Response(404)
+
+    monkeypatch.setattr(watchlist_entities, "settings", SimpleNamespace(tmdb_read_access_token="test-token"))
+    monkeypatch.setattr(
+        watchlist_entities, "create_async_client",
+        lambda **kwargs: httpx.AsyncClient(transport=httpx.MockTransport(handle_entity), **kwargs),
+    )
+
+    person = auth_client.get(f"{PATH}/entity/person/123")
+    assert person.status_code == 200
+    assert person.json()["name"] == "Li Haoling"
+    assert [i["title"] for i in person.json()["items"]] == ["TO BE HERO X", "Link Click"]
+
+    network = auth_client.get(f"{PATH}/entity/network/1605")
+    assert network.status_code == 200
+    assert network.json()["name"] == "bilibili"
+    assert [i["title"] for i in network.json()["items"]] == ["TO BE HERO X"]
+
+    assert auth_client.get(f"{PATH}/entity/network/999999").status_code == 404
+
+
+def test_entity_catalog_requires_sign_in(client):
+    assert client.get(f"{PATH}/entity/person/123").status_code == 401

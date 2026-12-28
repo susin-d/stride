@@ -1,7 +1,7 @@
 # Stride Context & Project Map
 
 Rules: `AGENTS.md`; build/deploy/security: `docs/OPERATIONS.md`.
-Last updated: 2026-12-28 — Watchlist detail page (`/watchlist/:id` → `WatchlistDetailPage`) and filtered catalog search/discover.
+Last updated: 2026-12-28 — Watchlist creator/network browse pages (`/watchlist/{person,network}/:id`), TBA season notices, and series episode milestones (`episodes_watched`, `total_episodes`).
 
 ---
 
@@ -57,7 +57,7 @@ stride/
 | `/documents`, `/documents/:id` | `DocumentsPage` → `DocumentOpenerPage` | Monaco editor |
 | `/todo` | `TodoPage` (`pages/todo/`) | List / Board tabs, milestones measured by tasks, a number or a percentage |
 | `/payments` | `PaymentsPage` (`pages/payments/`) | Subscriptions and bills by deadline, mark as paid, reminders, monthly cost per currency |
-| `/watchlist`, `/watchlist/:id` | `WatchlistPage` → `WatchlistDetailPage` | Movie/series filtered search, recommendations, and full detail page |
+| `/watchlist`, `/watchlist/:id`, `/watchlist/{person,network}/:id` | `WatchlistPage` → `WatchlistDetailPage` / `WatchlistEntityPage` | Filtered search, episode milestones, full details, and creator/network catalogs |
 | `/workspace` | `WorkspacePage` | Code IDE + Terminal + Browser |
 | `/eve` (+ `/chat/<id>`, `/sessions`, `/skills`, `/memory`, `/call`, `/schedules`) | `EvePage` | Chat (`pages/eve/useEveChat.js`) and a tab each; global `EveGlobalCompanion` dock |
 | `/compete`, `/stats` | `CompetitiveCodingPage`, `StatsPage` | Contests list; coding stats (each its own Opportunities tab) |
@@ -106,7 +106,7 @@ stride/
 - **Scheduler**: change tasks and blocks through `services/scheduler/task_blocks.py`, which keeps both in step. Working hours, weekdays and all AI-read times use `SchedulerPreferences.zone` (`services/user_time.py`). Eve's calendar events are timetable blocks without a task (`services/eve/calendar_events.py`).
 - **Eve schedules**: go through `services/eve_schedules.py`; cron expressions (`core/cron_expression.py`) are in the user's time zone.
 - **Payments**: automatic ones move to the next date when read (`current_due_date`), others when marked as paid. `billing_day` brings the 31st back after short months. The worker and cron claim `remind_on` before sending a `payment_due` notification, from 8:00 user time.
-- **Watchlist**: `/api/v1/watchlist` stores titles in `watchlist_items`. Its `/search` endpoint uses `services/watchlist_catalog.py`, `/recommendations` uses `services/watchlist_recommendations.py` (TMDB personalized recommendations with trending fallback), and `/details` uses `services/watchlist_details.py` (full metadata, certification, watch providers, seasons, credits, related titles, and trailer), all powered by server env `TMDB_READ_ACCESS_TOKEN`.
+- **Watchlist**: `/api/v1/watchlist` stores titles (including `episodes_watched` / `total_episodes` milestones for series) in `watchlist_items`. Its `/search` endpoint uses `services/watchlist_catalog.py`, `/recommendations` uses `services/watchlist_recommendations.py`, `/details` uses `services/watchlist_details.py`, and `/entity/{person,network}/{id}` uses `services/watchlist_entities.py`, all powered by server env `TMDB_READ_ACCESS_TOKEN`.
 - **Linked records**: `record_links` holds one row per pair, without a direction; `repositories/record_links.py` lists the linkable kinds. A project with linked tasks (or milestones with tasks) gets its progress from them in `ProjectRepository`.
 - **Source syncs**: calendar events are matched by UID (`services/intake/feed_events.py`), in their own zones (`ics_timezones.py`); chat sources keep the ids they have read (`connectors/seen_messages.py`).
 - **Stale lists**: after writing outside a route call `forget_cached_records` (`services/workspace_cache.py`); the app uses `lib/workspaceCache.js`.

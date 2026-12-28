@@ -7,6 +7,8 @@ export function WatchlistForm({ item, onSave, onClose }) {
     kind: item.kind ?? 'movie',
     poster_url: item.poster_url ?? '',
     watched: item.watched ?? false,
+    episodes_watched: String(item.episodes_watched ?? 0),
+    total_episodes: item.total_episodes ? String(item.total_episodes) : '',
   })
   const pending = useRef(false)
   const [saving, setSaving] = useState(false)
@@ -25,7 +27,20 @@ export function WatchlistForm({ item, onSave, onClose }) {
     setSaving(true)
     setError('')
     try {
-      await onSave(item.id, { ...values, title, poster_url: values.poster_url.trim() || null })
+      const episodesWatched = values.kind === 'series'
+        ? Math.max(0, Number.parseInt(values.episodes_watched, 10) || 0)
+        : 0
+      const parsedTotal = values.kind === 'series' && values.total_episodes.trim()
+        ? Math.max(1, Number.parseInt(values.total_episodes, 10) || 0) || null
+        : null
+      await onSave(item.id, {
+        title,
+        kind: values.kind,
+        poster_url: values.poster_url.trim() || null,
+        watched: values.watched,
+        episodes_watched: episodesWatched,
+        total_episodes: parsedTotal,
+      })
       onClose()
     } catch (failure) {
       setError(failure.message)
@@ -63,6 +78,33 @@ export function WatchlistForm({ item, onSave, onClose }) {
             </select>
           </FormField>
         </div>
+        {values.kind === 'series' && (
+          <div className="watchlist-form-fields">
+            <FormField label="Episodes watched" htmlFor="watchlist-episodes-watched">
+              <input
+                id="watchlist-episodes-watched"
+                type="number"
+                min={0}
+                max={100000}
+                value={values.episodes_watched}
+                disabled={saving}
+                onChange={(event) => update('episodes_watched', event.target.value)}
+              />
+            </FormField>
+            <FormField label="Total episodes" htmlFor="watchlist-total-episodes">
+              <input
+                id="watchlist-total-episodes"
+                type="number"
+                min={1}
+                max={100000}
+                placeholder="Optional"
+                value={values.total_episodes}
+                disabled={saving}
+                onChange={(event) => update('total_episodes', event.target.value)}
+              />
+            </FormField>
+          </div>
+        )}
         <FormField label="Poster image URL" htmlFor="watchlist-poster">
           <input
             id="watchlist-poster"

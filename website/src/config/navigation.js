@@ -75,6 +75,7 @@ const NAV_PARENT_MAP = {
   'project-detail': 'projects',
   'document-opener': 'documents',
   'watchlist-detail': 'watchlist',
+  'watchlist-entity': 'watchlist',
   mails: 'inbox',
   whatsapp: 'inbox',
   chats: 'inbox',

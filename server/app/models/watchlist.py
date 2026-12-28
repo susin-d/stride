@@ -1,6 +1,6 @@
 """Movies and series saved by a user."""
 
-from sqlalchemy import Boolean, Column, Index, String
+from sqlalchemy import Boolean, Column, Index, Integer, String
 
 from app.db.session import Base
 from app.models._shared import generate_uuid
@@ -15,6 +15,8 @@ class WatchlistItem(UserOwnedMixin, SoftDeleteMixin, TimestampMixin, Base):
     kind = Column(String(8), nullable=False)
     poster_url = Column(String(2048), nullable=True)
     watched = Column(Boolean, default=False, nullable=False)
+    episodes_watched = Column(Integer, default=0, nullable=False)
+    total_episodes = Column(Integer, nullable=True)
 
 
 Index(

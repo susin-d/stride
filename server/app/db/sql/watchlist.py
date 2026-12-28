@@ -11,11 +11,13 @@ def _item_to_dict(item: WatchlistItem) -> dict:
         "kind": item.kind,
         "poster_url": item.poster_url,
         "watched": item.watched,
+        "episodes_watched": item.episodes_watched,
+        "total_episodes": item.total_episodes,
     }
 
 
 WATCHLIST_ITEMS = Table(
     WatchlistItem,
     _item_to_dict,
-    writable=frozenset({"title", "kind", "poster_url", "watched"}),
+    writable=frozenset({"title", "kind", "poster_url", "watched", "episodes_watched", "total_episodes"}),
 )

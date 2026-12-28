@@ -5,6 +5,7 @@ import { Check, Clock, ExternalLink, Film, Pencil, Play, Plus, Star, Trash2, Tv 
 import { Alert, Badge, ConfirmDialog, EmptyState, LoadingState, PageTemplate } from '../components/ui'
 import { loadWatchlistDetails } from '../lib/watchlistApi'
 import { WatchlistDetailSections } from './watchlist/WatchlistDetailSections'
+import { WatchlistEpisodeMilestone } from './watchlist/WatchlistEpisodeMilestone'
 import { WatchlistForm } from './watchlist/WatchlistForm'
 import { WatchlistPoster } from './watchlist/WatchlistPoster'
 import { useWatchlist } from './watchlist/useWatchlist'
@@ -31,7 +32,7 @@ function formatReleaseDate(dateStr) {
   return parsed.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
-export function WatchlistDetailPage({ watchlistId, onBack, onOpenTitle }) {
+export function WatchlistDetailPage({ watchlistId, onBack, onOpenTitle, onOpenEntity }) {
   const { items, loading: listLoading, save, remove } = useWatchlist()
   const [details, setDetails] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -120,6 +121,8 @@ export function WatchlistDetailPage({ watchlistId, onBack, onOpenTitle }) {
         kind: details.kind,
         poster_url: details.poster_url ?? null,
         watched: false,
+        episodes_watched: 0,
+        total_episodes: details.episodes_count ?? null,
       })
     } catch (failure) {
       setActionError(failure.message)
@@ -132,12 +135,40 @@ export function WatchlistDetailPage({ watchlistId, onBack, onOpenTitle }) {
     if (busyAction || !savedItem) return
     setBusyAction('watched')
     setActionError('')
+    const nextWatched = !savedItem.watched
+    const total = details?.episodes_count ?? savedItem.total_episodes ?? null
+    const nextEpisodes = !isMovie && nextWatched && total
+      ? total
+      : (savedItem.episodes_watched ?? 0)
     try {
       await save(savedItem.id, {
         title: savedItem.title,
         kind: savedItem.kind,
         poster_url: savedItem.poster_url ?? null,
-        watched: !savedItem.watched,
+        watched: nextWatched,
+        episodes_watched: nextEpisodes,
+        total_episodes: total,
+      })
+    } catch (failure) {
+      setActionError(failure.message)
+    } finally {
+      setBusyAction('')
+    }
+  }
+
+  const handleUpdateEpisodes = async (nextEpisodes, effectiveTotal) => {
+    if (busyAction) return
+    setBusyAction('episodes')
+    setActionError('')
+    const watched = effectiveTotal ? nextEpisodes >= effectiveTotal : Boolean(savedItem?.watched)
+    try {
+      await save(savedItem?.id ?? null, {
+        title: savedItem?.title ?? details?.title ?? title,
+        kind: 'series',
+        poster_url: savedItem?.poster_url ?? details?.poster_url ?? posterUrl ?? null,
+        watched,
+        episodes_watched: nextEpisodes,
+        total_episodes: effectiveTotal ?? null,
       })
     } catch (failure) {
       setActionError(failure.message)
@@ -324,11 +355,22 @@ export function WatchlistDetailPage({ watchlistId, onBack, onOpenTitle }) {
             </div>
           )}
 
+          {!isMovie && (details || savedById) && (
+            <WatchlistEpisodeMilestone
+              savedItem={savedItem}
+              totalEpisodes={details?.episodes_count ?? savedItem?.total_episodes ?? null}
+              seasons={details?.seasons ?? []}
+              busy={Boolean(busyAction)}
+              onUpdateEpisodes={handleUpdateEpisodes}
+            />
+          )}
+
           <WatchlistDetailSections
             key={details?.id ?? watchlistId}
             details={details}
             isMovie={isMovie}
             onSelectRelated={(related) => onOpenTitle(related.id)}
+            onOpenEntity={onOpenEntity}
           />
 
           {details && (

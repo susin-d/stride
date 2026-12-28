@@ -2,7 +2,7 @@
 
 from typing import Annotated, Literal
 
-from pydantic import AnyUrl, BaseModel, StringConstraints, TypeAdapter, UrlConstraints, field_validator
+from pydantic import AnyUrl, BaseModel, Field, StringConstraints, TypeAdapter, UrlConstraints, field_validator
 
 _https_url = TypeAdapter(Annotated[AnyUrl, UrlConstraints(allowed_schemes=["https"], max_length=2048)])
 
@@ -12,6 +12,8 @@ class WatchlistEntry(BaseModel):
     kind: Literal["movie", "series"]
     poster_url: str | None = None
     watched: bool = False
+    episodes_watched: Annotated[int, Field(ge=0, le=100000)] = 0
+    total_episodes: Annotated[int | None, Field(ge=1, le=100000)] = None
 
     @field_validator("poster_url")
     @classmethod
@@ -46,9 +48,23 @@ class WatchlistRecommendation(WatchlistMatch):
 
 
 class WatchlistCastMember(BaseModel):
+    id: int | None = None
     name: str
     character: str | None = None
     profile_url: str | None = None
+
+
+class WatchlistEntity(BaseModel):
+    id: int
+    name: str
+    image_url: str | None = None
+
+
+class WatchlistNextEpisode(BaseModel):
+    air_date: str | None = None
+    season_number: int | None = None
+    episode_number: int | None = None
+    name: str | None = None
 
 
 class WatchlistProvider(BaseModel):
@@ -68,6 +84,7 @@ class WatchlistSeason(BaseModel):
     season_number: int
     name: str
     episode_count: int | None = None
+    air_date: str | None = None
     year: str | None = None
     overview: str | None = None
     poster_url: str | None = None
@@ -106,10 +123,23 @@ class WatchlistDetails(BaseModel):
     episodes_count: int | None = None
     episode_runtime_minutes: int | None = None
     networks: list[str] = []
+    network_links: list[WatchlistEntity] = []
     directors: list[str] = []
+    director_links: list[WatchlistEntity] = []
     cast: list[WatchlistCastMember] = []
     watch_providers: WatchlistWatchProviders | None = None
     seasons: list[WatchlistSeason] = []
+    next_episode_to_air: WatchlistNextEpisode | None = None
     recommendations: list[WatchlistRelatedTitle] = []
     trailer_url: str | None = None
     tmdb_url: str | None = None
+
+
+class WatchlistEntityCatalog(BaseModel):
+    entity_type: Literal["person", "network"]
+    id: int
+    name: str
+    subtitle: str | None = None
+    description: str | None = None
+    image_url: str | None = None
+    items: list[WatchlistMatch] = []

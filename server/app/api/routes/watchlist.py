@@ -12,6 +12,7 @@ from app.core.sync import broadcast_data_change
 from app.repositories.watchlist import WatchlistRepository
 from app.schemas.watchlist import (
     WatchlistDetails,
+    WatchlistEntityCatalog,
     WatchlistEntry,
     WatchlistItemResponse,
     WatchlistMatch,
@@ -19,6 +20,7 @@ from app.schemas.watchlist import (
 )
 from app.services.watchlist_catalog import CatalogError, search_catalog
 from app.services.watchlist_details import TitleNotFoundError, get_title_details
+from app.services.watchlist_entities import get_entity_catalog
 from app.services.watchlist_recommendations import get_recommendations
 
 router = APIRouter(prefix="/watchlist")
@@ -86,6 +88,22 @@ async def get_watchlist_title_details(
 ):
     try:
         return await get_title_details(tmdb_id=tmdb_id, title=title, kind=kind, region=region)
+    except ValueError as error:
+        raise bad_request(str(error)) from error
+    except TitleNotFoundError as error:
+        raise not_found(str(error)) from error
+    except CatalogError as error:
+        raise service_unavailable(str(error)) from error
+
+
+@router.get("/entity/{entity_type}/{entity_id}", response_model=WatchlistEntityCatalog)
+async def get_watchlist_entity_catalog(
+    _user_id: CurrentUserId,
+    entity_type: Literal["person", "network"],
+    entity_id: int,
+):
+    try:
+        return await get_entity_catalog(entity_type, entity_id)
     except ValueError as error:
         raise bad_request(str(error)) from error
     except TitleNotFoundError as error:

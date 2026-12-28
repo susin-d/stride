@@ -66,6 +66,10 @@ export function loadWatchlistDetails({ tmdbId, title, kind, region = detectRegio
   return request(`/details?${params.toString()}`, { useCache: true })
 }
 
+export function loadWatchlistEntity(entityType, entityId) {
+  return request(`/entity/${encodeURIComponent(entityType)}/${encodeURIComponent(entityId)}`, { useCache: true })
+}
+
 export function removeWatchlistItem(id) {
   return request(`/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }
