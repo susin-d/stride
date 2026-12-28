@@ -26,6 +26,7 @@ export function WhatsAppSection() {
   const [disconnectRequested, setDisconnectRequested] = useState(false)
   const [manage, setManage] = useState(false)
   const [loadError, setLoadError] = useState('')
+  const [checking, setChecking] = useState(true)
 
   const handleLinked = useCallback((linked) => {
     setStatus(linked)
@@ -36,14 +37,22 @@ export function WhatsAppSection() {
 
   const loadData = async () => {
     setLoadError('')
-    const [connection, preferences] = await Promise.allSettled([fetchWhatsAppStatus(), fetchWhatsAppSettings()])
-    if (connection.status === 'fulfilled') setStatus(connection.value)
-    if (preferences.status === 'fulfilled') {
-      setSettings(preferences.value)
-      setPromptInput(preferences.value.auto_reply_prompt || '')
-    }
-    if (connection.status === 'rejected' || preferences.status === 'rejected') {
-      setLoadError('Could not refresh WhatsApp connection details or preferences.')
+    setChecking(true)
+    try {
+      const [connection, preferences] = await Promise.allSettled([
+        fetchWhatsAppStatus({ force: true }),
+        fetchWhatsAppSettings(),
+      ])
+      if (connection.status === 'fulfilled') setStatus(connection.value)
+      if (preferences.status === 'fulfilled') {
+        setSettings(preferences.value)
+        setPromptInput(preferences.value.auto_reply_prompt || '')
+      }
+      if (connection.status === 'rejected' || preferences.status === 'rejected') {
+        setLoadError('Could not refresh WhatsApp connection details or preferences.')
+      }
+    } finally {
+      setChecking(false)
     }
   }
 
@@ -132,7 +141,7 @@ export function WhatsAppSection() {
             <button
               type="button"
               onClick={pairing.openPairing}
-              disabled={busy || Boolean(loadError)}
+              disabled={busy || checking || Boolean(loadError)}
             >
               <QrCode size={14} />
               Link Device
@@ -154,9 +163,19 @@ export function WhatsAppSection() {
                 <MessageSquare size={20} />
               </div>
               <div className="whatsapp-status-info">
-                <strong>{status.connected ? status.phone_number || 'Linked WhatsApp' : 'Not Connected'}</strong>
+                <strong>
+                  {checking
+                    ? 'Checking connection…'
+                    : status.connected
+                      ? status.phone_number || 'Linked WhatsApp'
+                      : 'Not Connected'}
+                </strong>
                 <small>
-                  {status.connected ? `Device: ${status.push_name || 'Active Session'}` : 'Link via QR code to sync chats with Stride'}
+                  {checking
+                    ? 'Verifying live WhatsApp session status'
+                    : status.connected
+                      ? `Device: ${status.push_name || 'Active Session'}`
+                      : 'Link via QR code to sync chats with Stride'}
                 </small>
               </div>
             </div>

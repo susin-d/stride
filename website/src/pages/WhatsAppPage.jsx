@@ -13,7 +13,7 @@ import { useWhatsAppPairing } from './whatsapp/useWhatsAppPairing'
 import { useWhatsAppSocket } from './whatsapp/useWhatsAppSocket'
 import { WhatsAppEmptyPane } from './whatsapp/WhatsAppEmptyPane'
 import { getNotificationPermission, requestNotificationPermission } from '../utils/browserNotifications'
-import { PageTemplate } from '../components/ui'
+import { LoadingState, PageTemplate } from '../components/ui'
 import '../styles/pages/whatsapp-shell.css'
 import '../styles/pages/whatsapp-sync.css'
 import '../styles/pages/whatsapp-polish.css'
@@ -39,6 +39,7 @@ function useTemporaryText(durationMs) {
 
 export function WhatsAppPage() {
   const [status, setStatus] = useState({ connected: false })
+  const [statusLoaded, setStatusLoaded] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [isInfoDrawerOpen, setIsInfoDrawerOpen] = useState(false)
   const [summary, setSummary] = useState(null)
@@ -82,11 +83,20 @@ export function WhatsAppPage() {
 
   const loadStatus = useCallback(async () => {
     try {
-      setStatus(await fetchWhatsAppStatus())
+      const next = await fetchWhatsAppStatus({ force: true })
+      setStatus(next)
+      if (next?.connected) {
+        loadChats()
+      } else {
+        setSelectedChatId(null)
+        setIsInfoDrawerOpen(false)
+      }
     } catch (error) {
       console.error('Could not load the WhatsApp status:', error)
+    } finally {
+      setStatusLoaded(true)
     }
-  }, [])
+  }, [loadChats, setSelectedChatId])
 
   const handleLinked = useCallback(
     (linked) => {
@@ -116,8 +126,14 @@ export function WhatsAppPage() {
 
   useEffect(() => {
     loadStatus()
-    loadChats()
-  }, [loadChats, loadStatus])
+  }, [loadStatus])
+
+  useEffect(() => {
+    if (!status.connected) {
+      setSelectedChatId(null)
+      setIsInfoDrawerOpen(false)
+    }
+  }, [status.connected, setSelectedChatId])
 
   useEffect(() => {
     if (getNotificationPermission() !== 'default') return
@@ -163,71 +179,79 @@ export function WhatsAppPage() {
         </>
       }
     >
-      <div className={`whatsapp-layout ${selectedChat ? 'has-open-chat' : ''}`}>
+      <div className={`whatsapp-layout ${status.connected && selectedChat ? 'has-open-chat' : ''}`}>
         {toast && (
           <div className="whatsapp-toast" role="status">
             {toast}
           </div>
         )}
-        <WhatsAppChatList
-          chats={chats}
-          isLoading={!isLoaded}
-          selectedChatId={selectedChatId}
-          onSelectChat={setSelectedChatId}
-          onOpenQrModal={pairing.openPairing}
-          onTogglePinChat={chatActions.togglePin}
-          onToggleMuteChat={chatActions.toggleMute}
-          onToggleArchiveChat={chatActions.toggleArchive}
-          onDeleteChat={chatActions.deleteChat}
-          onMarkChatRead={markRead}
-          isConnected={status.connected}
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          hasMoreChats={hasMoreChats}
-          isLoadingMoreChats={isLoadingMoreChats}
-          onLoadMoreChats={loadMoreChats}
-        />
-
-        {selectedChat ? (
-          <WhatsAppConversation
-            key={selectedChat.id}
-            chat={selectedChat}
-            allChats={chats}
-            messages={messages}
-            isLoading={isLoadingMessages}
-            loadFailed={messagesFailed}
-            onReload={refreshMessages}
-            hasMoreMessages={hasMoreMessages}
-            isLoadingMore={isLoadingMore}
-            onLoadMoreMessages={loadMoreMessages}
-            onSendMessage={messageActions.sendMessage}
-            onRetryMessage={messageActions.retryMessage}
-            onReactToMessage={messageActions.reactToMessage}
-            onStarMessage={messageActions.starMessage}
-            onPinMessage={messageActions.pinMessage}
-            onDeleteMessage={messageActions.deleteMessage}
-            onGenerateEveDraft={messageActions.generateDraft}
-            onSummarizeChat={messageActions.summarizeChat}
-            isDrafting={messageActions.isDrafting}
-            isSummarizing={messageActions.isSummarizing}
-            onOpenInfoDrawer={toggleInfoDrawer}
-            onBack={showChatList}
-            onNotify={showToast}
-            typingText={typingText}
-          />
+        {!statusLoaded ? (
+          <LoadingState message="Checking WhatsApp connection…" />
+        ) : !status.connected ? (
+          <WhatsAppEmptyPane connected={false} onLink={pairing.openPairing} />
         ) : (
-          <WhatsAppEmptyPane connected={status.connected} onLink={pairing.openPairing} />
-        )}
+          <>
+            <WhatsAppChatList
+              chats={chats}
+              isLoading={!isLoaded}
+              selectedChatId={selectedChatId}
+              onSelectChat={setSelectedChatId}
+              onOpenQrModal={pairing.openPairing}
+              onTogglePinChat={chatActions.togglePin}
+              onToggleMuteChat={chatActions.toggleMute}
+              onToggleArchiveChat={chatActions.toggleArchive}
+              onDeleteChat={chatActions.deleteChat}
+              onMarkChatRead={markRead}
+              isConnected={status.connected}
+              searchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
+              hasMoreChats={hasMoreChats}
+              isLoadingMoreChats={isLoadingMoreChats}
+              onLoadMoreChats={loadMoreChats}
+            />
 
-        {isInfoDrawerOpen && selectedChat && (
-          <WhatsAppInfoDrawer
-            chat={selectedChat}
-            messages={messages}
-            onClose={closeInfoDrawer}
-            onNotify={showToast}
-            onSummarizeChat={messageActions.summarizeChat}
-            onToggleEveAutoReply={chatActions.toggleEveAutoReply}
-          />
+            {selectedChat ? (
+              <WhatsAppConversation
+                key={selectedChat.id}
+                chat={selectedChat}
+                allChats={chats}
+                messages={messages}
+                isLoading={isLoadingMessages}
+                loadFailed={messagesFailed}
+                onReload={refreshMessages}
+                hasMoreMessages={hasMoreMessages}
+                isLoadingMore={isLoadingMore}
+                onLoadMoreMessages={loadMoreMessages}
+                onSendMessage={messageActions.sendMessage}
+                onRetryMessage={messageActions.retryMessage}
+                onReactToMessage={messageActions.reactToMessage}
+                onStarMessage={messageActions.starMessage}
+                onPinMessage={messageActions.pinMessage}
+                onDeleteMessage={messageActions.deleteMessage}
+                onGenerateEveDraft={messageActions.generateDraft}
+                onSummarizeChat={messageActions.summarizeChat}
+                isDrafting={messageActions.isDrafting}
+                isSummarizing={messageActions.isSummarizing}
+                onOpenInfoDrawer={toggleInfoDrawer}
+                onBack={showChatList}
+                onNotify={showToast}
+                typingText={typingText}
+              />
+            ) : (
+              <WhatsAppEmptyPane connected={true} onLink={pairing.openPairing} />
+            )}
+
+            {isInfoDrawerOpen && selectedChat && (
+              <WhatsAppInfoDrawer
+                chat={selectedChat}
+                messages={messages}
+                onClose={closeInfoDrawer}
+                onNotify={showToast}
+                onSummarizeChat={messageActions.summarizeChat}
+                onToggleEveAutoReply={chatActions.toggleEveAutoReply}
+              />
+            )}
+          </>
         )}
       </div>
     </PageTemplate>

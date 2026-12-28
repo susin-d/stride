@@ -101,8 +101,9 @@ func (h *Handler) Status(c *gin.Context) {
 		pushName = sess.Device.PushName
 	}
 
+	connected := sess.Linked() || (sess.Device != nil && sess.Device.ID != nil)
 	c.JSON(http.StatusOK, gin.H{
-		"connected":   sess.Linked(),
+		"connected":   connected,
 		"qrCode":      sess.QRCode,
 		"pairingCode": sess.PairingCode,
 		"phoneNumber": phoneNumber,
