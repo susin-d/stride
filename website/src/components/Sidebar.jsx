@@ -132,7 +132,7 @@ export function Sidebar({
             <span className="sidebar-brand-name">Stride</span>
           </div>
 
-          {isOpen && (
+          {isOpen ? (
             <button
               type="button"
               className="close-button"
@@ -141,7 +141,23 @@ export function Sidebar({
             >
               <X size={18} />
             </button>
-          )}
+          ) : railCapable ? (
+            <button
+              type="button"
+              className="sidebar-collapse-toggle"
+              onClick={handleToggleExpand}
+              onMouseEnter={(e) => showTooltip(e, isExpanded ? 'Collapse sidebar' : 'Expand sidebar')}
+              onMouseLeave={() => setHoveredItem(null)}
+              onFocus={(e) => showTooltip(e, isExpanded ? 'Collapse sidebar' : 'Expand sidebar')}
+              onBlur={() => setHoveredItem(null)}
+              title={expanded ? 'Collapse sidebar' : undefined}
+              aria-label={isExpanded ? 'Collapse sidebar' : 'Expand sidebar'}
+              aria-expanded={expanded}
+              aria-pressed={isExpanded}
+            >
+              {isExpanded ? <PanelLeftClose size={18} aria-hidden="true" /> : <PanelLeftOpen size={18} aria-hidden="true" />}
+            </button>
+          ) : null}
         </div>
 
         <nav ref={navRef} aria-label="Main navigation">
@@ -173,24 +189,6 @@ export function Sidebar({
             </div>
           ))}
         </nav>
-
-        <div className="sidebar-footer">
-          <button
-            type="button"
-            className="sidebar-footer-toggle"
-            onClick={handleToggleExpand}
-            onMouseEnter={(e) => showTooltip(e, isExpanded ? 'Collapse sidebar' : 'Expand sidebar')}
-            onMouseLeave={() => setHoveredItem(null)}
-            onFocus={(e) => showTooltip(e, isExpanded ? 'Collapse sidebar' : 'Expand sidebar')}
-            onBlur={() => setHoveredItem(null)}
-            aria-label={isExpanded ? 'Collapse sidebar' : 'Expand sidebar'}
-            aria-expanded={expanded}
-            aria-pressed={isExpanded}
-          >
-            {isExpanded ? <PanelLeftClose size={18} aria-hidden="true" /> : <PanelLeftOpen size={18} aria-hidden="true" />}
-            <span className="sidebar-footer-label">{isExpanded ? 'Collapse' : 'Expand'}</span>
-          </button>
-        </div>
 
         {railCapable && isExpanded && onResize && (
           <div

@@ -128,9 +128,50 @@
   transition-delay: 60ms;
 }
 
-.sidebar:not(.expanded) .sidebar-header-row {
+.sidebar-collapse-toggle {
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
+  width: 34px;
+  height: 34px;
   padding: 0;
+  flex-shrink: 0;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transition:
+    color var(--transition-fast),
+    background var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.sidebar-collapse-toggle:hover {
+  color: var(--text-primary);
+  background: var(--bg-hover);
+  border-color: var(--border-light);
+}
+
+.sidebar-collapse-toggle:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: -1px;
+}
+
+.sidebar:not(.expanded) .sidebar-header-row {
+  flex-direction: column;
+  justify-content: flex-start;
+  height: auto;
+  min-height: var(--header-height);
+  padding: 8px 0 4px;
+  gap: 6px;
+}
+
+.sidebar:not(.expanded) .sidebar-collapse-toggle {
+  width: 40px;
+  height: 38px;
 }
 
 .sidebar:not(.expanded) .sidebar-brand {
@@ -236,7 +277,6 @@
 
   .sidebar .nav-item-label,
   .sidebar .sidebar-brand-name,
-  .sidebar .sidebar-footer-label,
   .sidebar .sidebar-nav-group-label {
     opacity: 1;
     transform: none;
