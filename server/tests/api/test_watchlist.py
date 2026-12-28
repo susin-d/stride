@@ -142,17 +142,17 @@ def test_recommendations_rank_overlap_and_exclude_existing(auth_client, monkeypa
     assert "&" in items[0]["reason"]
 
 
-def test_recommendations_fall_back_to_trending_when_watchlist_empty(auth_client, monkeypatch):
-    def handle_trending(request):
-        assert request.url.path == "/3/trending/tv/week"
+def test_recommendations_fall_back_to_random_discover_when_watchlist_empty(auth_client, monkeypatch):
+    def handle_discover(request):
+        assert request.url.path == "/3/discover/tv"
         return httpx.Response(200, json={"results": [
-            {"id": 500, "media_type": "tv", "name": "Severance", "poster_path": "/sev.jpg", "first_air_date": "2022-02-18", "vote_average": 8.4, "vote_count": 1200},
+            {"id": 500, "name": "Severance", "poster_path": "/sev.jpg", "first_air_date": "2022-02-18", "vote_average": 8.4, "vote_count": 1200},
         ]})
 
     monkeypatch.setattr(watchlist_recommendations, "settings", SimpleNamespace(tmdb_read_access_token="test-token"))
     monkeypatch.setattr(
         watchlist_recommendations, "create_async_client",
-        lambda **kwargs: httpx.AsyncClient(transport=httpx.MockTransport(handle_trending), **kwargs),
+        lambda **kwargs: httpx.AsyncClient(transport=httpx.MockTransport(handle_discover), **kwargs),
     )
 
     response = auth_client.get(f"{PATH}/recommendations", params={"kind": "series"})
@@ -163,7 +163,7 @@ def test_recommendations_fall_back_to_trending_when_watchlist_empty(auth_client,
         "kind": "series",
         "poster_url": "https://image.tmdb.org/t/p/w500/sev.jpg",
         "year": "2022",
-        "reason": "Trending this week",
+        "reason": "Random pick",
         "rating": 8.4,
         "overview": None,
     }]
@@ -176,30 +176,3 @@ def test_recommendations_require_sign_in(client):
 def test_unconfigured_recommendations_return_503(auth_client, monkeypatch):
     monkeypatch.setattr(watchlist_recommendations, "settings", SimpleNamespace(tmdb_read_access_token=""))
     assert auth_client.get(f"{PATH}/recommendations").status_code == 503
-
-
-def test_recommendations_shuffle_returns_random_discover_picks(auth_client, monkeypatch):
-    def handle_discover(request):
-        assert request.url.path == "/3/discover/tv"
-        return httpx.Response(200, json={"results": [
-            {"id": 601, "name": "Dark", "poster_path": "/dark.jpg", "first_air_date": "2017-12-01", "vote_average": 8.4, "vote_count": 6000},
-        ]})
-
-    monkeypatch.setattr(watchlist_recommendations, "settings", SimpleNamespace(tmdb_read_access_token="test-token"))
-    monkeypatch.setattr(
-        watchlist_recommendations, "create_async_client",
-        lambda **kwargs: httpx.AsyncClient(transport=httpx.MockTransport(handle_discover), **kwargs),
-    )
-
-    response = auth_client.get(f"{PATH}/recommendations", params={"kind": "series", "shuffle": "true"})
-    assert response.status_code == 200
-    assert response.json() == [{
-        "id": "tv:601",
-        "title": "Dark",
-        "kind": "series",
-        "poster_url": "https://image.tmdb.org/t/p/w500/dark.jpg",
-        "year": "2017",
-        "reason": "Random pick",
-        "rating": 8.4,
-        "overview": None,
-    }]

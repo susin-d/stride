@@ -1,14 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { loadWatchlistRecommendations } from '../../lib/watchlistApi'
 
-export function useWatchlistRecommendations({ enabled, kind, forceShuffle = false }) {
+export function useWatchlistRecommendations({ enabled, kind }) {
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const [shuffleMode, setShuffleMode] = useState(false)
   const [reload, setReload] = useState(0)
   const versionRef = useRef(0)
-  const effectiveShuffle = forceShuffle || shuffleMode
 
   useEffect(() => {
     if (!enabled) return undefined
@@ -19,7 +17,7 @@ export function useWatchlistRecommendations({ enabled, kind, forceShuffle = fals
 
     const fetchRecommendations = async () => {
       try {
-        const loaded = await loadWatchlistRecommendations(kind, { shuffle: effectiveShuffle })
+        const loaded = await loadWatchlistRecommendations(kind)
         if (!active || version !== versionRef.current) return
         setItems(loaded)
       } catch (failure) {
@@ -33,21 +31,12 @@ export function useWatchlistRecommendations({ enabled, kind, forceShuffle = fals
     return () => {
       active = false
     }
-  }, [enabled, kind, effectiveShuffle, reload])
+  }, [enabled, kind, reload])
 
   return {
     items,
     loading,
     error,
-    isShuffled: effectiveShuffle,
     refresh: () => setReload((current) => current + 1),
-    shuffle: () => {
-      setShuffleMode(true)
-      setReload((current) => current + 1)
-    },
-    showPersonalized: () => {
-      setShuffleMode(false)
-      setReload((current) => current + 1)
-    },
   }
 }

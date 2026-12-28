@@ -32,10 +32,8 @@ export function searchWatchlistCatalog(query) {
   return request(`/search?q=${encodeURIComponent(query)}`)
 }
 
-export function loadWatchlistRecommendations(kind = 'all', { shuffle = false } = {}) {
-  const params = new URLSearchParams({ kind })
-  if (shuffle) params.set('shuffle', 'true')
-  return request(`/recommendations?${params.toString()}`)
+export function loadWatchlistRecommendations(kind = 'all') {
+  return request(`/recommendations?kind=${encodeURIComponent(kind)}`)
 }
 
 export function removeWatchlistItem(id) {

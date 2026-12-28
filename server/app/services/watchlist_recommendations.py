@@ -198,7 +198,6 @@ async def get_recommendations(
     *,
     kind: Literal["all", "movie", "series"] = "all",
     limit: int = 18,
-    shuffle: bool = False,
 ) -> list[WatchlistRecommendation]:
     token = settings.tmdb_read_access_token
     if not token:
@@ -209,7 +208,8 @@ async def get_recommendations(
         for item in items
         if isinstance(item.get("title"), str) and item.get("kind") in ("movie", "series")
     }
-    seeds = [] if shuffle else _select_seeds(items, kind)
+    seeds = _select_seeds(items, kind)
+    used_random = False
 
     try:
         async with create_async_client(
@@ -252,7 +252,8 @@ async def get_recommendations(
                                 cand.reasons.append(reason_pair)
                                 candidates[cand.item_id] = cand
 
-            if shuffle:
+            if not candidates:
+                used_random = True
                 for mtype, raw_list in await _fetch_random_discover(client, kind):
                     for raw in raw_list:
                         cand = _parse_candidate(raw, fallback_media_type=mtype)
@@ -265,6 +266,7 @@ async def get_recommendations(
                         candidates.setdefault(cand.item_id, cand)
 
             if not candidates:
+                used_random = False
                 trending_type = "all" if kind == "all" else _media_type(kind)
                 trending = await _tmdb_get(client, f"/trending/{trending_type}/week")
                 fallback_type = None if trending_type == "all" else trending_type
@@ -280,7 +282,7 @@ async def get_recommendations(
     except (httpx.HTTPError, ValueError) as error:
         raise CatalogError("Recommendations are temporarily unavailable. Try again shortly.") from error
 
-    if shuffle:
+    if used_random:
         pool = list(candidates.values())
         random.shuffle(pool)
         ranked = pool[:limit]
@@ -291,7 +293,7 @@ async def get_recommendations(
             reverse=True,
         )[:limit]
 
-    default_reason = "Random pick" if shuffle else "Trending this week"
+    default_reason = "Random pick" if used_random else "Trending this week"
     return [
         WatchlistRecommendation(
             id=c.item_id,

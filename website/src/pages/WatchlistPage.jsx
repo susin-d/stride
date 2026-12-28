@@ -1,6 +1,6 @@
 import '../styles/pages/watchlist.css'
 import { useState } from 'react'
-import { Film, Plus, Search, Shuffle, Sparkles } from 'lucide-react'
+import { Film, Plus, RefreshCw, Search, Sparkles } from 'lucide-react'
 import { Alert, ConfirmDialog, EmptyState, FilterBar, FilterPills, LoadingState, PageTemplate, SearchBar, SectionHeading, TabNav } from '../components/ui'
 import { WatchlistCard } from './watchlist/WatchlistCard'
 import { WatchlistForm } from './watchlist/WatchlistForm'
@@ -35,7 +35,6 @@ export function WatchlistPage() {
   const recommendations = useWatchlistRecommendations({
     enabled: activeTab === 'for-you' || (activeTab === 'list' && isEmptyList && !catalogSearch.active),
     kind,
-    forceShuffle: activeTab === 'list' && isEmptyList,
   })
 
   const searchText = query.trim().toLowerCase()
@@ -88,18 +87,16 @@ export function WatchlistPage() {
           filters={<FilterPills ariaLabel="Filter by title type" items={TYPE_FILTERS} activeId={kind} onChange={setKind} />}
           actions={(
             <>
-              <button
-                type="button"
-                className="secondary-button"
-                disabled={recommendations.loading}
-                onClick={() => {
-                  setQuery('')
-                  if (activeTab !== 'for-you') setActiveTab('for-you')
-                  recommendations.shuffle()
-                }}
-              >
-                <Shuffle size={15} aria-hidden="true" /> Random shows
-              </button>
+              {activeTab === 'for-you' && (
+                <button
+                  type="button"
+                  className="secondary-button"
+                  disabled={recommendations.loading}
+                  onClick={recommendations.refresh}
+                >
+                  <RefreshCw size={15} aria-hidden="true" /> Refresh
+                </button>
+              )}
               <button type="button" className="primary-button" disabled={loading} onClick={() => setSearchOpen(true)}>
                 <Plus size={16} aria-hidden="true" /> Add title
               </button>
@@ -172,28 +169,16 @@ export function WatchlistPage() {
           )}
           {!loading && !error && visibleItems.length === 0 && (
             items.length === 0 ? (
-              <section className="watchlist-section" aria-label="Discover random shows">
-                <SectionHeading
-                  title="Discover random shows & movies"
-                  action={(
-                    <button
-                      type="button"
-                      className="secondary-button"
-                      disabled={recommendations.loading}
-                      onClick={recommendations.shuffle}
-                    >
-                      <Shuffle size={14} aria-hidden="true" /> Shuffle
-                    </button>
-                  )}
-                />
+              <section className="watchlist-section" aria-label="Discover movies and series">
+                <SectionHeading title="Discover movies & series" />
                 <WatchlistRecommendations
                   items={recommendations.items}
                   savedItems={items}
                   loading={recommendations.loading}
                   error={recommendations.error}
-                  onRetry={recommendations.shuffle}
+                  onRetry={recommendations.refresh}
                   onAdd={addRecommendation}
-                  loadingLabel="Finding random shows and movies"
+                  loadingLabel="Finding shows and movies"
                 />
               </section>
             ) : (
@@ -209,7 +194,7 @@ export function WatchlistPage() {
           error={recommendations.error}
           onRetry={recommendations.refresh}
           onAdd={addRecommendation}
-          loadingLabel={recommendations.isShuffled ? 'Shuffling random shows and movies' : 'Finding recommendations for you'}
+          loadingLabel="Finding recommendations for you"
         />
       )}
     </PageTemplate>
