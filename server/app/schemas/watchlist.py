@@ -43,3 +43,35 @@ class WatchlistRecommendation(WatchlistMatch):
     reason: str
     rating: float | None = None
     overview: str | None = None
+
+
+class WatchlistCastMember(BaseModel):
+    name: str
+    character: str | None = None
+    profile_url: str | None = None
+
+
+class WatchlistDetails(BaseModel):
+    id: str
+    title: str
+    kind: Literal["movie", "series"]
+    tagline: str | None = None
+    overview: str | None = None
+    poster_url: str | None = None
+    backdrop_url: str | None = None
+    release_date: str | None = None
+    year: str | None = None
+    rating: float | None = None
+    vote_count: int | None = None
+    genres: list[str] = []
+    status: str | None = None
+    original_language: str | None = None
+    runtime_minutes: int | None = None
+    seasons_count: int | None = None
+    episodes_count: int | None = None
+    episode_runtime_minutes: int | None = None
+    networks: list[str] = []
+    directors: list[str] = []
+    cast: list[WatchlistCastMember] = []
+    trailer_url: str | None = None
+    tmdb_url: str | None = None

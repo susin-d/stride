@@ -3,12 +3,17 @@ import { useState } from 'react'
 import { Film, Plus, RefreshCw, Search, Sparkles } from 'lucide-react'
 import { Alert, ConfirmDialog, EmptyState, FilterBar, FilterPills, LoadingState, PageTemplate, SearchBar, SectionHeading, TabNav } from '../components/ui'
 import { WatchlistCard } from './watchlist/WatchlistCard'
+import { WatchlistDetailModal } from './watchlist/WatchlistDetailModal'
 import { WatchlistForm } from './watchlist/WatchlistForm'
 import { WatchlistRecommendations } from './watchlist/WatchlistRecommendations'
 import { WatchlistSearchModal } from './watchlist/WatchlistSearchModal'
 import { useWatchlist } from './watchlist/useWatchlist'
 import { useWatchlistCatalogSearch } from './watchlist/useWatchlistCatalogSearch'
 import { useWatchlistRecommendations } from './watchlist/useWatchlistRecommendations'
+
+function normalizeKey(title, kind) {
+  return `${kind}:${title.trim().toLowerCase().replace(/\s+/g, ' ')}`
+}
 
 const TABS = [
   { id: 'list', label: 'My list', icon: Film },
@@ -27,6 +32,7 @@ export function WatchlistPage() {
   const [query, setQuery] = useState('')
   const [kind, setKind] = useState('all')
   const [searchOpen, setSearchOpen] = useState(false)
+  const [selected, setSelected] = useState(null)
   const [editing, setEditing] = useState(null)
   const [removing, setRemoving] = useState(null)
 
@@ -47,8 +53,10 @@ export function WatchlistPage() {
     setKind('all')
   }
   const confirmRemoval = async () => {
-    await remove(removing.id)
+    const removedId = removing.id
+    await remove(removedId)
     setRemoving(null)
+    setSelected((current) => (current?.id === removedId ? null : current))
   }
   const addMatch = async (entry) => {
     await save(null, entry)
@@ -57,6 +65,19 @@ export function WatchlistPage() {
   const addRecommendation = async (entry) => {
     await save(null, entry)
   }
+  const toggleWatched = async (saved) => {
+    await save(saved.id, {
+      title: saved.title,
+      kind: saved.kind,
+      poster_url: saved.poster_url ?? null,
+      watched: !saved.watched,
+    })
+  }
+  const selectedSavedItem = selected
+    ? items.find((entry) => entry.id === selected.id)
+      ?? items.find((entry) => normalizeKey(entry.title, entry.kind) === normalizeKey(selected.title, selected.kind))
+      ?? null
+    : null
 
   return (
     <PageTemplate
@@ -118,6 +139,20 @@ export function WatchlistPage() {
               }}
             />
           )}
+          {selected && (
+            <WatchlistDetailModal
+              item={selected}
+              savedItem={selectedSavedItem}
+              onAdd={addRecommendation}
+              onToggleWatched={toggleWatched}
+              onEdit={(saved) => {
+                setSelected(null)
+                setEditing(saved)
+              }}
+              onRemove={setRemoving}
+              onClose={() => setSelected(null)}
+            />
+          )}
           {editing && <WatchlistForm item={editing} onSave={save} onClose={() => setEditing(null)} />}
           <ConfirmDialog
             isOpen={Boolean(removing)}
@@ -137,7 +172,7 @@ export function WatchlistPage() {
               <SectionHeading title="In your watchlist" />
               <ul className="watchlist-grid" aria-label="Matching watchlist titles">
                 {visibleItems.map((item) => (
-                  <WatchlistCard key={item.id} item={item} onEdit={setEditing} onRemove={setRemoving} />
+                  <WatchlistCard key={item.id} item={item} onSelect={setSelected} onEdit={setEditing} onRemove={setRemoving} />
                 ))}
               </ul>
             </section>
@@ -150,6 +185,7 @@ export function WatchlistPage() {
               loading={catalogSearch.loading}
               error={catalogSearch.error}
               onAdd={addRecommendation}
+              onSelect={setSelected}
               loadingLabel={`Searching for “${query.trim()}”`}
               emptyTitle="No matching titles"
               emptyDescription="Try another title or click Add title to save it manually."
@@ -163,7 +199,7 @@ export function WatchlistPage() {
           {!loading && visibleItems.length > 0 && (
             <ul className="watchlist-grid" aria-label="Watchlist titles">
               {visibleItems.map((item) => (
-                <WatchlistCard key={item.id} item={item} onEdit={setEditing} onRemove={setRemoving} />
+                <WatchlistCard key={item.id} item={item} onSelect={setSelected} onEdit={setEditing} onRemove={setRemoving} />
               ))}
             </ul>
           )}
@@ -178,6 +214,7 @@ export function WatchlistPage() {
                   error={recommendations.error}
                   onRetry={recommendations.refresh}
                   onAdd={addRecommendation}
+                  onSelect={setSelected}
                   loadingLabel="Finding shows and movies"
                 />
               </section>
@@ -194,6 +231,7 @@ export function WatchlistPage() {
           error={recommendations.error}
           onRetry={recommendations.refresh}
           onAdd={addRecommendation}
+          onSelect={setSelected}
           loadingLabel="Finding recommendations for you"
         />
       )}

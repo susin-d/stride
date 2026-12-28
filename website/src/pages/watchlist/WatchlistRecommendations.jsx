@@ -14,6 +14,7 @@ export function WatchlistRecommendations({
   error,
   onRetry,
   onAdd,
+  onSelect,
   loadingLabel = 'Finding recommendations for you',
   emptyTitle = 'No recommendations yet',
   emptyDescription = 'Add a few movies or series to your watchlist and refresh to get personalized picks.',
@@ -59,21 +60,28 @@ export function WatchlistRecommendations({
               const isAdding = addingId === rec.id
               return (
                 <li key={rec.id} className="watchlist-card watchlist-rec-card">
-                  <WatchlistPoster key={rec.poster_url} url={rec.poster_url} kind={rec.kind} />
-                  <div className="watchlist-rec-body">
-                    <span className="watchlist-card-title">{rec.title}</span>
-                    <div className="watchlist-rec-meta">
-                      <span>{rec.kind === 'movie' ? 'Movie' : 'Series'}</span>
-                      {rec.year && <span>· {rec.year}</span>}
-                      {rec.rating != null && (
-                        <span className="watchlist-rec-rating" aria-label={`Rated ${rec.rating} out of 10`}>
-                          <Star size={12} aria-hidden="true" /> {rec.rating.toFixed(1)}
-                        </span>
-                      )}
+                  <button
+                    type="button"
+                    className="watchlist-rec-trigger"
+                    aria-label={`View details for ${rec.title}`}
+                    onClick={() => onSelect?.(rec)}
+                  >
+                    <WatchlistPoster key={rec.poster_url} url={rec.poster_url} kind={rec.kind} />
+                    <div className="watchlist-rec-body">
+                      <span className="watchlist-card-title">{rec.title}</span>
+                      <div className="watchlist-rec-meta">
+                        <span>{rec.kind === 'movie' ? 'Movie' : 'Series'}</span>
+                        {rec.year && <span>· {rec.year}</span>}
+                        {rec.rating != null && (
+                          <span className="watchlist-rec-rating" aria-label={`Rated ${rec.rating} out of 10`}>
+                            <Star size={12} aria-hidden="true" /> {rec.rating.toFixed(1)}
+                          </span>
+                        )}
+                      </div>
+                      {rec.reason && <p className="watchlist-rec-reason">{rec.reason}</p>}
+                      {rec.overview && <p className="watchlist-rec-overview">{rec.overview}</p>}
                     </div>
-                    {rec.reason && <p className="watchlist-rec-reason">{rec.reason}</p>}
-                    {rec.overview && <p className="watchlist-rec-overview">{rec.overview}</p>}
-                  </div>
+                  </button>
                   <div className="watchlist-rec-actions">
                     <button
                       type="button"

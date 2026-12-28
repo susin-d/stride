@@ -10,8 +10,15 @@ from app.core.errors import bad_request, not_found, service_unavailable
 from app.core.pagination import MAX_PAGE_SIZE, PageResponse
 from app.core.sync import broadcast_data_change
 from app.repositories.watchlist import WatchlistRepository
-from app.schemas.watchlist import WatchlistEntry, WatchlistItemResponse, WatchlistMatch, WatchlistRecommendation
+from app.schemas.watchlist import (
+    WatchlistDetails,
+    WatchlistEntry,
+    WatchlistItemResponse,
+    WatchlistMatch,
+    WatchlistRecommendation,
+)
 from app.services.watchlist_catalog import CatalogError, search_catalog
+from app.services.watchlist_details import TitleNotFoundError, get_title_details
 from app.services.watchlist_recommendations import get_recommendations
 
 router = APIRouter(prefix="/watchlist")
@@ -49,6 +56,23 @@ async def list_watchlist_recommendations(
     items, _, _ = await asyncio.to_thread(WatchlistRepository(database, user_id).page, None, MAX_PAGE_SIZE)
     try:
         return await get_recommendations(items, kind=kind, limit=limit)
+    except CatalogError as error:
+        raise service_unavailable(str(error)) from error
+
+
+@router.get("/details", response_model=WatchlistDetails)
+async def get_watchlist_title_details(
+    _user_id: CurrentUserId,
+    tmdb_id: Annotated[str | None, Query(max_length=40)] = None,
+    title: Annotated[str | None, Query(max_length=200)] = None,
+    kind: Literal["movie", "series"] | None = None,
+):
+    try:
+        return await get_title_details(tmdb_id=tmdb_id, title=title, kind=kind)
+    except ValueError as error:
+        raise bad_request(str(error)) from error
+    except TitleNotFoundError as error:
+        raise not_found(str(error)) from error
     except CatalogError as error:
         raise service_unavailable(str(error)) from error
 

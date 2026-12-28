@@ -36,6 +36,17 @@ export function loadWatchlistRecommendations(kind = 'all') {
   return request(`/recommendations?kind=${encodeURIComponent(kind)}`)
 }
 
+export function loadWatchlistDetails({ tmdbId, title, kind }) {
+  const params = new URLSearchParams()
+  if (tmdbId) {
+    params.set('tmdb_id', tmdbId)
+  } else {
+    if (title) params.set('title', title)
+    if (kind) params.set('kind', kind)
+  }
+  return request(`/details?${params.toString()}`, { useCache: true })
+}
+
 export function removeWatchlistItem(id) {
   return request(`/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }

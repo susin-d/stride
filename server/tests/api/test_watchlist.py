@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from app.services import watchlist_catalog, watchlist_recommendations
+from app.services import watchlist_catalog, watchlist_details, watchlist_recommendations
 
 PATH = "/api/v1/watchlist"
 
@@ -176,3 +176,135 @@ def test_recommendations_require_sign_in(client):
 def test_unconfigured_recommendations_return_503(auth_client, monkeypatch):
     monkeypatch.setattr(watchlist_recommendations, "settings", SimpleNamespace(tmdb_read_access_token=""))
     assert auth_client.get(f"{PATH}/recommendations").status_code == 503
+
+
+def test_title_details_by_tmdb_id_maps_movie_credits_and_trailer(auth_client, monkeypatch):
+    def handle_details(request):
+        assert request.url.path == "/3/movie/566525"
+        assert request.url.params["append_to_response"] == "credits,videos"
+        return httpx.Response(200, json={
+            "id": 566525,
+            "title": "Shang-Chi",
+            "tagline": "You can't outrun your destiny.",
+            "overview": "Full synopsis here.",
+            "poster_path": "/poster.jpg",
+            "backdrop_path": "/backdrop.jpg",
+            "release_date": "2021-09-01",
+            "vote_average": 7.54,
+            "vote_count": 9000,
+            "genres": [{"id": 28, "name": "Action"}, {"id": 14, "name": "Fantasy"}],
+            "status": "Released",
+            "original_language": "en",
+            "runtime": 132,
+            "credits": {
+                "crew": [
+                    {"name": "Destin Daniel Cretton", "job": "Director"},
+                    {"name": "Someone Else", "job": "Producer"},
+                ],
+                "cast": [
+                    {"name": "Simu Liu", "character": "Shaun / Shang-Chi", "profile_path": "/simu.jpg"},
+                    {"name": "Awkwafina", "character": "Katy"},
+                ],
+            },
+            "videos": {
+                "results": [
+                    {"site": "YouTube", "type": "Teaser", "official": True, "key": "teaserKey1"},
+                    {"site": "YouTube", "type": "Trailer", "official": True, "key": "trailerKey1"},
+                ],
+            },
+        })
+
+    monkeypatch.setattr(watchlist_details, "settings", SimpleNamespace(tmdb_read_access_token="test-token"))
+    monkeypatch.setattr(
+        watchlist_details, "create_async_client",
+        lambda **kwargs: httpx.AsyncClient(transport=httpx.MockTransport(handle_details), **kwargs),
+    )
+
+    response = auth_client.get(f"{PATH}/details", params={"tmdb_id": "movie:566525"})
+    assert response.status_code == 200
+    assert response.json() == {
+        "id": "movie:566525",
+        "title": "Shang-Chi",
+        "kind": "movie",
+        "tagline": "You can't outrun your destiny.",
+        "overview": "Full synopsis here.",
+        "poster_url": "https://image.tmdb.org/t/p/w500/poster.jpg",
+        "backdrop_url": "https://image.tmdb.org/t/p/w1280/backdrop.jpg",
+        "release_date": "2021-09-01",
+        "year": "2021",
+        "rating": 7.5,
+        "vote_count": 9000,
+        "genres": ["Action", "Fantasy"],
+        "status": "Released",
+        "original_language": "EN",
+        "runtime_minutes": 132,
+        "seasons_count": None,
+        "episodes_count": None,
+        "episode_runtime_minutes": None,
+        "networks": [],
+        "directors": ["Destin Daniel Cretton"],
+        "cast": [
+            {"name": "Simu Liu", "character": "Shaun / Shang-Chi", "profile_url": "https://image.tmdb.org/t/p/w185/simu.jpg"},
+            {"name": "Awkwafina", "character": "Katy", "profile_url": None},
+        ],
+        "trailer_url": "https://www.youtube.com/watch?v=trailerKey1",
+        "tmdb_url": "https://www.themoviedb.org/movie/566525",
+    }
+
+
+def test_title_details_by_title_resolves_series(auth_client, monkeypatch):
+    def handle_tmdb(request):
+        if request.url.path == "/3/search/tv":
+            assert request.url.params["query"] == "Severance"
+            return httpx.Response(200, json={"results": [{"id": 95396, "name": "Severance"}]})
+        if request.url.path == "/3/tv/95396":
+            return httpx.Response(200, json={
+                "id": 95396,
+                "name": "Severance",
+                "overview": "Mark leads a team of office workers.",
+                "first_air_date": "2022-02-17",
+                "vote_average": 8.4,
+                "vote_count": 1500,
+                "number_of_seasons": 2,
+                "number_of_episodes": 19,
+                "episode_run_time": [50],
+                "networks": [{"name": "Apple TV+"}],
+                "created_by": [{"name": "Dan Erickson"}],
+                "credits": {"cast": [{"name": "Adam Scott", "character": "Mark Scout"}]},
+            })
+        return httpx.Response(404)
+
+    monkeypatch.setattr(watchlist_details, "settings", SimpleNamespace(tmdb_read_access_token="test-token"))
+    monkeypatch.setattr(
+        watchlist_details, "create_async_client",
+        lambda **kwargs: httpx.AsyncClient(transport=httpx.MockTransport(handle_tmdb), **kwargs),
+    )
+
+    response = auth_client.get(f"{PATH}/details", params={"title": "Severance", "kind": "series"})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["id"] == "tv:95396"
+    assert body["seasons_count"] == 2
+    assert body["episodes_count"] == 19
+    assert body["episode_runtime_minutes"] == 50
+    assert body["networks"] == ["Apple TV+"]
+    assert body["directors"] == ["Dan Erickson"]
+
+
+def test_title_details_requires_sign_in(client):
+    assert client.get(f"{PATH}/details", params={"tmdb_id": "movie:1"}).status_code == 401
+
+
+def test_title_details_validation_and_errors(auth_client, monkeypatch):
+    assert auth_client.get(f"{PATH}/details").status_code == 400
+    assert auth_client.get(f"{PATH}/details", params={"tmdb_id": "bad-id"}).status_code == 400
+
+    monkeypatch.setattr(watchlist_details, "settings", SimpleNamespace(tmdb_read_access_token=""))
+    assert auth_client.get(f"{PATH}/details", params={"tmdb_id": "movie:1"}).status_code == 503
+
+    monkeypatch.setattr(watchlist_details, "settings", SimpleNamespace(tmdb_read_access_token="test-token"))
+    monkeypatch.setattr(
+        watchlist_details, "create_async_client",
+        lambda **kwargs: httpx.AsyncClient(transport=httpx.MockTransport(lambda _r: httpx.Response(404)), **kwargs),
+    )
+    assert auth_client.get(f"{PATH}/details", params={"tmdb_id": "movie:999999"}).status_code == 404
