@@ -1,7 +1,7 @@
 # Stride Context & Project Map
 
 Rules: `AGENTS.md`; build/deploy/security: `docs/OPERATIONS.md`.
-Last updated: 2026-12-28 — MCP OAuth 2.1 support (/.well-known discovery, DCR, pre-registered OAuth apps, /mcp/authorize consent page, PKCE + refresh tokens).
+Last updated: 2026-12-28 — Watchlist recommendation engine (`GET /api/v1/watchlist/recommendations`, `services/watchlist_recommendations.py`, and `For you` tab on `WatchlistPage`).
 
 ---
 
@@ -106,7 +106,7 @@ stride/
 - **Scheduler**: change tasks and blocks through `services/scheduler/task_blocks.py`, which keeps both in step. Working hours, weekdays and all AI-read times use `SchedulerPreferences.zone` (`services/user_time.py`). Eve's calendar events are timetable blocks without a task (`services/eve/calendar_events.py`).
 - **Eve schedules**: go through `services/eve_schedules.py`; cron expressions (`core/cron_expression.py`) are in the user's time zone.
 - **Payments**: automatic ones move to the next date when read (`current_due_date`), others when marked as paid. `billing_day` brings the 31st back after short months. The worker and cron claim `remind_on` before sending a `payment_due` notification, from 8:00 user time.
-- **Watchlist**: `/api/v1/watchlist` stores titles in `watchlist_items`. Its `/search` endpoint uses `services/watchlist_catalog.py` and server env `TMDB_READ_ACCESS_TOKEN`.
+- **Watchlist**: `/api/v1/watchlist` stores titles in `watchlist_items`. Its `/search` endpoint uses `services/watchlist_catalog.py` and `/recommendations` uses `services/watchlist_recommendations.py` (TMDB personalized recommendations with trending fallback), both powered by server env `TMDB_READ_ACCESS_TOKEN`.
 - **Linked records**: `record_links` holds one row per pair, without a direction; `repositories/record_links.py` lists the linkable kinds. A project with linked tasks (or milestones with tasks) gets its progress from them in `ProjectRepository`.
 - **Source syncs**: calendar events are matched by UID (`services/intake/feed_events.py`), in their own zones (`ics_timezones.py`); chat sources keep the ids they have read (`connectors/seen_messages.py`).
 - **Stale lists**: after writing outside a route call `forget_cached_records` (`services/workspace_cache.py`); the app uses `lib/workspaceCache.js`.

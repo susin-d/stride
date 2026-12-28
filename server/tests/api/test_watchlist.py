@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from app.services import watchlist_catalog
+from app.services import watchlist_catalog, watchlist_recommendations
 
 PATH = "/api/v1/watchlist"
 
@@ -96,3 +96,83 @@ def test_unconfigured_catalog_preserves_manual_entry(auth_client, monkeypatch):
     monkeypatch.setattr(watchlist_catalog, "settings", SimpleNamespace(tmdb_read_access_token=""))
     assert auth_client.get(f"{PATH}/search", params={"q": "Title"}).status_code == 503
     assert auth_client.post(PATH, json={"title": "Title", "kind": "movie"}).status_code == 201
+
+
+def test_recommendations_rank_overlap_and_exclude_existing(auth_client, monkeypatch):
+    auth_client.post(PATH, json={"title": "Inception", "kind": "movie", "watched": True})
+    auth_client.post(PATH, json={"title": "Interstellar", "kind": "movie", "watched": True})
+
+    def handle_tmdb(request):
+        path = request.url.path
+        if path == "/3/search/movie":
+            q = request.url.params["query"]
+            if q == "Inception":
+                return httpx.Response(200, json={"results": [{"id": 100, "title": "Inception"}]})
+            if q == "Interstellar":
+                return httpx.Response(200, json={"results": [{"id": 200, "title": "Interstellar"}]})
+        if path == "/3/movie/100/recommendations":
+            return httpx.Response(200, json={"results": [
+                {"id": 200, "media_type": "movie", "title": "Interstellar", "vote_average": 8.6, "vote_count": 30000},
+                {"id": 300, "media_type": "movie", "title": "The Prestige", "poster_path": "/prestige.jpg", "release_date": "2006-10-19", "vote_average": 8.2, "vote_count": 15000, "overview": "Two rival magicians."},
+                {"id": 301, "media_type": "movie", "title": "Memento", "release_date": "2000-10-11", "vote_average": 8.2, "vote_count": 14000},
+            ]})
+        if path == "/3/movie/200/recommendations":
+            return httpx.Response(200, json={"results": [
+                {"id": 300, "media_type": "movie", "title": "The Prestige", "poster_path": "/prestige.jpg", "release_date": "2006-10-19", "vote_average": 8.2, "vote_count": 15000, "overview": "Two rival magicians."},
+                {"id": 302, "media_type": "movie", "title": "Arrival", "release_date": "2016-11-10", "vote_average": 7.6, "vote_count": 17000},
+            ]})
+        return httpx.Response(404)
+
+    monkeypatch.setattr(watchlist_recommendations, "settings", SimpleNamespace(tmdb_read_access_token="test-token"))
+    monkeypatch.setattr(
+        watchlist_recommendations, "create_async_client",
+        lambda **kwargs: httpx.AsyncClient(transport=httpx.MockTransport(handle_tmdb), **kwargs),
+    )
+
+    response = auth_client.get(f"{PATH}/recommendations")
+    assert response.status_code == 200
+    items = response.json()
+    titles = [item["title"] for item in items]
+    assert "Interstellar" not in titles
+    assert titles[0] == "The Prestige"
+    assert items[0]["rating"] == 8.2
+    assert items[0]["year"] == "2006"
+    assert items[0]["poster_url"] == "https://image.tmdb.org/t/p/w500/prestige.jpg"
+    assert "Because you watched" in items[0]["reason"]
+    assert "&" in items[0]["reason"]
+
+
+def test_recommendations_fall_back_to_trending_when_watchlist_empty(auth_client, monkeypatch):
+    def handle_trending(request):
+        assert request.url.path == "/3/trending/tv/week"
+        return httpx.Response(200, json={"results": [
+            {"id": 500, "media_type": "tv", "name": "Severance", "poster_path": "/sev.jpg", "first_air_date": "2022-02-18", "vote_average": 8.4, "vote_count": 1200},
+        ]})
+
+    monkeypatch.setattr(watchlist_recommendations, "settings", SimpleNamespace(tmdb_read_access_token="test-token"))
+    monkeypatch.setattr(
+        watchlist_recommendations, "create_async_client",
+        lambda **kwargs: httpx.AsyncClient(transport=httpx.MockTransport(handle_trending), **kwargs),
+    )
+
+    response = auth_client.get(f"{PATH}/recommendations", params={"kind": "series"})
+    assert response.status_code == 200
+    assert response.json() == [{
+        "id": "tv:500",
+        "title": "Severance",
+        "kind": "series",
+        "poster_url": "https://image.tmdb.org/t/p/w500/sev.jpg",
+        "year": "2022",
+        "reason": "Trending this week",
+        "rating": 8.4,
+        "overview": None,
+    }]
+
+
+def test_recommendations_require_sign_in(client):
+    assert client.get(f"{PATH}/recommendations").status_code == 401
+
+
+def test_unconfigured_recommendations_return_503(auth_client, monkeypatch):
+    monkeypatch.setattr(watchlist_recommendations, "settings", SimpleNamespace(tmdb_read_access_token=""))
+    assert auth_client.get(f"{PATH}/recommendations").status_code == 503

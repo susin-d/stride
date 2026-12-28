@@ -1,7 +1,7 @@
 """Authenticated, user-scoped watchlist endpoints."""
 
 import asyncio
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query, Response, status
 
@@ -10,8 +10,9 @@ from app.core.errors import bad_request, not_found, service_unavailable
 from app.core.pagination import MAX_PAGE_SIZE, PageResponse
 from app.core.sync import broadcast_data_change
 from app.repositories.watchlist import WatchlistRepository
-from app.schemas.watchlist import WatchlistEntry, WatchlistItemResponse, WatchlistMatch
+from app.schemas.watchlist import WatchlistEntry, WatchlistItemResponse, WatchlistMatch, WatchlistRecommendation
 from app.services.watchlist_catalog import CatalogError, search_catalog
+from app.services.watchlist_recommendations import get_recommendations
 
 router = APIRouter(prefix="/watchlist")
 
@@ -34,6 +35,20 @@ async def search_watchlist_catalog(_user_id: CurrentUserId, q: Annotated[str, Qu
         raise bad_request("Enter a movie or series title.")
     try:
         return await search_catalog(query)
+    except CatalogError as error:
+        raise service_unavailable(str(error)) from error
+
+
+@router.get("/recommendations", response_model=list[WatchlistRecommendation])
+async def list_watchlist_recommendations(
+    database: DbClient,
+    user_id: CurrentUserId,
+    kind: Literal["all", "movie", "series"] = "all",
+    limit: Annotated[int, Query(ge=1, le=24)] = 18,
+):
+    items, _, _ = await asyncio.to_thread(WatchlistRepository(database, user_id).page, None, MAX_PAGE_SIZE)
+    try:
+        return await get_recommendations(items, kind=kind, limit=limit)
     except CatalogError as error:
         raise service_unavailable(str(error)) from error
 

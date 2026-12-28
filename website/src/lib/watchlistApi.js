@@ -32,6 +32,10 @@ export function searchWatchlistCatalog(query) {
   return request(`/search?q=${encodeURIComponent(query)}`)
 }
 
+export function loadWatchlistRecommendations(kind = 'all') {
+  return request(`/recommendations?kind=${encodeURIComponent(kind)}`)
+}
+
 export function removeWatchlistItem(id) {
   return request(`/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }
