@@ -58,7 +58,23 @@ export function GmailSection() {
       icon={<Mail size={19} />}
       title="Gmail"
       description="Connect your Gmail account to read, reply, archive, and schedule emails directly in Stride."
-      action={connected && <button type="button" className="secondary-button" aria-expanded={manage} aria-controls="settings-gmail-accounts" onClick={() => setManage((current) => !current)}>{formatMessage(messages.manageAccounts)}</button>}
+      action={
+        connected ? (
+          <button type="button" className="secondary-button" aria-expanded={manage} aria-controls="settings-gmail-accounts" onClick={() => setManage((current) => !current)}>
+            {formatMessage(messages.manageAccounts)}
+          </button>
+        ) : accounts ? (
+          <button
+            type="button"
+            className="primary-button"
+            onClick={handleConnect}
+            disabled={connecting}
+          >
+            {connecting ? <Loader2 size={15} className="mail-spin" /> : <Mail size={15} />}
+            {connecting ? 'Connecting…' : 'Connect Gmail'}
+          </button>
+        ) : null
+      }
     >
       {error && <Alert variant="error" title="Gmail error">{error} <button type="button" className="secondary-button" onClick={loadAccounts}>Retry connection check</button></Alert>}
 
@@ -112,16 +128,6 @@ export function GmailSection() {
           </button>
         </div>
         </>
-      ) : accounts ? (
-        <button
-          type="button"
-          className="primary-button"
-          onClick={handleConnect}
-          disabled={connecting}
-        >
-          {connecting ? <Loader2 size={15} className="mail-spin" /> : <Mail size={15} />}
-          {connecting ? 'Connecting…' : 'Connect Gmail'}
-        </button>
       ) : null}
       <ConfirmDialog
         isOpen={Boolean(disconnectTarget)}
