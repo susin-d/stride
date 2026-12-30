@@ -126,6 +126,7 @@ jobs:
           host: ${{ secrets.GCP_HOST }}
           username: ${{ secrets.GCP_USER }}
           key: ${{ secrets.GCP_SSH_KEY }}
+          command_timeout: 20m
           script: |
             set -euo pipefail
             cd ~/stride
