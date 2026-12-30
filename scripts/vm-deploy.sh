@@ -80,7 +80,11 @@ fi
 echo "== Status =="
 "${COMPOSE_CMD[@]}" ps
 
-echo "== Pruning dangling images =="
-docker image prune -f
+echo "== Pruning unused images and build cache =="
+docker image prune -af
+docker builder prune -af
+
+echo "== Disk usage =="
+df -h /
 
 echo "Deploy complete (TAG=${TAG})"
