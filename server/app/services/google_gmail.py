@@ -8,6 +8,7 @@ from email.mime.text import MIMEText
 from typing import Any
 
 from app.core.http import create_async_client
+from app.services.google_gmail_compose import build_raw_email, extract_attachments
 from app.services.oauth import google_oauth_state_serializer
 
 logger = logging.getLogger(__name__)
@@ -99,13 +100,15 @@ def parse_gmail_message_summary(msg: dict[str, Any]) -> dict[str, Any]:
 
 
 def parse_gmail_message_detail(msg: dict[str, Any]) -> dict[str, Any]:
-    """Extract full message including decoded body from Gmail API full format."""
+    """Extract full message including decoded body and attachments from Gmail API full format."""
     summary = parse_gmail_message_summary(msg)
-    html_body, text_body = _extract_body(msg.get("payload", {}))
+    payload = msg.get("payload", {})
+    html_body, text_body = _extract_body(payload)
     return {
         **summary,
         "bodyHtml": html_body,
         "bodyText": text_body,
+        "attachments": extract_attachments(payload),
     }
 
 
@@ -192,19 +195,24 @@ async def send_gmail_message(
     subject: str,
     body: str,
     *,
+    body_html: str | None = None,
+    cc: str | None = None,
+    bcc: str | None = None,
+    attachments: list[dict[str, Any]] | None = None,
     reply_to_message_id: str | None = None,
     thread_id: str | None = None,
 ) -> dict[str, Any]:
-    """Send an email (or reply) via Gmail API."""
-    mime_msg = MIMEMultipart("alternative")
-    mime_msg["To"] = to
-    mime_msg["Subject"] = subject
-    if reply_to_message_id:
-        mime_msg["In-Reply-To"] = reply_to_message_id
-        mime_msg["References"] = reply_to_message_id
-    mime_msg.attach(MIMEText(body, "plain", "utf-8"))
-
-    raw = base64.urlsafe_b64encode(mime_msg.as_bytes()).decode("utf-8")
+    """Send an email (or reply) via Gmail API with optional HTML body and attachments."""
+    raw = build_raw_email(
+        to=to,
+        subject=subject,
+        body=body,
+        body_html=body_html,
+        cc=cc,
+        bcc=bcc,
+        attachments=attachments,
+        reply_to_message_id=reply_to_message_id,
+    )
     payload: dict[str, Any] = {"raw": raw}
     if thread_id:
         payload["threadId"] = thread_id

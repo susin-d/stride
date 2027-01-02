@@ -101,6 +101,8 @@ html.dark-theme {
   --module-growth-light: rgba(244, 114, 182, 0.16);
   --module-account: #D6A77A;
   --module-account-light: rgba(214, 167, 122, 0.16);
+  --module-trash: #94A3B8;
+  --module-trash-light: rgba(148, 163, 184, 0.16);
 
   /* Palette overrides */
   --nav-bg: rgba(28, 28, 26, 0.94);

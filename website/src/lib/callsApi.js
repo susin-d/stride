@@ -34,6 +34,10 @@ export function sendCallSignal(callId, type, payload) {
   })
 }
 
+export function getIceServers() {
+  return request('/ice-servers')
+}
+
 export function getRecentCalls() {
   return request('/recent')
 }

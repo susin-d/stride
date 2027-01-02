@@ -2,18 +2,22 @@ import asyncio
 import logging
 
 import httpx
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
+from pydantic import BaseModel, Field
 from app.db import SqlClient
-from app.core.dependencies import resolve_db_client
+from app.core.dependencies import CurrentUserId, DbClient, resolve_db_client
 
 from app.core.auth import get_current_user
 from app.core.cache import CACHE_TTL_LONG, cache_get, cache_invalidate_prefix, cache_set, snapshot_read
 from app.core.config import settings
-from app.core.errors import bad_gateway, service_unavailable
+from app.core.errors import bad_gateway, bad_request, service_unavailable
 from app.repositories.integration_accounts import IntegrationAccounts
 from app.services.google_calendar import (
+    create_google_calendar_event,
+    delete_google_calendar_event,
     google_calendar_data,
     google_state_serializer,
+    update_google_calendar_event,
 )
 from app.services.oauth import (
     decrypt_google_token,
@@ -219,3 +223,127 @@ def disconnect_google_calendar(
 ):
     _accounts(database, user["uid"]).delete(account_id)
     _invalidate_calendar_cache(user["uid"])
+
+
+class GoogleCalendarEventCreate(BaseModel):
+    account_id: str | None = None
+    calendar_id: str = "primary"
+    title: str = Field(..., min_length=1, max_length=300)
+    description: str = ""
+    location: str = ""
+    start_at: str = Field(..., min_length=8)
+    end_at: str = Field(..., min_length=8)
+    all_day: bool = False
+
+
+class GoogleCalendarEventUpdate(BaseModel):
+    account_id: str | None = None
+    calendar_id: str = "primary"
+    title: str | None = Field(default=None, min_length=1, max_length=300)
+    description: str | None = None
+    location: str | None = None
+    start_at: str | None = None
+    end_at: str | None = None
+    all_day: bool = False
+
+
+async def _calendar_write_token(database: SqlClient, user_id: str, account_id: str | None) -> tuple[str, str, str]:
+    account = await asyncio.to_thread(_accounts(database, user_id).get_or_first, account_id)
+    if account is None:
+        raise bad_request("No connected Google Calendar account found.")
+    if not account.get("write_enabled"):
+        raise bad_request("Reconnect Google Calendar with write permissions enabled to edit events.")
+    encrypted_refresh = account.get("refresh_token")
+    if not encrypted_refresh:
+        raise bad_request("Google Calendar account is missing refresh credentials. Please reconnect.")
+    token_key = f"google-calendar:token:{user_id}:{account['id']}"
+    access_token = cache_get(token_key)
+    if not access_token:
+        access_token = await refresh_google_token(decrypt_google_token(encrypted_refresh))
+        cache_set(token_key, access_token, ttl=_CALENDAR_TOKEN_TTL)
+    return access_token, encrypted_refresh, account["id"]
+
+
+async def _call_calendar_write(coro_factory, database: SqlClient, user_id: str, account_id: str | None):
+    access_token, enc_refresh, acc_id = await _calendar_write_token(database, user_id, account_id)
+    try:
+        try:
+            return await coro_factory(access_token)
+        except httpx.HTTPStatusError as err:
+            if err.response.status_code != 401:
+                raise
+        access_token = await refresh_google_token(decrypt_google_token(enc_refresh))
+        cache_set(f"google-calendar:token:{user_id}:{acc_id}", access_token, ttl=_CALENDAR_TOKEN_TTL)
+        return await coro_factory(access_token)
+    except httpx.HTTPStatusError as err:
+        if err.response.status_code in (401, 403):
+            raise bad_request("Google Calendar write permission expired. Please reconnect with write access.") from None
+        raise bad_gateway(f"Google Calendar request failed ({err.response.status_code}).") from None
+    except httpx.HTTPError as err:
+        raise bad_gateway(str(err)) from None
+
+
+@router.post("/events", status_code=201)
+async def create_event(payload: GoogleCalendarEventCreate, database: DbClient, user_id: CurrentUserId):
+    created = await _call_calendar_write(
+        lambda token: create_google_calendar_event(
+            token,
+            title=payload.title,
+            description=payload.description,
+            location=payload.location,
+            start_at=payload.start_at,
+            end_at=payload.end_at,
+            all_day=payload.all_day,
+            calendar_id=payload.calendar_id,
+        ),
+        database,
+        user_id,
+        payload.account_id,
+    )
+    _invalidate_calendar_cache(user_id)
+    return created
+
+
+@router.patch("/events/{event_id}")
+async def update_event(
+    event_id: str,
+    payload: GoogleCalendarEventUpdate,
+    database: DbClient,
+    user_id: CurrentUserId,
+):
+    updated = await _call_calendar_write(
+        lambda token: update_google_calendar_event(
+            token,
+            event_id=event_id,
+            calendar_id=payload.calendar_id,
+            title=payload.title,
+            description=payload.description,
+            location=payload.location,
+            start_at=payload.start_at,
+            end_at=payload.end_at,
+            all_day=payload.all_day,
+        ),
+        database,
+        user_id,
+        payload.account_id,
+    )
+    _invalidate_calendar_cache(user_id)
+    return updated
+
+
+@router.delete("/events/{event_id}", status_code=204)
+async def delete_event(
+    event_id: str,
+    database: DbClient,
+    user_id: CurrentUserId,
+    calendar_id: str = Query(default="primary"),
+    account_id: str | None = Query(default=None),
+):
+    await _call_calendar_write(
+        lambda token: delete_google_calendar_event(token, event_id=event_id, calendar_id=calendar_id),
+        database,
+        user_id,
+        account_id,
+    )
+    _invalidate_calendar_cache(user_id)
+    return Response(status_code=204)

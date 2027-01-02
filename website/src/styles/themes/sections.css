@@ -12,6 +12,7 @@ html[data-section="watchlist"] { --section: var(--module-watchlist); --section-l
 html[data-section="mail"] { --section: var(--module-mail); --section-light: var(--module-mail-light); }
 html[data-section="growth"] { --section: var(--module-growth); --section-light: var(--module-growth-light); }
 html[data-section="account"] { --section: var(--module-account); --section-light: var(--module-account-light); }
+html[data-section="trash"] { --section: var(--module-trash); --section-light: var(--module-trash-light); }
 
 html[data-section]:not(.void-theme) {
   --color-primary: var(--section);

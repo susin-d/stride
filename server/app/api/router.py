@@ -3,6 +3,7 @@ from fastapi import APIRouter
 from app.api.routes import (
     ai_models,
     auth,
+    booking,
     bootstrap,
     call_approvals,
     calls,
@@ -23,7 +24,9 @@ from app.api.routes import (
     eve_skills,
     eve_speech,
     eve_stream,
+    focus,
     gmail,
+    gmail_drafts,
     gmail_schedule,
     google_calendar,
     google_contacts,
@@ -39,10 +42,14 @@ from app.api.routes import (
     milestones,
     notifications,
     payments,
+    portability,
     scheduler,
+    shares,
     sources,
     studio,
     todos,
+    trash,
+    two_factor,
     ui_preferences,
     updates,
     usage,
@@ -57,6 +64,7 @@ api_router.include_router(whatsapp.router, tags=["WhatsApp integration"])
 api_router.include_router(ai_models.router, tags=["AI models settings"])
 api_router.include_router(auth.router, tags=["auth"])
 api_router.include_router(bootstrap.router, tags=["bootstrap"])
+api_router.include_router(booking.router, tags=["booking links"])
 # Before calls: its /calls/{call_id} would also match /calls/approvals.
 api_router.include_router(call_approvals.router, tags=["calls"])
 api_router.include_router(calls.router, tags=["calls"])
@@ -69,6 +77,7 @@ api_router.include_router(notifications.router, tags=["notifications"])
 api_router.include_router(documents.router, tags=["documents"])
 api_router.include_router(eve.router, tags=["Eve AI assistant"])
 api_router.include_router(eve_stream.router, tags=["Eve AI assistant"])
+api_router.include_router(focus.router, tags=["focus timer"])
 api_router.include_router(eve_schedules.router, tags=["Eve automated schedules"])
 api_router.include_router(eve_attachments.router, tags=["Eve attachments"])
 api_router.include_router(eve_artifacts.router, tags=["Eve documents and presentations"])
@@ -78,6 +87,7 @@ api_router.include_router(eve_memory_settings.router, tags=["Eve memory settings
 api_router.include_router(eve_speech.router, tags=["Eve speech settings"])
 api_router.include_router(eve_avatar.router, tags=["Eve avatar"])
 api_router.include_router(gmail.router, tags=["Gmail integration"])
+api_router.include_router(gmail_drafts.router, tags=["Gmail integration"])
 api_router.include_router(gmail_schedule.router, tags=["Gmail integration"])
 api_router.include_router(
     competitive_coding_profile.router,
@@ -99,14 +109,18 @@ api_router.include_router(
     tags=["Google Chat integration"],
 )
 api_router.include_router(todos.router, tags=["todos"])
+api_router.include_router(trash.router, tags=["trash"])
+api_router.include_router(two_factor.router, tags=["two-factor auth"])
 api_router.include_router(links.router, tags=["links"])
 api_router.include_router(mcp_connections.router, tags=["MCP connections"])
 api_router.include_router(mcp.router, tags=["MCP server"])
 api_router.include_router(mcp_oauth.router, tags=["MCP OAuth"])
 api_router.include_router(milestones.router, tags=["milestones"])
 api_router.include_router(payments.router, tags=["payments"])
+api_router.include_router(portability.router, tags=["data portability"])
 api_router.include_router(watchlist.router, tags=["watchlist"])
 api_router.include_router(scheduler.router, tags=["AI scheduler & timetable"])
+api_router.include_router(shares.router, tags=["workspace sharing"])
 api_router.include_router(intake.router, tags=["AI scheduler intake"])
 api_router.include_router(sources.router, tags=["AI scheduler sources"])
 api_router.include_router(studio.router, tags=["Studio builder"])

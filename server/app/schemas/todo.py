@@ -48,6 +48,11 @@ class TodoCreate(BaseModel):
     source_ref_id: str | None = Field(default=None, max_length=255)
     auto_scheduled: bool = False
     locked: bool = False
+    description: str = Field(default="", max_length=4000)
+    parent_id: str | None = Field(default=None, max_length=64)
+    recurrence_rule: str | None = Field(default=None, max_length=64)
+    depends_on: list[str] = Field(default_factory=list, max_length=30)
+    actual_minutes: int = Field(default=0, ge=0, le=100_000)
 
     @model_validator(mode="after")
     def sync_completion(self):
@@ -71,6 +76,11 @@ class TodoUpdate(BaseModel):
     source_ref_id: str | None = Field(default=None, max_length=255)
     auto_scheduled: bool | None = None
     locked: bool | None = None
+    description: str | None = Field(default=None, max_length=4000)
+    parent_id: str | None = Field(default=None, max_length=64)
+    recurrence_rule: str | None = Field(default=None, max_length=64)
+    depends_on: list[str] | None = Field(default=None, max_length=30)
+    actual_minutes: int | None = Field(default=None, ge=0, le=100_000)
 
     @model_validator(mode="after")
     def require_change(self):

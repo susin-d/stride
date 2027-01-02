@@ -1,7 +1,7 @@
 # Stride Context & Project Map
 
 Rules: `AGENTS.md`; build/deploy/security: `docs/OPERATIONS.md`.
-Last updated: 2027-01-02 — Backend & endpoint speed pass: async DI across all 366 routes, pooled keep-alive HTTP transports, parallel Gmail/AI/Chat fetching, SQL window/UNION/2-query aggregations, deferred memory vectors, 11 composite indexes, tx batching, and endpoint caching.
+Last updated: 2027-01-02 — Added Trash UI + 30-day purge, two-way Google Calendar events, Gmail drafts/attachments/forward/HTML, WebRTC TURN relay, Studio Docker sandbox mode, recurring tasks/subtasks/details, Focus timer sessions, timetable reminders & quiet hours, public booking links, multi-user sharing, TOTP 2FA, workspace export/import, offline mutation queue, and AI cost/budget caps.
 
 ---
 
@@ -65,7 +65,7 @@ stride/
 | `/whatsapp` | `WhatsAppPage` | Chat list + conversation |
 | `/mails` | `MailsPage` | Gmail OAuth inbox + Calendar/Todo/Eve scheduling |
 | `/chats`, `/contacts`, `/calendar` | Team/Comms | Team chats, `contacts/` package, Google Calendar + ICS |
-| `/usage`, `/setting`, `/themes`, `/profile` | Account | AI usage, `settings/`, Themes, Profile |
+| `/usage`, `/setting`, `/trash`, `/themes`, `/profile` | Account | AI usage + budget caps, `settings/`, `TrashPage` (30-day restore/purge), Themes, Profile |
 | `/custom/:slug`, `/avatar-overlay` | Special | User-defined pages, Tauri desktop avatar overlay |
 
 ### Design System (Current)
@@ -123,10 +123,8 @@ stride/
 
 ## 5. Known Limitations
 
-- Creating or editing Google Calendar events is not implemented.
-- Mail attachments, forwarding, rich text and drafts are not implemented.
-- Calls use STUN only; strict NAT needs a TURN relay.
-- Terminal commands of the code workspace run as the server's user (`STUDIO_COMMANDS_ENABLED=false` turns them off).
+- Studio terminal runs as the host server user unless `STUDIO_SANDBOX_MODE=docker` is configured (or `STUDIO_COMMANDS_ENABLED=false` disables it).
+- WebRTC calls require `TURN_URLS` + (`TURN_SECRET` or `TURN_USERNAME`/`TURN_CREDENTIAL`) configured for strict NAT traversal.
 
 ---
 

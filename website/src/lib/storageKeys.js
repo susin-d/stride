@@ -75,6 +75,8 @@ export const PROJECTS_SORT_KEY = 'stride.projects.sort'
 export const TODO_FILTER_KEY = 'stride.todo.filter'
 export const TODO_VIEW_KEY = 'stride.todo.view'
 export const PAYMENTS_FILTER_KEY = 'stride.payments.filter'
+export const TRASH_FILTER_KEY = 'stride.trash.filter'
+export const OFFLINE_QUEUE_KEY = 'stride.offline_queue'
 
 export function themeExportFilename(mode) {
   return `stride-ui-ux-${mode || 'custom'}.json`

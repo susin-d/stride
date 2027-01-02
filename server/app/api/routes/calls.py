@@ -27,6 +27,7 @@ from app.schemas.call import (
     SignalCreate,
 )
 from app.services.notifications import send_call_notification
+from app.services.webrtc import build_ice_servers
 
 router = APIRouter(prefix="/calls")
 
@@ -75,6 +76,12 @@ def _serialize(call: dict) -> dict:
 def _newest_incoming(repository: CallRepository, uid: str) -> dict | None:
     incoming = repository.list_incoming(uid, limit=1)
     return incoming[0] if incoming else None
+
+
+@router.get("/ice-servers")
+async def get_ice_servers(user: dict = Depends(get_current_user)):
+    """Return STUN + configured TURN relay ICE servers for WebRTC calls."""
+    return build_ice_servers(user["uid"])
 
 
 @router.get("/incoming", response_model=list[CallResponse])

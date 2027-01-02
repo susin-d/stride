@@ -13,6 +13,8 @@ from app.repositories.calls import CallRepository
 from app.services.eve.schedule_runner import run_due_schedules
 from app.services.notifications import cleanup_old_read_notifications
 from app.services.payments import send_due_reminders
+from app.services.reminders import send_upcoming_block_reminders
+from app.services.trash import purge_expired_trash
 
 logger = logging.getLogger(__name__)
 
@@ -52,16 +54,23 @@ def run_stale_calls_cleanup_job(database: SqlClient) -> dict[str, Any]:
 def run_daily_maintenance_job(database: SqlClient) -> dict[str, Any]:
     """General daily workspace maintenance and cleanup. Bounded 500."""
     cleaned_notifications = 0
+    purged_trash = 0
     errors = []
     try:
         cleaned_notifications = cleanup_old_read_notifications(database, days=30, limit=500)
     except Exception as err:
         logger.warning("Daily maintenance notice: %s", err)
         errors.append(str(err))
+    try:
+        purged_trash = purge_expired_trash(database, days=30, limit=500)
+    except Exception as err:
+        logger.warning("Daily trash purge notice: %s", err)
+        errors.append(str(err))
 
     return {
         "job": "daily_maintenance",
         "cleaned_notifications": cleaned_notifications,
+        "purged_trash": purged_trash,
         "errors": errors,
     }
 
@@ -81,6 +90,7 @@ def process_all_serverless_jobs(
     """
     schedules_result = run_due_schedules(database)
     reminders_result = send_due_reminders(database)
+    timetable_reminders_result = send_upcoming_block_reminders(database)
     calls_result = run_stale_calls_cleanup_job(database)
     maintenance_result = run_daily_maintenance_job(database)
 
@@ -90,6 +100,7 @@ def process_all_serverless_jobs(
         "jobs": {
             "eve_schedules": schedules_result,
             "payment_reminders": reminders_result,
+            "timetable_reminders": timetable_reminders_result,
             "stale_calls": calls_result,
             "daily_maintenance": maintenance_result,
         },

@@ -11,6 +11,7 @@ const ProjectsPage = lazy(() => import('./pages/ProjectsPage').then((m) => ({ de
 const ProjectDetailPage = lazy(() => import('./pages/ProjectDetailPage').then((m) => ({ default: m.ProjectDetailPage })))
 const SettingPage = lazy(() => import('./pages/SettingPage').then((m) => ({ default: m.SettingPage })))
 const TodoPage = lazy(() => import('./pages/TodoPage').then((m) => ({ default: m.TodoPage })))
+const TrashPage = lazy(() => import('./pages/TrashPage').then((m) => ({ default: m.TrashPage })))
 const PaymentsPage = lazy(() => import('./pages/PaymentsPage').then((m) => ({ default: m.PaymentsPage })))
 const WatchlistPage = lazy(() => import('./pages/WatchlistPage').then((m) => ({ default: m.WatchlistPage })))
 const WatchlistDetailPage = lazy(() => import('./pages/WatchlistDetailPage').then((m) => ({ default: m.WatchlistDetailPage })))
@@ -269,6 +270,7 @@ export function buildAppPages({
     calls: renderInboxHub('calls'),
     contacts: renderInboxHub('contacts'),
     setting: renderSettingsHub(),
+    trash: <TrashPage onRestored={() => setWorkspaceRefreshKey((current) => current + 1)} />,
     profile: renderSettingsHub('settings-category-profile'),
     themes: renderSettingsHub('settings-category-themes'),
     usage: renderSettingsHub('settings-category-usage'),

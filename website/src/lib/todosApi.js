@@ -33,6 +33,11 @@ export function mapTodoFromApi(todo) {
     source: todo.source ?? 'manual',
     autoScheduled: Boolean(todo.auto_scheduled),
     locked: Boolean(todo.locked),
+    description: todo.description ?? '',
+    parentId: todo.parent_id ?? null,
+    recurrenceRule: todo.recurrence_rule ?? null,
+    dependsOn: Array.isArray(todo.depends_on) ? todo.depends_on : [],
+    actualMinutes: todo.actual_minutes ?? 0,
   }
 }
 
@@ -61,6 +66,10 @@ export async function createTodo(todo) {
   if (todo.energyLevel) body.energy_level = todo.energyLevel
   if (todo.scheduledStart) body.scheduled_start = todo.scheduledStart
   if (todo.scheduledEnd) body.scheduled_end = todo.scheduledEnd
+  if (todo.description) body.description = todo.description
+  if (todo.parentId) body.parent_id = todo.parentId
+  if (todo.recurrenceRule) body.recurrence_rule = todo.recurrenceRule
+  if (Array.isArray(todo.dependsOn) && todo.dependsOn.length) body.depends_on = todo.dependsOn
   const created = await request('', {
     method: 'POST',
     invalidate: CHANGED_PATHS,
@@ -83,6 +92,11 @@ export async function updateTodo(todoId, changes) {
   if ('scheduledStart' in changes) payload.scheduled_start = changes.scheduledStart || null
   if ('scheduledEnd' in changes) payload.scheduled_end = changes.scheduledEnd || null
   if ('locked' in changes) payload.locked = Boolean(changes.locked)
+  if ('description' in changes) payload.description = changes.description ?? ''
+  if ('parentId' in changes) payload.parent_id = changes.parentId || null
+  if ('recurrenceRule' in changes) payload.recurrence_rule = changes.recurrenceRule || null
+  if ('dependsOn' in changes) payload.depends_on = Array.isArray(changes.dependsOn) ? changes.dependsOn : []
+  if ('actualMinutes' in changes) payload.actual_minutes = Number(changes.actualMinutes) || 0
   const updated = await request(`/${encodeURIComponent(todoId)}`, {
     method: 'PATCH',
     invalidate: CHANGED_PATHS,

@@ -33,6 +33,7 @@ const workspacePages = new Set([
   'profile',
   'themes',
   'setting',
+  'trash',
   'usage',
 ])
 

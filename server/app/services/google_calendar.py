@@ -115,13 +115,38 @@ async def google_calendar_data(access_token: str) -> dict:
     }
 
 
+def _event_body(
+    *,
+    title: str | None = None,
+    description: str | None = None,
+    location: str | None = None,
+    start_at: str | None = None,
+    end_at: str | None = None,
+    all_day: bool = False,
+) -> dict:
+    body: dict = {}
+    if title is not None:
+        body["summary"] = title
+    if description is not None:
+        body["description"] = description
+    if location is not None:
+        body["location"] = location
+    if start_at is not None:
+        body["start"] = {"date": start_at[:10]} if all_day else {"dateTime": start_at}
+    if end_at is not None:
+        body["end"] = {"date": end_at[:10]} if all_day else {"dateTime": end_at}
+    return body
+
+
 async def create_google_calendar_event(
     access_token: str,
     *,
     title: str,
-    description: str,
+    description: str = "",
+    location: str = "",
     start_at: str,
     end_at: str,
+    all_day: bool = False,
     calendar_id: str = "primary",
 ) -> dict:
     """Create an event in Google Calendar (requires calendar.events write scope)."""
@@ -132,12 +157,66 @@ async def create_google_calendar_event(
     ) as client:
         res = await client.post(
             f"/calendars/{quote(calendar_id, safe='')}/events",
-            json={
-                "summary": title,
-                "description": description,
-                "start": {"dateTime": start_at},
-                "end": {"dateTime": end_at},
-            },
+            json=_event_body(
+                title=title,
+                description=description,
+                location=location,
+                start_at=start_at,
+                end_at=end_at,
+                all_day=all_day,
+            ),
         )
         res.raise_for_status()
         return res.json()
+
+
+async def update_google_calendar_event(
+    access_token: str,
+    *,
+    event_id: str,
+    calendar_id: str = "primary",
+    title: str | None = None,
+    description: str | None = None,
+    location: str | None = None,
+    start_at: str | None = None,
+    end_at: str | None = None,
+    all_day: bool = False,
+) -> dict:
+    """Patch an existing Google Calendar event (requires calendar.events write scope)."""
+    async with create_async_client(
+        base_url="https://www.googleapis.com/calendar/v3",
+        headers={"Authorization": f"Bearer {access_token}"},
+        timeout=20,
+    ) as client:
+        res = await client.patch(
+            f"/calendars/{quote(calendar_id, safe='')}/events/{quote(event_id, safe='')}",
+            json=_event_body(
+                title=title,
+                description=description,
+                location=location,
+                start_at=start_at,
+                end_at=end_at,
+                all_day=all_day,
+            ),
+        )
+        res.raise_for_status()
+        return res.json()
+
+
+async def delete_google_calendar_event(
+    access_token: str,
+    *,
+    event_id: str,
+    calendar_id: str = "primary",
+) -> None:
+    """Delete an existing Google Calendar event (requires calendar.events write scope)."""
+    async with create_async_client(
+        base_url="https://www.googleapis.com/calendar/v3",
+        headers={"Authorization": f"Bearer {access_token}"},
+        timeout=20,
+    ) as client:
+        res = await client.delete(
+            f"/calendars/{quote(calendar_id, safe='')}/events/{quote(event_id, safe='')}",
+        )
+        if res.status_code != 404:
+            res.raise_for_status()

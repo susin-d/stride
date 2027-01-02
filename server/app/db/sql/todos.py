@@ -28,6 +28,11 @@ def todo_to_dict(t: Todo) -> dict[str, Any]:
         "source_ref_id": getattr(t, "source_ref_id", None),
         "auto_scheduled": bool(getattr(t, "auto_scheduled", False)),
         "locked": bool(getattr(t, "locked", False)),
+        "description": getattr(t, "description", "") or "",
+        "parent_id": getattr(t, "parent_id", None),
+        "recurrence_rule": getattr(t, "recurrence_rule", None),
+        "depends_on": list(getattr(t, "depends_on", None) or []),
+        "actual_minutes": int(getattr(t, "actual_minutes", 0) or 0),
         "deleted": t.deleted,
         "deleted_at": t.deleted_at.isoformat() if t.deleted_at else None,
         "created_at": t.created_at.isoformat() if t.created_at else "",
@@ -42,7 +47,8 @@ TODOS = Table(
         {
             "title", "completed", "status", "milestone_id", "due_date", "priority", "duration_minutes",
             "scheduled_start", "scheduled_end", "preferred_window", "energy_level", "source",
-            "source_ref_id", "auto_scheduled", "locked",
+            "source_ref_id", "auto_scheduled", "locked", "description", "parent_id",
+            "recurrence_rule", "depends_on", "actual_minutes",
         }
     ),
 )

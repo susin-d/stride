@@ -49,6 +49,43 @@ export function sendGmailMessage(payload, accountId) {
   return request(`/send${accountQuery(accountId)}`, { method: 'POST', body: JSON.stringify(payload) })
 }
 
+export function forwardGmailMessage(messageId, payload, accountId) {
+  return request(`/messages/${encodeURIComponent(messageId)}/forward${accountQuery(accountId)}`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function downloadGmailAttachment(messageId, attachmentId, accountId) {
+  return request(
+    `/messages/${encodeURIComponent(messageId)}/attachments/${encodeURIComponent(attachmentId)}${accountQuery(accountId)}`,
+    { useCache: false },
+  )
+}
+
+export function listGmailDrafts(accountId) {
+  return request(`/drafts${accountQuery(accountId)}`, { useCache: false })
+}
+
+export function createGmailDraft(payload, accountId) {
+  return request(`/drafts${accountQuery(accountId)}`, { method: 'POST', body: JSON.stringify(payload) })
+}
+
+export function updateGmailDraft(draftId, payload, accountId) {
+  return request(`/drafts/${encodeURIComponent(draftId)}${accountQuery(accountId)}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function deleteGmailDraft(draftId, accountId) {
+  return request(`/drafts/${encodeURIComponent(draftId)}${accountQuery(accountId)}`, { method: 'DELETE' })
+}
+
+export function sendGmailDraft(draftId, accountId) {
+  return request(`/drafts/${encodeURIComponent(draftId)}/send${accountQuery(accountId)}`, { method: 'POST' })
+}
+
 export function modifyGmailMessage(messageId, payload, accountId) {
   return request(`/messages/${encodeURIComponent(messageId)}/modify${accountQuery(accountId)}`, {
     method: 'POST',

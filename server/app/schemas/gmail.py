@@ -21,9 +21,17 @@ class GmailMessageSummary(BaseModel):
     model_config = {"populate_by_name": True}
 
 
+class GmailAttachmentMeta(BaseModel):
+    attachmentId: str
+    filename: str
+    mimeType: str = "application/octet-stream"
+    size: int = 0
+
+
 class GmailMessageDetail(GmailMessageSummary):
     bodyHtml: str = ""
     bodyText: str = ""
+    attachments: list[GmailAttachmentMeta] = []
 
 
 class GmailMessagesResponse(BaseModel):
@@ -32,10 +40,40 @@ class GmailMessagesResponse(BaseModel):
     resultSizeEstimate: int = 0
 
 
+class GmailAttachmentUpload(BaseModel):
+    filename: str = Field(..., min_length=1, max_length=255)
+    mime_type: str = "application/octet-stream"
+    data_base64: str = Field(..., min_length=1)
+
+
 class GmailSendRequest(BaseModel):
     to: str = Field(..., min_length=1)
     subject: str = Field(..., min_length=1)
-    body: str = Field(..., min_length=1)
+    body: str = ""
+    body_html: str | None = None
+    cc: str | None = None
+    bcc: str | None = None
+    attachments: list[GmailAttachmentUpload] = []
+    reply_to_message_id: str | None = None
+    thread_id: str | None = None
+
+
+class GmailForwardRequest(BaseModel):
+    to: str = Field(..., min_length=1)
+    note: str = ""
+    note_html: str | None = None
+    cc: str | None = None
+    bcc: str | None = None
+
+
+class GmailDraftRequest(BaseModel):
+    to: str = ""
+    subject: str = ""
+    body: str = ""
+    body_html: str | None = None
+    cc: str | None = None
+    bcc: str | None = None
+    attachments: list[GmailAttachmentUpload] = []
     reply_to_message_id: str | None = None
     thread_id: str | None = None
 

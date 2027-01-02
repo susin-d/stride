@@ -1,6 +1,6 @@
 /** WebRTC hook — single responsibility: peer connection and media management. */
 import { useCallback, useRef, useState } from 'react'
-import { sendCallSignal } from '../../lib/callsApi'
+import { getIceServers, sendCallSignal } from '../../lib/callsApi'
 import { ICE_SERVERS } from '../../utils/callWebRTC'
 
 export function useWebRTC({ callIdRef }) {
@@ -38,7 +38,16 @@ export function useWebRTC({ callIdRef }) {
   }, [])
 
   const createPeer = useCallback(async (setPhase) => {
-    const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS })
+    let iceServers = ICE_SERVERS
+    try {
+      const cfg = await getIceServers()
+      if (Array.isArray(cfg?.ice_servers) && cfg.ice_servers.length > 0) {
+        iceServers = cfg.ice_servers
+      }
+    } catch {
+      // Fallback to default STUN servers if ICE config endpoint is unavailable
+    }
+    const pc = new RTCPeerConnection({ iceServers })
     pcRef.current = pc
     localStreamRef.current?.getTracks().forEach((track) => pc.addTrack(track, localStreamRef.current))
     pc.ontrack = (event) => {

@@ -2,15 +2,38 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 from app.db import SqlClient
 from app.repositories import timetable as timetable_repo
 from app.repositories import todos as todos_repo
 from app.schemas.scheduler import TimetableBlockCreate, TimetableBlockUpdate
-from app.schemas.todo import TodoResponse, TodoUpdate
+from app.schemas.todo import TodoCreate, TodoResponse, TodoUpdate
 from app.services.scheduler.conflicts import parse_dt
+
+
+def _next_due_date(current_due: date | None, rule: str) -> date:
+    base = current_due or date.today()
+    normalized = rule.strip().lower()
+    if normalized == "daily":
+        return base + timedelta(days=1)
+    if normalized == "weekdays":
+        nxt = base + timedelta(days=1)
+        while nxt.weekday() >= 5:
+            nxt += timedelta(days=1)
+        return nxt
+    if normalized == "weekly":
+        return base + timedelta(days=7)
+    if normalized == "biweekly":
+        return base + timedelta(days=14)
+    if normalized == "monthly":
+        month = base.month % 12 + 1
+        year = base.year + (1 if month == 1 else 0)
+        import calendar
+        day = min(base.day, calendar.monthrange(year, month)[1])
+        return date(year, month, day)
+    return base + timedelta(days=1)
 
 
 def is_over(block: dict[str, Any], now: datetime) -> bool:
@@ -75,6 +98,25 @@ def update_task(database: SqlClient, user_id: str, todo_id: str, changes: TodoUp
         if after is None:
             return None
         finished_changed = after.completed != before.completed
+        if finished_changed and after.completed and after.recurrence_rule:
+            next_due = _next_due_date(after.due_date, after.recurrence_rule)
+            todos_repo.create_todo(
+                database,
+                user_id,
+                TodoCreate(
+                    title=after.title,
+                    description=after.description,
+                    milestone_id=after.milestone_id,
+                    parent_id=after.parent_id,
+                    due_date=next_due,
+                    priority=after.priority,
+                    duration_minutes=after.duration_minutes,
+                    preferred_window=after.preferred_window,
+                    energy_level=after.energy_level,
+                    recurrence_rule=after.recurrence_rule,
+                    source=after.source,
+                ),
+            )
         if not finished_changed and after.title == before.title:
             return after
 

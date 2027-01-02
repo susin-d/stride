@@ -10,6 +10,8 @@ from app.repositories.calls import CallRepository
 from app.services.eve.schedule_runner import run_due_schedules
 from app.services.notifications import cleanup_old_read_notifications
 from app.services.payments import send_due_reminders
+from app.services.reminders import send_upcoming_block_reminders
+from app.services.trash import purge_expired_trash
 
 logger = logging.getLogger(__name__)
 
@@ -56,6 +58,26 @@ class PaymentRemindersBackgroundJob:
         send_due_reminders(database, stop_event)
 
 
+class TimetableRemindersBackgroundJob:
+    """Sends pre-block timetable reminders every 2 minutes, respecting quiet hours."""
+
+    def __init__(self, interval_seconds: int = 120):
+        self.interval_seconds = interval_seconds
+        self.last_run_ts: float = 0.0
+
+    def should_run(self, current_ts: float) -> bool:
+        return (current_ts - self.last_run_ts) >= self.interval_seconds
+
+    def run(self, database: SqlClient, stop_event: threading.Event):
+        self.last_run_ts = time.time()
+        if not _take_lock("timetable_reminders", 90):
+            return
+        try:
+            send_upcoming_block_reminders(database, stop_event)
+        except Exception as err:
+            logger.warning("GCP Worker timetable reminders notice: %s", err)
+
+
 class StaleCallsBackgroundJob:
     """GCP Server Job: Cleans up stuck ringing calls every 15s. Bounded for e2-micro."""
 
@@ -94,6 +116,10 @@ class MaintenanceBackgroundJob:
             cleanup_old_read_notifications(database, days=30, limit=500)
         except Exception as err:
             logger.warning("GCP Worker maintenance notice: %s", err)
+        try:
+            purge_expired_trash(database, days=30, limit=500)
+        except Exception as err:
+            logger.warning("GCP Worker trash purge notice: %s", err)
 
 
 class ServerBackgroundWorker:
@@ -116,6 +142,7 @@ class ServerBackgroundWorker:
         self.jobs = jobs or [
             EveSchedulesBackgroundJob(interval_seconds=30),
             PaymentRemindersBackgroundJob(interval_seconds=900),
+            TimetableRemindersBackgroundJob(interval_seconds=120),
             StaleCallsBackgroundJob(interval_seconds=15),
             MaintenanceBackgroundJob(interval_seconds=3600),
         ]

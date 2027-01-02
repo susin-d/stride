@@ -341,13 +341,17 @@ async def send_message(
     database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
-    """Send an email (or reply) via Gmail API."""
+    """Send an email (or reply) via Gmail API with optional rich HTML and attachments."""
     return await _call_gmail_with_refresh(
         lambda token: send_gmail_message(
             token,
             to=payload.to,
             subject=payload.subject,
             body=payload.body,
+            body_html=payload.body_html,
+            cc=payload.cc,
+            bcc=payload.bcc,
+            attachments=[a.model_dump() for a in payload.attachments],
             reply_to_message_id=payload.reply_to_message_id,
             thread_id=payload.thread_id,
         ),

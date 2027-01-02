@@ -221,6 +221,34 @@ def auto_build_project(user_id: str, workspace_id: str) -> dict:
     return run_workspace_command(user_id, workspace_id, command, timeout_seconds=DEFAULT_COMMAND_TIMEOUT_SECONDS)
 
 
+def _wrap_in_docker_sandbox(argv: list[str], cwd: str) -> list[str]:
+    """Run the validated command inside an ephemeral, locked-down Docker container."""
+    docker = _resolve_executable("docker")
+    if not docker:
+        raise CommandNotAllowedError("Docker sandbox mode is enabled, but docker is not available.")
+    # Replace host-resolved absolute binary path with its container basename
+    container_cmd = [os.path.basename(argv[0]), *argv[1:]]
+    network = settings.studio_sandbox_network or "none"
+    return [
+        docker,
+        "run",
+        "--rm",
+        "--init",
+        f"--network={network}",
+        f"--memory={settings.studio_sandbox_memory}",
+        f"--cpus={settings.studio_sandbox_cpus}",
+        "--pids-limit=128",
+        "--cap-drop=ALL",
+        "--security-opt=no-new-privileges",
+        "-v",
+        f"{os.path.abspath(cwd)}:/workspace",
+        "-w",
+        "/workspace",
+        settings.studio_sandbox_image,
+        *container_cmd,
+    ]
+
+
 def run_workspace_command(
     user_id: str,
     workspace_id: str,
@@ -230,6 +258,7 @@ def run_workspace_command(
     """Run an allowlisted command inside the studio workspace. Never uses a shell.
 
     Chained segments (``a && b``) run sequentially and stop at the first failure.
+    When ``STUDIO_SANDBOX_MODE=docker``, each command runs in an ephemeral container.
     """
     timeout = min(max(timeout_seconds, 5), MAX_COMMAND_TIMEOUT_SECONDS)
     if not settings.studio_commands_enabled:
@@ -237,6 +266,7 @@ def run_workspace_command(
     chain = [_restricted(argv) for argv in validate_command_chain(command)]
     cwd = workspace_root(user_id, workspace_id)
     os.makedirs(cwd, exist_ok=True)
+    use_docker = settings.studio_sandbox_mode == "docker"
 
     stdout_parts: list[str] = []
     stderr_parts: list[str] = []
@@ -244,9 +274,10 @@ def run_workspace_command(
     exit_code = 0
 
     for argv in chain:
+        exec_argv = _wrap_in_docker_sandbox(argv, cwd) if use_docker else argv
         try:
             result = subprocess.run(
-                argv,
+                exec_argv,
                 cwd=cwd,
                 capture_output=True,
                 text=True,

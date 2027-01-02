@@ -164,8 +164,20 @@ class Settings:
         "",
     )
     studio_command_timeout: int = int(os.getenv("STUDIO_COMMAND_TIMEOUT", "300"))
-    # Commands run as the server's own system user, so everybody with an account could read what it can read
+    # Commands run as the server's own system user unless STUDIO_SANDBOX_MODE=docker
     studio_commands_enabled: bool = os.getenv("STUDIO_COMMANDS_ENABLED", "true").strip().lower() == "true"
+    studio_sandbox_mode: str = os.getenv("STUDIO_SANDBOX_MODE", "host").strip().lower()
+    studio_sandbox_image: str = os.getenv("STUDIO_SANDBOX_IMAGE", "node:20-alpine").strip()
+    studio_sandbox_memory: str = os.getenv("STUDIO_SANDBOX_MEMORY", "512m").strip()
+    studio_sandbox_cpus: str = os.getenv("STUDIO_SANDBOX_CPUS", "1.0").strip()
+    studio_sandbox_network: str = os.getenv("STUDIO_SANDBOX_NETWORK", "none").strip()
+
+    # WebRTC TURN relay configuration (static credentials or coturn HMAC secret)
+    turn_urls_raw: str = os.getenv("TURN_URLS", "")
+    turn_username: str | None = os.getenv("TURN_USERNAME") or None
+    turn_credential: str | None = os.getenv("TURN_CREDENTIAL") or None
+    turn_secret: str | None = os.getenv("TURN_SECRET") or None
+    turn_ttl_seconds: int = int(os.getenv("TURN_TTL_SECONDS", "3600"))
     whatsapp_gateway_url: str = os.getenv(
         "WHATSAPP_GATEWAY_URL",
         "http://whatsapp-worker:3001" if os.path.exists("/.dockerenv") else "http://127.0.0.1:3001",

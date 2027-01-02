@@ -19,6 +19,7 @@ import {
   Rocket,
   Settings,
   SquareTerminal,
+  Trash2,
   Trophy,
   Workflow,
 } from 'lucide-react'
@@ -40,6 +41,7 @@ export const navigationItems = [
   { id: 'inbox', label: 'Inbox', icon: Inbox, group: 'Connect', module: 'mail' },
   { id: 'opportunities', label: 'Opportunities', icon: Compass, group: 'Growth', module: 'growth' },
   { id: 'setting', label: 'Settings', icon: Settings, group: 'Account', module: 'account' },
+  { id: 'trash', label: 'Trash', icon: Trash2, group: 'Account', module: 'trash' },
 ]
 
 export const HUB_TABS = {
