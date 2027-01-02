@@ -43,10 +43,18 @@ def _drop_idle_buckets(now: float) -> None:
         del _mem_buckets[next(iter(_mem_buckets))]
 
 
+# Pre-sorted longest-first so _group_for_path returns on the first hit with zero allocations.
+_SORTED_LIMIT_PREFIXES: tuple[tuple[str, str], ...] = tuple(
+    (prefix, f"{prefix}/") for prefix in sorted(LIMITS, key=len, reverse=True)
+)
+
+
 def _group_for_path(path: str) -> str | None:
     """The prefix in LIMITS that applies to the path."""
-    matches = [prefix for prefix in LIMITS if path == prefix or path.startswith(f"{prefix}/")]
-    return max(matches, key=len, default=None)
+    for prefix, prefix_slash in _SORTED_LIMIT_PREFIXES:
+        if path == prefix or path.startswith(prefix_slash):
+            return prefix
+    return None
 
 
 def _is_allowed(key: str, window: int, limit: int) -> bool:

@@ -1,7 +1,8 @@
 import asyncio
 
 from fastapi import APIRouter, Depends
-from app.db import get_db_client, SqlClient
+from app.db import SqlClient
+from app.core.dependencies import resolve_db_client
 
 from app.core.auth import get_current_user
 from app.core.errors import not_found, service_unavailable, unprocessable
@@ -64,7 +65,7 @@ def _preference_payload(preference: dict | None, user_keys: dict[str, str]) -> d
 @router.get("", response_model=AiModelsResponse)
 @cached(ttl=CACHE_TTL_LONG, prefix=_AI_MODELS_PREFIX)
 async def get_ai_models(
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     preference = await asyncio.to_thread(load_ai_preference, database, user["uid"])
@@ -94,7 +95,7 @@ async def _provider_models_payload(provider: str, api_key: str | None) -> dict:
 @router.get("/models/{provider}")
 async def list_provider_models(
     provider: str,
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     preference = await asyncio.to_thread(load_ai_preference, database, user["uid"])
@@ -115,7 +116,7 @@ async def list_provider_models_for_key(
 @router.put("", response_model=AiModelsResponse)
 async def save_ai_models(
     payload: AiModelPreferenceUpdate,
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     if not validate_preference(payload.provider, payload.model):

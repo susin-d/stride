@@ -19,6 +19,7 @@ class JobRepository:
         self.update = self._rows.update
         self.delete = self._rows.soft_delete
         self.restore = self._rows.restore
+        self.restore_and_get = self._rows.restore_and_get
 
     def create(self, job: JobCreate) -> dict[str, Any]:
         return self._rows.create(job.model_dump())

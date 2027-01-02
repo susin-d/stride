@@ -4,11 +4,13 @@ import uuid
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query
-from app.db import get_db_client, SqlClient
+from app.db import SqlClient
+from app.core.dependencies import resolve_db_client
 from itsdangerous import URLSafeTimedSerializer
 from pydantic import BaseModel, Field
 
 from app.core.auth import get_current_user
+from app.core.cache import CACHE_TTL_MEDIUM, cache_invalidate_prefix, cached
 from app.core.config import settings
 from app.core.errors import bad_gateway, bad_request, not_found, service_unavailable
 from app.core.http import create_async_client
@@ -81,7 +83,7 @@ def chat_state_serializer() -> URLSafeTimedSerializer:
 
 
 @router.get("/authorize")
-def authorize_google_chat(user: dict = Depends(get_current_user)):
+async def authorize_google_chat(user: dict = Depends(get_current_user)):
     try:
         state = chat_state_serializer().dumps({"uid": user["uid"]})
     except RuntimeError as error:
@@ -98,7 +100,7 @@ def authorize_google_chat(user: dict = Depends(get_current_user)):
 async def google_chat_callback(
     code: str = Query(...),
     state: str = Query(...),
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
 ):
     try:
         user_id = chat_state_serializer().loads(state, max_age=600)["uid"]
@@ -150,14 +152,16 @@ async def google_chat_callback(
 
 
 @router.get("/accounts")
-def get_google_chat_accounts(
-    database: SqlClient = Depends(get_db_client),
+@cached(ttl=CACHE_TTL_MEDIUM, prefix="integrations:accounts:google_chat")
+async def get_google_chat_accounts(
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     shown = ("id", "email", "display_name", "picture", "connected")
+    accounts = await asyncio.to_thread(_connected_accounts, database, user["uid"])
     return {
         "accounts": [
-            {name: account.get(name) for name in shown} for account in _connected_accounts(database, user["uid"])
+            {name: account.get(name) for name in shown} for account in accounts
         ]
     }
 
@@ -165,7 +169,7 @@ def get_google_chat_accounts(
 @router.post("/accounts")
 async def connect_google_chat_account(
     connection: GoogleChatConnection,
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     async with create_async_client(timeout=20) as client:
@@ -196,6 +200,7 @@ async def connect_google_chat_account(
             "access_token": encrypt_google_token(connection.access_token),
         },
     )
+    cache_invalidate_prefix(f"google-chat:spaces:{user['uid']}")
     return {
         "connected": True,
         "account": {
@@ -210,18 +215,20 @@ async def connect_google_chat_account(
 @router.delete("/accounts/{account_id}")
 def disconnect_google_chat_account(
     account_id: str,
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     if not _accounts(database, user["uid"]).delete(account_id):
         raise not_found("Account connection not found.")
+    cache_invalidate_prefix(f"google-chat:spaces:{user['uid']}")
     return {"disconnected": True}
 
 
 @router.get("/spaces")
+@cached(ttl=20, prefix="google-chat:spaces")
 async def get_google_chat_spaces(
     account_email: str | None = None,
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     accounts = await asyncio.to_thread(_connected_accounts, database, user["uid"])
@@ -270,65 +277,70 @@ async def get_google_chat_spaces(
             )
         return msgs
 
-    all_spaces = []
-    async with create_async_client(timeout=15) as client:
-        for acc in accounts:
-            token = await resolve_chat_access_token(acc)
-            email = acc.get("email")
-            if not token:
-                continue
+    async def fetch_account_spaces(client, acc) -> list[dict]:
+        token = await resolve_chat_access_token(acc)
+        email = acc.get("email")
+        if not token:
+            return []
+        account_spaces: list[dict] = []
+        try:
+            spaces_res = await client.get(
+                "https://chat.googleapis.com/v1/spaces",
+                headers={"Authorization": f"Bearer {token}"},
+            )
+            if spaces_res.status_code == 200:
+                data = spaces_res.json()
+                raw_spaces = data.get("spaces", [])
 
-            try:
-                spaces_res = await client.get(
-                    "https://chat.googleapis.com/v1/spaces",
-                    headers={"Authorization": f"Bearer {token}"},
-                )
-                if spaces_res.status_code == 200:
-                    data = spaces_res.json()
-                    raw_spaces = data.get("spaces", [])
+                message_tasks = [
+                    fetch_space_messages(client, s.get("name"), token, email, acc)
+                    for s in raw_spaces
+                ]
+                all_msgs = await asyncio.gather(*message_tasks)
 
-                    # Fetch messages for all spaces concurrently
-                    message_tasks = [
-                        fetch_space_messages(client, s.get("name"), token, email, acc)
-                        for s in raw_spaces
-                    ]
-                    all_msgs = await asyncio.gather(*message_tasks)
+                for s, msgs in zip(raw_spaces, all_msgs):
+                    space_name = s.get("name")
+                    display_name = s.get("displayName") or "Direct Message"
+                    space_type = (
+                        "space"
+                        if s.get("spaceType") in ("SPACE", "GROUP_CHAT")
+                        else "dm"
+                    )
 
-                    for s, msgs in zip(raw_spaces, all_msgs):
-                        space_name = s.get("name")
-                        display_name = s.get("displayName") or "Direct Message"
-                        space_type = (
-                            "space"
-                            if s.get("spaceType") in ("SPACE", "GROUP_CHAT")
-                            else "dm"
-                        )
+                    last_msg = msgs[-1]["content"] if msgs else "No messages yet."
+                    last_time = msgs[-1]["time"] if msgs else ""
+                    members_count = s.get("membershipCount")
 
-                        last_msg = msgs[-1]["content"] if msgs else "No messages yet."
-                        last_time = msgs[-1]["time"] if msgs else ""
-                        members_count = s.get("membershipCount")
+                    account_spaces.append(
+                        {
+                            "id": space_name,
+                            "name": display_name,
+                            "type": space_type,
+                            "accountEmail": email,
+                            "accountName": acc.get("display_name", email),
+                            "lastMessage": last_msg,
+                            "lastTime": last_time,
+                            "membersCount": (
+                                members_count if members_count else None
+                            ),
+                            "isPrivate": space_type == "dm",
+                            "messages": msgs,
+                        }
+                    )
+        except Exception as error:
+            logger.warning(
+                "Google Chat API call error for account %s: %s",
+                email,
+                error,
+            )
+        return account_spaces
 
-                        all_spaces.append(
-                            {
-                                "id": space_name,
-                                "name": display_name,
-                                "type": space_type,
-                                "accountEmail": email,
-                                "accountName": acc.get("display_name", email),
-                                "lastMessage": last_msg,
-                                "lastTime": last_time,
-                                "membersCount": (
-                                    members_count if members_count else None
-                                ),
-                                "isPrivate": space_type == "dm",
-                                "messages": msgs,
-                            }
-                        )
-            except Exception as error:
-                logger.warning(
-                    "Google Chat API call error for account %s: %s",
-                    email,
-                    error,
-                )
+    all_spaces: list[dict] = []
+    if accounts:
+        async with create_async_client(timeout=15) as client:
+            batches = await asyncio.gather(*(fetch_account_spaces(client, acc) for acc in accounts))
+            for batch in batches:
+                all_spaces.extend(batch)
 
     return {
         "accounts": [
@@ -346,7 +358,7 @@ async def get_google_chat_spaces(
 @router.post("/messages")
 async def send_google_chat_message(
     body: GoogleChatMessageSend,
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     accounts = await asyncio.to_thread(_connected_accounts, database, user["uid"])
@@ -378,13 +390,14 @@ async def send_google_chat_message(
                 status_code=res.status_code,
                 detail=f"Google Chat API rejected message: {res.text}",
             )
+        cache_invalidate_prefix(f"google-chat:spaces:{user['uid']}")
         return res.json()
 
 
 @router.post("/scan-schedule")
 async def scan_google_chat_schedule(
     max_spaces: int = Query(default=5, ge=1, le=15),
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     """Scan recent Google Chat messages into the AI Scheduler triage queue."""

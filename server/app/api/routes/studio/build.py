@@ -3,7 +3,8 @@
 import asyncio
 
 from fastapi import APIRouter, Depends
-from app.db import get_db_client, SqlClient
+from app.db import SqlClient
+from app.core.dependencies import resolve_db_client
 
 from app.api.routes.studio._shared import bad_request, not_found, require_non_serverless
 from app.core.auth import get_current_user
@@ -51,7 +52,7 @@ async def save_build_plan(
     workspace_id: str,
     body: StudioBuildPlanPayload,
     user: dict = Depends(get_current_user),
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
 ):
     """Store a proposed build plan (Eve submits; UI shows the approval card)."""
     require_non_serverless()
@@ -69,7 +70,7 @@ async def set_plan_status(
     workspace_id: str,
     body: StudioPlanStatusRequest,
     user: dict = Depends(get_current_user),
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
 ):
     """Approve or reject the pending plan (human-only action from the UI)."""
     require_non_serverless()
@@ -89,7 +90,7 @@ async def run_command(
     workspace_id: str,
     body: StudioCommandRequest,
     user: dict = Depends(get_current_user),
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
 ):
     """Run an allowlisted command inside the studio workspace."""
     require_non_serverless()
@@ -110,7 +111,7 @@ async def run_command(
 async def build_project(
     workspace_id: str,
     user: dict = Depends(get_current_user),
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
 ):
     """Auto-detect package manager & build script and build the project for preview/publishing."""
     require_non_serverless()

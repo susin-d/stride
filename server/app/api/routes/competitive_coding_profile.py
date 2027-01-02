@@ -1,5 +1,8 @@
+import asyncio
+
 from fastapi import APIRouter, Depends
-from app.db import get_db_client, SqlClient
+from app.db import SqlClient
+from app.core.dependencies import resolve_db_client
 
 from app.core.auth import get_current_user
 from app.core.cache import CACHE_TTL_LONG, cache_invalidate_prefix, cached
@@ -20,19 +23,19 @@ def _invalidate_cc_profile(user_id: str) -> None:
 
 @router.get("", response_model=CompetitiveCodingProfileResponse)
 @cached(ttl=CACHE_TTL_LONG, prefix=_CC_PROFILE_PREFIX)
-def get_competitive_coding_profile(
-    database: SqlClient = Depends(get_db_client),
+async def get_competitive_coding_profile(
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
-    return load_coding_profile(database, user["uid"]) or CompetitiveCodingProfileResponse()
+    return (await asyncio.to_thread(load_coding_profile, database, user["uid"])) or CompetitiveCodingProfileResponse()
 
 
 @router.put("", response_model=CompetitiveCodingProfileResponse)
-def save_competitive_coding_profile(
+async def save_competitive_coding_profile(
     profile: CompetitiveCodingProfileUpdate,
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
-    saved = save_coding_profile(database, user["uid"], profile.model_dump())
+    saved = await asyncio.to_thread(save_coding_profile, database, user["uid"], profile.model_dump())
     _invalidate_cc_profile(user["uid"])
     return saved

@@ -34,73 +34,87 @@ def refresh_task_times(database: SqlClient, user_id: str, todo_id: str | None) -
 
 
 def create_block(database: SqlClient, user_id: str, payload: TimetableBlockCreate) -> dict[str, Any]:
-    created = timetable_repo.create_block(database, user_id, payload)
-    refresh_task_times(database, user_id, payload.todo_id)
-    return created
+    with database.batch_transaction(user_id):
+        created = timetable_repo.create_block(database, user_id, payload)
+        refresh_task_times(database, user_id, payload.todo_id)
+        return created
 
 
 def update_block(
     database: SqlClient, user_id: str, block_id: str, changes: TimetableBlockUpdate
 ) -> dict[str, Any] | None:
-    before = timetable_repo.get_block(database, user_id, block_id)
-    if before is None:
-        return None
-    updated = timetable_repo.update_block(database, user_id, block_id, changes)
-    if updated is None:
-        return None
-    for todo_id in {before["todo_id"], updated["todo_id"]}:
-        refresh_task_times(database, user_id, todo_id)
-    return updated
+    with database.batch_transaction(user_id):
+        before = timetable_repo.get_block(database, user_id, block_id)
+        if before is None:
+            return None
+        updated = timetable_repo.update_block(database, user_id, block_id, changes)
+        if updated is None:
+            return None
+        for todo_id in {before["todo_id"], updated["todo_id"]}:
+            refresh_task_times(database, user_id, todo_id)
+        return updated
 
 
 def delete_block(database: SqlClient, user_id: str, block_id: str) -> bool:
-    block = timetable_repo.get_block(database, user_id, block_id)
-    if block is None:
-        return False
-    timetable_repo.delete_block(database, user_id, block_id)
-    refresh_task_times(database, user_id, block["todo_id"])
-    return True
+    with database.batch_transaction(user_id):
+        block = timetable_repo.get_block(database, user_id, block_id)
+        if block is None:
+            return False
+        timetable_repo.delete_block(database, user_id, block_id)
+        refresh_task_times(database, user_id, block["todo_id"])
+        return True
 
 
 def update_task(database: SqlClient, user_id: str, todo_id: str, changes: TodoUpdate) -> TodoResponse | None:
     """Change a task; its blocks follow when it is finished, reopened or renamed."""
-    before = todos_repo.get_todo(database, user_id, todo_id)
-    if before is None:
-        return None
-    after = todos_repo.update_todo(database, user_id, todo_id, changes)
-    if after is None:
-        return None
-    finished_changed = after.completed != before.completed
-    if not finished_changed and after.title == before.title:
-        return after
+    with database.batch_transaction(user_id):
+        before = todos_repo.get_todo(database, user_id, todo_id)
+        if before is None:
+            return None
+        after = todos_repo.update_todo(database, user_id, todo_id, changes)
+        if after is None:
+            return None
+        finished_changed = after.completed != before.completed
+        if not finished_changed and after.title == before.title:
+            return after
 
-    replaced_status, status = ("scheduled", "completed") if after.completed else ("completed", "scheduled")
-    for block in timetable_repo.list_task_blocks(database, user_id, todo_id):
-        values: dict[str, Any] = {}
-        if finished_changed and block["status"] == replaced_status:
-            values["status"] = status
-        if after.title != before.title and block["title"] == before.title[: timetable_repo.TITLE_LENGTH]:
-            values["title"] = after.title[: timetable_repo.TITLE_LENGTH]
-        if values:
-            timetable_repo.update_block(database, user_id, block["id"], TimetableBlockUpdate(**values))
-    return after
+        replaced_status, status = ("scheduled", "completed") if after.completed else ("completed", "scheduled")
+        for block in timetable_repo.list_task_blocks(database, user_id, todo_id):
+            values: dict[str, Any] = {}
+            if finished_changed and block["status"] == replaced_status:
+                values["status"] = status
+            if after.title != before.title and block["title"] == before.title[: timetable_repo.TITLE_LENGTH]:
+                values["title"] = after.title[: timetable_repo.TITLE_LENGTH]
+            if values:
+                timetable_repo.update_block(database, user_id, block["id"], TimetableBlockUpdate(**values))
+        return after
 
 
 def delete_task(database: SqlClient, user_id: str, todo_id: str) -> bool:
-    if not todos_repo.delete_todo(database, user_id, todo_id):
-        return False
-    # The task goes first: its blocks are then the ones deleted after it, which is how restoring finds them.
-    for block in timetable_repo.list_task_blocks(database, user_id, todo_id):
-        timetable_repo.delete_block(database, user_id, block["id"])
-    return True
+    with database.batch_transaction(user_id):
+        if not todos_repo.delete_todo(database, user_id, todo_id):
+            return False
+        # The task goes first: its blocks are then the ones deleted after it, which is how restoring finds them.
+        for block in timetable_repo.list_task_blocks(database, user_id, todo_id):
+            timetable_repo.delete_block(database, user_id, block["id"])
+        return True
 
 
 def restore_task(database: SqlClient, user_id: str, todo_id: str) -> bool:
     """Bring back a task together with the blocks that were deleted with it."""
-    deleted_at = todos_repo.deleted_at(database, user_id, todo_id)
-    if not todos_repo.restore_todo(database, user_id, todo_id):
-        return False
-    if deleted_at:
-        timetable_repo.restore_task_blocks(database, user_id, todo_id, deleted_at)
-        refresh_task_times(database, user_id, todo_id)
-    return True
+    with database.batch_transaction(user_id):
+        deleted_at = todos_repo.deleted_at(database, user_id, todo_id)
+        if not todos_repo.restore_todo(database, user_id, todo_id):
+            return False
+        if deleted_at:
+            timetable_repo.restore_task_blocks(database, user_id, todo_id, deleted_at)
+            refresh_task_times(database, user_id, todo_id)
+        return True
+
+
+def restore_and_get_task(database: SqlClient, user_id: str, todo_id: str) -> TodoResponse | None:
+    """Restore a task plus its blocks and return the refreshed task in one transaction."""
+    with database.batch_transaction(user_id):
+        if not restore_task(database, user_id, todo_id):
+            return None
+        return todos_repo.get_todo(database, user_id, todo_id)

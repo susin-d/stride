@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy.exc import IntegrityError
 
+from app.core.cache import cache_delete, cache_get, cache_set
 from app.core.config import settings
 from app.db import SqlClient
 from app.repositories import studio as studio_repo
@@ -131,6 +132,9 @@ def publish_project(
         row = pub_repo.upsert_publication(database, user_id, workspace_id, clean_slug, project["name"])
     except IntegrityError as error:
         raise SlugConflictError(f"Subdomain '{clean_slug}' is already taken. Try another name.") from error
+    cache_delete(f"studio:pub:{clean_slug}")
+    if existing and existing["slug"] != clean_slug:
+        cache_delete(f"studio:pub:{existing['slug']}")
 
     urls = build_site_urls(row["slug"])
     studio_repo.update_studio_project(
@@ -159,7 +163,10 @@ def publish_project(
 def unpublish_project(database: SqlClient, user_id: str, workspace_id: str) -> dict:
     """Take a published Studio site offline."""
     studio_repo.get_studio_project(user_id, workspace_id)
+    existing = pub_repo.get_by_workspace(database, user_id, workspace_id)
     removed = pub_repo.delete_by_workspace(database, user_id, workspace_id)
+    if existing:
+        cache_delete(f"studio:pub:{existing['slug']}")
     studio_repo.update_studio_project(
         user_id,
         workspace_id,
@@ -185,9 +192,13 @@ def read_published_file(
 ) -> tuple[bytes, str]:
     """Resolve a published subdomain slug and return (bytes, media_type)."""
     clean_slug = normalize_slug(slug)
-    row = pub_repo.get_by_slug(database, clean_slug)
-    if not row:
-        raise FileNotFoundError(f"Published site '{slug}' not found.")
+    cache_key = f"studio:pub:{clean_slug}"
+    row = cache_get(cache_key)
+    if row is None:
+        row = pub_repo.get_by_slug(database, clean_slug)
+        if not row:
+            raise FileNotFoundError(f"Published site '{slug}' not found.")
+        cache_set(cache_key, {"user_id": row["user_id"], "workspace_id": row["workspace_id"]}, ttl=120)
     return studio_preview.read_preview_file(
         row["user_id"],
         row["workspace_id"],

@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 
-from sqlalchemy import update
+from sqlalchemy import and_, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.db.sql.table import Table
@@ -51,6 +51,37 @@ TIMETABLE_BLOCKS = Table(
     ),
     aliases={"metadata": "block_metadata"},
 )
+
+
+def _to_utc(moment: datetime) -> datetime:
+    return moment.astimezone(timezone.utc) if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+
+
+def list_blocks_in_window(
+    session: Session,
+    user_id: str,
+    start_at: datetime | None = None,
+    end_at: datetime | None = None,
+) -> list[dict[str, Any]]:
+    """Return non-deleted blocks overlapping [start_at, end_at) plus all recurring blocks."""
+    statement = select(TimetableBlock).where(
+        TimetableBlock.user_id == user_id,
+        TimetableBlock.deleted.is_(False),
+    )
+    if start_at is not None or end_at is not None:
+        overlap_parts = []
+        if end_at is not None:
+            overlap_parts.append(TimetableBlock.start_at < _to_utc(end_at))
+        if start_at is not None:
+            overlap_parts.append(TimetableBlock.end_at > _to_utc(start_at))
+        statement = statement.where(
+            or_(
+                and_(TimetableBlock.recurrence_rule.is_not(None), TimetableBlock.recurrence_rule != ""),
+                and_(*overlap_parts),
+            )
+        )
+    statement = statement.order_by(TimetableBlock.start_at.asc(), TimetableBlock.id.asc())
+    return [timetable_block_to_dict(row) for row in session.scalars(statement)]
 
 
 def restore_blocks_of_task(session: Session, user_id: str, todo_id: str, deleted_since: datetime) -> int:

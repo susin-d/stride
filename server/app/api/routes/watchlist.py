@@ -5,6 +5,15 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query, Response, status
 
+from app.core.cache import (
+    CACHE_TTL_SHORT,
+    build_cache_key,
+    cache_get,
+    cache_invalidate_prefix,
+    cache_set,
+    cached,
+)
+from app.core.cache.flight import load_once
 from app.core.dependencies import CurrentUserId, DbClient
 from app.core.errors import bad_request, not_found, service_unavailable
 from app.core.pagination import MAX_PAGE_SIZE, PageResponse
@@ -25,15 +34,26 @@ from app.services.watchlist_recommendations import get_recommendations
 
 router = APIRouter(prefix="/watchlist")
 
+_WATCHLIST_PREFIX = "watchlist"
+_TMDB_SEARCH_TTL = 600
+_TMDB_DETAIL_TTL = 1800
+
+
+def _invalidate_watchlist(user_id: str) -> None:
+    cache_invalidate_prefix(f"{_WATCHLIST_PREFIX}:{user_id}")
+
 
 @router.get("", response_model=PageResponse[WatchlistItemResponse])
-def list_watchlist(
+@cached(ttl=CACHE_TTL_SHORT, prefix=_WATCHLIST_PREFIX)
+async def list_watchlist(
     database: DbClient,
     user_id: CurrentUserId,
     cursor: str | None = None,
     limit: Annotated[int, Query(ge=1, le=MAX_PAGE_SIZE)] = MAX_PAGE_SIZE,
 ):
-    items, next_cursor, has_more = WatchlistRepository(database, user_id).page(cursor, limit)
+    items, next_cursor, has_more = await asyncio.to_thread(
+        WatchlistRepository(database, user_id).page, cursor, limit
+    )
     return {"items": items, "next_cursor": next_cursor, "has_more": has_more}
 
 
@@ -49,16 +69,34 @@ async def search_watchlist_catalog(
     sort: Literal["relevance", "popularity", "rating", "newest"] = "relevance",
     page: Annotated[int, Query(ge=1, le=50)] = 1,
 ):
+    cache_key = build_cache_key(
+        "tmdb:search",
+        q=(q or "").strip().lower(),
+        kind=kind,
+        genre=(genre or "").strip().lower() or None,
+        year_from=year_from,
+        year_to=year_to,
+        min_rating=min_rating,
+        sort=sort,
+        page=page,
+    )
+    hit = cache_get(cache_key)
+    if hit is not None:
+        return hit
     try:
-        return await search_catalog(
-            q,
-            kind=kind,
-            genre=genre,
-            year_from=year_from,
-            year_to=year_to,
-            min_rating=min_rating,
-            sort=sort,
-            page=page,
+        return await load_once(
+            cache_key,
+            lambda: search_catalog(
+                q,
+                kind=kind,
+                genre=genre,
+                year_from=year_from,
+                year_to=year_to,
+                min_rating=min_rating,
+                sort=sort,
+                page=page,
+            ),
+            lambda result: cache_set(cache_key, result, ttl=_TMDB_SEARCH_TTL),
         )
     except ValueError as error:
         raise bad_request(str(error)) from error
@@ -90,8 +128,22 @@ async def get_watchlist_title_details(
     kind: Literal["movie", "series"] | None = None,
     region: Annotated[str | None, Query(max_length=5)] = None,
 ):
+    cache_key = build_cache_key(
+        "tmdb:details",
+        tmdb_id=(tmdb_id or "").strip() or None,
+        title=(title or "").strip().lower() or None,
+        kind=kind,
+        region=(region or "US").strip().upper(),
+    )
+    hit = cache_get(cache_key)
+    if hit is not None:
+        return hit
     try:
-        return await get_title_details(tmdb_id=tmdb_id, title=title, kind=kind, region=region)
+        return await load_once(
+            cache_key,
+            lambda: get_title_details(tmdb_id=tmdb_id, title=title, kind=kind, region=region),
+            lambda result: cache_set(cache_key, result, ttl=_TMDB_DETAIL_TTL),
+        )
     except ValueError as error:
         raise bad_request(str(error)) from error
     except TitleNotFoundError as error:
@@ -106,8 +158,16 @@ async def get_watchlist_entity_catalog(
     entity_type: Literal["person", "network"],
     entity_id: int,
 ):
+    cache_key = f"tmdb:entity:{entity_type}:{entity_id}"
+    hit = cache_get(cache_key)
+    if hit is not None:
+        return hit
     try:
-        return await get_entity_catalog(entity_type, entity_id)
+        return await load_once(
+            cache_key,
+            lambda: get_entity_catalog(entity_type, entity_id),
+            lambda result: cache_set(cache_key, result, ttl=_TMDB_DETAIL_TTL),
+        )
     except ValueError as error:
         raise bad_request(str(error)) from error
     except TitleNotFoundError as error:
@@ -119,6 +179,7 @@ async def get_watchlist_entity_catalog(
 @router.post("", response_model=WatchlistItemResponse, status_code=status.HTTP_201_CREATED)
 async def create_watchlist_item(entry: WatchlistEntry, database: DbClient, user_id: CurrentUserId):
     item = await asyncio.to_thread(WatchlistRepository(database, user_id).create, entry.model_dump())
+    _invalidate_watchlist(user_id)
     await broadcast_data_change(user_id, "watchlist", "create", item["id"])
     return item
 
@@ -128,6 +189,7 @@ async def update_watchlist_item(item_id: str, entry: WatchlistEntry, database: D
     item = await asyncio.to_thread(WatchlistRepository(database, user_id).update, item_id, entry.model_dump())
     if item is None:
         raise not_found("Watchlist title not found.")
+    _invalidate_watchlist(user_id)
     await broadcast_data_change(user_id, "watchlist", "update", item_id)
     return item
 
@@ -136,5 +198,6 @@ async def update_watchlist_item(item_id: str, entry: WatchlistEntry, database: D
 async def remove_watchlist_item(item_id: str, database: DbClient, user_id: CurrentUserId):
     if not await asyncio.to_thread(WatchlistRepository(database, user_id).soft_delete, item_id):
         raise not_found("Watchlist title not found.")
+    _invalidate_watchlist(user_id)
     await broadcast_data_change(user_id, "watchlist", "delete", item_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

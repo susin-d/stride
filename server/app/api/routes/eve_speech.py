@@ -1,5 +1,8 @@
+import asyncio
+
 from fastapi import APIRouter, Depends
-from app.db import get_db_client, SqlClient
+from app.db import SqlClient
+from app.core.dependencies import resolve_db_client
 
 from app.core.auth import get_current_user
 from app.core.cache import CACHE_TTL_LONG, cache_invalidate_prefix, cached
@@ -40,21 +43,21 @@ def _preference_payload(database: SqlClient, user_id: str) -> dict | None:
 
 @router.get("", response_model=EveSpeechResponse)
 @cached(ttl=CACHE_TTL_LONG, prefix=_EVE_SPEECH_PREFIX)
-def get_eve_speech(
-    database: SqlClient = Depends(get_db_client),
+async def get_eve_speech(
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     return {
         "stt_providers": stt_catalog(),
         "tts_providers": tts_catalog(),
-        "preference": _preference_payload(database, user["uid"]),
+        "preference": await asyncio.to_thread(_preference_payload, database, user["uid"]),
     }
 
 
 @router.put("", response_model=EveSpeechResponse)
-def save_eve_speech(
+async def save_eve_speech(
     payload: EveSpeechPreferenceUpdate,
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     if not validate_speech_preference(
@@ -64,7 +67,8 @@ def save_eve_speech(
         tts_voice=payload.tts_voice,
     ):
         raise unprocessable("Unknown speech provider, model, or voice.")
-    save_setting(
+    await asyncio.to_thread(
+        save_setting,
         database,
         user["uid"],
         SPEECH_SETTINGS_DOC,

@@ -1,7 +1,7 @@
 # Stride Context & Project Map
 
 Rules: `AGENTS.md`; build/deploy/security: `docs/OPERATIONS.md`.
-Last updated: 2027-01-02 — Backend speed optimizations: L1 in-process cache mirror, zero-allocation ASGI middleware hot paths, batched single-session DB transactions for dashboard/bootstrap/projects/sessions, parallel Eve chat context loading, and composite indexes for todos, notifications, eve_sessions, and watchlist.
+Last updated: 2027-01-02 — Backend & endpoint speed pass: async DI across all 366 routes, pooled keep-alive HTTP transports, parallel Gmail/AI/Chat fetching, SQL window/UNION/2-query aggregations, deferred memory vectors, 11 composite indexes, tx batching, and endpoint caching.
 
 ---
 

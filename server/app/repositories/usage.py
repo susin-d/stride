@@ -55,79 +55,80 @@ def list_usage(
 def get_summary(session: Session, user_id: str, days: int | None = None) -> dict[str, Any]:
     """Aggregate totals, by provider/model and daily buckets for last 7/30 days."""
     base_where = [AiUsage.user_id == user_id]
-    cutoff = None
     if days:
         cutoff = datetime.now(timezone.utc) - timedelta(days=days)
         base_where.append(AiUsage.created_at >= cutoff)
 
-    # totals
-    stmt = select(
+    # Query 1: scalar totals + longest single log in one scan.
+    stmt_totals = select(
         func.coalesce(func.sum(AiUsage.prompt_tokens), 0),
         func.coalesce(func.sum(AiUsage.completion_tokens), 0),
         func.coalesce(func.sum(AiUsage.total_tokens), 0),
         func.count(AiUsage.id),
+        func.coalesce(func.max(AiUsage.total_tokens), 0),
     ).where(and_(*base_where))
-    prompt, completion, total, count = session.execute(stmt).one()
+    prompt, completion, total, count, longest_session = session.execute(stmt_totals).one()
 
-    # by provider
-    stmt_p = select(
-        AiUsage.provider,
-        func.coalesce(func.sum(AiUsage.total_tokens), 0),
-        func.count(AiUsage.id),
-    ).where(and_(*base_where)).group_by(AiUsage.provider)
-    by_provider = [{"provider": r[0], "tokens": r[1], "requests": r[2]} for r in session.execute(stmt_p).all()]
+    # Query 2: grouped by (date, provider, model) — derives by_provider, by_model,
+    # daily totals, and daily_by_model in memory instead of 4 extra table scans.
+    day_col = func.date(AiUsage.created_at)
+    stmt_breakdown = (
+        select(
+            day_col,
+            AiUsage.provider,
+            AiUsage.model,
+            func.coalesce(func.sum(AiUsage.total_tokens), 0),
+            func.count(AiUsage.id),
+        )
+        .where(and_(*base_where))
+        .group_by(day_col, AiUsage.provider, AiUsage.model)
+        .order_by(day_col)
+    )
 
-    # by model
-    stmt_m = select(
-        AiUsage.model,
-        AiUsage.provider,
-        func.coalesce(func.sum(AiUsage.total_tokens), 0),
-        func.count(AiUsage.id),
-    ).where(and_(*base_where)).group_by(AiUsage.model, AiUsage.provider)
-    by_model = [{"model": r[0], "provider": r[1], "tokens": r[2], "requests": r[3]} for r in session.execute(stmt_m).all()]
-
-    # daily buckets (group by date string) — SQLite vs PG compatible via func.date
-    stmt_d = select(
-        func.date(AiUsage.created_at),
-        func.coalesce(func.sum(AiUsage.total_tokens), 0),
-        func.count(AiUsage.id),
-    ).where(and_(*base_where)).group_by(func.date(AiUsage.created_at)).order_by(func.date(AiUsage.created_at))
-    rows = session.execute(stmt_d).all()
-    daily = [{"date": str(r[0]), "tokens": r[1], "requests": r[2]} for r in rows]
-
-    # daily by model for trend chart with providers
-    stmt_dm = select(
-        func.date(AiUsage.created_at),
-        AiUsage.model,
-        AiUsage.provider,
-        func.coalesce(func.sum(AiUsage.total_tokens), 0),
-    ).where(and_(*base_where)).group_by(func.date(AiUsage.created_at), AiUsage.model, AiUsage.provider).order_by(func.date(AiUsage.created_at))
-    rows_dm = session.execute(stmt_dm).all()
-    # build map date -> {model: tokens}
+    provider_totals: dict[str, list[int]] = {}
+    model_totals: dict[tuple[str, str], list[int]] = {}
+    daily_totals: dict[str, list[int]] = {}
     daily_by_model_map: dict[str, dict[str, int]] = {}
     model_set: set[str] = set()
-    for d, m, p, t in rows_dm:
-        ds = str(d)
-        model_set.add(m)
-        daily_by_model_map.setdefault(ds, {})[m] = t
-    # sorted dates
-    all_dates = sorted(daily_by_model_map.keys()) if daily_by_model_map else [str(r[0]) for r in rows]
-    # fallback if no per-model rows, use daily totals for single series
-    daily_by_model = []
-    for d in all_dates:
-        by_model_dict = daily_by_model_map.get(d, {})
-        daily_by_model.append({"date": d, "by_model": by_model_dict})
 
-    # peak tokens (max daily)
+    for day_val, provider, model, tokens, reqs in session.execute(stmt_breakdown).all():
+        ds = str(day_val)
+        tok = int(tokens or 0)
+        req = int(reqs or 0)
+
+        p_acc = provider_totals.setdefault(provider, [0, 0])
+        p_acc[0] += tok
+        p_acc[1] += req
+
+        m_acc = model_totals.setdefault((model, provider), [0, 0])
+        m_acc[0] += tok
+        m_acc[1] += req
+
+        d_acc = daily_totals.setdefault(ds, [0, 0])
+        d_acc[0] += tok
+        d_acc[1] += req
+
+        model_set.add(model)
+        day_models = daily_by_model_map.setdefault(ds, {})
+        day_models[model] = day_models.get(model, 0) + tok
+
+    by_provider = [
+        {"provider": provider, "tokens": acc[0], "requests": acc[1]}
+        for provider, acc in provider_totals.items()
+    ]
+    by_model = sorted(
+        (
+            {"model": model, "provider": provider, "tokens": acc[0], "requests": acc[1]}
+            for (model, provider), acc in model_totals.items()
+        ),
+        key=lambda x: x["tokens"],
+        reverse=True,
+    )
+    all_dates = sorted(daily_totals.keys())
+    daily = [{"date": ds, "tokens": daily_totals[ds][0], "requests": daily_totals[ds][1]} for ds in all_dates]
+    daily_by_model = [{"date": ds, "by_model": daily_by_model_map.get(ds, {})} for ds in all_dates]
     peak_tokens = max((r["tokens"] for r in daily), default=0)
-    # longest session = max total_tokens per single log in period
-    stmt_max = select(func.coalesce(func.max(AiUsage.total_tokens), 0)).where(and_(*base_where))
-    longest_session = session.execute(stmt_max).scalar() or 0
 
-    # streaks based on daily presence
-    date_strs = [r["date"] for r in daily]
-    # longest streak and current streak (consecutive days with tokens>0)
-    # Build set of dates with usage
     from datetime import date as date_cls
 
     def parse_d(s: str):
@@ -136,16 +137,15 @@ def get_summary(session: Session, user_id: str, days: int | None = None) -> dict
         except Exception:
             return None
 
-    dates_with = {parse_d(s) for s in date_strs if parse_d(s)}
-    # current streak: from today backwards
+    dates_with = {parsed for ds in all_dates if (parsed := parse_d(ds))}
     today = datetime.now(timezone.utc).date()
     current_streak = 0
     cursor = today
     while cursor in dates_with:
         current_streak += 1
         cursor = cursor - timedelta(days=1)
-    # longest streak: scan sorted dates
-    sorted_dates = sorted(d for d in dates_with if d)
+
+    sorted_dates = sorted(dates_with)
     longest_streak = 0
     run = 0
     prev = None
@@ -154,7 +154,8 @@ def get_summary(session: Session, user_id: str, days: int | None = None) -> dict
             run += 1
         else:
             run = 1
-        longest_streak = max(longest_streak, run)
+        if run > longest_streak:
+            longest_streak = run
         prev = d
 
     return {
@@ -163,12 +164,12 @@ def get_summary(session: Session, user_id: str, days: int | None = None) -> dict
         "total_tokens": total,
         "total_requests": count,
         "by_provider": by_provider,
-        "by_model": sorted(by_model, key=lambda x: x["tokens"], reverse=True),
+        "by_model": by_model,
         "daily": daily,
         "daily_by_model": daily_by_model,
         "peak_tokens": peak_tokens,
-        "longest_session_tokens": longest_session,
+        "longest_session_tokens": longest_session or 0,
         "current_streak": current_streak,
         "longest_streak": longest_streak,
-        "model_list": sorted(list(model_set)),
+        "model_list": sorted(model_set),
     }

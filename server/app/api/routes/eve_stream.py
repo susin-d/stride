@@ -8,7 +8,8 @@ import threading
 
 from fastapi import APIRouter, Depends, Query, status
 from fastapi.responses import StreamingResponse
-from app.db import get_db_client, SqlClient
+from app.db import SqlClient
+from app.core.dependencies import resolve_db_client
 
 from app.api.routes.eve import invalidate_eve_cache
 from app.core.auth import get_current_user
@@ -70,7 +71,7 @@ def _run_response(run: LiveRun, after: int = 0) -> StreamingResponse:
 @router.post("/chat/stream")
 async def chat_stream(
     payload: EveChatRequest,
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     model_choice = (payload.provider, payload.model) if payload.provider or payload.model else ()
@@ -108,7 +109,7 @@ async def stop_chat_stream(session_id: str, user: dict = Depends(get_current_use
 @router.post("/voice/stream")
 async def voice_stream(
     payload: EveChatRequest,
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     last_message = next((m.content for m in reversed(payload.messages) if m.role == "user"), "")

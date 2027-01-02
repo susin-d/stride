@@ -5,9 +5,14 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
+from app.core.cache import cache_invalidate_prefix
 from app.db import get_db_client
 from app.db.sql import user_sessions as sessions_sql
 from app.models import UserSession
+
+
+def _invalidate_sessions(user_id: str) -> None:
+    cache_invalidate_prefix(f"auth:sessions:{user_id}")
 
 
 def create_session(
@@ -31,6 +36,7 @@ def create_session(
             expires_at=expires_at,
         )
         sessions_sql.delete_excess_sessions(session, user_id)
+    _invalidate_sessions(user_id)
 
 
 def is_session_active(jti: str) -> bool:
@@ -85,4 +91,6 @@ def revoke_other_sessions(user_id: str, keep_jti: str) -> int:
 
 def revoke_all_sessions(user_id: str) -> int:
     with get_db_client().transaction() as session:
-        return sessions_sql.revoke_sessions(session, user_id)
+        count = sessions_sql.revoke_sessions(session, user_id)
+    _invalidate_sessions(user_id)
+    return count

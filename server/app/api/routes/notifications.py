@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, status
-from app.db import get_db_client, SqlClient
+from app.db import SqlClient
+from app.core.dependencies import resolve_db_client
 from pydantic import BaseModel, Field
 
 from app.core.auth import get_current_user
@@ -26,7 +27,7 @@ class SendNotificationRequest(BaseModel):
 def register_device_token(
     payload: RegisterDeviceTokenRequest,
     user: dict = Depends(get_current_user),
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
 ):
     token_id = devices.register_device(database, user["uid"], payload.token, payload.device_name)
     return {"message": "Device token registered successfully.", "token_id": token_id}
@@ -36,7 +37,7 @@ def register_device_token(
 def unregister_device_token(
     token_id: str,
     user: dict = Depends(get_current_user),
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
 ):
     devices.remove_device(database, user["uid"], token_id)
 
@@ -44,7 +45,7 @@ def unregister_device_token(
 @router.get("/devices")
 def get_registered_devices(
     user: dict = Depends(get_current_user),
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
 ):
     return {
         "devices": [
@@ -62,7 +63,7 @@ def get_registered_devices(
 def send_notification_to_user(
     payload: SendNotificationRequest,
     user: dict = Depends(get_current_user),
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
 ):
     if payload.target_device_token:
         try:

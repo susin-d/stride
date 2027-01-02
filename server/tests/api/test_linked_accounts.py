@@ -27,7 +27,6 @@ def linked(auth_client, monkeypatch):
     seed_user()
     keys = {f"google_oauth_{name}": name for name in ("client_id", "client_secret", "state_secret")}
     monkeypatch.setattr(google_oauth, "settings", replace(google_oauth.settings, **keys))
-    monkeypatch.setattr(google_calendar, "_calendar_cache", {})
     return auth_client
 
 

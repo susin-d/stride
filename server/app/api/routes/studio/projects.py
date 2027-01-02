@@ -3,7 +3,6 @@
 import asyncio
 
 from fastapi import APIRouter, Depends, Response, status
-from app.db import get_db_client, SqlClient
 
 from app.api.routes.studio._shared import bad_request, not_found, require_non_serverless
 from app.core.auth import get_current_user
@@ -49,7 +48,6 @@ def _to_response(project: dict) -> StudioProjectResponse:
 @router.get("", response_model=StudioProjectListResponse)
 async def list_studio_projects(
     user: dict = Depends(get_current_user),
-    database: SqlClient = Depends(get_db_client),
 ):
     require_non_serverless()
     items = await asyncio.to_thread(studio_projects.list_projects, user["uid"])
@@ -60,7 +58,6 @@ async def list_studio_projects(
 async def create_studio_project(
     body: StudioProjectCreateRequest,
     user: dict = Depends(get_current_user),
-    database: SqlClient = Depends(get_db_client),
 ):
     require_non_serverless()
     try:
@@ -76,7 +73,6 @@ async def create_studio_project(
 async def get_studio_project(
     workspace_id: str,
     user: dict = Depends(get_current_user),
-    database: SqlClient = Depends(get_db_client),
 ):
     require_non_serverless()
     try:
@@ -113,7 +109,6 @@ async def update_studio_project(
     workspace_id: str,
     body: StudioProjectUpdateRequest,
     user: dict = Depends(get_current_user),
-    database: SqlClient = Depends(get_db_client),
 ):
     require_non_serverless()
     updates = {k: v for k, v in body.model_dump().items() if v is not None}
@@ -130,7 +125,6 @@ async def update_studio_project(
 async def delete_studio_project(
     workspace_id: str,
     user: dict = Depends(get_current_user),
-    database: SqlClient = Depends(get_db_client),
 ):
     require_non_serverless()
     deleted = await asyncio.to_thread(

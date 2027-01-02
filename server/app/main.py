@@ -17,6 +17,7 @@ from app.api.routes.whatsapp_ws import router as whatsapp_ws_router
 from app.core.config import settings
 from app.core.app_logging import setup_logging
 from app.core.cors import ALLOWED_ORIGIN_REGEX, is_allowed_origin as _is_allowed_origin
+from app.core.http import close_shared_http_clients
 from app.core.rate_limit import RateLimitMiddleware
 from app.core.request_log import RequestLoggingMiddleware
 from app.core.security_headers import SecurityHeadersMiddleware
@@ -71,6 +72,7 @@ async def lifespan(app: FastAPI):
             server_worker.stop()
         except Exception as err:
             logger.warning("Error stopping background worker daemon: %s", err)
+    await close_shared_http_clients()
 
 
 def create_app() -> FastAPI:

@@ -8,7 +8,7 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import Text, cast, or_, select, update
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, undefer
 
 from app.db.sql.table import Table
 from app.db.sql.values import iso
@@ -177,8 +177,13 @@ def search_eve_memories(
         # Empty vector result → fallback to python scan
         raise ValueError("empty pgvector result, fallback")
     except Exception:
-        # SQLite/python fallback: fetch all with embedding and cosine rank
-        stmt = select(EveMemory).where(EveMemory.user_id == user_id).where(EveMemory.embedding.is_not(None))  # type: ignore
+        # SQLite/python fallback: fetch all with embedding in one query (undefer avoids N+1 loads)
+        stmt = (
+            select(EveMemory)
+            .where(EveMemory.user_id == user_id)
+            .where(EveMemory.embedding.is_not(None))  # type: ignore
+            .options(undefer(EveMemory.embedding))
+        )
         candidates = session.scalars(stmt).all()
         scored = []
         for m in candidates:

@@ -15,6 +15,7 @@ from app.core.errors import bad_gateway, service_unavailable
 from app.core.config import settings
 from app.core.threads import run_slow
 from app.db import get_db_client, SqlClient
+from app.core.dependencies import resolve_db_client
 from app.repositories.calls import CallRepository
 from app.repositories.users import get_user_by_id
 from app.schemas.call import CallResponse, CallUser, EveTwilioCallRequest, TwilioCallCreate
@@ -45,7 +46,7 @@ def _relay_ws_url(call_id: str) -> str:
 
 
 @router.get("/twilio/config")
-def twilio_config(user: dict = Depends(get_current_user)):
+async def twilio_config(user: dict = Depends(get_current_user)):
     return {
         "enabled": is_twilio_configured(),
         "from_number": settings.twilio_phone_number if is_twilio_configured() else None,
@@ -54,7 +55,7 @@ def twilio_config(user: dict = Depends(get_current_user)):
 
 
 @router.post("/twilio", response_model=CallResponse)
-async def create_twilio_call(payload: TwilioCallCreate, database: SqlClient = Depends(get_db_client), user: dict = Depends(get_current_user)):
+async def create_twilio_call(payload: TwilioCallCreate, database: SqlClient = Depends(resolve_db_client), user: dict = Depends(get_current_user)):
     if not is_twilio_configured():
         raise service_unavailable("Twilio PSTN calling is not configured on the server. Set TWILIO_* env vars.")
     repo = CallRepository(database)
@@ -86,7 +87,7 @@ async def create_twilio_call(payload: TwilioCallCreate, database: SqlClient = De
 
 
 @router.post("/trigger-eve-twilio", response_model=CallResponse)
-async def trigger_eve_twilio_call(payload: EveTwilioCallRequest, database: SqlClient = Depends(get_db_client), user: dict = Depends(get_current_user)):
+async def trigger_eve_twilio_call(payload: EveTwilioCallRequest, database: SqlClient = Depends(resolve_db_client), user: dict = Depends(get_current_user)):
     if not is_twilio_configured():
         raise service_unavailable("Twilio not configured.")
     repo = CallRepository(database)
@@ -139,7 +140,7 @@ async def twilio_relay_twiml(call_id: str):
 
 
 @router.post("/twilio/status", response_class=PlainTextResponse)
-async def twilio_status_callback(request: Request, database: SqlClient = Depends(get_db_client)):
+async def twilio_status_callback(request: Request, database: SqlClient = Depends(resolve_db_client)):
     from app.services.twilio.verify import verify_twilio_request
     await verify_twilio_request(request)
     form = await request.form()
@@ -156,17 +157,19 @@ async def twilio_status_callback(request: Request, database: SqlClient = Depends
             logger.warning("A Twilio status callback had no call id")
     if sid and status:
         internal = map_twilio_status(status)
-        # Find call by external_sid
+
+        def _update_by_sid() -> dict | None:
+            with database.batch_transaction():
+                repo = CallRepository(database)
+                found = repo.find_by_external_sid(sid)
+                return repo.update_status(found, internal) if found else None
+
         try:
-            repo = CallRepository(database)
-            found = await asyncio.to_thread(repo.find_by_external_sid, sid)
-            if found:
-                call = await asyncio.to_thread(repo.update_status, found, internal)
-                # push WS to participants
-                if call:
-                    from app.core.ws_manager import call_ws_manager
-                    for uid in set([call.get("caller", {}).get("uid"), call.get("callee", {}).get("uid")] ) - {None}:
-                        await call_ws_manager.send(uid, {"type": "call_updated", "call": call})
+            call = await asyncio.to_thread(_update_by_sid)
+            if call:
+                from app.core.ws_manager import call_ws_manager
+                for uid in set([call.get("caller", {}).get("uid"), call.get("callee", {}).get("uid")]) - {None}:
+                    await call_ws_manager.send(uid, {"type": "call_updated", "call": call})
         except Exception as e:
             logger.warning(f"Twilio status update failed sid={sid} status={status}: {e}")
     return PlainTextResponse('<?xml version="1.0"?><Response/>', media_type="application/xml")

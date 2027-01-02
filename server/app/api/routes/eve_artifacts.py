@@ -3,6 +3,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Query, Response, status
 
+from app.core.cache import CACHE_TTL_MEDIUM, CACHE_TTL_SHORT, cached
 from app.core.dependencies import CurrentUserId, DbClient
 from app.core.errors import bad_request, conflict, not_found
 from app.core.pagination import PageResponse, resolve_limit
@@ -36,6 +37,7 @@ def _with_preview(artifact: dict[str, Any]) -> dict[str, Any]:
 
 
 @router.get("", response_model=PageResponse[ArtifactSummary])
+@cached(ttl=CACHE_TTL_SHORT, prefix="eve:artifacts")
 async def list_artifacts(
     database: DbClient, user_id: CurrentUserId, cursor: str | None = None, limit: Annotated[int | None, Query(ge=1)] = None
 ):
@@ -44,14 +46,14 @@ async def list_artifacts(
 
 
 @router.get("/{artifact_id}", response_model=ArtifactResponse)
+@cached(ttl=CACHE_TTL_MEDIUM, prefix="eve:artifacts")
 async def get_artifact(artifact_id: str, database: DbClient, user_id: CurrentUserId):
     return _with_preview(await _run(store.get_artifact, database, user_id, artifact_id))
 
 
 @router.patch("/{artifact_id}", response_model=ArtifactResponse)
 async def update_artifact(artifact_id: str, changes: ArtifactUpdate, database: DbClient, user_id: CurrentUserId):
-    artifact = await _run(store.get_artifact, database, user_id, artifact_id)
-    return _with_preview(await _run(store.change_artifact, database, user_id, artifact, **changes.model_dump()))
+    return _with_preview(await _run(store.update_artifact, database, user_id, artifact_id, **changes.model_dump()))
 
 
 @router.post("/{artifact_id}/restore", response_model=ArtifactResponse)

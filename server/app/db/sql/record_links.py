@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, case, func, or_, select, union
 from sqlalchemy.orm import Session
 
 from app.db.sql.table import Table
@@ -41,29 +41,51 @@ def count_project_tasks(session: Session, user_id: str, project_ids: list[str]) 
 
     Those are the tasks linked to it and the tasks of its linked milestones, each counted once.
     """
-    # "projects" sorts between "milestones" and "todos", so it is on another side in each kind of link
+    # "projects" sorts between "milestones" and "todos", so it is on another side in each kind of link.
+    # A single UNION deduplicates tasks linked both directly and through a milestone, and SQL aggregates
+    # totals so only one row per project crosses the wire.
     linked_tasks = (
-        select(RecordLink.a_id, Todo.id, Todo.completed)
+        select(
+            RecordLink.a_id.label("project_id"),
+            Todo.id.label("todo_id"),
+            Todo.completed.label("completed"),
+        )
         .join(Todo, Todo.id == RecordLink.b_id)
-        .where(RecordLink.a_kind == "projects", RecordLink.b_kind == "todos", RecordLink.a_id.in_(project_ids))
+        .where(
+            RecordLink.user_id == user_id,
+            RecordLink.a_kind == "projects",
+            RecordLink.b_kind == "todos",
+            RecordLink.a_id.in_(project_ids),
+            Todo.user_id == user_id,
+            Todo.deleted.is_(False),
+        )
     )
     milestone_tasks = (
-        select(RecordLink.b_id, Todo.id, Todo.completed)
+        select(
+            RecordLink.b_id.label("project_id"),
+            Todo.id.label("todo_id"),
+            Todo.completed.label("completed"),
+        )
         .join(Milestone, Milestone.id == RecordLink.a_id)
         .join(Todo, Todo.milestone_id == Milestone.id)
         .where(
+            RecordLink.user_id == user_id,
             RecordLink.a_kind == "milestones",
             RecordLink.b_kind == "projects",
             RecordLink.b_id.in_(project_ids),
             Milestone.user_id == user_id,
             Milestone.deleted.is_(False),
+            Todo.user_id == user_id,
+            Todo.deleted.is_(False),
         )
     )
-    tasks: dict[str, dict[str, bool]] = {}
-    for statement in (linked_tasks, milestone_tasks):
-        owned = statement.where(
-            RecordLink.user_id == user_id, Todo.user_id == user_id, Todo.deleted.is_(False)
+    distinct_tasks = union(linked_tasks, milestone_tasks).subquery()
+    summary = (
+        select(
+            distinct_tasks.c.project_id,
+            func.count(distinct_tasks.c.todo_id),
+            func.coalesce(func.sum(case((distinct_tasks.c.completed.is_(True), 1), else_=0)), 0),
         )
-        for project_id, todo_id, completed in session.execute(owned):
-            tasks.setdefault(project_id, {})[todo_id] = completed
-    return {project_id: (len(done), sum(done.values())) for project_id, done in tasks.items()}
+        .group_by(distinct_tasks.c.project_id)
+    )
+    return {project_id: (int(total), int(done)) for project_id, total, done in session.execute(summary)}

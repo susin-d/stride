@@ -39,11 +39,9 @@ def update_milestone(
 
 def delete_milestone(database: SqlClient, user_id: str, milestone_id: str) -> bool:
     """Soft-delete; tasks keep their link so a restore brings the grouping back."""
-    if get_milestone(database, user_id, milestone_id) is None:
-        return False
-    return _rows(database, user_id).soft_delete(milestone_id)
+    return _rows(database, user_id).soft_delete_active(milestone_id)
 
 
 def restore_milestone(database: SqlClient, user_id: str, milestone_id: str) -> MilestoneResponse | None:
-    _rows(database, user_id).restore(milestone_id)
-    return get_milestone(database, user_id, milestone_id)
+    row = _rows(database, user_id).restore_and_get(milestone_id)
+    return MilestoneResponse(**row) if row else None

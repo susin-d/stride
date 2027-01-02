@@ -1,5 +1,6 @@
 """Eve avatar routes — preferences + models + upload (single responsibility)."""
 
+import asyncio
 import base64
 
 from fastapi import APIRouter
@@ -27,8 +28,8 @@ def _invalidate(user_id: str) -> None:
 
 @router.get("/preferences", response_model=EveAvatarPrefsResponse)
 @cached(ttl=CACHE_TTL_LONG, prefix=_PREF_PREFIX)
-def get_preferences(db: DbClient, user_id: CurrentUserId):
-    prefs = get_prefs(db, user_id)
+async def get_preferences(db: DbClient, user_id: CurrentUserId):
+    prefs = await asyncio.to_thread(get_prefs, db, user_id)
     return {"preferences": prefs, "available_models": CATALOG}
 
 
@@ -44,10 +45,9 @@ def put_preferences(payload: EveAvatarPrefsRequest, db: DbClient, user_id: Curre
 
 @router.get("/models", response_model=EveAvatarModelsResponse)
 @cached(ttl=CACHE_TTL_SHORT, prefix=_MODELS_PREFIX)
-def get_models(db: DbClient, user_id: CurrentUserId, cursor: str | None = None, limit: int = 20):
+async def get_models(db: DbClient, user_id: CurrentUserId, cursor: str | None = None, limit: int = 20):
     limit = max(1, min(50, limit))
-    data = list_models(db, user_id, limit=limit, cursor=cursor)
-    return data
+    return await asyncio.to_thread(list_models, db, user_id, limit=limit, cursor=cursor)
 
 
 @router.post("/upload", response_model=EveAvatarPrefsResponse)

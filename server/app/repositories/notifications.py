@@ -21,6 +21,7 @@ class NotificationRepository:
         self.get = self._rows.get
         self.delete = self._rows.soft_delete
         self.restore = self._rows.restore
+        self.restore_and_get = self._rows.restore_and_get
 
     def create(
         self, type: str, title: str, message: str, time: str | None = None, unread: bool = True

@@ -5,6 +5,7 @@ from typing import Any
 
 from pydantic import BaseModel, ValidationError
 
+from app.core.cache import cache_invalidate_prefix
 from app.db import SqlClient
 from app.repositories.eve_artifacts import EveArtifactRepository
 from app.schemas.eve_artifact import CodeContent, DocumentContent, PresentationContent
@@ -67,9 +68,15 @@ def list_artifacts(database: SqlClient, user_id: str, cursor: str | None, limit:
     return EveArtifactRepository(database, user_id).page_of_summaries(cursor, limit, order_by="updated_at")
 
 
+def _invalidate_artifacts(user_id: str) -> None:
+    cache_invalidate_prefix(f"eve:artifacts:{user_id}")
+
+
 def create_artifact(database: SqlClient, user_id: str, kind: str, title: str, content: dict[str, Any]) -> Artifact:
     values = {"kind": kind, "title": _checked_title(title), "content": _checked_content(kind, content)}
-    return EveArtifactRepository(database, user_id).create(values)
+    created = EveArtifactRepository(database, user_id).create(values)
+    _invalidate_artifacts(user_id)
+    return created
 
 
 def _with_previous(artifact: Artifact) -> list[dict[str, Any]]:
@@ -105,18 +112,33 @@ def change_artifact(
     changed = EveArtifactRepository(database, user_id).update(artifact["id"], changes)
     if changed is None:
         raise ArtifactNotFoundError("This document does not exist anymore.")
+    _invalidate_artifacts(user_id)
     return changed
 
 
 def restore_version(database: SqlClient, user_id: str, artifact_id: str, version: int) -> Artifact:
     """Bring back an older version. The present one becomes an older version itself."""
-    artifact = get_artifact(database, user_id, artifact_id)
-    previous = next((entry for entry in artifact["previous_versions"] if entry["version"] == version), None)
-    if previous is None:
-        raise ArtifactNotFoundError("This version is no longer saved.")
-    return change_artifact(database, user_id, artifact, title=previous["title"], content=previous["content"])
+    with database.batch_transaction(user_id):
+        artifact = get_artifact(database, user_id, artifact_id)
+        previous = next((entry for entry in artifact["previous_versions"] if entry["version"] == version), None)
+        if previous is None:
+            raise ArtifactNotFoundError("This version is no longer saved.")
+        return change_artifact(database, user_id, artifact, title=previous["title"], content=previous["content"])
+
+
+def update_artifact(
+    database: SqlClient,
+    user_id: str,
+    artifact_id: str,
+    **changes: Any,
+) -> Artifact:
+    """Load and update an artifact inside one database transaction."""
+    with database.batch_transaction(user_id):
+        artifact = get_artifact(database, user_id, artifact_id)
+        return change_artifact(database, user_id, artifact, **changes)
 
 
 def delete_artifact(database: SqlClient, user_id: str, artifact_id: str) -> None:
     if not EveArtifactRepository(database, user_id).delete(artifact_id):
         raise ArtifactNotFoundError("This document does not exist anymore.")
+    _invalidate_artifacts(user_id)

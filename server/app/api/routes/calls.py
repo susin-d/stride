@@ -9,7 +9,8 @@ that are not yet connected to the WebSocket.
 import asyncio
 
 from fastapi import APIRouter, Depends, Query, status
-from app.db import get_db_client, SqlClient
+from app.db import SqlClient
+from app.core.dependencies import resolve_db_client
 
 from app.core.auth import get_current_user
 from app.core.errors import bad_request, forbidden, not_found
@@ -79,7 +80,7 @@ def _newest_incoming(repository: CallRepository, uid: str) -> dict | None:
 @router.get("/incoming", response_model=list[CallResponse])
 @cached(ttl=5, prefix=_CALLS_PREFIX)
 async def list_incoming_calls(
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     repository = CallRepository(database)
@@ -92,7 +93,7 @@ async def list_incoming_calls(
 @cached(ttl=5, prefix=_CALLS_PREFIX)
 async def list_recent_calls(
     limit: int = Query(default=20, ge=1, le=RECENT_CALL_LIMIT),
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     repository = CallRepository(database)
@@ -107,7 +108,7 @@ async def list_recent_calls(
 )
 async def trigger_eve_call(
     mode: str = Query(default="audio"),
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     repository = CallRepository(database)
@@ -139,20 +140,24 @@ async def trigger_eve_call(
 )
 async def create_call(
     payload: CallCreate,
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
-    callee_record = await asyncio.to_thread(_resolve_callee, database, payload.callee_identifier, user)
-    repository = CallRepository(database)
-    call = await asyncio.to_thread(
-        repository.create,
-        caller=_person(user),
-        callee=_person(callee_record),
-        mode=payload.mode,
-    )
-    if callee_record["uid"] == EVE_BOT_USER["uid"]:
-        call = await asyncio.to_thread(repository.update_status, call["id"], "active")
-    else:
+    def _create_sync() -> tuple[dict, dict]:
+        with database.batch_transaction(user["uid"]):
+            callee_record = _resolve_callee(database, payload.callee_identifier, user)
+            repository = CallRepository(database)
+            call = repository.create(
+                caller=_person(user),
+                callee=_person(callee_record),
+                mode=payload.mode,
+            )
+            if callee_record["uid"] == EVE_BOT_USER["uid"]:
+                call = repository.update_status(call["id"], "active")
+            return callee_record, call
+
+    callee_record, call = await asyncio.to_thread(_create_sync)
+    if callee_record["uid"] != EVE_BOT_USER["uid"]:
         await asyncio.to_thread(
             send_call_notification,
             database=database,
@@ -178,7 +183,7 @@ async def create_call(
 @cached(ttl=5, prefix=_CALLS_PREFIX)
 async def get_call(
     call_id: str,
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     repository = CallRepository(database)
@@ -191,12 +196,16 @@ async def get_call(
 async def update_call_status(
     call_id: str,
     payload: CallStatusUpdate,
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
-    repository = CallRepository(database)
-    _require_participant(await asyncio.to_thread(repository.get, call_id), user["uid"])
-    call = await asyncio.to_thread(repository.update_status, call_id, payload.status)
+    def _update_status_sync() -> dict:
+        with database.batch_transaction(user["uid"]):
+            repository = CallRepository(database)
+            _require_participant(repository.get(call_id), user["uid"])
+            return repository.update_status(call_id, payload.status)
+
+    call = await asyncio.to_thread(_update_status_sync)
     if payload.status == "missed":
         caller_name = call.get("caller", {}).get("name", "Someone")
         callee_uid = call.get("callee", {}).get("uid")
@@ -238,12 +247,16 @@ async def update_call_status(
 async def send_call_signal(
     call_id: str,
     payload: SignalCreate,
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
-    repository = CallRepository(database)
-    _require_participant(await asyncio.to_thread(repository.get, call_id), user["uid"])
-    call = await asyncio.to_thread(repository.append_signal, call_id, user["uid"], payload.type, payload.payload)
+    def _append_signal_sync() -> dict | None:
+        with database.batch_transaction(user["uid"]):
+            repository = CallRepository(database)
+            _require_participant(repository.get(call_id), user["uid"])
+            return repository.append_signal(call_id, user["uid"], payload.type, payload.payload)
+
+    call = await asyncio.to_thread(_append_signal_sync)
     if call is None:
         raise not_found("Call not found.")
     call = _serialize(call)
@@ -263,7 +276,7 @@ async def send_call_signal(
 @router.post("/{call_id}/extract-schedule")
 async def extract_call_schedule(
     call_id: str,
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     """Extract tasks and follow-ups from a call's transcript into the AI Scheduler intake queue."""

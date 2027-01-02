@@ -9,7 +9,8 @@ from app.core.auth import get_current_user
 from app.core.config import settings
 from app.core.errors import bad_request, conflict, not_found
 from app.core.threads import run_slow
-from app.db import SqlClient, get_db_client
+from app.db import SqlClient
+from app.core.dependencies import resolve_db_client
 from app.schemas.studio import StudioMessageResponse, StudioPublishRequest, StudioPublishResponse
 from app.services.studio import publish as studio_publish
 
@@ -20,7 +21,7 @@ router = APIRouter(prefix="/studio")
 async def get_publish_status(
     workspace_id: str,
     user: dict = Depends(get_current_user),
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
 ):
     """Return current publish status and subdomain details for a Studio project."""
     require_non_serverless()
@@ -38,7 +39,7 @@ async def publish_project(
     workspace_id: str,
     body: StudioPublishRequest,
     user: dict = Depends(get_current_user),
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
 ):
     """Build (if needed) and publish a Studio project to a public subdomain."""
     require_non_serverless()
@@ -59,7 +60,7 @@ async def publish_project(
 async def unpublish_project(
     workspace_id: str,
     user: dict = Depends(get_current_user),
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
 ):
     """Unpublish a Studio project and release its subdomain."""
     require_non_serverless()
@@ -78,7 +79,7 @@ async def serve_published_site(
     request: Request,
     slug: str,
     file_path: str = "",
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
 ):
     """Serve static files for a published Studio site (no bearer auth)."""
     is_subdomain = request.headers.get("x-studio-subdomain") == "1"

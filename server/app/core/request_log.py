@@ -76,6 +76,9 @@ class RequestLoggingMiddleware:
             )
             raise
         elapsed_ms = (_time.perf_counter() - start) * 1000
+        is_health = _is_health_path(path)
+        if is_health and not logger.isEnabledFor(logging.DEBUG):
+            return
         device_id = "-"
         for header_name, header_val in scope.get("headers", ()):
             if header_name == b"x-device-id":
@@ -91,7 +94,7 @@ class RequestLoggingMiddleware:
             device_id,
             request_id,
         )
-        if _is_health_path(path):
+        if is_health:
             logger.debug(line, *args)
         else:
             logger.info(

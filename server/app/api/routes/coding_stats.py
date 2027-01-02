@@ -2,7 +2,8 @@ import asyncio
 import hashlib
 
 from fastapi import APIRouter, Depends
-from app.db import get_db_client, SqlClient
+from app.db import SqlClient
+from app.core.dependencies import resolve_db_client
 
 from app.core.auth import get_current_user
 from app.core.cache import CACHE_TTL_LONG, snapshot_read
@@ -18,7 +19,7 @@ SUPPORTED_PLATFORMS = ("codeforces", "codechef", "leetcode")
 @router.get("/{platform}")
 async def get_platform_coding_stats(
     platform: str,
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     if platform not in SUPPORTED_PLATFORMS:

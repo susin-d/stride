@@ -1,9 +1,13 @@
+import asyncio
+
 from fastapi import APIRouter, Depends, HTTPException, status
-from app.db import get_db_client, SqlClient
+from app.db import SqlClient
+from app.core.dependencies import resolve_db_client
 
 from app.core.auth import get_current_user
 from app.core.cache import CACHE_TTL_SHORT, cached
 from app.core.errors import not_found, unprocessable
+from app.core.threads import run_slow
 from app.repositories.eve_schedules import EveScheduleRepository
 from app.schemas.eve_schedule import (
     EveScheduleCreate,
@@ -18,37 +22,38 @@ from app.services.workspace_cache import forget_cached_records
 
 router = APIRouter(prefix="/eve/schedules")
 
+
 @router.get("", response_model=EveScheduleListResponse)
 @cached(ttl=CACHE_TTL_SHORT, prefix="eve:schedules")
-def list_schedules(
-    database: SqlClient = Depends(get_db_client),
+async def list_schedules(
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     repository = EveScheduleRepository(database, user["uid"])
-    return {"schedules": repository.list()}
+    return {"schedules": await asyncio.to_thread(repository.list)}
 
 
 @router.post("", response_model=EveScheduleResponse, status_code=status.HTTP_201_CREATED)
-def create_schedule(
+async def create_schedule(
     payload: EveScheduleCreate,
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     try:
-        return schedules_service.create_schedule(database, user["uid"], payload)
+        return await asyncio.to_thread(schedules_service.create_schedule, database, user["uid"], payload)
     except ValueError as error:
         raise unprocessable(str(error)) from error
 
 
 @router.patch("/{schedule_id}", response_model=EveScheduleResponse)
-def update_schedule(
+async def update_schedule(
     schedule_id: str,
     payload: EveScheduleUpdate,
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     try:
-        schedule = schedules_service.update_schedule(database, user["uid"], schedule_id, payload)
+        schedule = await asyncio.to_thread(schedules_service.update_schedule, database, user["uid"], schedule_id, payload)
     except ValueError as error:
         raise unprocessable(str(error)) from error
     if not schedule:
@@ -57,31 +62,31 @@ def update_schedule(
 
 
 @router.delete("/{schedule_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_schedule(
+async def delete_schedule(
     schedule_id: str,
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     repository = EveScheduleRepository(database, user["uid"])
-    if not repository.delete(schedule_id):
+    if not await asyncio.to_thread(repository.delete, schedule_id):
         raise not_found("Schedule not found.")
     forget_cached_records(user["uid"], "eve_schedules")
 
 
 @router.post("/{schedule_id}/run", response_model=EveScheduleResponse)
-def run_schedule_now(
+async def run_schedule_now(
     schedule_id: str,
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     repository = EveScheduleRepository(database, user["uid"])
-    schedule = repository.get(schedule_id)
+    schedule = await asyncio.to_thread(repository.get, schedule_id)
     if not schedule:
         raise not_found("Schedule not found.")
 
     try:
-        run_schedule(database, user, schedule)
+        await run_slow(run_schedule, database, user, schedule)
     except EveChatError as error:
         raise HTTPException(status_code=error.status_code, detail=str(error), headers=error.headers) from error
-    updated = schedules_service.mark_executed(database, user["uid"], schedule_id)
+    updated = await asyncio.to_thread(schedules_service.mark_executed, database, user["uid"], schedule_id)
     return updated or schedule

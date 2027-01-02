@@ -29,18 +29,28 @@ logger = logging.getLogger(__name__)
 _RECOVERY_INTERVAL_S = 30
 
 
+def _list_chats_sync(
+    database: SqlClient,
+    user_id: str,
+    limit: int,
+    cursor: Optional[str],
+):
+    with database.batch_transaction(user_id):
+        page = whatsapp_repo.list_whatsapp_chats(database, user_id, limit, cursor)
+        # Eve's chat is pinned, so a first page without it means it does not exist yet.
+        if not cursor and not any(chat.is_eve for chat in page[0]):
+            if ensure_eve_chat(database, user_id):
+                page = whatsapp_repo.list_whatsapp_chats(database, user_id, limit)
+        return page
+
+
 async def list_chats(
     database: SqlClient,
     user_id: str,
     limit: int = 30,
     cursor: Optional[str] = None,
 ) -> WhatsAppChatListResponse:
-    page = await asyncio.to_thread(whatsapp_repo.list_whatsapp_chats, database, user_id, limit, cursor)
-    # Eve's chat is pinned, so a first page without it means it does not exist yet.
-    if not cursor and not any(chat.is_eve for chat in page[0]):
-        if await asyncio.to_thread(ensure_eve_chat, database, user_id):
-            page = await asyncio.to_thread(whatsapp_repo.list_whatsapp_chats, database, user_id, limit)
-    chats, next_cursor, has_more = page
+    chats, next_cursor, has_more = await asyncio.to_thread(_list_chats_sync, database, user_id, limit, cursor)
     return WhatsAppChatListResponse(items=chats, next_cursor=next_cursor, has_more=has_more)
 
 
@@ -162,13 +172,20 @@ async def react_to_message(database: SqlClient, user_id: str, chat_id: str, mess
     return True
 
 
+def _update_chat_sync(
+    database: SqlClient, user_id: str, chat_id: str, columns: dict[str, Any]
+) -> Optional[WhatsAppChatResponse]:
+    with database.batch_transaction(user_id):
+        whatsapp_repo.update_whatsapp_chat(database, user_id, chat_id, columns)
+        return whatsapp_repo.get_whatsapp_chat(database, user_id, chat_id)
+
+
 async def update_chat(
     database: SqlClient, user_id: str, chat_id: str, changes: dict[str, Any]
 ) -> Optional[WhatsAppChatResponse]:
     """Pin, mute, archive or change Eve's auto-reply; returns None when the chat does not exist."""
     columns = {"is_pinned" if key == "pinned" else key: value for key, value in changes.items()}
-    await asyncio.to_thread(whatsapp_repo.update_whatsapp_chat, database, user_id, chat_id, columns)
-    chat = await asyncio.to_thread(whatsapp_repo.get_whatsapp_chat, database, user_id, chat_id)
+    chat = await asyncio.to_thread(_update_chat_sync, database, user_id, chat_id, columns)
     if chat:
         await whatsapp_ws_manager.broadcast_to_user(
             user_id, {"type": "chat_updated", "chat_id": chat_id, "changes": changes}

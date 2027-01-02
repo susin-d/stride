@@ -50,12 +50,19 @@ class ProjectRepository:
     def update(self, project_id: str, project: ProjectCreate) -> dict[str, Any] | None:
         return self._rows.update(project_id, project.model_dump())
 
+    def restore_and_get(self, project_id: str) -> dict[str, Any] | None:
+        with self._database.batch_transaction(self._user_id):
+            row = self._rows.restore_and_get(project_id)
+            return self._with_tasks([row])[0] if row else None
+
     def patch(self, project_id: str, updates: dict[str, Any]) -> dict[str, Any] | None:
         """Change the project, or create it: boards made in the browser get their id there."""
-        changed = self._rows.update(project_id, updates)
-        if changed:
-            return self._with_tasks([changed])[0]
-        try:
-            return self._rows.create({"name": project_id, "status": "Active", **updates}, row_id=project_id)
-        except IntegrityError:
-            return None  # it is deleted, or belongs to somebody else
+        with self._database.batch_transaction(self._user_id) as session:
+            changed = self._rows.update(project_id, updates)
+            if changed:
+                return self._with_tasks([changed])[0]
+            try:
+                with session.begin_nested():
+                    return self._rows.create({"name": project_id, "status": "Active", **updates}, row_id=project_id)
+            except IntegrityError:
+                return None  # it is deleted, or belongs to somebody else

@@ -9,6 +9,7 @@ from typing import Literal
 
 import httpx
 
+from app.core.cache import cache_get, cache_set
 from app.core.config import settings
 from app.core.http import create_async_client
 from app.schemas.watchlist import WatchlistRecommendation
@@ -131,16 +132,24 @@ async def _tmdb_get(client: httpx.AsyncClient, path: str, params: dict | None = 
 
 async def _resolve_seed(client: httpx.AsyncClient, seed: dict) -> tuple[dict, int] | None:
     mtype = _media_type(seed["kind"])
+    target = _normalize_title(seed["title"])
+    cache_key = f"tmdb:seed:{mtype}:{target}"
+    cached_id = cache_get(cache_key)
+    if type(cached_id) is int:
+        return seed, cached_id
     results = await _tmdb_get(client, f"/search/{mtype}", {"query": seed["title"], "include_adult": "false"})
     if not results:
         return None
-    target = _normalize_title(seed["title"])
     title_key = "title" if mtype == "movie" else "name"
     for result in results:
         if isinstance(result.get(title_key), str) and _normalize_title(result[title_key]) == target and type(result.get("id")) is int:
+            cache_set(cache_key, result["id"], ttl=3600)
             return seed, result["id"]
     first_id = results[0].get("id")
-    return (seed, first_id) if type(first_id) is int else None
+    if type(first_id) is int:
+        cache_set(cache_key, first_id, ttl=3600)
+        return seed, first_id
+    return None
 
 
 async def _fetch_for_seed(

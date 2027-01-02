@@ -7,7 +7,8 @@ from pydantic import BaseModel, Field
 
 from app.core.auth import get_current_user
 from app.core.errors import bad_gateway, not_found
-from app.db import SqlClient, get_db_client
+from app.db import SqlClient
+from app.core.dependencies import resolve_db_client
 from app.schemas.whatsapp import WhatsAppMessageResponse
 from app.services.whatsapp import features, worker_client
 
@@ -95,7 +96,7 @@ class LinkGroupPayload(BaseModel):
 
 
 @router.post("/chats/start")
-async def start_chat(payload: StartChatPayload, current_user: dict = Depends(get_current_user), db: SqlClient = Depends(get_db_client)):
+async def start_chat(payload: StartChatPayload, current_user: dict = Depends(get_current_user), db: SqlClient = Depends(resolve_db_client)):
     try:
         return await features.check_and_start_chat(db, current_user["uid"], payload.phone_number)
     except worker_client.WorkerError as error:
@@ -103,7 +104,7 @@ async def start_chat(payload: StartChatPayload, current_user: dict = Depends(get
 
 
 @router.patch("/chats/{chat_id}/messages/{message_id}")
-async def edit_message(chat_id: str, message_id: str, payload: EditMessagePayload, current_user: dict = Depends(get_current_user), db: SqlClient = Depends(get_db_client)):
+async def edit_message(chat_id: str, message_id: str, payload: EditMessagePayload, current_user: dict = Depends(get_current_user), db: SqlClient = Depends(resolve_db_client)):
     try:
         ok = await features.edit_message(db, current_user["uid"], chat_id, message_id, payload.content)
     except worker_client.WorkerError as error:
@@ -114,7 +115,7 @@ async def edit_message(chat_id: str, message_id: str, payload: EditMessagePayloa
 
 
 @router.post("/chats/{chat_id}/messages/{message_id}/forward", response_model=WhatsAppMessageResponse)
-async def forward_message(chat_id: str, message_id: str, payload: ForwardMessagePayload, current_user: dict = Depends(get_current_user), db: SqlClient = Depends(get_db_client)):
+async def forward_message(chat_id: str, message_id: str, payload: ForwardMessagePayload, current_user: dict = Depends(get_current_user), db: SqlClient = Depends(resolve_db_client)):
     try:
         msg = await features.forward_message(db, current_user["uid"], chat_id, message_id, payload.target_chat_id)
     except worker_client.WorkerError as error:
@@ -125,7 +126,7 @@ async def forward_message(chat_id: str, message_id: str, payload: ForwardMessage
 
 
 @router.post("/send/poll", response_model=WhatsAppMessageResponse)
-async def send_poll(payload: PollPayload, current_user: dict = Depends(get_current_user), db: SqlClient = Depends(get_db_client)):
+async def send_poll(payload: PollPayload, current_user: dict = Depends(get_current_user), db: SqlClient = Depends(resolve_db_client)):
     try:
         return await features.send_poll(db, current_user["uid"], payload.chat_id, payload.question, payload.options, payload.selectable_count)
     except worker_client.WorkerError as error:
@@ -133,7 +134,7 @@ async def send_poll(payload: PollPayload, current_user: dict = Depends(get_curre
 
 
 @router.post("/send/location", response_model=WhatsAppMessageResponse)
-async def send_location(payload: LocationPayload, current_user: dict = Depends(get_current_user), db: SqlClient = Depends(get_db_client)):
+async def send_location(payload: LocationPayload, current_user: dict = Depends(get_current_user), db: SqlClient = Depends(resolve_db_client)):
     try:
         return await features.send_location(db, current_user["uid"], payload.chat_id, payload.latitude, payload.longitude, payload.name, payload.address)
     except worker_client.WorkerError as error:
@@ -141,7 +142,7 @@ async def send_location(payload: LocationPayload, current_user: dict = Depends(g
 
 
 @router.post("/send/contact", response_model=WhatsAppMessageResponse)
-async def send_contact(payload: ContactPayload, current_user: dict = Depends(get_current_user), db: SqlClient = Depends(get_db_client)):
+async def send_contact(payload: ContactPayload, current_user: dict = Depends(get_current_user), db: SqlClient = Depends(resolve_db_client)):
     try:
         return await features.send_contact(db, current_user["uid"], payload.chat_id, payload.display_name, payload.phone_number)
     except worker_client.WorkerError as error:
@@ -149,7 +150,7 @@ async def send_contact(payload: ContactPayload, current_user: dict = Depends(get
 
 
 @router.post("/send/sticker", response_model=WhatsAppMessageResponse)
-async def send_sticker(payload: StickerPayload, current_user: dict = Depends(get_current_user), db: SqlClient = Depends(get_db_client)):
+async def send_sticker(payload: StickerPayload, current_user: dict = Depends(get_current_user), db: SqlClient = Depends(resolve_db_client)):
     try:
         return await features.send_sticker(db, current_user["uid"], payload.chat_id, payload.data_uri, payload.mime_type)
     except worker_client.WorkerError as error:
@@ -157,7 +158,7 @@ async def send_sticker(payload: StickerPayload, current_user: dict = Depends(get
 
 
 @router.post("/groups")
-async def create_group(payload: CreateGroupPayload, current_user: dict = Depends(get_current_user), db: SqlClient = Depends(get_db_client)):
+async def create_group(payload: CreateGroupPayload, current_user: dict = Depends(get_current_user), db: SqlClient = Depends(resolve_db_client)):
     try:
         return await features.create_group(db, current_user["uid"], payload.name, payload.participants)
     except worker_client.WorkerError as error:
@@ -165,7 +166,7 @@ async def create_group(payload: CreateGroupPayload, current_user: dict = Depends
 
 
 @router.patch("/groups/{group_id}/name")
-async def update_group_name(group_id: str, payload: GroupNamePayload, current_user: dict = Depends(get_current_user), db: SqlClient = Depends(get_db_client)):
+async def update_group_name(group_id: str, payload: GroupNamePayload, current_user: dict = Depends(get_current_user), db: SqlClient = Depends(resolve_db_client)):
     try:
         return await features.update_group_name(db, current_user["uid"], group_id, payload.name)
     except worker_client.WorkerError as error:
@@ -173,7 +174,7 @@ async def update_group_name(group_id: str, payload: GroupNamePayload, current_us
 
 
 @router.patch("/groups/{group_id}/topic")
-async def update_group_topic(group_id: str, payload: GroupTopicPayload, current_user: dict = Depends(get_current_user), db: SqlClient = Depends(get_db_client)):
+async def update_group_topic(group_id: str, payload: GroupTopicPayload, current_user: dict = Depends(get_current_user), db: SqlClient = Depends(resolve_db_client)):
     try:
         return await features.update_group_topic(db, current_user["uid"], group_id, payload.topic)
     except worker_client.WorkerError as error:

@@ -1,9 +1,10 @@
 import asyncio
 from fastapi import APIRouter, Depends, Query, Response, status
-from app.db import get_db_client, SqlClient
+from app.db import SqlClient
+from app.core.dependencies import resolve_db_client
 
 from app.core.auth import get_current_user
-from app.core.cache import CACHE_TTL_MEDIUM, CACHE_TTL_SHORT, cached
+from app.core.cache import CACHE_TTL_LONG, CACHE_TTL_MEDIUM, CACHE_TTL_SHORT, cache_invalidate_prefix, cached
 from app.core.sync import broadcast_data_change
 from app.core.errors import bad_request, not_found
 from app.repositories import settings as settings_repo
@@ -16,7 +17,7 @@ from app.schemas.todo import (
     TodoResponse,
     TodoUpdate,
 )
-from app.services.scheduler import delete_task, restore_task, update_task
+from app.services.scheduler import delete_task, restore_and_get_task, update_task
 from app.services.workspace_cache import forget_cached_records
 
 router = APIRouter(prefix="/todos")
@@ -51,8 +52,9 @@ def _normalize_board_columns(raw: list[dict] | None) -> list[dict]:
 
 
 @router.get("/columns")
+@cached(ttl=CACHE_TTL_LONG, prefix="todos:columns")
 async def get_todo_columns(
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     saved = await asyncio.to_thread(settings_repo.load_setting, database, user["uid"], _BOARD_COLUMNS_SETTING)
@@ -63,7 +65,7 @@ async def get_todo_columns(
 @router.put("/columns")
 async def save_todo_columns(
     payload: KanbanColumnsPayload,
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     columns = _normalize_board_columns([col.model_dump() for col in payload.columns])
@@ -77,6 +79,7 @@ async def save_todo_columns(
         {"columns": columns},
         replace=True,
     )
+    cache_invalidate_prefix(f"todos:columns:{user['uid']}")
     return {"columns": columns}
 
 
@@ -85,7 +88,7 @@ async def save_todo_columns(
 async def list_todos(
     cursor: str | None = None,
     limit: int | None = Query(default=None, ge=1, le=_MAX_PAGE_SIZE),
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     # Paginated when cursor/limit supplied; legacy list capped to 100 otherwise for e2-micro safety
@@ -102,7 +105,7 @@ async def list_todos(
 @cached(ttl=CACHE_TTL_MEDIUM, prefix=_TODOS_PREFIX)
 async def get_todo(
     todo_id: str,
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     todo = await asyncio.to_thread(todos.get_todo, database, user["uid"], todo_id)
@@ -114,7 +117,7 @@ async def get_todo(
 @router.post("", response_model=TodoResponse, status_code=status.HTTP_201_CREATED)
 async def create_todo(
     todo: TodoCreate,
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     result = await asyncio.to_thread(todos.create_todo, database, user["uid"], todo)
@@ -127,7 +130,7 @@ async def create_todo(
 async def update_todo(
     todo_id: str,
     changes: TodoUpdate,
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     todo = await asyncio.to_thread(update_task, database, user["uid"], todo_id, changes)
@@ -141,7 +144,7 @@ async def update_todo(
 @router.delete("/{todo_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_todo(
     todo_id: str,
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     ok = await asyncio.to_thread(delete_task, database, user["uid"], todo_id)
@@ -155,13 +158,10 @@ async def delete_todo(
 @router.post("/{todo_id}/restore", response_model=TodoResponse)
 async def restore_todo(
     todo_id: str,
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
-    ok = await asyncio.to_thread(restore_task, database, user["uid"], todo_id)
-    if not ok:
-        raise not_found("Todo not found.")
-    todo = await asyncio.to_thread(todos.get_todo, database, user["uid"], todo_id)
+    todo = await asyncio.to_thread(restore_and_get_task, database, user["uid"], todo_id)
     if todo is None:
         raise not_found("Todo not found.")
     _invalidate_todos(user["uid"])

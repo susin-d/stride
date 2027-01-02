@@ -2,6 +2,7 @@
 models from its list API (with a short TTL cache) and assemble the provider
 catalog payload returned to the frontend."""
 
+import asyncio
 import hashlib
 import logging
 import time
@@ -217,20 +218,24 @@ async def provider_catalog(user_api_keys: dict[str, str] | None = None) -> list[
             ],
         }
     ]
-    for provider_id, descriptor in AI_PROVIDERS.items():
-        # Try live API list when possible, fallback to static catalog / default model so dropdown never empty
-        live_models: list[dict[str, str]] = []
-        # Always attempt live fetch for compatible providers (may work without key), otherwise only when key exists
-        should_try_live = provider_id in ("ollama", "opencode", "openrouter", "groq") or bool(effective_api_key(provider_id, keys))
-        if should_try_live:
-            try:
-                live_models = await fetch_provider_models(provider_id, effective_api_key(provider_id, keys), keys)
-            except Exception:
-                live_models = []
-        # Fallback: if live empty, show default_model as single entry so dropdown is never blank
+    async def _fetch_live(provider_id: str) -> list[dict[str, str]]:
+        should_try_live = provider_id in ("ollama", "opencode", "openrouter", "groq") or bool(
+            effective_api_key(provider_id, keys)
+        )
+        if not should_try_live:
+            return []
+        try:
+            return await fetch_provider_models(provider_id, effective_api_key(provider_id, keys), keys)
+        except Exception:
+            return []
+
+    provider_items = list(AI_PROVIDERS.items())
+    live_lists = await asyncio.gather(*(_fetch_live(provider_id) for provider_id, _ in provider_items))
+
+    for (provider_id, descriptor), live_models in zip(provider_items, live_lists):
+        # Fallback: if live empty, show static catalog or default_model so dropdown is never blank
         chosen_models = live_models if live_models else []
         if not chosen_models:
-            # Use descriptor static models if defined, else default_model single entry
             static = descriptor.get("models") or []
             if static:
                 chosen_models = static

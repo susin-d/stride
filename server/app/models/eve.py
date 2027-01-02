@@ -1,7 +1,7 @@
 """Eve AI models — chat sessions, memories (pgvector RAG), schedules."""
 
 from sqlalchemy import Boolean, Column, DateTime, ForeignKey, JSON, String, Text
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import deferred, relationship
 
 from app.db.session import Base
 from app.models._shared import Vector, generate_uuid, utc_now
@@ -27,8 +27,8 @@ class EveMemory(Base):
     id = Column(String(64), primary_key=True, default=generate_uuid)
     user_id = Column(String(64), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
     content = Column(Text, nullable=False)
-    # pgvector 1536-dim (text-embedding-3-small) for semantic recall; falls back to JSON on SQLite/tests
-    embedding = Column(Vector(1536) if Vector else JSON, nullable=True)  # type: ignore
+    # pgvector 1536-dim (text-embedding-3-small) for semantic recall; deferred so listing never fetches vectors
+    embedding = deferred(Column(Vector(1536) if Vector else JSON, nullable=True))  # type: ignore
     created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
     updated_at = Column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
 

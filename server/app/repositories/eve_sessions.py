@@ -113,13 +113,14 @@ def get_session(database: SqlClient, user_id: str, session_id: str) -> dict[str,
 def save_messages(
     database: SqlClient, user_id: str, session_id: str, messages: list[dict[str, Any]]
 ) -> dict[str, Any]:
-    title = get_session(database, user_id, session_id)["title"]
-    if title == DEFAULT_TITLE:
-        title = _derive_title(messages)
-    saved = _rows(database, user_id).update(session_id, {"title": title, "messages": messages})
-    if saved is None:
-        raise ValueError("Session not found.")
-    return saved
+    with database.batch_transaction(user_id):
+        title = get_session(database, user_id, session_id)["title"]
+        if title == DEFAULT_TITLE:
+            title = _derive_title(messages)
+        saved = _rows(database, user_id).update(session_id, {"title": title, "messages": messages})
+        if saved is None:
+            raise ValueError("Session not found.")
+        return saved
 
 
 def delete_session(database: SqlClient, user_id: str, session_id: str) -> bool:

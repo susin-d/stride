@@ -7,11 +7,12 @@ from typing import Any
 import httpx
 from cryptography.fernet import InvalidToken
 from fastapi import APIRouter, Depends, HTTPException, Query
-from app.db import get_db_client, SqlClient
+from app.db import SqlClient
 
 from app.core.auth import get_current_user
+from app.core.cache import CACHE_TTL_LONG, CACHE_TTL_MEDIUM, cache_invalidate_prefix, cached
 from app.core.config import settings
-from app.core.dependencies import CurrentUserId, DbClient
+from app.core.dependencies import CurrentUserId, DbClient, resolve_db_client
 from app.core.errors import bad_gateway, bad_request, not_found, service_unavailable
 from app.repositories.integration_accounts import IntegrationAccounts
 from app.schemas.gmail import (
@@ -126,7 +127,7 @@ async def _call_gmail_with_refresh(gmail_coro_factory, database: SqlClient, user
 
 
 @router.get("/authorize")
-def authorize_gmail(user: dict = Depends(get_current_user)):
+async def authorize_gmail(user: dict = Depends(get_current_user)):
     try:
         state = google_gmail_state_serializer().dumps({"uid": user["uid"]})
     except RuntimeError as error:
@@ -144,7 +145,7 @@ async def gmail_callback(
     code: str = Query(None),
     state: str = Query(None),
     error: str = Query(None),
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
 ):
     if error or not code or not state:
         reason = error or "Authorization code or state was missing."
@@ -192,9 +193,15 @@ async def gmail_callback(
 # ---------------------------------------------------------------------------
 
 
+def _invalidate_gmail(user_id: str) -> None:
+    cache_invalidate_prefix(f"gmail:message:{user_id}")
+    cache_invalidate_prefix(f"gmail:labels:{user_id}")
+
+
 @router.get("/accounts")
+@cached(ttl=CACHE_TTL_MEDIUM, prefix="integrations:accounts:gmail")
 async def get_gmail_accounts(
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     accounts = await asyncio.to_thread(_accounts(database, user["uid"]).list)
@@ -208,7 +215,7 @@ async def get_gmail_accounts(
 @router.post("/disconnect")
 async def disconnect_gmail(
     account_id: str | None = Query(None),
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     accounts = _accounts(database, user["uid"])
@@ -216,6 +223,7 @@ async def disconnect_gmail(
         await asyncio.to_thread(accounts.delete, account_id)
     else:
         await asyncio.to_thread(accounts.delete_all)
+    _invalidate_gmail(user["uid"])
     return {"status": "disconnected"}
 
 
@@ -231,7 +239,7 @@ async def list_gmail_messages(
     page_token: str | None = Query(None),
     q: str | None = Query(None, description="Gmail search query string"),
     label_ids: list[str] = Query(default=[]),
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     """Fetch a paginated list of Gmail inbox messages."""
@@ -250,10 +258,11 @@ async def list_gmail_messages(
 
 
 @router.get("/messages/{message_id}", response_model=GmailMessageDetail)
+@cached(ttl=CACHE_TTL_MEDIUM, prefix="gmail:message")
 async def get_gmail_message(
     message_id: str,
     account_id: str | None = Query(None),
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     """Fetch the full body of a single Gmail message."""
@@ -270,11 +279,11 @@ async def modify_message(
     message_id: str,
     payload: GmailModifyRequest,
     account_id: str | None = Query(None),
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     """Modify Gmail label IDs on a message (archive, star, mark read, etc.)."""
-    return await _call_gmail_with_refresh(
+    result = await _call_gmail_with_refresh(
         lambda token: modify_gmail_message(
             token,
             message_id,
@@ -285,22 +294,26 @@ async def modify_message(
         user["uid"],
         account_id,
     )
+    cache_invalidate_prefix(f"gmail:message:{user['uid']}")
+    return result
 
 
 @router.post("/messages/{message_id}/trash", response_model=GmailMessageSummary)
 async def trash_message(
     message_id: str,
     account_id: str | None = Query(None),
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     """Move a Gmail message to Trash."""
-    return await _call_gmail_with_refresh(
+    result = await _call_gmail_with_refresh(
         lambda token: trash_gmail_message(token, message_id),
         database,
         user["uid"],
         account_id,
     )
+    cache_invalidate_prefix(f"gmail:message:{user['uid']}")
+    return result
 
 
 @router.post("/messages/{message_id}/untrash", response_model=GmailMessageSummary)
@@ -311,19 +324,21 @@ async def untrash_message(
     account_id: str | None = Query(None),
 ):
     """Restore a Gmail message from Trash."""
-    return await _call_gmail_with_refresh(
+    result = await _call_gmail_with_refresh(
         lambda token: untrash_gmail_message(token, message_id),
         database,
         user_id,
         account_id,
     )
+    cache_invalidate_prefix(f"gmail:message:{user_id}")
+    return result
 
 
 @router.post("/send")
 async def send_message(
     payload: GmailSendRequest,
     account_id: str | None = Query(None),
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     """Send an email (or reply) via Gmail API."""
@@ -343,9 +358,10 @@ async def send_message(
 
 
 @router.get("/labels", response_model=list[GmailLabelItem])
+@cached(ttl=CACHE_TTL_LONG, prefix="gmail:labels")
 async def list_labels(
     account_id: str | None = Query(None),
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     """List all Gmail labels for the connected account."""

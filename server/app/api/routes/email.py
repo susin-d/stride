@@ -2,14 +2,16 @@ import logging
 from html import escape
 
 from fastapi import APIRouter, Depends
-from app.db import get_db_client, SqlClient
+from app.db import SqlClient
+from app.core.dependencies import resolve_db_client
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from pydantic import BaseModel, EmailStr
 
-from app.core.auth import get_current_user
+from app.core.auth import create_serializer, get_current_user
 from app.core.cache import cache_invalidate_prefix
 from app.core.config import settings
 from app.core.errors import bad_gateway, bad_request, forbidden, not_found
+from app.core.threads import run_slow
 from app.repositories.users import mark_email_verified
 from app.services.email import (
     EmailDeliveryError,
@@ -49,10 +51,7 @@ def _own_address(user: dict, requested: str | None) -> str:
 
 
 def email_token_serializer() -> URLSafeTimedSerializer:
-    return URLSafeTimedSerializer(
-        settings.auth_secret_key,
-        salt="stride-email-verification",
-    )
+    return create_serializer("stride-email-verification")
 
 
 class VerifyEmailRequest(BaseModel):
@@ -78,7 +77,7 @@ class TestEmailRequest(BaseModel):
 
 
 @router.get("/status")
-def get_email_status(user: dict = Depends(get_current_user)):
+async def get_email_status(user: dict = Depends(get_current_user)):
     return {
         "smtp_configured": bool(settings.smtp_host),
         "from_email": settings.smtp_from_email,
@@ -89,7 +88,7 @@ def get_email_status(user: dict = Depends(get_current_user)):
 
 
 @router.post("/send-test")
-def send_test_email(
+async def send_test_email(
     payload: TestEmailRequest | None = None,
     user: dict = Depends(get_current_user),
 ):
@@ -109,7 +108,8 @@ def send_test_email(
     """
     body_text = f"Stride Mail Test for {user_name}. SMTP service operating normally."
 
-    sent = _deliver_email(
+    sent = await run_slow(
+        _deliver_email,
         send_email,
         target_email,
         "test email",
@@ -123,7 +123,7 @@ def send_test_email(
 
 
 @router.post("/resend-welcome")
-def resend_welcome(
+async def resend_welcome(
     user: dict = Depends(get_current_user),
 ):
     target_email = user.get("email")
@@ -131,7 +131,8 @@ def resend_welcome(
         raise bad_request("User does not have a valid email address.")
     display_name = user.get("name") or target_email.split("@")[0]
 
-    sent = _deliver_email(
+    sent = await run_slow(
+        _deliver_email,
         send_welcome_email,
         target_email,
         "welcome email",
@@ -143,7 +144,7 @@ def resend_welcome(
 
 
 @router.post("/send-verification")
-def request_email_verification(
+async def request_email_verification(
     user: dict = Depends(get_current_user),
 ):
     target_email = user.get("email")
@@ -157,7 +158,8 @@ def request_email_verification(
         "action": "verify_email",
     })
 
-    sent = _deliver_email(
+    sent = await run_slow(
+        _deliver_email,
         send_verification_email,
         target_email,
         "verification email",
@@ -172,7 +174,7 @@ def request_email_verification(
 @router.post("/verify-email/confirm")
 def confirm_email_verification(
     payload: VerifyEmailRequest,
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     try:
@@ -198,7 +200,7 @@ def confirm_email_verification(
 
 
 @router.post("/send-announcement")
-def send_announcement(
+async def send_announcement(
     payload: AnnouncementRequest,
     user: dict = Depends(get_current_user),
 ):
@@ -206,7 +208,8 @@ def send_announcement(
 
     display_name = user.get("name") or target_email.split("@")[0]
 
-    sent = _deliver_email(
+    sent = await run_slow(
+        _deliver_email,
         send_announcement_email,
         target_email,
         "announcement email",
@@ -220,7 +223,7 @@ def send_announcement(
 
 
 @router.post("/send-reminder")
-def send_reminder(
+async def send_reminder(
     payload: ReminderEmailRequest,
     user: dict = Depends(get_current_user),
 ):
@@ -228,7 +231,8 @@ def send_reminder(
 
     display_name = user.get("name") or target_email.split("@")[0]
 
-    sent = _deliver_email(
+    sent = await run_slow(
+        _deliver_email,
         send_reminder_email,
         target_email,
         "reminder email",

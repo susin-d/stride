@@ -1,7 +1,10 @@
 """User account management: profile retrieval/update and account deletion."""
 
+import asyncio
+
 from fastapi import APIRouter, Depends
-from app.db import get_db_client, SqlClient
+from app.db import SqlClient
+from app.core.dependencies import resolve_db_client
 from pydantic import BaseModel
 
 from app.core.auth import forget_session_checks, get_current_user
@@ -26,7 +29,7 @@ class ProfileUpdateRequest(BaseModel):
 @router.delete("/account")
 def delete_account(
     user: dict = Depends(get_current_user),
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
 ):
     deleted = delete_user_account(database, user["uid"])
     if not deleted:
@@ -37,11 +40,11 @@ def delete_account(
 
 @router.get("/me")
 @cached(ttl=CACHE_TTL_LONG, prefix=_AUTH_ME_PREFIX)
-def get_me(
+async def get_me(
     user: dict = Depends(get_current_user),
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
 ):
-    user_record = get_user_by_id(database, user["uid"])
+    user_record = await asyncio.to_thread(get_user_by_id, database, user["uid"])
     if user_record:
         display_name = user_record.get("display_name")
         email = user_record.get("email")
@@ -63,7 +66,7 @@ def get_me(
 def update_user_profile(
     payload: ProfileUpdateRequest,
     user: dict = Depends(get_current_user),
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
 ):
     user_record = update_profile_in_db(
         database=database,

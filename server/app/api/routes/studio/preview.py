@@ -5,7 +5,6 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, Request, Response
 from app.core.config import settings
-from app.db import get_db_client, SqlClient
 
 from app.api.routes.studio._shared import require_non_serverless
 from app.core.auth import get_current_user
@@ -18,49 +17,42 @@ from app.repositories import studio as studio_repo
 router = APIRouter(prefix="/studio")
 
 
+def _prepare_preview_sync(user_id: str, workspace_id: str) -> StudioPreviewResponse:
+    studio_repo.get_studio_project(user_id, workspace_id)
+    url_info = studio_preview.build_preview_url(user_id, workspace_id)
+    has_build = studio_preview.has_build_output(user_id, workspace_id)
+    needs_build = studio_preview.needs_build(user_id, workspace_id)
+    studio_repo.update_studio_project(
+        user_id,
+        workspace_id,
+        {
+            "preview_status": "ready" if has_build else "unavailable",
+            "last_activity": {
+                "type": "preview_started",
+                "label": "Preview opened",
+                "occurred_at": datetime.now(timezone.utc).isoformat(),
+            },
+        },
+    )
+    return StudioPreviewResponse(
+        preview_url=url_info["preview_url"],
+        has_build_output=has_build,
+        needs_build=needs_build,
+        can_build=can_build(),
+    )
+
+
 @router.post("/projects/{workspace_id}/preview", response_model=StudioPreviewResponse)
 async def start_preview(
     workspace_id: str,
     user: dict = Depends(get_current_user),
-    database: SqlClient = Depends(get_db_client),
 ):
     """Return a signed preview URL for the project (build output preferred)."""
     require_non_serverless()
     try:
-        await asyncio.to_thread(
-            studio_repo.get_studio_project, user["uid"], workspace_id
-        )
+        return await asyncio.to_thread(_prepare_preview_sync, user["uid"], workspace_id)
     except FileNotFoundError as error:
         raise not_found(f"Studio project '{workspace_id}' not found.") from error
-
-    url_info = await asyncio.to_thread(
-        studio_preview.build_preview_url, user["uid"], workspace_id
-    )
-    has_build = await asyncio.to_thread(
-        studio_preview.has_build_output, user["uid"], workspace_id
-    )
-    try:
-        await asyncio.to_thread(
-            studio_repo.update_studio_project,
-            user["uid"],
-            workspace_id,
-            {
-                "preview_status": "ready" if has_build else "unavailable",
-                "last_activity": {
-                    "type": "preview_started",
-                    "label": "Preview opened",
-                    "occurred_at": datetime.now(timezone.utc).isoformat(),
-                },
-            },
-        )
-    except FileNotFoundError as error:
-        raise not_found(f"Studio project '{workspace_id}' not found.") from error
-    return StudioPreviewResponse(
-        preview_url=url_info["preview_url"],
-        has_build_output=has_build,
-        needs_build=await asyncio.to_thread(studio_preview.needs_build, user["uid"], workspace_id),
-        can_build=can_build(),
-    )
 
 
 @router.get("/preview/{token}/{file_path:path}", include_in_schema=False)

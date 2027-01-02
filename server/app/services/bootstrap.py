@@ -22,6 +22,7 @@ from app.services.ui_preferences import get_ui_preferences
 
 _AUTH_ME_CACHE_PREFIX = "auth:me"
 _UI_PREFS_CACHE_PREFIX = "ui:preferences"
+_SCHEDULER_TZ_PREFIX = "scheduler:tz"
 _NOTIFICATIONS_LIMIT = 20
 
 
@@ -77,8 +78,14 @@ def _load_ui_preferences(database: SqlClient, user_id: str) -> dict[str, Any]:
 
 
 def _load_scheduler_timezone(database: SqlClient, user_id: str) -> str | None:
+    cache_key = f"{_SCHEDULER_TZ_PREFIX}:{user_id}"
+    cached = cache_get(cache_key)
+    if cached is not None:
+        return cached or None
     prefs = timetable_repo.get_preferences(database, user_id)
-    return prefs.timezone or None
+    tz = prefs.timezone or ""
+    cache_set(cache_key, tz, ttl=CACHE_TTL_LONG)
+    return tz or None
 
 
 def _load_notifications_page(database: SqlClient, user_id: str) -> dict[str, Any]:

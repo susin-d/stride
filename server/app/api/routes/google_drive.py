@@ -4,11 +4,12 @@ from urllib.parse import quote, unquote
 
 import httpx
 from fastapi import APIRouter, Depends, Header, Query, Request
-from app.db import get_db_client, SqlClient
+from app.db import SqlClient
+from app.core.dependencies import resolve_db_client
 from itsdangerous import URLSafeTimedSerializer
 
 from app.core.auth import get_current_user
-from app.core.cache import CACHE_TTL_LONG, snapshot_read_http
+from app.core.cache import CACHE_TTL_LONG, cache_delete, cache_get, cache_invalidate_prefix, cache_set, snapshot_read_http
 from app.core.config import settings
 from app.core.errors import bad_gateway, bad_request, conflict, not_found, service_unavailable
 from app.core.http import create_async_client
@@ -42,28 +43,37 @@ def drive_state_serializer() -> URLSafeTimedSerializer:
     return google_oauth_state_serializer("stride-google-drive-oauth")
 
 
-_drive_token_cache: dict[str, tuple[float, str]] = {}
 _DRIVE_TOKEN_TTL = 3000
+_DRIVE_STATUS_TTL = 30
 
-async def access_token(database: SqlClient, user_id: str) -> str:
-    import time
-    cached = _drive_token_cache.get(user_id)
-    if cached and cached[0] > time.monotonic():
-        return cached[1]
-    account = await asyncio.to_thread(load_integration, database, user_id, PROVIDER)
-    if account is None:
-        raise conflict("Connect Google Drive first.")
+
+async def _token_for_account(user_id: str, account: dict) -> str:
+    token_key = f"google-drive:token:{user_id}"
+    cached = cache_get(token_key)
+    if cached:
+        return cached
     try:
         refresh_token = decrypt_google_token(account["refresh_token"])
         token = await refresh_google_token(refresh_token)
-        _drive_token_cache[user_id] = (time.monotonic() + _DRIVE_TOKEN_TTL, token)
+        cache_set(token_key, token, ttl=_DRIVE_TOKEN_TTL)
         return token
     except (KeyError, ValueError, httpx.HTTPError) as error:
         raise bad_gateway(str(error)) from None
 
 
+async def access_token(database: SqlClient, user_id: str) -> str:
+    token_key = f"google-drive:token:{user_id}"
+    cached = cache_get(token_key)
+    if cached:
+        return cached
+    account = await asyncio.to_thread(load_integration, database, user_id, PROVIDER)
+    if account is None:
+        raise conflict("Connect Google Drive first.")
+    return await _token_for_account(user_id, account)
+
+
 @router.get("/authorize")
-def authorize_google_drive(user: dict = Depends(get_current_user)):
+async def authorize_google_drive(user: dict = Depends(get_current_user)):
     try:
         state = drive_state_serializer().dumps({"uid": user["uid"]})
     except RuntimeError as error:
@@ -80,7 +90,7 @@ def authorize_google_drive(user: dict = Depends(get_current_user)):
 async def google_drive_callback(
     code: str = Query(),
     state: str = Query(),
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
 ):
     try:
         user_id = drive_state_serializer().loads(state, max_age=600)["uid"]
@@ -119,28 +129,23 @@ async def google_drive_callback(
     return oauth_callback_html(settings.frontend_url, "drive")
 
 
-_drive_status_cache: dict[str, tuple[float, dict]] = {}
-_DRIVE_TTL = 30
-
 def _drive_cache_get(uid: str):
-    import time
-    e = _drive_status_cache.get(uid)
-    if e and e[0] > time.monotonic():
-        return e[1]
-    return None
+    return cache_get(f"google-drive:status:{uid}")
+
 
 def _drive_cache_set(uid: str, data: dict):
-    import time
-    _drive_status_cache[uid] = (time.monotonic() + _DRIVE_TTL, data)
+    cache_set(f"google-drive:status:{uid}", data, ttl=_DRIVE_STATUS_TTL)
+
 
 def _drive_cache_invalidate(uid: str):
-    _drive_status_cache.pop(uid, None)
-    _drive_token_cache.pop(uid, None)
+    cache_delete(f"google-drive:status:{uid}")
+    cache_delete(f"google-drive:token:{uid}")
+    cache_invalidate_prefix(f"google-drive:files:{uid}")
 
 
 @router.get("/status")
 async def google_drive_status(
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     cached = _drive_cache_get(user["uid"])
@@ -165,15 +170,15 @@ async def google_drive_status(
 
 @router.get("/files")
 async def google_drive_files(
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     async def fetch_files():
-        # Not-connected is an ordinary state, not an error: the loader raises
-        # `conflict` for it, so short-circuit to the empty payload first.
-        if await asyncio.to_thread(load_integration, database, user["uid"], PROVIDER) is None:
+        # Single load_integration read handles both the unconnected check and token refresh.
+        account = await asyncio.to_thread(load_integration, database, user["uid"], PROVIDER)
+        if account is None:
             return {"files": []}
-        token = await access_token(database, user["uid"])
+        token = await _token_for_account(user["uid"], account)
         async with create_async_client(timeout=30) as client:
             response = await client.get(
                 "https://www.googleapis.com/drive/v3/files",
@@ -203,7 +208,7 @@ async def google_drive_files(
 @router.get("/editor-url/{document_id}")
 async def google_drive_editor_url(
     document_id: str,
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     if "/" in document_id or not document_id.strip():
@@ -252,7 +257,7 @@ async def upload_google_drive_file(
     request: Request,
     x_file_name: str = Header(),
     x_file_type: str = Header(default="application/octet-stream"),
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     token = await access_token(database, user["uid"])
@@ -289,7 +294,7 @@ async def upload_google_drive_file(
 
 @router.delete("", status_code=204)
 def disconnect_google_drive(
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     delete_integration(database, user["uid"], PROVIDER)

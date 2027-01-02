@@ -237,84 +237,85 @@ def plan_schedule(
     A task that is asked for by id moves: its new block replaces the one it had.
     """
     now = datetime.now(timezone.utc)
-    prefs = timetable_repo.get_preferences(database, user_id)
-    today = now.astimezone(prefs.zone).date()
-    start_day = date.fromisoformat(request.start_date) if request.start_date else today
-    # The week on screen may have begun already; days that are over cannot be planned
-    days_order = [day for i in range(request.days) if (day := start_day + timedelta(days=i)) >= today]
-    window_start = _midnight(start_day, prefs)
-    window_end = _midnight(start_day + timedelta(days=request.days), prefs)
+    with database.batch_transaction(user_id):
+        prefs = timetable_repo.get_preferences(database, user_id)
+        today = now.astimezone(prefs.zone).date()
+        start_day = date.fromisoformat(request.start_date) if request.start_date else today
+        # The week on screen may have begun already; days that are over cannot be planned
+        days_order = [day for i in range(request.days) if (day := start_day + timedelta(days=i)) >= today]
+        window_start = _midnight(start_day, prefs)
+        window_end = _midnight(start_day + timedelta(days=request.days), prefs)
 
-    all_blocks = timetable_repo.list_blocks(database, user_id)
-    target_ids = set(request.todo_ids) if request.todo_ids else None
-    candidates = _tasks_to_plan(todos_repo.list_open_todos(database, user_id), all_blocks, target_ids, now)
-    candidate_ids = {todo.id for todo in candidates}
-    replaced = {
-        todo_id: [b for b in all_blocks if b["todo_id"] == todo_id and is_movable(b)] for todo_id in candidate_ids
-    }
-    replaced_ids = {block["id"] for blocks in replaced.values() for block in blocks}
+        all_blocks = timetable_repo.list_blocks(database, user_id)
+        target_ids = set(request.todo_ids) if request.todo_ids else None
+        candidates = _tasks_to_plan(todos_repo.list_open_todos(database, user_id), all_blocks, target_ids, now)
+        candidate_ids = {todo.id for todo in candidates}
+        replaced = {
+            todo_id: [b for b in all_blocks if b["todo_id"] == todo_id and is_movable(b)] for todo_id in candidate_ids
+        }
+        replaced_ids = {block["id"] for blocks in replaced.values() for block in blocks}
 
-    kept_blocks = [block for block in all_blocks if block["id"] not in replaced_ids]
-    busy = busy_intervals(expand_recurring_blocks(kept_blocks, window_start, window_end, prefs.zone))
-    free_by_day = {day: find_free_slots(busy, day, prefs, min_minutes=15) for day in days_order}
+        kept_blocks = [block for block in all_blocks if block["id"] not in replaced_ids]
+        busy = busy_intervals(expand_recurring_blocks(kept_blocks, window_start, window_end, prefs.zone))
+        free_by_day = {day: find_free_slots(busy, day, prefs, min_minutes=15) for day in days_order}
 
-    candidates.sort(key=lambda t: _score_todo(t, start_day))
+        candidates.sort(key=lambda t: _score_todo(t, start_day))
 
-    planned: list[PlannedSlot] = []
-    unscheduled: list[str] = []
+        planned: list[PlannedSlot] = []
+        unscheduled: list[str] = []
 
-    for todo in candidates:
-        duration = getattr(todo, "duration_minutes", None) or prefs.default_duration_minutes
-        pref_win = getattr(todo, "preferred_window", None) or prefs.focus_window or "any"
-        placed = _place_in_slots(
-            free_by_day,
-            days_order,
-            int(duration),
-            str(pref_win),
-            prefs,
-            getattr(todo, "due_date", None),
-            priority=str(getattr(todo, "priority", "medium")),
-            ref_day=today,
-        )
-        if not placed:
-            unscheduled.append(todo.id)
-            continue
+        for todo in candidates:
+            duration = getattr(todo, "duration_minutes", None) or prefs.default_duration_minutes
+            pref_win = getattr(todo, "preferred_window", None) or prefs.focus_window or "any"
+            placed = _place_in_slots(
+                free_by_day,
+                days_order,
+                int(duration),
+                str(pref_win),
+                prefs,
+                getattr(todo, "due_date", None),
+                priority=str(getattr(todo, "priority", "medium")),
+                ref_day=today,
+            )
+            if not placed:
+                unscheduled.append(todo.id)
+                continue
 
-        slot_start, slot_end, reason = placed
-        block_id: str | None = None
-        if not request.dry_run:
-            for block in replaced[todo.id]:
-                timetable_repo.delete_block(database, user_id, block["id"])
-            created_block = create_block(
-                database,
-                user_id,
-                TimetableBlockCreate(
-                    title=todo.title[: timetable_repo.TITLE_LENGTH],
-                    block_type="task",
+            slot_start, slot_end, reason = placed
+            block_id: str | None = None
+            if not request.dry_run:
+                for block in replaced[todo.id]:
+                    timetable_repo.delete_block(database, user_id, block["id"])
+                created_block = create_block(
+                    database,
+                    user_id,
+                    TimetableBlockCreate(
+                        title=todo.title[: timetable_repo.TITLE_LENGTH],
+                        block_type="task",
+                        start_at=slot_start,
+                        end_at=slot_end,
+                        todo_id=todo.id,
+                        source=timetable_repo.PLANNER_SOURCE,
+                        metadata={"priority": getattr(todo, "priority", "medium"), "reason": reason},
+                    ),
+                )
+                block_id = created_block["id"]
+
+            planned.append(
+                PlannedSlot(
+                    todo_id=todo.id,
+                    title=todo.title,
+                    priority=str(getattr(todo, "priority", "medium")),
+                    duration_minutes=int(duration),
                     start_at=slot_start,
                     end_at=slot_end,
-                    todo_id=todo.id,
-                    source=timetable_repo.PLANNER_SOURCE,
-                    metadata={"priority": getattr(todo, "priority", "medium"), "reason": reason},
-                ),
+                    block_id=block_id,
+                    reason=reason,
+                )
             )
-            block_id = created_block["id"]
 
-        planned.append(
-            PlannedSlot(
-                todo_id=todo.id,
-                title=todo.title,
-                priority=str(getattr(todo, "priority", "medium")),
-                duration_minutes=int(duration),
-                start_at=slot_start,
-                end_at=slot_end,
-                block_id=block_id,
-                reason=reason,
-            )
-        )
-
-    all_after = timetable_repo.list_blocks(database, user_id, window_start, window_end)
-    conflicts = detect_conflicts(expand_recurring_blocks(all_after, window_start, window_end, prefs.zone))
+        all_after = timetable_repo.list_blocks(database, user_id, window_start, window_end)
+        conflicts = detect_conflicts(expand_recurring_blocks(all_after, window_start, window_end, prefs.zone))
     mode_label = "Previewed" if request.dry_run else "Scheduled"
     summary = f"{mode_label} {len(planned)} task(s); {len(unscheduled)} could not fit in window."
     return AutoPlanResponse(
@@ -329,34 +330,35 @@ def plan_schedule(
 def rebalance_schedule(database: SqlClient, user_id: str, days: int = 7) -> AutoPlanResponse:
     """Move stale/overdue unlocked AI-scheduled tasks into fresh future slots."""
     now_utc = datetime.now(timezone.utc)
-    stale_ids: list[str] = []
-    for todo in todos_repo.list_open_todos(database, user_id):
-        if getattr(todo, "locked", False):
-            continue
-        sched_end = getattr(todo, "scheduled_end", None)
-        if sched_end is None:
-            stale_ids.append(todo.id)
-        else:
-            dt_end = parse_dt(sched_end)
-            if dt_end and dt_end < now_utc:
+    with database.batch_transaction(user_id):
+        stale_ids: list[str] = []
+        for todo in todos_repo.list_open_todos(database, user_id):
+            if getattr(todo, "locked", False):
+                continue
+            sched_end = getattr(todo, "scheduled_end", None)
+            if sched_end is None:
                 stale_ids.append(todo.id)
+            else:
+                dt_end = parse_dt(sched_end)
+                if dt_end and dt_end < now_utc:
+                    stale_ids.append(todo.id)
 
-    if stale_ids:
-        blocks = timetable_repo.list_blocks(database, user_id)
-        stale_set = set(stale_ids)
-        for blk in blocks:
-            if blk.get("todo_id") in stale_set and is_movable(blk):
-                delete_block(database, user_id, blk["id"])
+        if stale_ids:
+            blocks = timetable_repo.list_blocks(database, user_id)
+            stale_set = set(stale_ids)
+            for blk in blocks:
+                if blk.get("todo_id") in stale_set and is_movable(blk):
+                    delete_block(database, user_id, blk["id"])
 
-    return plan_schedule(
-        database,
-        user_id,
-        AutoPlanRequest(
-            days=days,
-            dry_run=False,
-            todo_ids=stale_ids or None,
-        ),
-    )
+        return plan_schedule(
+            database,
+            user_id,
+            AutoPlanRequest(
+                days=days,
+                dry_run=False,
+                todo_ids=stale_ids or None,
+            ),
+        )
 
 
 def get_scheduler_overview(
@@ -367,15 +369,19 @@ def get_scheduler_overview(
     include_intake: bool = False,
 ) -> dict[str, Any]:
     """Return expanded timetable blocks, open todos, conflicts, preferences, and optional pending intake."""
-    prefs = timetable_repo.get_preferences(database, user_id)
-    today = datetime.now(prefs.zone).date()
-    start_dt = parse_dt(start_iso) or _midnight(today, prefs)
-    end_dt = parse_dt(end_iso) or (start_dt + timedelta(days=7))
+    with database.batch_transaction(user_id):
+        prefs = timetable_repo.get_preferences(database, user_id)
+        today = datetime.now(prefs.zone).date()
+        start_dt = parse_dt(start_iso) or _midnight(today, prefs)
+        end_dt = parse_dt(end_iso) or (start_dt + timedelta(days=7))
 
-    raw_blocks = timetable_repo.list_blocks(database, user_id, start_dt, end_dt)
+        raw_blocks = timetable_repo.list_blocks(database, user_id, start_dt, end_dt)
+        open_todos = todos_repo.list_open_todos(database, user_id)
+        raw_intake = intake_repo.list_intake_items(database, user_id, "pending", 50) if include_intake else None
+
     expanded = expand_recurring_blocks(raw_blocks, start_dt, end_dt, prefs.zone)
     conflicts = [c.model_dump(mode="json") for c in detect_conflicts(expanded)]
-    todos = [t.model_dump(mode="json") for t in todos_repo.list_open_todos(database, user_id)]
+    todos = [t.model_dump(mode="json") for t in open_todos]
     result: dict[str, Any] = {
         "start_at": start_dt.isoformat(),
         "end_at": end_dt.isoformat(),
@@ -384,8 +390,7 @@ def get_scheduler_overview(
         "conflicts": conflicts,
         "preferences": prefs.model_dump(mode="json"),
     }
-    if include_intake:
-        raw_intake = intake_repo.list_intake_items(database, user_id, "pending", 50)
+    if raw_intake is not None:
         result["pending_intake"] = [
             item.model_dump(mode="json") if hasattr(item, "model_dump") else item
             for item in raw_intake

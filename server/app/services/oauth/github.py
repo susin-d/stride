@@ -1,6 +1,7 @@
 """GitHub OAuth flow helpers: config checks, token crypto/exchange, and authorize URL."""
 
 import base64
+from functools import lru_cache
 import hashlib
 from urllib.parse import urlencode
 
@@ -31,10 +32,15 @@ def github_state_serializer() -> URLSafeTimedSerializer:
     )
 
 
+@lru_cache(maxsize=4)
+def _fernet_for_secret(secret: str) -> Fernet:
+    digest = hashlib.sha256(secret.encode()).digest()
+    return Fernet(base64.urlsafe_b64encode(digest))
+
+
 def github_token_cipher() -> Fernet:
     require_oauth_config()
-    digest = hashlib.sha256(settings.github_oauth_state_secret.encode()).digest()
-    return Fernet(base64.urlsafe_b64encode(digest))
+    return _fernet_for_secret(settings.github_oauth_state_secret)
 
 
 def encrypt_token(token: str) -> str:

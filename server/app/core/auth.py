@@ -14,7 +14,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi import Header, HTTPException, Request
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 
-from app.core.cache import cache_get, cache_invalidate_prefix, cache_set
+from app.core.cache import cache_delete, cache_get, cache_invalidate_prefix, cache_set
 from app.core.config import settings
 from app.core.errors import unauthorized
 
@@ -167,6 +167,14 @@ def bearer_token(authorization: str | None) -> str | None:
     if not authorization or not authorization.startswith(_BEARER):
         return None
     return authorization.removeprefix(_BEARER).strip()
+
+
+def forget_session_check(jti: str | None) -> None:
+    """Drop the cached revocation check for one session without evicting other users."""
+    if not jti:
+        return
+    cache_delete(f"{_CHECK_PREFIX}{jti}")
+    _last_touch.pop(jti, None)
 
 
 def forget_session_checks() -> None:

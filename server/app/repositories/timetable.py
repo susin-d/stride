@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Any
 
 from app.core.rls import set_rls_user
@@ -22,28 +22,15 @@ def _rows(database: SqlClient, user_id: str) -> UserRows:
     return UserRows(database, TIMETABLE_BLOCKS, user_id)
 
 
-def _as_utc(text: str) -> datetime:
-    moment = datetime.fromisoformat(text)
-    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
-
-
-def _overlaps(block: dict[str, Any], start_at: datetime | None, end_at: datetime | None) -> bool:
-    # Recurring blocks are always kept; the service expands them into the period.
-    if block["recurrence_rule"]:
-        return True
-    if end_at and _as_utc(block["start_at"]) >= end_at:
-        return False
-    return not (start_at and _as_utc(block["end_at"]) <= start_at)
-
-
 def list_blocks(
     database: SqlClient,
     user_id: str,
     start_at: datetime | None = None,
     end_at: datetime | None = None,
 ) -> list[dict[str, Any]]:
-    blocks = _rows(database, user_id).list(order_by="start_at", descending=False)
-    return [block for block in blocks if _overlaps(block, start_at, end_at)]
+    with database.transaction() as session:
+        set_rls_user(session, user_id)
+        return scheduler_sql.list_blocks_in_window(session, user_id, start_at, end_at)
 
 
 def list_task_blocks(database: SqlClient, user_id: str, todo_id: str) -> list[dict[str, Any]]:

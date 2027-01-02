@@ -17,7 +17,8 @@ from app.core.auth import forget_session_checks
 from app.core.cache import cache_delete, cache_get, cache_set
 from app.core.errors import bad_request, not_found
 from app.core.one_time_code import code_matches, forget_guesses, hash_code, may_guess, new_code
-from app.db import SqlClient, get_db_client
+from app.db import SqlClient
+from app.core.dependencies import resolve_db_client
 from app.repositories.user_sessions import revoke_all_sessions
 from app.repositories.users import get_user_by_email, reset_user_password
 from app.services.email import EmailDeliveryError, send_password_reset_email
@@ -84,7 +85,7 @@ def _send_reset(user_record: dict) -> None:
 def forgot_password(
     payload: ForgotPasswordRequest,
     background: BackgroundTasks,
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
 ):
     user_record = get_user_by_email(database, payload.email)
     if user_record:
@@ -107,7 +108,7 @@ def _is_link_of_request(token: str, uid: str, request_jti: str) -> bool:
 @router.post("/verify-reset-code")
 def verify_reset_code(
     payload: VerifyResetCodeRequest,
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
 ):
     code = payload.code.strip()
     if len(code) != 6 or not code.isdigit():
@@ -165,7 +166,7 @@ def _use_reset_token(token: str) -> str:
 @router.post("/reset-password")
 def reset_password(
     payload: ResetPasswordRequest,
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
 ):
     if len(payload.password) < _MIN_PASSWORD_LENGTH:
         raise bad_request(f"Password must be at least {_MIN_PASSWORD_LENGTH} characters long.")

@@ -47,3 +47,8 @@ def delete_contact(database: SqlClient, user_id: str, contact_id: str) -> bool:
 
 def restore_contact(database: SqlClient, user_id: str, contact_id: str) -> bool:
     return _rows(database, user_id).restore(contact_id)
+
+
+def restore_and_get_contact(database: SqlClient, user_id: str, contact_id: str) -> ContactResponse | None:
+    row = _rows(database, user_id).restore_and_get(contact_id)
+    return ContactResponse(**row) if row else None

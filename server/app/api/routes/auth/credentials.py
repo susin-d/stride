@@ -4,7 +4,8 @@ import logging
 import uuid
 
 from fastapi import APIRouter, Depends, Header, Request
-from app.db import get_db_client, SqlClient
+from app.db import SqlClient
+from app.core.dependencies import resolve_db_client
 from pydantic import BaseModel, EmailStr
 
 from app.api.routes.auth._shared import _send_welcome_email_best_effort
@@ -36,7 +37,7 @@ class LoginRequest(BaseModel):
 
 
 @router.post("/signup")
-def signup(payload: SignupRequest, database: SqlClient = Depends(get_db_client)):
+def signup(payload: SignupRequest, database: SqlClient = Depends(resolve_db_client)):
     """Emails a code. There is no account until ``/signup/verify`` gets it."""
     try:
         token = start_signup(database, payload.email, payload.password, payload.name)
@@ -54,7 +55,7 @@ def signup(payload: SignupRequest, database: SqlClient = Depends(get_db_client))
 def verify_signup(
     payload: VerifySignupRequest,
     request: Request,
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     x_device_id: str | None = Header(default=None, alias="X-Device-Id"),
     x_device_name: str | None = Header(default=None, alias="X-Device-Name"),
 ):
@@ -97,7 +98,7 @@ def verify_signup(
 def login(
     payload: LoginRequest,
     request: Request,
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     x_device_id: str | None = Header(default=None, alias="X-Device-Id"),
     x_device_name: str | None = Header(default=None, alias="X-Device-Name"),
 ):

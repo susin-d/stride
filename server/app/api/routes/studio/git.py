@@ -3,7 +3,8 @@
 import asyncio
 
 from fastapi import APIRouter, Depends
-from app.db import get_db_client, SqlClient
+from app.db import SqlClient
+from app.core.dependencies import resolve_db_client
 
 from app.api.routes.studio._shared import bad_request, not_found, require_non_serverless
 from app.core.auth import get_current_user
@@ -38,7 +39,7 @@ def _get_github_token(database: SqlClient, user_id: str) -> str | None:
 async def git_status(
     workspace_id: str,
     user: dict = Depends(get_current_user),
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
 ):
     require_non_serverless()
     status = await asyncio.to_thread(git_ops.status, user["uid"], workspace_id)
@@ -50,7 +51,7 @@ async def git_commit(
     workspace_id: str,
     body: StudioGitCommitRequest,
     user: dict = Depends(get_current_user),
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
 ):
     require_non_serverless()
     try:
@@ -67,15 +68,18 @@ async def connect_github(
     workspace_id: str,
     body: StudioGitConnectRequest,
     user: dict = Depends(get_current_user),
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
 ):
     """Point the project's origin remote at a GitHub repository URL."""
     require_non_serverless()
-    try:
-        await asyncio.to_thread(git_ops.set_remote, user["uid"], workspace_id, body.repo_url)
+    def _connect() -> None:
+        git_ops.set_remote(user["uid"], workspace_id, body.repo_url)
         studio_projects.update_project(
             user["uid"], workspace_id, {"github_repo_url": body.repo_url}
         )
+
+    try:
+        await asyncio.to_thread(_connect)
     except FileNotFoundError as error:
         raise not_found(str(error)) from error
     except git_ops.GitUnavailableError as error:
@@ -87,7 +91,7 @@ async def connect_github(
 async def push_github(
     workspace_id: str,
     user: dict = Depends(get_current_user),
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
 ):
     """Commit everything and push to the connected GitHub repo (uses stored OAuth token)."""
     require_non_serverless()

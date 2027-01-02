@@ -4,10 +4,11 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import RedirectResponse
-from app.db import get_db_client, SqlClient
+from app.db import SqlClient
+from app.core.dependencies import resolve_db_client
 
 from app.core.auth import get_current_user
-from app.core.cache import CACHE_TTL_LONG, cache_invalidate_prefix, snapshot_read
+from app.core.cache import CACHE_TTL_LONG, cache_delete, cache_get, cache_invalidate_prefix, cache_set, snapshot_read
 from app.core.config import settings
 from app.core.errors import service_unavailable
 from app.repositories.settings import delete_integration, load_integration, save_integration
@@ -30,7 +31,7 @@ GITHUB_SCOPES = "read:user repo"
 
 
 @router.get("/authorize")
-def authorize_github(user: dict = Depends(get_current_user)):
+async def authorize_github(user: dict = Depends(get_current_user)):
     try:
         state = github_state_serializer().dumps({"uid": user["uid"]})
     except RuntimeError as error:
@@ -47,7 +48,7 @@ def authorize_github(user: dict = Depends(get_current_user)):
 async def github_callback(
     code: str = Query(),
     state: str = Query(),
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
 ):
     try:
         user_id = github_state_serializer().loads(state, max_age=600)["uid"]
@@ -76,28 +77,25 @@ async def github_callback(
     )
 
 
-_github_status_cache: dict[str, tuple[float, dict]] = {}
 _GITHUB_STATUS_TTL = 30
 
+
 def _github_status_get(uid: str):
-    import time
-    e = _github_status_cache.get(uid)
-    if e and e[0] > time.monotonic():
-        return e[1]
-    return None
+    return cache_get(f"github:status:{uid}")
+
 
 def _github_status_set(uid: str, data: dict):
-    import time
-    _github_status_cache[uid] = (time.monotonic() + _GITHUB_STATUS_TTL, data)
+    cache_set(f"github:status:{uid}", data, ttl=_GITHUB_STATUS_TTL)
+
 
 def _github_status_invalidate(uid: str):
-    _github_status_cache.pop(uid, None)
+    cache_delete(f"github:status:{uid}")
     cache_invalidate_prefix(f"github:data:{uid}")
 
 
 @router.get("/status")
 async def github_status(
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     cached = _github_status_get(user["uid"])
@@ -110,7 +108,7 @@ async def github_status(
 
 @router.get("/data")
 async def github_data(
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
     repository_limit: int = Query(default=100, ge=1, le=100),
     include_stats: bool = Query(default=True),
@@ -142,7 +140,7 @@ async def github_data(
 
 @router.delete("", status_code=204)
 def disconnect_github(
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     delete_integration(database, user["uid"], PROVIDER)

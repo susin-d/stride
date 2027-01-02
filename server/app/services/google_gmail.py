@@ -1,5 +1,6 @@
 """Google Gmail API service helpers: scopes, state serializer, and API calls."""
 
+import asyncio
 import base64
 import logging
 from email.mime.multipart import MIMEMultipart
@@ -10,6 +11,8 @@ from app.core.http import create_async_client
 from app.services.oauth import google_oauth_state_serializer
 
 logger = logging.getLogger(__name__)
+
+_GMAIL_FETCH_CONCURRENCY = 12
 
 GOOGLE_GMAIL_SCOPES = (
     "openid email profile "
@@ -143,18 +146,26 @@ async def fetch_gmail_messages(
         list_resp.raise_for_status()
         list_data = list_resp.json()
 
-        messages = []
-        for msg_stub in list_data.get("messages", []):
-            detail_resp = await client.get(
-                f"{_GMAIL_API_BASE}/messages/{msg_stub['id']}",
-                headers=headers,
-                params={
-                    "format": "metadata",
-                    "metadataHeaders": ["From", "To", "Subject", "Date"],
-                },
-            )
-            detail_resp.raise_for_status()
-            messages.append(parse_gmail_message_summary(detail_resp.json()))
+        stubs = list_data.get("messages", [])
+        if stubs:
+            sem = asyncio.Semaphore(_GMAIL_FETCH_CONCURRENCY)
+
+            async def _fetch_summary(msg_id: str) -> dict[str, Any]:
+                async with sem:
+                    detail_resp = await client.get(
+                        f"{_GMAIL_API_BASE}/messages/{msg_id}",
+                        headers=headers,
+                        params={
+                            "format": "metadata",
+                            "metadataHeaders": ["From", "To", "Subject", "Date"],
+                        },
+                    )
+                    detail_resp.raise_for_status()
+                    return parse_gmail_message_summary(detail_resp.json())
+
+            messages = list(await asyncio.gather(*(_fetch_summary(stub["id"]) for stub in stubs)))
+        else:
+            messages = []
 
     return {
         "messages": messages,

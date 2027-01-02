@@ -1,5 +1,7 @@
 """UI preferences routes — single responsibility: per-user UI overrides CRUD."""
 
+import asyncio
+
 from fastapi import APIRouter
 
 from app.core.cache import CACHE_TTL_LONG, cache_invalidate_prefix, cached
@@ -32,19 +34,20 @@ _UI_PREFS_PREFIX = "ui:preferences"
 
 def _invalidate_ui_prefs(user_id: str) -> None:
     cache_invalidate_prefix(f"{_UI_PREFS_PREFIX}:{user_id}")
+    cache_invalidate_prefix(f"{_UI_PREFS_PREFIX}:history:{user_id}")
 
 
 @router.get("", response_model=UiPreferencesResponse)
 @cached(ttl=CACHE_TTL_LONG, prefix=_UI_PREFS_PREFIX)
-def get_preferences(db: DbClient, user_id: CurrentUserId):
-    prefs = get_ui_preferences(db, user_id)
+async def get_preferences(db: DbClient, user_id: CurrentUserId):
+    prefs = await asyncio.to_thread(get_ui_preferences, db, user_id)
     return {"preferences": prefs, "available_pages": list(WORKSPACE_PAGES)}
 
 
 @router.get("/history", response_model=UiHistoryResponse)
 @cached(ttl=CACHE_TTL_LONG, prefix=f"{_UI_PREFS_PREFIX}:history")
-def get_history(db: DbClient, user_id: CurrentUserId):
-    prefs = get_ui_preferences(db, user_id)
+async def get_history(db: DbClient, user_id: CurrentUserId):
+    prefs = await asyncio.to_thread(get_ui_preferences, db, user_id)
     return {"history": prefs.get("history", []), "current_version": prefs.get("version", 1)}
 
 

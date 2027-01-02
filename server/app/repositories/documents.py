@@ -41,3 +41,8 @@ def delete_document(database: SqlClient, user_id: str, document_id: str) -> bool
 
 def restore_document(database: SqlClient, user_id: str, document_id: str) -> bool:
     return _rows(database, user_id).restore(document_id)
+
+
+def restore_and_get_document(database: SqlClient, user_id: str, document_id: str) -> DocumentResponse | None:
+    row = _rows(database, user_id).restore_and_get(document_id)
+    return DocumentResponse(**row) if row else None

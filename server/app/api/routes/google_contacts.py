@@ -3,9 +3,11 @@ import logging
 from typing import Any
 
 from fastapi import APIRouter, Depends, Query
-from app.db import get_db_client, SqlClient
+from app.db import SqlClient
+from app.core.dependencies import resolve_db_client
 
 from app.core.auth import get_current_user
+from app.core.cache import CACHE_TTL_MEDIUM, cache_invalidate_prefix, cached
 from app.core.config import settings
 from app.core.errors import bad_request, forbidden, service_unavailable
 from app.repositories import contacts as contacts_repo
@@ -38,7 +40,7 @@ def _accounts(database: SqlClient, user_id: str) -> IntegrationAccounts:
 
 
 @router.get("/authorize")
-def authorize_google_contacts(user: dict = Depends(get_current_user)):
+async def authorize_google_contacts(user: dict = Depends(get_current_user)):
     try:
         state = google_contacts_state_serializer().dumps({"uid": user["uid"]})
     except RuntimeError as error:
@@ -56,7 +58,7 @@ async def google_contacts_callback(
     code: str = Query(None),
     state: str = Query(None),
     error: str = Query(None),
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
 ):
     if error or not code or not state:
         reason = error or "Authorization code or state was missing."
@@ -111,8 +113,9 @@ async def google_contacts_callback(
 
 
 @router.get("/accounts")
+@cached(ttl=CACHE_TTL_MEDIUM, prefix="integrations:accounts:google_contacts")
 async def get_google_contacts_accounts(
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     accounts = await asyncio.to_thread(_accounts(database, user["uid"]).list)
@@ -126,7 +129,7 @@ async def get_google_contacts_accounts(
 @router.post("/import")
 async def import_google_contacts(
     account_id: str | None = Query(None),
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     user_uid = user["uid"]
@@ -199,6 +202,8 @@ async def import_google_contacts(
             raise bad_request(f"Could not load contacts from Google: {initial_err}") from None
 
     imported_count = await asyncio.to_thread(_save_new_contacts, database, user_uid, raw_contacts)
+    if imported_count:
+        cache_invalidate_prefix(f"contacts:{user_uid}")
     return {
         "imported_count": imported_count,
         "total_found": len(raw_contacts),
@@ -206,57 +211,58 @@ async def import_google_contacts(
 
 
 def _save_new_contacts(database: SqlClient, user_uid: str, raw_contacts: list[dict]) -> int:
-    """Store the contacts the user does not have yet; returns how many."""
-    # All of them: with only the first page, every import would add the others again
-    existing_contacts = contacts_repo.list_contacts(database, user_uid, limit=None)
-    existing_emails = {c.email.lower().strip() for c in existing_contacts if c.email}
-    existing_phones = {c.phone.replace(" ", "").replace("-", "").strip() for c in existing_contacts if c.phone}
-    existing_names = {c.name.lower().strip() for c in existing_contacts if c.name}
+    """Store the contacts the user does not have yet in one batched DB transaction."""
+    with database.batch_transaction(user_uid):
+        # All of them: with only the first page, every import would add the others again
+        existing_contacts = contacts_repo.list_contacts(database, user_uid, limit=None)
+        existing_emails = {c.email.lower().strip() for c in existing_contacts if c.email}
+        existing_phones = {c.phone.replace(" ", "").replace("-", "").strip() for c in existing_contacts if c.phone}
+        existing_names = {c.name.lower().strip() for c in existing_contacts if c.name}
 
-    imported_count = 0
+        imported_count = 0
 
-    for item in raw_contacts:
-        email_clean = (item.get("email") or "").lower().strip()
-        phone_clean = (item.get("phone") or "").replace(" ", "").replace("-", "").strip()
-        name_clean = (item.get("name") or "").lower().strip()
+        for item in raw_contacts:
+            email_clean = (item.get("email") or "").lower().strip()
+            phone_clean = (item.get("phone") or "").replace(" ", "").replace("-", "").strip()
+            name_clean = (item.get("name") or "").lower().strip()
 
-        # Check duplicate
-        if email_clean and email_clean in existing_emails:
-            continue
-        if phone_clean and phone_clean in existing_phones:
-            continue
-        if not email_clean and not phone_clean and name_clean in existing_names:
-            continue
+            # Check duplicate
+            if email_clean and email_clean in existing_emails:
+                continue
+            if phone_clean and phone_clean in existing_phones:
+                continue
+            if not email_clean and not phone_clean and name_clean in existing_names:
+                continue
 
-        # Save new contact
-        contact_model = ContactCreate(
-            name=item.get("name") or "Unnamed Contact",
-            email=item.get("email"),
-            phone=item.get("phone"),
-            company=item.get("company"),
-            role=item.get("role"),
-            category=item.get("category", "general"),
-            notes=item.get("notes"),
-            avatar_url=item.get("avatar_url"),
-            starred=False,
-        )
-        contacts_repo.create_contact(database, user_uid, contact_model)
+            # Save new contact
+            contact_model = ContactCreate(
+                name=item.get("name") or "Unnamed Contact",
+                email=item.get("email"),
+                phone=item.get("phone"),
+                company=item.get("company"),
+                role=item.get("role"),
+                category=item.get("category", "general"),
+                notes=item.get("notes"),
+                avatar_url=item.get("avatar_url"),
+                starred=False,
+            )
+            contacts_repo.create_contact(database, user_uid, contact_model)
 
-        if email_clean:
-            existing_emails.add(email_clean)
-        if phone_clean:
-            existing_phones.add(phone_clean)
-        if name_clean:
-            existing_names.add(name_clean)
-        imported_count += 1
+            if email_clean:
+                existing_emails.add(email_clean)
+            if phone_clean:
+                existing_phones.add(phone_clean)
+            if name_clean:
+                existing_names.add(name_clean)
+            imported_count += 1
 
-    return imported_count
+        return imported_count
 
 
 @router.post("/disconnect")
 async def disconnect_google_contacts(
     account_id: str | None = Query(None),
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     accounts = _accounts(database, user["uid"])

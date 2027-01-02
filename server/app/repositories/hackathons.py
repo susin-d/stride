@@ -20,6 +20,7 @@ class HackathonRepository:
         self.get = self._rows.get
         self.delete = self._rows.soft_delete
         self.restore = self._rows.restore
+        self.restore_and_get = self._rows.restore_and_get
 
     def list(self, limit: int | None = None) -> list[dict[str, Any]]:
         """In the order they start."""

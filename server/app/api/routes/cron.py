@@ -5,6 +5,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Header, Query
 from app.db import get_db_client, SqlClient
+from app.core.dependencies import resolve_db_client
 
 from app.core.config import settings
 from app.core.errors import internal, unauthorized
@@ -18,7 +19,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/cron")
 
 
-def _verify_cron_secret(
+async def _verify_cron_secret(
     authorization: str | None = Header(None),
     secret: str | None = Query(None),
 ):
@@ -69,7 +70,7 @@ def run_daily_maintenance_job(database: SqlClient) -> dict[str, Any]:
 @router.api_route("/run-all", methods=["GET", "POST"])
 @router.api_route("/execute-schedules", methods=["GET", "POST"])
 def process_all_serverless_jobs(
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     authorized: bool = Depends(_verify_cron_secret),
 ):
     """Unified Vercel Serverless Cron Endpoint.

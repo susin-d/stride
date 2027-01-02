@@ -2,7 +2,8 @@
 
 import asyncio
 from fastapi import APIRouter, Depends, Query, Response
-from app.db import get_db_client, SqlClient
+from app.db import SqlClient
+from app.core.dependencies import resolve_db_client
 
 from app.api.routes.workspace._shared import (
     DEFAULT_PAGE_SIZE,
@@ -37,7 +38,7 @@ def _invalidate_ws_notifications(user_id: str) -> None:
 async def list_notifications(
     cursor: str | None = None,
     limit: int = Query(DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE),
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     async def load_page():
@@ -63,7 +64,7 @@ async def list_notifications(
 @cached(ttl=CACHE_TTL_MEDIUM, prefix=_WS_NOTIFICATIONS_PREFIX)
 async def get_notification(
     notification_id: str,
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     repository = NotificationRepository(database, user["uid"])
@@ -77,7 +78,7 @@ async def get_notification(
 async def update_notification(
     notification_id: str,
     changes: NotificationUpdate,
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     repository = NotificationRepository(database, user["uid"])
@@ -91,7 +92,7 @@ async def update_notification(
 @router.delete("/notifications/{notification_id}", status_code=204)
 async def delete_notification(
     notification_id: str,
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     repository = NotificationRepository(database, user["uid"])
@@ -104,7 +105,7 @@ async def delete_notification(
 
 @router.post("/notifications/mark-all-read")
 async def mark_all_notifications_read(
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     repository = NotificationRepository(database, user["uid"])
@@ -116,14 +117,11 @@ async def mark_all_notifications_read(
 @router.post("/notifications/{notification_id}/restore", response_model=NotificationResponse)
 async def restore_notification(
     notification_id: str,
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     repository = NotificationRepository(database, user["uid"])
-    ok = await asyncio.to_thread(repository.restore, notification_id)
-    if not ok:
-        raise not_found("Notification not found.")
-    result = await asyncio.to_thread(repository.get, notification_id)
+    result = await asyncio.to_thread(repository.restore_and_get, notification_id)
     if not result:
         raise not_found("Notification not found.")
     _invalidate_ws_notifications(user["uid"])

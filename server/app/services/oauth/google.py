@@ -1,6 +1,7 @@
 """Google OAuth flow helpers: config checks, token crypto/exchange, and authorize URL."""
 
 import base64
+from functools import lru_cache
 import hashlib
 from urllib.parse import urlencode
 
@@ -28,10 +29,15 @@ def google_oauth_state_serializer(salt: str) -> URLSafeTimedSerializer:
     return create_oauth_state_serializer(settings.google_oauth_state_secret, salt)
 
 
+@lru_cache(maxsize=4)
+def _fernet_for_secret(secret: str) -> Fernet:
+    digest = hashlib.sha256(secret.encode()).digest()
+    return Fernet(base64.urlsafe_b64encode(digest))
+
+
 def google_token_cipher() -> Fernet:
     require_google_oauth_config()
-    digest = hashlib.sha256(settings.google_oauth_state_secret.encode()).digest()
-    return Fernet(base64.urlsafe_b64encode(digest))
+    return _fernet_for_secret(settings.google_oauth_state_secret)
 
 
 def encrypt_google_token(token: str) -> str:

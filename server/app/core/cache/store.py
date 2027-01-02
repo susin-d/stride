@@ -194,9 +194,19 @@ def cache_invalidate_prefix(prefix: str) -> None:
     r = _get_redis()
     if r is not None:
         try:
-            # One pass over the keys finds both kinds.
-            found = r.scan_iter(match=f"*{prefix}*", count=_SCAN_BATCH)
-            stale = [key for key in found if key.startswith(tuple(p.encode() for p in prefixes))]
+            # Prefix-anchored SCAN matches avoid full-keyspace leading-wildcard pattern checks.
+            encoded_prefixes = tuple(p.encode() for p in prefixes)
+            stale: list[Any] = []
+            seen: set[Any] = set()
+            for p in prefixes:
+                for key in r.scan_iter(match=f"{p}*", count=_SCAN_BATCH):
+                    if key not in seen and (
+                        key.startswith(encoded_prefixes)
+                        if isinstance(key, bytes)
+                        else str(key).startswith(prefixes)
+                    ):
+                        seen.add(key)
+                        stale.append(key)
             if stale:
                 r.unlink(*stale)
         except Exception as error:

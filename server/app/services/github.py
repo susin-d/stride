@@ -71,7 +71,8 @@ async def fetch_github_data(token: str, repository_limit: int = 100, include_sta
                     "variables": {
                         "cursor": cursor,
                         "repositoryLimit": repository_limit,
-                        "includeStats": include_stats,
+                        # Contributions calendar is identical across repository pages; fetch once on page 1.
+                        "includeStats": include_stats and cursor is None,
                     },
                 },
             )

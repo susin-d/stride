@@ -63,11 +63,17 @@ def _pair(first: tuple[str, str], second: tuple[str, str]) -> dict[str, str]:
 
 def add_link(database: SqlClient, user_id: str, first: tuple[str, str], second: tuple[str, str]) -> str:
     """Link two records, given as (kind, id); returns the id of the link, also when it existed before."""
-    rows, pair = UserRows(database, RECORD_LINKS, user_id), _pair(first, second)
-    try:
-        return rows.create(pair)["id"]
-    except IntegrityError:
-        return rows.list(**pair)[0]["id"]
+    pair = _pair(first, second)
+    with database.transaction() as session:
+        set_rls_user(session, user_id)
+        existing = RECORD_LINKS.list(session, user_id, limit=1, **pair)
+        if existing:
+            return existing[0].id
+        try:
+            with session.begin_nested():
+                return RECORD_LINKS.insert(session, user_id, pair).id
+        except IntegrityError:
+            return RECORD_LINKS.list(session, user_id, limit=1, **pair)[0].id
 
 
 def remove_link(database: SqlClient, user_id: str, link_id: str) -> bool:

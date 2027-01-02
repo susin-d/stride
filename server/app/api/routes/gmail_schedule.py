@@ -9,7 +9,8 @@ from app.core.auth import get_current_user
 from app.core.cache import cache_invalidate_prefix
 from app.core.errors import bad_request, unprocessable
 from app.core.sync import broadcast_data_change
-from app.db import SqlClient, get_db_client
+from app.db import SqlClient
+from app.core.dependencies import resolve_db_client
 from app.repositories import todos as todos_repo
 from app.schemas.eve_schedule import EveScheduleCreate
 from app.schemas.gmail import ScheduleEveFromGmailRequest, ScheduleTodoFromGmailRequest
@@ -23,7 +24,7 @@ router = APIRouter(prefix="/integrations/gmail")
 @router.post("/schedule-todo", response_model=dict)
 async def schedule_todo_from_gmail(
     payload: ScheduleTodoFromGmailRequest,
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     """Create a Todo or calendar-dated Todo from a Gmail message."""
@@ -53,7 +54,7 @@ async def schedule_todo_from_gmail(
 @router.post("/schedule-eve", response_model=dict)
 async def schedule_eve_from_gmail(
     payload: ScheduleEveFromGmailRequest,
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     """Create an Eve schedule from a Gmail message."""
@@ -83,7 +84,7 @@ async def schedule_eve_from_gmail(
 async def scan_gmail_schedule(
     account_id: str | None = Query(None),
     max_messages: int = Query(default=8, ge=1, le=20),
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     """Scan recent Gmail inbox messages into the AI Scheduler triage queue."""

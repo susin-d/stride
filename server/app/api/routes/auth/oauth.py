@@ -15,7 +15,8 @@ from app.core.errors import bad_request, service_unavailable
 from app.core.http import create_async_client
 from app.core.script_json import script_json
 from app.core.threads import run_slow
-from app.db import SqlClient, get_db_client
+from app.db import SqlClient
+from app.core.dependencies import resolve_db_client
 from app.repositories.user_sessions import revoke_all_sessions
 from app.repositories.users import get_or_create_google_user
 
@@ -62,7 +63,7 @@ def _platform(name: str | None, origin: str) -> str:
 
 
 @router.get("/google/login")
-def google_login(
+async def google_login(
     request: Request,
     origin: str | None = None,
     device_id: str | None = None,
@@ -186,7 +187,7 @@ def _login_page(origin: str, token: str, user: dict, is_new: bool) -> str:
 async def google_callback(
     code: str = Query(...),
     state: str = Query(...),
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
 ):
     try:
         state_data = state_serializer().loads(state, max_age=_STATE_MAX_AGE_S)

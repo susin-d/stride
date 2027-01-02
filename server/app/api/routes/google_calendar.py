@@ -3,10 +3,11 @@ import logging
 
 import httpx
 from fastapi import APIRouter, Depends, Query
-from app.db import get_db_client, SqlClient
+from app.db import SqlClient
+from app.core.dependencies import resolve_db_client
 
 from app.core.auth import get_current_user
-from app.core.cache import CACHE_TTL_LONG, cache_invalidate_prefix, snapshot_read
+from app.core.cache import CACHE_TTL_LONG, cache_get, cache_invalidate_prefix, cache_set, snapshot_read
 from app.core.config import settings
 from app.core.errors import bad_gateway, service_unavailable
 from app.repositories.integration_accounts import IntegrationAccounts
@@ -40,23 +41,12 @@ GOOGLE_CALENDAR_WRITE_SCOPES = (
 )
 
 
-_calendar_cache: dict[str, tuple[float, dict]] = {}
-_CALENDAR_TTL = 300  # 5 minutes
+_CALENDAR_TOKEN_TTL = 2700  # 45 minutes (Google access tokens live 60 minutes)
 
-def _get_calendar_cached(user_id: str):
-    import time
-    e = _calendar_cache.get(user_id)
-    if e and e[0] > time.monotonic():
-        return e[1]
-    return None
-
-def _set_calendar_cached(user_id: str, data: dict):
-    import time
-    _calendar_cache[user_id] = (time.monotonic() + _CALENDAR_TTL, data)
 
 def _invalidate_calendar_cache(user_id: str):
-    _calendar_cache.pop(user_id, None)
     cache_invalidate_prefix(f"google-calendar:data:{user_id}")
+    cache_invalidate_prefix(f"google-calendar:token:{user_id}")
 
 
 def _accounts(database: SqlClient, user_id: str) -> IntegrationAccounts:
@@ -64,7 +54,7 @@ def _accounts(database: SqlClient, user_id: str) -> IntegrationAccounts:
 
 
 @router.get("/authorize")
-def authorize_google_calendar(
+async def authorize_google_calendar(
     write_enabled: bool = Query(default=False),
     user: dict = Depends(get_current_user),
 ):
@@ -85,7 +75,7 @@ def authorize_google_calendar(
 async def google_calendar_callback(
     code: str = Query(),
     state: str = Query(),
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
 ):
     try:
         state_data = google_state_serializer().loads(state, max_age=600)
@@ -133,18 +123,27 @@ async def google_calendar_callback(
 async def _fetch_google_calendar_data(database: SqlClient, user_id: str):
     accounts = await asyncio.to_thread(_accounts(database, user_id).list)
     if not accounts:
-        result = {"connections": [], "events": [], "errors": []}
-        _set_calendar_cached(user_id, result)
-        return result
+        return {"connections": [], "events": [], "errors": []}
 
     async def process_account(account):
         encrypted_refresh = account.get("refresh_token")
         if not encrypted_refresh:
             raise ValueError(f"Missing refresh token for {account.get('email')}.")
-        access_token = await refresh_google_token(
-            decrypt_google_token(encrypted_refresh),
-        )
-        data = await google_calendar_data(access_token)
+        token_key = f"google-calendar:token:{user_id}:{account['id']}"
+        access_token = cache_get(token_key)
+        if not access_token:
+            access_token = await refresh_google_token(
+                decrypt_google_token(encrypted_refresh),
+            )
+            cache_set(token_key, access_token, ttl=_CALENDAR_TOKEN_TTL)
+        try:
+            data = await google_calendar_data(access_token)
+        except httpx.HTTPStatusError as err:
+            if err.response.status_code != 401:
+                raise
+            access_token = await refresh_google_token(decrypt_google_token(encrypted_refresh))
+            cache_set(token_key, access_token, ttl=_CALENDAR_TOKEN_TTL)
+            data = await google_calendar_data(access_token)
         try:
             await asyncio.to_thread(
                 _accounts(database, user_id).update, account["id"], {"calendars": data["calendars"]}
@@ -191,14 +190,12 @@ async def _fetch_google_calendar_data(database: SqlClient, user_id: str):
         connections.append(result[0])
         events.extend(result[1])
 
-    result = {"connections": connections, "events": events, "errors": errors}
-    _set_calendar_cached(user_id, result)
-    return result
+    return {"connections": connections, "events": events, "errors": errors}
 
 
 @router.get("/data")
 async def get_google_calendar_data(
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
     force_refresh: bool = Query(default=False),
 ):
@@ -217,7 +214,7 @@ async def get_google_calendar_data(
 @router.delete("/accounts/{account_id}", status_code=204)
 def disconnect_google_calendar(
     account_id: str,
-    database: SqlClient = Depends(get_db_client),
+    database: SqlClient = Depends(resolve_db_client),
     user: dict = Depends(get_current_user),
 ):
     _accounts(database, user["uid"]).delete(account_id)

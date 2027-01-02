@@ -114,8 +114,32 @@ class UserRows:
     def soft_delete(self, row_id: str) -> bool:
         return self._mark(row_id, True)
 
+    def soft_delete_active(self, row_id: str) -> bool:
+        """Soft-delete only when the row exists and is not already deleted."""
+
+        def work(session):
+            row = self._table.find(session, self._user_id, row_id)
+            if row is None:
+                return False
+            self._table.mark_deleted(session, row, True)
+            return True
+
+        return self._run(work)
+
     def restore(self, row_id: str) -> bool:
         return self._mark(row_id, False)
+
+    def restore_and_get(self, row_id: str) -> dict[str, Any] | None:
+        """Restore a soft-deleted row and return it in a single transaction."""
+
+        def work(session):
+            row = self._table.find(session, self._user_id, row_id, include_deleted=True)
+            if row is None:
+                return None
+            self._table.mark_deleted(session, row, False)
+            return self._table.to_dict(row)
+
+        return self._run(work)
 
     def delete(self, row_id: str) -> bool:
         """Remove the row for good."""

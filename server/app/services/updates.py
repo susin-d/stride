@@ -24,6 +24,9 @@ from app.core.config import settings
 logger = logging.getLogger(__name__)
 
 UPDATES_DIR = Path(settings.updates_dir or Path(__file__).resolve().parents[2] / "static" / "updates")
+# Cache parsed manifest JSON keyed by file path -> ((mtime_ns, size), parsed_dict)
+# so repeated update checks avoid disk reads and JSON decoding unless the file changed.
+_manifest_cache: dict[str, tuple[tuple[int, int], dict]] = {}
 
 
 def _ensure_dir() -> None:
@@ -35,9 +38,20 @@ def _ensure_dir() -> None:
 
 def _read_json(path: Path) -> dict | None:
     try:
-        if not path.exists():
-            return None
-        return json.loads(path.read_text(encoding="utf-8"))
+        st = path.stat()
+    except OSError:
+        _manifest_cache.pop(str(path), None)
+        return None
+    stamp = (st.st_mtime_ns, st.st_size)
+    key = str(path)
+    cached = _manifest_cache.get(key)
+    if cached is not None and cached[0] == stamp:
+        return cached[1]
+    try:
+        parsed = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(parsed, dict):
+            _manifest_cache[key] = (stamp, parsed)
+        return parsed
     except Exception:
         return None
 
