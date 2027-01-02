@@ -4,12 +4,12 @@
 @import './themes/sections.css';
 
 :root {
-  /* Typography (ADR 0088 — Loopsii Tactile Editorial) */
-  --font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-  --font-display: 'Plus Jakarta Sans', system-ui, sans-serif;
-  --font-editorial: 'Instrument Serif', Georgia, serif;
-  --font-hand: 'Caveat', cursive;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* Typography — unified Google Sans */
+  --font-family: 'Google Sans', system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-family);
+  --font-editorial: var(--font-family);
+  --font-hand: var(--font-family);
+  --font-mono: var(--font-family);
 
   --text-2xs: 10px;
   --text-xs: 11px;

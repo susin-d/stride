@@ -122,13 +122,13 @@
   padding: 0;
   border: 0;
   background: none;
-  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  font-family: var(--font-family);
   color: var(--text-primary);
   white-space: pre;
 }
 
 .markdown-renderer code {
-  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  font-family: var(--font-family);
   font-size: 0.85em;
   background: var(--bg-tertiary);
   border: 1px solid var(--border-color);

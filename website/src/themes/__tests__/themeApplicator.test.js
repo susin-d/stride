@@ -91,20 +91,21 @@ describe('themeApplicator (Loopsii editorial defaults & mode switching)', () => 
     expect(readStoredMode(createStore('void'))).toBe('void')
   })
 
-  it('uses Loopsii defaults (Plus Jakarta Sans first, rounded radius, subtle elevation)', () => {
+  it('uses unified Google Sans defaults (Google Sans only, rounded radius, subtle elevation)', () => {
     expect(DEFAULT_APPEARANCE).toMatchObject({
-      fontFamily: 'jakarta',
+      fontFamily: 'google-sans',
       radius: 'rounded',
       density: 'default',
       elevation: 'subtle',
       motion: 'normal',
     })
 
+    expect(FONT_OPTIONS).toHaveLength(1)
     expect(FONT_OPTIONS[0]).toMatchObject({
-      id: 'jakarta',
+      id: 'google-sans',
     })
-    expect(FONT_OPTIONS[0].name).toMatch(/Plus Jakarta Sans/i)
-    expect(FONT_OPTIONS[0].value).toContain('Plus Jakarta Sans')
+    expect(FONT_OPTIONS[0].name).toMatch(/Google Sans/i)
+    expect(FONT_OPTIONS[0].value).toContain('Google Sans')
   })
 
   it('defines light, dark, and void modes with Loopsii Paper, Drafting Dark, and Void Obsidian labels', () => {
@@ -139,9 +140,12 @@ describe('themeApplicator (Loopsii editorial defaults & mode switching)', () => 
 
   it('applyTheme applies typography/geometry CSS vars and resetThemeVariables clears them', () => {
     applyTheme({ ...DEFAULT_APPEARANCE, mode: 'light' })
-    expect(dom.styleProps.get('--font-family')).toContain('Plus Jakarta Sans')
+    expect(dom.styleProps.get('--font-family')).toContain('Google Sans')
     expect(dom.styleProps.has('--radius-md')).toBe(true)
     expect(dom.styleProps.has('--shadow-sm')).toBe(true)
+
+    applyTheme({ ...DEFAULT_APPEARANCE, fontFamily: 'jakarta', mode: 'light' })
+    expect(dom.styleProps.get('--font-family')).toContain('Google Sans')
 
     resetThemeVariables()
     expect(dom.styleProps.has('--font-family')).toBe(false)

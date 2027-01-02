@@ -191,6 +191,7 @@ export function WorkspaceEditor({
             onMount={handleMount}
             options={{
               minimap: { enabled: false },
+              fontFamily: "'Google Sans', system-ui, -apple-system, sans-serif",
               fontSize: 14,
               lineNumbers: 'on',
               scrollBeyondLastLine: false,

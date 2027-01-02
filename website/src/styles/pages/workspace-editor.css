@@ -85,7 +85,7 @@
   border-bottom-width: 2px;
   background: var(--bg-secondary);
   border-radius: var(--radius-xs, 4px);
-  font-family: 'Consolas', 'Monaco', ui-monospace, monospace;
+  font-family: var(--font-family);
   font-size: var(--text-xs);
   color: var(--text-primary);
 }

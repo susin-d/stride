@@ -33,7 +33,7 @@
   color: var(--text-muted);
   min-height: 60px;
   background: var(--bg-card);
-  font-family: 'Consolas', 'Monaco', ui-monospace, monospace;
+  font-family: var(--font-family);
 }
 
 /* ── Browser Panel ── */

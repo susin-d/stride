@@ -28,12 +28,7 @@ export const THEME_MODES = [
 export const MODE_IDS = THEME_MODES.map((mode) => mode.id)
 
 export const FONT_OPTIONS = [
-  { id: 'jakarta', name: 'Plus Jakarta Sans (Default)', value: "'Plus Jakarta Sans', system-ui, sans-serif" },
-  { id: 'inter', name: 'Inter', value: "'Inter', sans-serif" },
-  { id: 'roboto', name: 'Roboto', value: "'Roboto', sans-serif" },
-  { id: 'outfit', name: 'Outfit', value: "'Outfit', sans-serif" },
-  { id: 'fira', name: 'Fira Code (Monospace)', value: "'Fira Code', monospace" },
-  { id: 'system', name: 'System Default UI', value: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" },
+  { id: 'google-sans', name: 'Google Sans', value: "'Google Sans', system-ui, -apple-system, sans-serif" },
 ]
 
 export const RADIUS_OPTIONS = [
@@ -188,7 +183,7 @@ export const MOTION_OPTIONS = [
 // Geometry/motion defaults — one source for the hook, the reset action, and
 // resetThemeVariables() so the three can never drift apart.
 export const DEFAULT_APPEARANCE = {
-  fontFamily: 'jakarta',
+  fontFamily: 'google-sans',
   radius: 'rounded',
   density: 'default',
   elevation: 'subtle',
@@ -246,7 +241,9 @@ export function applyTheme(data) {
   syncThemeColorMeta(resolvedMode)
 
   Object.entries(OPTION_SOURCES).forEach(([optionKey, options]) => {
-    const selected = options.find((option) => option.id === data[optionKey])
+    const selected =
+      options.find((option) => option.id === data[optionKey]) ||
+      (optionKey === 'fontFamily' ? options[0] : null)
     if (!selected) return
     if (optionKey === 'fontFamily') {
       root.style.setProperty('--font-family', selected.value)

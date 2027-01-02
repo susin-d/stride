@@ -13,7 +13,6 @@ import {
   AlertTriangle,
   XCircle,
   Tag,
-  Type,
   Maximize2,
   Layout,
   Layers,
@@ -24,7 +23,6 @@ import { StrideLogo } from '../components/StrideLogo'
 import {
   useThemeCustomizer,
   THEME_MODES,
-  FONT_OPTIONS,
   RADIUS_OPTIONS,
   DENSITY_OPTIONS,
   ELEVATION_OPTIONS,
@@ -36,7 +34,6 @@ const MODE_ICONS = { light: Sun, dark: Moon, void: Terminal }
 export function ThemesPage() {
   const {
     mode,
-    fontFamily,
     radius,
     density,
     elevation,
@@ -156,32 +153,10 @@ export function ThemesPage() {
       <div className="themes-section">
         <SectionHeading
           title="2. Interface Geometry, Motion & UX"
-          description="Control font families, corner roundness, layout density, elevation depth, and motion speeds."
+          description="Control corner roundness, layout density, elevation depth, and motion speeds."
         />
 
         <div className="ux-controls-grid">
-          {/* Typography */}
-          <div className="ux-control-card">
-            <div className="ux-card-header">
-              <Type size={18} />
-              <div>
-                <h3>Typography &amp; Font Family</h3>
-                <small>Select the global font face across all pages.</small>
-              </div>
-            </div>
-            <select
-              className="ux-select-input"
-              value={fontFamily}
-              onChange={(e) => updateOption('fontFamily', e.target.value)}
-            >
-              {FONT_OPTIONS.map((font) => (
-                <option key={font.id} value={font.id}>
-                  {font.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
           {/* Corner Radius */}
           <div className="ux-control-card">
             <div className="ux-card-header">
