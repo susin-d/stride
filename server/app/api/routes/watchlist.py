@@ -47,6 +47,7 @@ async def search_watchlist_catalog(
     year_to: Annotated[int | None, Query(ge=1900, le=2100)] = None,
     min_rating: Annotated[float | None, Query(ge=0.0, le=10.0)] = None,
     sort: Literal["relevance", "popularity", "rating", "newest"] = "relevance",
+    page: Annotated[int, Query(ge=1, le=50)] = 1,
 ):
     try:
         return await search_catalog(
@@ -57,6 +58,7 @@ async def search_watchlist_catalog(
             year_to=year_to,
             min_rating=min_rating,
             sort=sort,
+            page=page,
         )
     except ValueError as error:
         raise bad_request(str(error)) from error
@@ -70,10 +72,12 @@ async def list_watchlist_recommendations(
     user_id: CurrentUserId,
     kind: Literal["all", "movie", "series"] = "all",
     limit: Annotated[int, Query(ge=1, le=24)] = 18,
+    page: Annotated[int, Query(ge=1, le=50)] = 1,
+    seed: Annotated[int | None, Query(ge=1, le=100000)] = None,
 ):
     items, _, _ = await asyncio.to_thread(WatchlistRepository(database, user_id).page, None, MAX_PAGE_SIZE)
     try:
-        return await get_recommendations(items, kind=kind, limit=limit)
+        return await get_recommendations(items, kind=kind, limit=limit, page=page, seed=seed)
     except CatalogError as error:
         raise service_unavailable(str(error)) from error
 

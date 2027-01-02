@@ -169,8 +169,9 @@ def _discover_params(
     year_to: int | None,
     min_rating: float | None,
     sort: str,
+    page: int = 1,
 ) -> dict | None:
-    params: dict[str, str] = {"include_adult": "false"}
+    params: dict[str, str] = {"include_adult": "false", "page": str(page)}
     if genre:
         genre_ids = _genre_ids_for(genre, media_type)
         if not genre_ids:
@@ -206,6 +207,7 @@ async def search_catalog(
     year_to: int | None = None,
     min_rating: float | None = None,
     sort: Literal["relevance", "popularity", "rating", "newest"] = "relevance",
+    page: int = 1,
 ) -> list[WatchlistMatch]:
     cleaned_query = query.strip() if isinstance(query, str) else ""
     cleaned_genre = genre.strip().lower() if isinstance(genre, str) and genre.strip() else None
@@ -239,7 +241,7 @@ async def search_catalog(
                 else:
                     path, fallback = "/search/multi", None
                 raw_results = await _fetch_results(
-                    client, path, {"query": cleaned_query, "include_adult": "false"},
+                    client, path, {"query": cleaned_query, "include_adult": "false", "page": str(page)},
                 )
                 for result in raw_results:
                     entry = _parse_match(
@@ -265,6 +267,7 @@ async def search_catalog(
                     year_to=year_to,
                     min_rating=min_rating,
                     sort=sort,
+                    page=page,
                 )
                 if params is not None:
                     requests_to_run.append((mtype, params))

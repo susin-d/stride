@@ -143,11 +143,17 @@ async def _resolve_seed(client: httpx.AsyncClient, seed: dict) -> tuple[dict, in
     return (seed, first_id) if type(first_id) is int else None
 
 
-async def _fetch_for_seed(client: httpx.AsyncClient, seed: dict, tmdb_id: int) -> tuple[dict, list[dict]]:
+async def _fetch_for_seed(
+    client: httpx.AsyncClient,
+    seed: dict,
+    tmdb_id: int,
+    *,
+    page: int = 1,
+) -> tuple[dict, list[dict]]:
     mtype = _media_type(seed["kind"])
-    results = await _tmdb_get(client, f"/{mtype}/{tmdb_id}/recommendations", {"page": 1})
+    results = await _tmdb_get(client, f"/{mtype}/{tmdb_id}/recommendations", {"page": page})
     if not results:
-        results = await _tmdb_get(client, f"/{mtype}/{tmdb_id}/similar", {"page": 1})
+        results = await _tmdb_get(client, f"/{mtype}/{tmdb_id}/similar", {"page": page})
     return seed, results
 
 
@@ -165,10 +171,20 @@ def _format_reason(reasons: list[tuple[str, bool]]) -> str:
 async def _fetch_random_discover(
     client: httpx.AsyncClient,
     kind: Literal["all", "movie", "series"],
+    *,
+    page: int = 1,
+    seed: int | None = None,
 ) -> list[tuple[str, list[dict]]]:
-    """Fetch random high-rated pages from TMDB discover for fresh shows and movies."""
+    """Fetch high-rated pages from TMDB discover for fresh shows and movies."""
     types = ["movie", "tv"] if kind == "all" else [_media_type(kind)]
-    pages = [(mtype, random.randint(1, 10)) for mtype in types]
+    if seed is not None:
+        tmdb_page = ((seed + page - 1) % 50) + 1
+        pages = [(mtype, tmdb_page) for mtype in types]
+    elif page == 1:
+        pages = [(mtype, random.randint(1, 10)) for mtype in types]
+    else:
+        tmdb_page = ((page - 1) % 50) + 1
+        pages = [(mtype, tmdb_page) for mtype in types]
     batches = await asyncio.gather(
         *(
             _tmdb_get(
@@ -179,10 +195,10 @@ async def _fetch_random_discover(
                     "sort_by": "popularity.desc",
                     "vote_count.gte": "100",
                     "vote_average.gte": "6.5",
-                    "page": page,
+                    "page": discover_page,
                 },
             )
-            for mtype, page in pages
+            for mtype, discover_page in pages
         ),
         return_exceptions=True,
     )
@@ -198,6 +214,8 @@ async def get_recommendations(
     *,
     kind: Literal["all", "movie", "series"] = "all",
     limit: int = 18,
+    page: int = 1,
+    seed: int | None = None,
 ) -> list[WatchlistRecommendation]:
     token = settings.tmdb_read_access_token
     if not token:
@@ -227,7 +245,7 @@ async def get_recommendations(
                 resolved = [entry for entry in resolved_raw if isinstance(entry, tuple)]
                 if resolved:
                     seed_batches = await asyncio.gather(
-                        *(_fetch_for_seed(client, s, tid) for s, tid in resolved),
+                        *(_fetch_for_seed(client, s, tid, page=page) for s, tid in resolved),
                         return_exceptions=True,
                     )
                     for batch in seed_batches:
@@ -254,7 +272,7 @@ async def get_recommendations(
 
             if not candidates:
                 used_random = True
-                for mtype, raw_list in await _fetch_random_discover(client, kind):
+                for mtype, raw_list in await _fetch_random_discover(client, kind, page=page, seed=seed):
                     for raw in raw_list:
                         cand = _parse_candidate(raw, fallback_media_type=mtype)
                         if not cand:
@@ -265,7 +283,7 @@ async def get_recommendations(
                             continue
                         candidates.setdefault(cand.item_id, cand)
 
-            if not candidates:
+            if not candidates and page == 1:
                 used_random = False
                 trending_type = "all" if kind == "all" else _media_type(kind)
                 trending = await _tmdb_get(client, f"/trending/{trending_type}/week")
@@ -284,7 +302,8 @@ async def get_recommendations(
 
     if used_random:
         pool = list(candidates.values())
-        random.shuffle(pool)
+        shuffler = random.Random(seed * 1000 + page) if seed is not None else random
+        shuffler.shuffle(pool)
         ranked = pool[:limit]
     else:
         ranked = sorted(

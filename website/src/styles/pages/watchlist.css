@@ -320,6 +320,10 @@
   justify-content: center;
 }
 
+.watchlist-infinite-sentinel {
+  height: 1px;
+}
+
 @media (max-width: 480px) {
   .watchlist-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

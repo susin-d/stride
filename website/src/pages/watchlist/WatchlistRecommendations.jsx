@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Check, Plus, Sparkles, Star } from 'lucide-react'
 import { Alert, EmptyState, LoadingState } from '../../components/ui'
 import { WatchlistPoster } from './WatchlistPoster'
+
+const INFINITE_SCROLL_ROOT_MARGIN = '400px 0px'
 
 function normalizeKey(title, kind) {
   return `${kind}:${title.trim().toLowerCase().replace(/\s+/g, ' ')}`
@@ -11,7 +13,11 @@ export function WatchlistRecommendations({
   items,
   savedItems,
   loading,
+  loadingMore = false,
   error,
+  loadMoreError = '',
+  hasMore = false,
+  onLoadMore,
   onRetry,
   onAdd,
   onSelect,
@@ -22,7 +28,25 @@ export function WatchlistRecommendations({
 }) {
   const [addingId, setAddingId] = useState(null)
   const [addError, setAddError] = useState('')
+  const sentinelRef = useRef(null)
   const savedKeys = new Set(savedItems.map((item) => normalizeKey(item.title, item.kind)))
+
+  useEffect(() => {
+    const node = sentinelRef.current
+    if (!node || !hasMore || loading || loadingMore || loadMoreError || typeof onLoadMore !== 'function') {
+      return undefined
+    }
+    if (typeof IntersectionObserver === 'undefined') return undefined
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) onLoadMore()
+      },
+      { root: null, rootMargin: INFINITE_SCROLL_ROOT_MARGIN, threshold: 0 },
+    )
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [hasMore, loading, loadingMore, loadMoreError, onLoadMore])
 
   const handleAdd = async (rec) => {
     if (addingId) return
@@ -104,6 +128,14 @@ export function WatchlistRecommendations({
               )
             })}
           </ul>
+          {loadMoreError && (
+            <Alert variant="error">
+              {loadMoreError}{' '}
+              {onLoadMore && <button type="button" className="secondary-button" onClick={onLoadMore}>Try again</button>}
+            </Alert>
+          )}
+          {loadingMore && <LoadingState label="Loading more titles" bar />}
+          {hasMore && !loadMoreError && <div ref={sentinelRef} className="watchlist-infinite-sentinel" aria-hidden="true" />}
           <footer className="watchlist-catalog-credits" aria-label="Credits">
             <a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer">
               <img src="/tmdb-logo.svg" alt="TMDB" width="56" />

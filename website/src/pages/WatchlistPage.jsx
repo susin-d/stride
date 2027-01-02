@@ -219,7 +219,11 @@ export function WatchlistPage({ onOpenTitle }) {
               items={catalogSearch.results}
               savedItems={items}
               loading={catalogSearch.loading}
+              loadingMore={catalogSearch.loadingMore}
               error={catalogSearch.error}
+              loadMoreError={catalogSearch.loadMoreError}
+              hasMore={catalogSearch.hasMore}
+              onLoadMore={catalogSearch.loadMore}
               onAdd={addRecommendation}
               onSelect={openDetails}
               loadingLabel={query.trim().length >= 2 ? `Searching for “${query.trim()}”` : 'Finding matching titles'}
@@ -247,7 +251,11 @@ export function WatchlistPage({ onOpenTitle }) {
                   items={recommendations.items}
                   savedItems={items}
                   loading={recommendations.loading}
+                  loadingMore={recommendations.loadingMore}
                   error={recommendations.error}
+                  loadMoreError={recommendations.loadMoreError}
+                  hasMore={recommendations.hasMore}
+                  onLoadMore={recommendations.loadMore}
                   onRetry={recommendations.refresh}
                   onAdd={addRecommendation}
                   onSelect={openDetails}
@@ -264,7 +272,11 @@ export function WatchlistPage({ onOpenTitle }) {
           items={recommendations.items}
           savedItems={items}
           loading={recommendations.loading}
+          loadingMore={recommendations.loadingMore}
           error={recommendations.error}
+          loadMoreError={recommendations.loadMoreError}
+          hasMore={recommendations.hasMore}
+          onLoadMore={recommendations.loadMore}
           onRetry={recommendations.refresh}
           onAdd={addRecommendation}
           onSelect={openDetails}

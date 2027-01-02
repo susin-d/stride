@@ -40,11 +40,19 @@ export function searchWatchlistCatalog(queryOrOptions) {
   if (options.yearTo) params.set('year_to', String(options.yearTo))
   if (options.minRating) params.set('min_rating', String(options.minRating))
   if (options.sort && options.sort !== 'relevance') params.set('sort', options.sort)
+  if (options.page && options.page > 1) params.set('page', String(options.page))
   return request(`/search?${params.toString()}`)
 }
 
-export function loadWatchlistRecommendations(kind = 'all') {
-  return request(`/recommendations?kind=${encodeURIComponent(kind)}`)
+export function loadWatchlistRecommendations(kindOrOptions = 'all') {
+  const options = typeof kindOrOptions === 'string'
+    ? { kind: kindOrOptions }
+    : (kindOrOptions ?? {})
+  const params = new URLSearchParams()
+  params.set('kind', options.kind || 'all')
+  if (options.page && options.page > 1) params.set('page', String(options.page))
+  if (options.seed) params.set('seed', String(options.seed))
+  return request(`/recommendations?${params.toString()}`)
 }
 
 function detectRegion() {

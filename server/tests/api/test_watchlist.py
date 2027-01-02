@@ -153,6 +153,47 @@ def test_catalog_search_with_filters_and_filter_only_discover(auth_client, monke
     assert auth_client.get(f"{PATH}/search", params={"genre": "unknown"}).status_code == 400
 
 
+def test_catalog_search_and_recommendations_support_pagination(auth_client, monkeypatch):
+    seen_search_pages: list[str] = []
+    seen_discover_pages: list[str] = []
+
+    def handle_search(request):
+        seen_search_pages.append(request.url.params["page"])
+        page_num = int(request.url.params["page"])
+        return httpx.Response(200, json={"results": [
+            {"id": page_num, "media_type": "movie", "title": f"Movie Page {page_num}", "release_date": "2024-01-01"},
+        ]})
+
+    def handle_discover(request):
+        seen_discover_pages.append(request.url.params["page"])
+        page_num = int(request.url.params["page"])
+        return httpx.Response(200, json={"results": [
+            {"id": 1000 + page_num, "name": f"Series Page {page_num}", "first_air_date": "2024-02-01", "vote_average": 8.0, "vote_count": 300},
+        ]})
+
+    monkeypatch.setattr(watchlist_catalog, "settings", SimpleNamespace(tmdb_read_access_token="test-token"))
+    monkeypatch.setattr(
+        watchlist_catalog, "create_async_client",
+        lambda **kwargs: httpx.AsyncClient(transport=httpx.MockTransport(handle_search), **kwargs),
+    )
+    page1 = auth_client.get(f"{PATH}/search", params={"q": "Movie", "page": 1})
+    page2 = auth_client.get(f"{PATH}/search", params={"q": "Movie", "page": 2})
+    assert page1.status_code == 200 and [m["title"] for m in page1.json()] == ["Movie Page 1"]
+    assert page2.status_code == 200 and [m["title"] for m in page2.json()] == ["Movie Page 2"]
+    assert seen_search_pages == ["1", "2"]
+
+    monkeypatch.setattr(watchlist_recommendations, "settings", SimpleNamespace(tmdb_read_access_token="test-token"))
+    monkeypatch.setattr(
+        watchlist_recommendations, "create_async_client",
+        lambda **kwargs: httpx.AsyncClient(transport=httpx.MockTransport(handle_discover), **kwargs),
+    )
+    rec1 = auth_client.get(f"{PATH}/recommendations", params={"kind": "series", "page": 1, "seed": 42})
+    rec2 = auth_client.get(f"{PATH}/recommendations", params={"kind": "series", "page": 2, "seed": 42})
+    assert rec1.status_code == 200 and rec2.status_code == 200
+    assert seen_discover_pages[0] != seen_discover_pages[1]
+    assert rec1.json()[0]["id"] != rec2.json()[0]["id"]
+
+
 def test_recommendations_rank_overlap_and_exclude_existing(auth_client, monkeypatch):
     auth_client.post(PATH, json={"title": "Inception", "kind": "movie", "watched": True})
     auth_client.post(PATH, json={"title": "Interstellar", "kind": "movie", "watched": True})
