@@ -143,3 +143,46 @@ async def test_background_refresh_failure_is_logged(caplog):
     await asyncio.sleep(0)
 
     assert any("snapshot refresh failed" in record.message for record in caplog.records)
+
+
+class _FakeRedis:
+    def __init__(self):
+        self.data = {}
+        self.get_calls = 0
+
+    def get(self, key):
+        self.get_calls += 1
+        return self.data.get(key)
+
+    def setex(self, key, ttl, value):
+        self.data[key] = value.encode() if isinstance(value, str) else value
+
+    def delete(self, *keys):
+        for k in keys:
+            self.data.pop(k, None)
+
+    def scan_iter(self, match=None, count=None):
+        return [k.encode() if isinstance(k, str) else k for k in self.data]
+
+    def unlink(self, *keys):
+        for k in keys:
+            self.data.pop(k.decode() if isinstance(k, bytes) else k, None)
+
+
+def test_l1_mirror_serves_warm_reads_without_hitting_redis(monkeypatch):
+    from app.core.cache import store
+
+    fake = _FakeRedis()
+    monkeypatch.setattr(store, "_get_redis", lambda: fake)
+    monkeypatch.setattr(store, "settings", type("S", (), {"is_serverless": False})())
+
+    cache.cache_set("hot:key", {"ok": True}, ttl=60)
+    assert cache.cache_get("hot:key") == {"ok": True}
+    assert cache.cache_get("hot:key") == {"ok": True}
+    # Both warm reads were served from L1 RAM without calling Redis.get
+    assert fake.get_calls == 0
+
+    # Invalidation clears both Redis and L1
+    cache.cache_delete("hot:key")
+    assert cache.cache_get("hot:key") is None
+    assert fake.get_calls == 1

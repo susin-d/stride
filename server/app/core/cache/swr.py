@@ -17,10 +17,14 @@ from app.core.cache.store import (
     CACHE_TTL_SHORT,
     _MAX_LOCAL,
     _get_redis,
+    _l1_mirrored,
     _local_cache,
+    _local_get,
+    _local_set,
     _to_jsonable,
     note_redis_error,
 )
+from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -40,24 +44,30 @@ def get_refresh_status() -> str:
 def stale_cache_get(key: str) -> tuple[str, Any | None]:
     """Return ``fresh``, ``stale``, or ``miss`` for a SWR cache entry."""
     now = _time.time()
-    r = _get_redis()
+    redis_key = f"swr:{key}"
     raw = None
-    if r is not None:
-        try:
-            raw = r.get(f"swr:{key}")
-            if isinstance(raw, bytes):
-                raw = raw.decode()
-            raw = _json.loads(raw) if raw else None
-        except Exception as error:
-            note_redis_error(error)
-            raw = None
+    if not settings.is_serverless and redis_key in _l1_mirrored:
+        hit, val = _local_get(redis_key)
+        if hit:
+            raw = val
     if raw is None:
-        entry = _local_cache.get(f"swr:{key}")
-        if entry:
-            expires, raw = entry
-            if expires < _time.monotonic():
-                _local_cache.pop(f"swr:{key}", None)
+        r = _get_redis()
+        if r is not None:
+            try:
+                raw = r.get(redis_key)
+                if isinstance(raw, bytes):
+                    raw = raw.decode()
+                raw = _json.loads(raw) if raw else None
+                if isinstance(raw, dict) and not settings.is_serverless:
+                    remaining = max(1, int(raw.get("stale_until", 0) - now))
+                    _local_set(redis_key, raw, min(remaining, CACHE_TTL_LONG), mirrored=True)
+            except Exception as error:
+                note_redis_error(error)
                 raw = None
+    if raw is None:
+        hit, val = _local_get(redis_key)
+        if hit:
+            raw = val
     if not isinstance(raw, dict) or "value" not in raw:
         _cache_status.set("MISS")
         return "miss", None
@@ -74,6 +84,7 @@ def stale_cache_get(key: str) -> tuple[str, Any | None]:
 def stale_cache_set(key: str, value: Any, fresh_ttl: int, stale_ttl: int) -> None:
     """Store a value for fresh reads and a longer stale fallback window."""
     now = _time.time()
+    ttl = max(stale_ttl, fresh_ttl)
     payload = {
         "value": _to_jsonable(value),
         "fresh_until": now + fresh_ttl,
@@ -81,15 +92,15 @@ def stale_cache_set(key: str, value: Any, fresh_ttl: int, stale_ttl: int) -> Non
     }
     redis_key = f"swr:{key}"
     r = _get_redis()
+    wrote_redis = False
     if r is not None:
         try:
-            r.setex(redis_key, max(stale_ttl, fresh_ttl), _json.dumps(payload, default=str))
-            return
+            r.setex(redis_key, ttl, _json.dumps(payload, default=str))
+            wrote_redis = True
         except Exception as error:
             note_redis_error(error)
-    if len(_local_cache) >= _MAX_LOCAL:
-        _local_cache.pop(next(iter(_local_cache)), None)
-    _local_cache[redis_key] = (_time.monotonic() + max(stale_ttl, fresh_ttl), payload)
+    if not wrote_redis or not settings.is_serverless:
+        _local_set(redis_key, payload, ttl, mirrored=wrote_redis)
 
 
 def _try_refresh_lock(key: str, ttl: int = 60) -> bool:

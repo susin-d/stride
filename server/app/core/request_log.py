@@ -6,10 +6,8 @@ avoid spamming the 7-day files from the 15s Docker healthcheck.
 """
 
 import logging
+import os
 import time as _time
-import uuid
-
-from fastapi import Request
 
 from app.core.app_logging import get_request_id, set_request_id
 from app.core.cache import get_cache_status, get_refresh_status
@@ -34,8 +32,12 @@ class RequestLoggingMiddleware:
             await self.app(scope, receive, send)
             return
 
-        request = Request(scope, receive)
-        request_id = uuid.uuid4().hex[:8]
+        method = scope["method"]
+        path = scope["path"]
+        client = scope.get("client")
+        client_ip = client[0] if client else "unknown"
+        request_id = os.urandom(4).hex()
+        request_id_bytes = request_id.encode("ascii")
         set_request_id(request_id)
         start = _time.perf_counter()
         status_code = 500
@@ -47,16 +49,14 @@ class RequestLoggingMiddleware:
                 cache_status = get_cache_status()
                 refresh_status = get_refresh_status()
                 headers = list(message.get("headers", []))
-                headers.extend(
-                    [
-                        (b"x-request-id", request_id.encode()),
-                        (b"server-timing", f"app;dur={(_time.perf_counter() - start) * 1000:.1f}".encode()),
-                    ]
+                headers.append((b"x-request-id", request_id_bytes))
+                headers.append(
+                    (b"server-timing", f"app;dur={(_time.perf_counter() - start) * 1000:.1f}".encode("ascii"))
                 )
                 if cache_status != "-":
-                    headers.append((b"x-cache", cache_status.encode()))
+                    headers.append((b"x-cache", cache_status.encode("ascii")))
                 if refresh_status != "-":
-                    headers.append((b"x-provider-refresh", refresh_status.encode()))
+                    headers.append((b"x-provider-refresh", refresh_status.encode("ascii")))
                 message = {**message, "headers": headers}
             await send(message)
 
@@ -66,22 +66,24 @@ class RequestLoggingMiddleware:
             elapsed_ms = (_time.perf_counter() - start) * 1000
             logger.error(
                 "%s %s -> ERR %.1fms ip=%s rid=%s: %s",
-                request.method,
-                request.url.path,
+                method,
+                path,
                 elapsed_ms,
-                request.client.host if request.client else "unknown",
+                client_ip,
                 request_id,
                 exc,
                 exc_info=True,
             )
             raise
         elapsed_ms = (_time.perf_counter() - start) * 1000
-        path = request.url.path
-        client_ip = request.client.host if request.client else "unknown"
-        device_id = request.headers.get("X-Device-Id", "-")
+        device_id = "-"
+        for header_name, header_val in scope.get("headers", ()):
+            if header_name == b"x-device-id":
+                device_id = header_val.decode("latin-1")
+                break
         line = "%s %s -> %s %.1fms ip=%s device=%s rid=%s"
         args = (
-            request.method,
+            method,
             path,
             status_code,
             elapsed_ms,

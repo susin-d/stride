@@ -1,7 +1,7 @@
 # Stride Context & Project Map
 
 Rules: `AGENTS.md`; build/deploy/security: `docs/OPERATIONS.md`.
-Last updated: 2026-12-28 — Watchlist creator/network browse pages (`/watchlist/{person,network}/:id`), TBA season notices, and series episode milestones (`episodes_watched`, `total_episodes`).
+Last updated: 2027-01-02 — Backend speed optimizations: L1 in-process cache mirror, zero-allocation ASGI middleware hot paths, batched single-session DB transactions for dashboard/bootstrap/projects/sessions, parallel Eve chat context loading, and composite indexes for todos, notifications, eve_sessions, and watchlist.
 
 ---
 

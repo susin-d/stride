@@ -56,6 +56,9 @@ CREATE INDEX IF NOT EXISTS ix_hackathons_user_deleted_created ON hackathons(user
 CREATE INDEX IF NOT EXISTS ix_documents_user_deleted_updated ON documents(user_id, deleted, updated_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS ix_todos_user_deleted_due ON todos(user_id, deleted, due_date, created_at DESC);
 CREATE INDEX IF NOT EXISTS ix_todos_user_deleted_sched ON todos(user_id, deleted, scheduled_start);
+CREATE INDEX IF NOT EXISTS ix_todos_user_deleted_created ON todos(user_id, deleted, created_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS ix_todos_user_deleted_completed ON todos(user_id, deleted, completed, created_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS ix_todos_user_milestone ON todos(user_id, milestone_id) WHERE deleted = false;
 CREATE INDEX IF NOT EXISTS ix_milestones_user_deleted_created ON milestones(user_id, deleted, created_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS ix_payments_user_deleted_created ON payments(user_id, deleted, created_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS ix_watchlist_items_user_deleted_created ON watchlist_items(user_id, deleted, created_at DESC, id DESC);
@@ -66,11 +69,13 @@ CREATE INDEX IF NOT EXISTS ix_scheduler_intake_user_status_created ON scheduler_
 CREATE INDEX IF NOT EXISTS ix_scheduler_sources_user_deleted ON scheduler_sources(user_id, deleted, created_at DESC);
 CREATE INDEX IF NOT EXISTS ix_contacts_user_deleted_name ON contacts(user_id, deleted, name);
 CREATE INDEX IF NOT EXISTS ix_notifications_user_read_created ON notifications(user_id, read, created_at DESC);
+CREATE INDEX IF NOT EXISTS ix_notifications_user_deleted_created ON notifications(user_id, deleted, created_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS ix_device_tokens_user ON device_tokens(user_id);
 CREATE INDEX IF NOT EXISTS ix_calls_status_updated ON calls(status, updated_at) WHERE status='ringing';
 CREATE INDEX IF NOT EXISTS ix_whatsapp_messages_user_chat_ts ON whatsapp_messages(user_id, chat_id, timestamp DESC);
 CREATE INDEX IF NOT EXISTS ix_whatsapp_chats_user_order ON whatsapp_chats(user_id, is_pinned DESC, updated_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS ix_eve_artifacts_user_updated ON eve_artifacts(user_id, updated_at DESC, id DESC) WHERE deleted=false;
+CREATE INDEX IF NOT EXISTS ix_eve_sessions_user_pinned_updated ON eve_sessions(user_id, pinned, updated_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS ix_eve_skills_user_deleted ON eve_skills(user_id, deleted);
 CREATE INDEX IF NOT EXISTS ix_eve_schedules_due ON eve_schedules(next_run_at) WHERE enabled;
 CREATE INDEX IF NOT EXISTS ix_calls_participants_created ON calls(caller_id, receiver_id, created_at DESC);

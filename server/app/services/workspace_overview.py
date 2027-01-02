@@ -41,6 +41,8 @@ def _page(items: list, next_cursor: str | None) -> dict:
 
 
 def _to_jsonable(value: Any) -> Any:
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return value
     if isinstance(value, list):
         return [_to_jsonable(v) for v in value]
     if isinstance(value, dict):
@@ -100,9 +102,23 @@ def _load_hackathons(database: SqlClient, user_id: str) -> dict:
     }
 
 
-async def _resolve_hackathons_page(database: SqlClient, user_id: str, limit: int) -> tuple[dict, int]:
+def _load_local_overview(database: SqlClient, user_id: str, limit: int) -> dict[str, Any]:
+    """Run all workspace DB reads for the dashboard in one pooled connection and transaction."""
+    with database.batch_transaction(user_id):
+        return {
+            "jobs": _list_jobs_page(database, user_id, limit),
+            "projects": _list_projects_page(database, user_id, limit),
+            "notifications": _list_notifications_page(database, user_id, limit),
+            "todos": _list_open_todos(database, user_id),
+            "documents": _list_documents_page(database, user_id, limit),
+            "payments": _list_payments_page(database, user_id),
+            "totals": _count_records(database, user_id),
+            "hackathons": _load_hackathons(database, user_id),
+        }
+
+
+async def _resolve_hackathons_page(loaded: dict[str, Any], limit: int) -> tuple[dict, int]:
     """The first hackathons, and how many there are."""
-    loaded = await asyncio.to_thread(_load_hackathons, database, user_id)
     source_key = hashlib.sha256(
         ",".join(sorted(loaded["enabled"])).encode(),
     ).hexdigest()[:16]
@@ -162,30 +178,22 @@ async def _resolve_contests_page(limit: int) -> tuple[dict, dict[str, int]]:
 
 
 async def get_dashboard_overview(database: SqlClient, user_id: str, limit: int = 3) -> dict:
-    """Fetch dashboard preview pages in parallel, with the totals behind them."""
+    """Fetch local DB overview in one batched transaction while external feeds resolve concurrently."""
     eff_limit = max(1, min(limit, DASHBOARD_OVERVIEW_LIMIT_MAX))
-    jobs_t = asyncio.to_thread(_list_jobs_page, database, user_id, eff_limit)
-    projects_t = asyncio.to_thread(_list_projects_page, database, user_id, eff_limit)
-    notifications_t = asyncio.to_thread(_list_notifications_page, database, user_id, eff_limit)
-    todos_t = asyncio.to_thread(_list_open_todos, database, user_id)
-    documents_t = asyncio.to_thread(_list_documents_page, database, user_id, eff_limit)
-    payments_t = asyncio.to_thread(_list_payments_page, database, user_id)
-    totals_t = asyncio.to_thread(_count_records, database, user_id)
-    hackathons_t = _resolve_hackathons_page(database, user_id, eff_limit)
-    contests_t = _resolve_contests_page(eff_limit)
-    jobs, projects, notifications, todo_page, doc_page, payments_page, totals, hackathon_result, contest_result = await asyncio.gather(
-        jobs_t, projects_t, notifications_t, todos_t, documents_t, payments_t, totals_t, hackathons_t, contests_t
+    local_data, contest_result = await asyncio.gather(
+        asyncio.to_thread(_load_local_overview, database, user_id, eff_limit),
+        _resolve_contests_page(eff_limit),
     )
-    hackathons, hackathon_count = hackathon_result
+    hackathons, hackathon_count = await _resolve_hackathons_page(local_data["hackathons"], eff_limit)
     contests, contest_counts = contest_result
     return {
-        "jobs": jobs,
-        "projects": projects,
+        "jobs": local_data["jobs"],
+        "projects": local_data["projects"],
         "hackathons": hackathons,
-        "notifications": notifications,
+        "notifications": local_data["notifications"],
         "contests": contests,
-        "todos": todo_page,
-        "documents": doc_page,
-        "payments": payments_page,
-        "totals": {**totals, "hackathons": hackathon_count, "contests_by_platform": contest_counts},
+        "todos": local_data["todos"],
+        "documents": local_data["documents"],
+        "payments": local_data["payments"],
+        "totals": {**local_data["totals"], "hackathons": hackathon_count, "contests_by_platform": contest_counts},
     }

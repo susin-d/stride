@@ -31,15 +31,18 @@ class ProjectRepository:
         return result
 
     def list(self) -> list[dict[str, Any]]:
-        return self._with_tasks(self._rows.list())
+        with self._database.batch_transaction(self._user_id):
+            return self._with_tasks(self._rows.list())
 
     def list_page(self, cursor: str | None, limit: int):
-        rows, next_cursor, has_more = self._rows.page(cursor, limit)
-        return self._with_tasks(rows), next_cursor, has_more
+        with self._database.batch_transaction(self._user_id):
+            rows, next_cursor, has_more = self._rows.page(cursor, limit)
+            return self._with_tasks(rows), next_cursor, has_more
 
     def get(self, project_id: str) -> dict[str, Any] | None:
-        row = self._rows.get(project_id)
-        return self._with_tasks([row])[0] if row else None
+        with self._database.batch_transaction(self._user_id):
+            row = self._rows.get(project_id)
+            return self._with_tasks([row])[0] if row else None
 
     def create(self, project: ProjectCreate) -> dict[str, Any]:
         return self._rows.create(project.model_dump())

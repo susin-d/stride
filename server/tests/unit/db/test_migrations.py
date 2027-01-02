@@ -48,6 +48,7 @@ def _rewind_to_before_kanban(engine):
         conn.execute(text("DROP TABLE schema_migrations"))
         conn.execute(text("DROP TABLE milestones"))
         conn.execute(text("DROP INDEX ix_todos_user_deleted_due"))
+        conn.execute(text("DROP INDEX IF EXISTS ix_todos_user_milestone"))
         conn.execute(text("ALTER TABLE todos DROP COLUMN status"))
         conn.execute(text("ALTER TABLE todos DROP COLUMN milestone_id"))
         conn.execute(text(

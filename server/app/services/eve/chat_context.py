@@ -2,6 +2,8 @@
 (RAG instructions, resolved AI config, provider client, conversation) used by
 both the blocking and streaming chat orchestrators."""
 
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -27,6 +29,9 @@ from app.services.user_time import describe_now, user_zone
 
 
 _REMEMBERING_TOOL = "remember_memory"
+# Reused worker pool for overlapping RAG memory lookup and external MCP discovery
+# with local DB reads during Eve turn setup.
+_CONTEXT_POOL = ThreadPoolExecutor(max_workers=8, thread_name_prefix="eve-ctx")
 
 
 def last_user_query(messages: list[dict[str, str]]) -> str | None:
@@ -91,22 +96,37 @@ def resolve_chat_context(
     page_context: dict[str, Any] | None = None,
 ) -> ChatContext:
     """Build RAG memory instructions and resolve the user's AI provider client."""
-    config = resolve_ai_config(database, user_id, provider_override=provider, model_override=model)
-    instructions = build_memory_instructions(database, user_id, query=last_user_query(messages))
-    instructions += eve_time_instructions(describe_now(user_zone(database, user_id)))
+    memory_future = _CONTEXT_POOL.submit(
+        build_memory_instructions, database, user_id, last_user_query(messages)
+    )
+    mcp_future = (
+        _CONTEXT_POOL.submit(enabled_mcp_toolset, database, user_id)
+        if not read_only
+        else None
+    )
+
+    batch = getattr(database, "batch_transaction", None)
+    with (batch(user_id) if callable(batch) else nullcontext()):
+        config = resolve_ai_config(database, user_id, provider_override=provider, model_override=model)
+        zone = user_zone(database, user_id)
+        custom_text = custom_instructions(database, user_id) if not read_only else ""
+        enabled_skills = list_enabled_skills(database, user_id) if not read_only else []
+
+    instructions = memory_future.result()
+    instructions += eve_time_instructions(describe_now(zone))
     if not read_only:
-        instructions += custom_instructions(database, user_id)
+        instructions += custom_text
         instructions += page_context_instructions(page_context)
         instructions += ARTIFACT_INSTRUCTIONS + studio_instructions(can_build())
-        instructions += skill_catalog_instructions(list_enabled_skills(database, user_id))
+        instructions += skill_catalog_instructions(enabled_skills)
     if temporary:
         instructions += TEMPORARY_CHAT_INSTRUCTIONS
     if skill:
         instructions += chosen_skill_instructions(skill["name"], skill["instructions"])
     external_tools: list[dict[str, Any]] = []
     external_lookup: dict[str, tuple[dict[str, Any], str]] = {}
-    if not read_only:
-        external_tools, external_lookup = enabled_mcp_toolset(database, user_id)
+    if mcp_future is not None:
+        external_tools, external_lookup = mcp_future.result()
     return ChatContext(
         database=database,
         user_id=user_id,

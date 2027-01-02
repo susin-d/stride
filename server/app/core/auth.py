@@ -5,6 +5,7 @@ so revoking a session, deleting it or deleting the account all end the token.
 """
 
 import asyncio
+from functools import lru_cache
 import logging
 import time
 import uuid
@@ -35,9 +36,14 @@ _MAX_TOUCHES = 10_000
 _last_touch: dict[str, float] = {}
 
 
+@lru_cache(maxsize=16)
+def _cached_serializer(secret_key: str, salt: str) -> URLSafeTimedSerializer:
+    return URLSafeTimedSerializer(secret_key, salt=salt)
+
+
 def create_serializer(salt: str) -> URLSafeTimedSerializer:
     """Signs tokens with the shared secret; the salt keeps tokens for different purposes apart."""
-    return URLSafeTimedSerializer(settings.auth_secret_key, salt=salt)
+    return _cached_serializer(settings.auth_secret_key, salt)
 
 
 def auth_serializer() -> URLSafeTimedSerializer:

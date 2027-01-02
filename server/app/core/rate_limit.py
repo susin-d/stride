@@ -51,19 +51,15 @@ def _group_for_path(path: str) -> str | None:
 
 def _is_allowed(key: str, window: int, limit: int) -> bool:
     now = _time.monotonic()
-    # Try Redis (atomic via INCR + EXPIRE trick using cache helpers)
     rkey = f"rl:{key}"
-    # Use Redis if available (via cache module's redis)
+    # Single atomic Redis pipeline round-trip (SET NX EX + INCR).
     try:
         r = _get_redis()
         if r is not None:
-            # Use sorted set or simple counter with expiry
             pipe = r.pipeline()
+            pipe.set(rkey, 0, ex=window, nx=True)
             pipe.incr(rkey)
-            pipe.ttl(rkey)
-            cnt, ttl = pipe.execute()
-            if ttl == -1:
-                r.expire(rkey, window)
+            cnt = pipe.execute()[1]
             return int(cnt) <= limit
     except Exception as error:
         note_redis_error(error)
@@ -116,13 +112,13 @@ class RateLimitMiddleware:
         ):
             await self.app(scope, receive, send)
             return
-        request = Request(scope)
-        # Rate-limit even in serverless — Vercel has no nginx limit_req
-        if group := _group_for_path(request.url.path):
+        # Check path prefix directly from ASGI scope before allocating Request.
+        if group := _group_for_path(scope["path"]):
             window, limit = LIMITS[group]
-            ip = request.client.host if request.client else "unknown"
+            client = scope.get("client")
+            ip = client[0] if client else "unknown"
             key = f"{group}:{ip}:{window}"
             if not _is_allowed(key, window, limit):
-                await _too_many_requests(request, window)(scope, receive, send)
+                await _too_many_requests(Request(scope), window)(scope, receive, send)
                 return
         await self.app(scope, receive, send)

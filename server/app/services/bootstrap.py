@@ -13,12 +13,12 @@ from typing import Any
 from app.core.cache import CACHE_TTL_LONG, cache_get, cache_set
 from app.db import SqlClient
 from app.repositories import NotificationRepository
+from app.repositories import call_approvals as call_approvals_repo
 from app.repositories import timetable as timetable_repo
+from app.repositories import whatsapp as whatsapp_repo
 from app.repositories.users import get_user_by_id
 from app.services.eve.constants import WORKSPACE_PAGES
-from app.services.twilio import approvals as call_approvals
 from app.services.ui_preferences import get_ui_preferences
-from app.services.whatsapp import approvals as whatsapp_approvals
 
 _AUTH_ME_CACHE_PREFIX = "auth:me"
 _UI_PREFS_CACHE_PREFIX = "ui:preferences"
@@ -26,6 +26,8 @@ _NOTIFICATIONS_LIMIT = 20
 
 
 def _to_jsonable(value: Any) -> Any:
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return value
     if isinstance(value, list):
         return [_to_jsonable(item) for item in value]
     if isinstance(value, dict):
@@ -88,28 +90,34 @@ def _load_notifications_page(database: SqlClient, user_id: str) -> dict[str, Any
     }
 
 
-async def get_pending_approvals(database: SqlClient, user_id: str) -> dict[str, list[dict[str, Any]]]:
-    """Return both WhatsApp and Call pending approvals in parallel."""
-    wa_list, call_list = await asyncio.gather(
-        whatsapp_approvals.list_waiting(database, user_id),
-        call_approvals.list_waiting(database, user_id),
-    )
+def _load_pending_approvals(database: SqlClient, user_id: str) -> dict[str, list[dict[str, Any]]]:
+    with database.batch_transaction(user_id):
+        wa_list = whatsapp_repo.list_whatsapp_approvals(database, user_id)
+        call_list = call_approvals_repo.list_call_approvals(database, user_id)
     return {
         "whatsapp": _to_jsonable(wa_list),
         "calls": _to_jsonable(call_list),
     }
 
 
-async def get_bootstrap(database: SqlClient, user: dict) -> dict[str, Any]:
-    """Return initial authenticated shell payload in one parallelized call."""
+async def get_pending_approvals(database: SqlClient, user_id: str) -> dict[str, list[dict[str, Any]]]:
+    """Return both WhatsApp and Call pending approvals in one DB transaction."""
+    return await asyncio.to_thread(_load_pending_approvals, database, user_id)
+
+
+def _load_bootstrap_sync(
+    database: SqlClient,
+    user: dict,
+    cached_profile: dict[str, Any] | None,
+    cached_ui_prefs: dict[str, Any] | None,
+) -> dict[str, Any]:
     uid = user["uid"]
-    profile, ui_prefs, tz, approvals, notifications = await asyncio.gather(
-        asyncio.to_thread(_load_user_profile, database, user),
-        asyncio.to_thread(_load_ui_preferences, database, uid),
-        asyncio.to_thread(_load_scheduler_timezone, database, uid),
-        get_pending_approvals(database, uid),
-        asyncio.to_thread(_load_notifications_page, database, uid),
-    )
+    with database.batch_transaction(uid):
+        profile = cached_profile if cached_profile is not None else _load_user_profile(database, user)
+        ui_prefs = cached_ui_prefs if cached_ui_prefs is not None else _load_ui_preferences(database, uid)
+        tz = _load_scheduler_timezone(database, uid)
+        approvals = _load_pending_approvals(database, uid)
+        notifications = _load_notifications_page(database, uid)
     return {
         "user": profile,
         "ui_preferences": ui_prefs,
@@ -117,3 +125,11 @@ async def get_bootstrap(database: SqlClient, user: dict) -> dict[str, Any]:
         "approvals": approvals,
         "notifications": notifications,
     }
+
+
+async def get_bootstrap(database: SqlClient, user: dict) -> dict[str, Any]:
+    """Return initial authenticated shell payload in one batched DB transaction."""
+    uid = user["uid"]
+    cached_profile = cache_get(f"{_AUTH_ME_CACHE_PREFIX}:{uid}:bootstrap")
+    cached_ui_prefs = cache_get(f"{_UI_PREFS_CACHE_PREFIX}:{uid}:bootstrap")
+    return await asyncio.to_thread(_load_bootstrap_sync, database, user, cached_profile, cached_ui_prefs)

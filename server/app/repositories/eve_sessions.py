@@ -55,9 +55,10 @@ def _summary(session: dict[str, Any], preview: str | None = None) -> dict[str, A
 
 def list_sessions(database: SqlClient, user_id: str, limit: int = 50) -> list[dict[str, Any]]:
     """Pinned chats first, then the newest."""
-    rows = _rows(database, user_id)
-    pinned = rows.list(order_by="updated_at", pinned=True)
-    newest = rows.list(order_by="updated_at", pinned=False, limit=limit)
+    with database.batch_transaction(user_id):
+        rows = _rows(database, user_id)
+        pinned = rows.list(order_by="updated_at", pinned=True)
+        newest = rows.list(order_by="updated_at", pinned=False, limit=limit)
     return [_summary(session) for session in [*pinned, *newest]]
 
 

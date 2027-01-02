@@ -69,8 +69,17 @@ def delete_excess_sessions(session: Session, user_id: str) -> None:
 
 def is_active(session: Session, jti: str) -> bool:
     """A session that does not exist (anymore) is not active."""
-    row = session.scalar(select(UserSession).where(UserSession.token_jti == jti))
-    return row is not None and not row.revoked and not _is_expired(row)
+    row = session.execute(
+        select(UserSession.revoked, UserSession.expires_at).where(UserSession.token_jti == jti)
+    ).first()
+    if row is None or row.revoked:
+        return False
+    expires_at = row.expires_at
+    if expires_at is None:
+        return True
+    if expires_at.tzinfo is None:  # SQLite
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    return expires_at >= utc_now()
 
 
 def touch(session: Session, jti: str) -> None:

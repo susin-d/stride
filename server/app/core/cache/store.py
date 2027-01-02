@@ -19,6 +19,8 @@ from app.core.config import settings
 logger = logging.getLogger(__name__)
 
 _local_cache: dict[str, tuple[float, Any]] = {}
+# Keys whose current local value was confirmed written to or read from Redis.
+_l1_mirrored: set[str] = set()
 _MAX_LOCAL = 1000
 # Redis looks at this many keys per round trip; its default of 10 needs thousands of them in a full cache.
 _SCAN_BATCH = 1000
@@ -68,6 +70,8 @@ def note_redis_error(error: Exception) -> None:
 
 def _to_jsonable(value: Any) -> Any:
     """Recursively convert Pydantic models and other non-JSON types to plain dicts."""
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return value
     if isinstance(value, list):
         return [_to_jsonable(v) for v in value]
     if isinstance(value, dict):
@@ -85,7 +89,37 @@ def _to_jsonable(value: Any) -> Any:
     return value
 
 
+def _local_get(key: str) -> tuple[bool, Any]:
+    entry = _local_cache.get(key)
+    if not entry:
+        return False, None
+    expires, val = entry
+    if expires < _time.monotonic():
+        _local_cache.pop(key, None)
+        _l1_mirrored.discard(key)
+        return False, None
+    return True, val
+
+
+def _local_set(key: str, value: Any, ttl: int, *, mirrored: bool = False) -> None:
+    if len(_local_cache) >= _MAX_LOCAL and key not in _local_cache:
+        evicted = next(iter(_local_cache))
+        _local_cache.pop(evicted, None)
+        _l1_mirrored.discard(evicted)
+    _local_cache[key] = (_time.monotonic() + ttl, value)
+    if mirrored:
+        _l1_mirrored.add(key)
+    else:
+        _l1_mirrored.discard(key)
+
+
 def cache_get(key: str) -> Any | None:
+    # Single-worker deployments mirror confirmed Redis entries in RAM so warm reads
+    # never block the asyncio event loop on a network round-trip or JSON decode.
+    if not settings.is_serverless and key in _l1_mirrored:
+        hit, val = _local_get(key)
+        if hit:
+            return val
     r = _get_redis()
     if r is not None:
         try:
@@ -94,31 +128,28 @@ def cache_get(key: str) -> Any | None:
                 return None
             if isinstance(raw, bytes):
                 raw = raw.decode()
-            return _json.loads(raw)
+            parsed = _json.loads(raw)
+            if not settings.is_serverless:
+                _local_set(key, parsed, CACHE_TTL_SHORT, mirrored=True)
+            return parsed
         except Exception as error:
             note_redis_error(error)
-    entry = _local_cache.get(key)
-    if not entry:
-        return None
-    expires, val = entry
-    if expires < _time.monotonic():
-        _local_cache.pop(key, None)
-        return None
-    return val
+    hit, val = _local_get(key)
+    return val if hit else None
 
 
 def cache_set(key: str, value: Any, ttl: int = 60) -> None:
     storable = _to_jsonable(value)
     r = _get_redis()
+    wrote_redis = False
     if r is not None:
         try:
             r.setex(key, ttl, _json.dumps(storable, default=str))
-            return
+            wrote_redis = True
         except Exception as error:
             note_redis_error(error)
-    if len(_local_cache) >= _MAX_LOCAL:
-        _local_cache.pop(next(iter(_local_cache)), None)
-    _local_cache[key] = (_time.monotonic() + ttl, storable)
+    if not wrote_redis or not settings.is_serverless:
+        _local_set(key, storable, ttl, mirrored=wrote_redis)
 
 
 def cache_increment(key: str, ttl: int) -> int:
@@ -152,6 +183,7 @@ def cache_delete(key: str) -> None:
         except Exception as error:
             note_redis_error(error)
     _local_cache.pop(key, None)
+    _l1_mirrored.discard(key)
 
 
 def cache_invalidate_prefix(prefix: str) -> None:
@@ -172,8 +204,10 @@ def cache_invalidate_prefix(prefix: str) -> None:
     for k in list(_local_cache.keys()):
         if k.startswith(prefixes):
             _local_cache.pop(k, None)
+            _l1_mirrored.discard(k)
 
 
 def cache_clear() -> None:
     """Clear all local entries; Redis keys are left untouched (tests use local only)."""
     _local_cache.clear()
+    _l1_mirrored.clear()
